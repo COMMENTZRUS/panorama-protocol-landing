@@ -164,12 +164,21 @@ li {
 }
 
 .site-nav__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  line-height: 1.05;
   font-family: var(--font-baloo2), "Baloo 2", ui-rounded, system-ui, sans-serif;
   font-weight: 800;
   letter-spacing: 0.04em;
   font-size: 0.95rem;
   color: var(--text-main);
   text-decoration: none;
+}
+
+.site-nav__brand-line {
+  display: block;
 }
 
 .site-nav__brand:hover {

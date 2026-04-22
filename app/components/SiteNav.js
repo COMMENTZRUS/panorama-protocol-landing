@@ -3,8 +3,9 @@ import Link from "next/link";
 export default function SiteNav() {
   return (
     <nav className="site-nav" aria-label="Primary">
-      <Link href="/" className="site-nav__brand">
-        Panorama Protocol
+      <Link href="/" className="site-nav__brand" aria-label="Panorama Protocol">
+        <span className="site-nav__brand-line">Panorama</span>
+        <span className="site-nav__brand-line">Protocol</span>
       </Link>
       <div className="site-nav__links">
         <Link href="/">Home</Link>
