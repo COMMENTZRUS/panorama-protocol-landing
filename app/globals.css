@@ -226,6 +226,10 @@ li {
   margin-top: 18px;
 }
 
+.docs .copy.docs__section:first-of-type {
+  margin-top: 14px;
+}
+
 .docs__section h2 {
   margin: 0 0 12px;
   font-size: 1.35rem;
@@ -349,6 +353,58 @@ li {
   background: rgba(255, 255, 255, 0.06);
 }
 
+.docs__section--roadmap {
+  margin-top: 16px;
+}
+
+.docs__roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 10px 0 14px;
+}
+
+.docs__roadmap-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.docs__roadmap-card h3 {
+  margin-top: 0;
+}
+
+.docs__timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.docs__timeline-step {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: rgba(12, 8, 34, 0.55);
+}
+
+.docs__timeline-step span {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.docs__timeline-step p {
+  margin: 0;
+  font-size: 0.93rem;
+  line-height: 1.45;
+}
+
 /* —— About page graphic —— */
 .about-graphic-card h3 {
   margin-bottom: 14px;
@@ -392,5 +448,13 @@ li {
 @media (max-width: 900px) {
   .about-flow {
     min-width: 860px;
+  }
+
+  .docs__roadmap-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .docs__timeline {
+    grid-template-columns: 1fr;
   }
 }

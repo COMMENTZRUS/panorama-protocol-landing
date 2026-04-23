@@ -250,6 +250,61 @@ market-api (state updates)  ◄────────────────�
         </p>
       </section>
 
+      <section className="copy docs__section docs__section--roadmap" id="roadmap">
+        <h2>Future roadmap</h2>
+        <p className="docs__prose">
+          Panorama&apos;s next phase is to expand from web-first campaign workflows into connected screens and major online
+          platforms, while keeping the same ingestion → proof → verification → settlement model.
+        </p>
+        <div className="docs__roadmap-grid">
+          <article className="docs__roadmap-card">
+            <h3>Streaming stick integration</h3>
+            <ul className="docs__list">
+              <li>
+                Add a streaming-stick runtime (Android TV style shell) that can request ad decisions and send playback
+                signals to Panorama services.
+              </li>
+              <li>
+                Support UGC ad slots for channel owners so creators can monetize watch sessions directly.
+              </li>
+              <li>
+                Route playback events into the same proof and settlement lanes used by web inventory.
+              </li>
+            </ul>
+          </article>
+
+          <article className="docs__roadmap-card">
+            <h3>Online platform connectors</h3>
+            <ul className="docs__list">
+              <li>
+                Build adapters for websites, creator platforms, and social channels to onboard inventory with shared
+                schemas.
+              </li>
+              <li>
+                Unify campaign controls so buyers can allocate budget across web, app, and streaming surfaces.
+              </li>
+              <li>
+                Keep reporting consistent by preserving correlation IDs and event contracts across all connector types.
+              </li>
+            </ul>
+          </article>
+        </div>
+        <div className="docs__timeline" aria-label="Roadmap timeline">
+          <div className="docs__timeline-step">
+            <span>Now</span>
+            <p>Stabilize market stack and dashboard workflows.</p>
+          </div>
+          <div className="docs__timeline-step">
+            <span>Next</span>
+            <p>Pilot streaming-stick playback + UGC ad delivery integration.</p>
+          </div>
+          <div className="docs__timeline-step">
+            <span>Later</span>
+            <p>Roll out platform connectors and cross-surface optimization.</p>
+          </div>
+        </div>
+      </section>
+
       <section className="cta">
         <a href="/">Back to home</a>
       </section>
