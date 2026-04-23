@@ -33,14 +33,6 @@ export default function DocsPage() {
           optional RISC Zero proving, a publisher SDK, and shared types so the same event shapes flow from ingestion
           through to settlement records.
         </p>
-        <p className="docs__prose">
-          <strong>panorama-protocol-dash-main</strong> is the companion <strong>operator / campaign</strong> surface
-          (legacy React subtree). <strong>panorama-protocol-saas-main</strong> is a <strong>Next.js starter</strong>{" "}
-          intended to grow into customer-facing SaaS (auth, dashboards, integrations) — it is not yet the full product
-          by itself. The two <strong>public site</strong> repos (this Next app and Expo <code>panorama-website-main</code>)
-          can diverge in copy; treat production <code>panoramaprotocol.com</code> as canonical for external messaging
-          unless you intentionally unify Expo content.
-        </p>
       </section>
 
       <section className="copy docs__section" id="how-it-fits">
