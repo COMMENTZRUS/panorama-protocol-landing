@@ -76,12 +76,6 @@ export default function HomePage() {
           web3 applications, and emerging agent-native platforms.
         </p>
       </section>
-
-      <section className="cta">
-        <a href="https://github.com/COMMENTZRUS" target="_blank" rel="noreferrer">
-          Explore COMMENTZRUS on GitHub
-        </a>
-      </section>
     </main>
   );
 }

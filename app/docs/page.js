@@ -4,7 +4,7 @@ export const metadata = {
     "README-style guide to Panorama repos: market proof pipeline, dashboard, SaaS starter, and public sites — how pieces connect.",
 };
 
-const gh = (repo) => `https://github.com/COMMENTZRUS/${repo}`;
+const gh = (repo) => `https://github.com/search?q=${encodeURIComponent(repo)}&type=repositories`;
 
 export default function DocsPage() {
   return (
@@ -86,7 +86,7 @@ market-api (state updates)  ◄────────────────�
           </li>
           <li>
             <strong>Operator</strong> uses the dashboard app for higher-level campaign or ops workflows aligned with the
-            same protocol concepts (separate repo, same org).
+            same protocol concepts (separate repository, same protocol family).
           </li>
           <li>
             <strong>Automation</strong>: <code>optimizer-agent</code> periodically posts optimizer actions derived from
@@ -320,8 +320,8 @@ market-api (state updates)  ◄────────────────�
           <li>Confirm correlation IDs line up across event, proof, and settlement records.</li>
         </ol>
         <p className="docs__aside">
-          Other COMMENTZRUS products (Streamy, Comment Protocol, shared contracts) live in their own repositories; they
-          are intentionally out of scope on this Panorama-focused page — see their READMEs for cross-ecosystem bridges.
+          Other related products (Streamy, Comment Protocol, shared contracts) live in their own repositories; they are
+          intentionally out of scope on this Panorama-focused page — see their READMEs for cross-ecosystem bridges.
         </p>
       </section>
 

@@ -9,6 +9,7 @@ export default function SiteNav() {
       </Link>
       <div className="site-nav__links">
         <Link href="/">Home</Link>
+        <Link href="/about">About</Link>
         <Link href="/docs">Documentation</Link>
       </div>
     </nav>
