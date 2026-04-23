@@ -1,7 +1,7 @@
 export const metadata = {
   title: "About — Panorama Protocol",
   description:
-    "How Panorama's UGC ads marketplace works: creator submission, proof-of-impression verification, settlement intents, and optimization loops.",
+    "A simple guide to Panorama's UGC ads marketplace: who uses it, what happens step-by-step, and how payments are tracked.",
 };
 
 export default function AboutPage() {
@@ -9,77 +9,121 @@ export default function AboutPage() {
     <main className="page">
       <section className="hero">
         <p className="eyebrow">About The Marketplace</p>
-        <h1>UGC Ads On Panorama</h1>
-        <h2>Creator-first marketplace with verifiable delivery and programmable settlement</h2>
+        <h1>How Panorama Works</h1>
+        <h2>A simple marketplace for creator ads, clear reporting, and trackable payouts</h2>
       </section>
 
       <section className="copy">
         <p>
-          Panorama&apos;s marketplace is designed for user-generated ad inventory where creators, publishers, and buyers
-          can coordinate in a shared protocol instead of relying on opaque intermediaries. The goal is to keep campaign
-          execution auditable while preserving privacy-sensitive data paths.
+          Think of Panorama as a meeting place for three groups: <strong>creators</strong>, <strong>publishers</strong>,
+          and <strong>ad buyers</strong>. Creators bring ad content, buyers fund campaigns, and publishers deliver views
+          and clicks.
         </p>
         <p>
-          In practice, marketplace participants create and discover offers in the market UI, while protocol services
-          handle ingestion, verification, and settlement records behind the scenes.
+          Instead of relying only on trust and screenshots, Panorama keeps a shared record of what happened so teams can
+          see delivery results, verify activity, and connect those results to settlement steps.
         </p>
+      </section>
+
+      <section className="copy about-graphic-card">
+        <h3>The flow at a glance</h3>
+        <svg className="about-flow" viewBox="0 0 980 190" role="img" aria-label="Panorama marketplace flow">
+          <rect x="20" y="45" width="210" height="100" rx="14" className="about-flow__box" />
+          <rect x="265" y="45" width="210" height="100" rx="14" className="about-flow__box" />
+          <rect x="510" y="45" width="210" height="100" rx="14" className="about-flow__box" />
+          <rect x="755" y="45" width="210" height="100" rx="14" className="about-flow__box" />
+
+          <text x="125" y="83" textAnchor="middle" className="about-flow__title">
+            Creators & Buyers
+          </text>
+          <text x="125" y="110" textAnchor="middle" className="about-flow__label">
+            list offers
+          </text>
+
+          <text x="370" y="83" textAnchor="middle" className="about-flow__title">
+            Marketplace API
+          </text>
+          <text x="370" y="110" textAnchor="middle" className="about-flow__label">
+            stores events
+          </text>
+
+          <text x="615" y="83" textAnchor="middle" className="about-flow__title">
+            Proof + Verify
+          </text>
+          <text x="615" y="110" textAnchor="middle" className="about-flow__label">
+            checks delivery
+          </text>
+
+          <text x="860" y="83" textAnchor="middle" className="about-flow__title">
+            Settlement
+          </text>
+          <text x="860" y="110" textAnchor="middle" className="about-flow__label">
+            records payout intent
+          </text>
+
+          <path d="M232 95 L258 95" className="about-flow__arrow" />
+          <path d="M477 95 L503 95" className="about-flow__arrow" />
+          <path d="M722 95 L748 95" className="about-flow__arrow" />
+
+          <path d="M250 95 l-10 -6 v12 z" className="about-flow__arrowhead" />
+          <path d="M495 95 l-10 -6 v12 z" className="about-flow__arrowhead" />
+          <path d="M740 95 l-10 -6 v12 z" className="about-flow__arrowhead" />
+        </svg>
       </section>
 
       <section className="grid">
         <div className="card">
-          <h3>How UGC ads flow</h3>
+          <h3>What happens, step by step</h3>
           <ul>
             <li>
-              <strong>1) Offer creation:</strong> Creators or publishers list ad offers and targeting constraints in
-              the marketplace.
+              <strong>1) Offer is posted:</strong> A creator or publisher posts ad inventory in the marketplace.
             </li>
             <li>
-              <strong>2) Event ingestion:</strong> Impression/click events are submitted via SDK integrations to{" "}
-              <code>market-api</code>.
+              <strong>2) Campaign runs:</strong> Views and clicks are sent into Panorama through the event pipeline.
             </li>
             <li>
-              <strong>3) Proof pipeline:</strong> Worker services build proof artifacts and call verifier services to
-              validate delivery claims.
+              <strong>3) Delivery is checked:</strong> Proof and verifier services confirm the activity matches expected
+              campaign behavior.
             </li>
             <li>
-              <strong>4) Settlement intents:</strong> Verified outcomes generate intent records that can be settled via
-              adapter-backed processors.
+              <strong>4) Settlement is tracked:</strong> Verified outcomes create settlement intent records that can be
+              processed by settlement services.
             </li>
           </ul>
         </div>
 
         <div className="card">
-          <h3>Why this matters</h3>
+          <h3>Why people use it</h3>
           <ul>
             <li>
-              <span>Creator alignment</span>
-              <strong>UGC supply can be measured and compensated with transparent rules.</strong>
+              <span>Clearer reporting</span>
+              <strong>Campaign stakeholders can follow the same source of truth for delivery outcomes.</strong>
             </li>
             <li>
-              <span>Verifiability</span>
-              <strong>Proof and verifier lanes reduce trust assumptions around delivery reporting.</strong>
+              <span>Fairer creator economics</span>
+              <strong>UGC supply can be measured and tied to transparent payout logic.</strong>
             </li>
             <li>
-              <span>Programmability</span>
-              <strong>Campaign logic, pacing, and optimization can be automated through agent services.</strong>
+              <span>Less manual ops</span>
+              <strong>Automation services can handle pacing, proof transitions, and optimization actions.</strong>
             </li>
             <li>
-              <span>Composability</span>
-              <strong>Shared schemas and APIs enable integration across apps, dashboards, and future SaaS flows.</strong>
+              <span>Build-friendly platform</span>
+              <strong>Shared APIs and schemas make it easier to add dashboard and SaaS experiences over time.</strong>
             </li>
           </ul>
         </div>
       </section>
 
       <section className="copy longTerm">
-        <h3>Marketplace function in the full protocol</h3>
+        <h3>In plain terms</h3>
         <p>
-          The UGC marketplace is the coordination layer between user-facing experiences and protocol enforcement. It
-          links offer discovery and campaign actions to ingestion events, proof checks, and settlement transitions.
+          Panorama helps teams move from &quot;we think this ad ran&quot; to &quot;we can show what happened and process the
+          next step.&quot; It is not just a listing page — it is a workflow from offer creation to verified outcomes.
         </p>
         <p>
-          As Panorama evolves, this marketplace model supports higher-volume creator ecosystems, data-union patterns,
-          and privacy-preserving optimization loops without sacrificing observability of campaign outcomes.
+          As the network grows, this model supports more creator inventory, more campaign automation, and better
+          accountability without turning every decision into a manual reconciliation task.
         </p>
       </section>
     </main>
