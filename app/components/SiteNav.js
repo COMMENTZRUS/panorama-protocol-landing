@@ -10,9 +10,6 @@ export default function SiteNav() {
       <div className="site-nav__links">
         <Link href="/">Home</Link>
         <Link href="/docs">Documentation</Link>
-        <a href="https://github.com/COMMENTZRUS" target="_blank" rel="noreferrer">
-          GitHub
-        </a>
       </div>
     </nav>
   );

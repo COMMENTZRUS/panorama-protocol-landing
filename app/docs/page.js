@@ -327,9 +327,6 @@ market-api (state updates)  ◄────────────────�
 
       <section className="cta">
         <a href="/">Back to home</a>
-        <a href="https://github.com/COMMENTZRUS" target="_blank" rel="noreferrer" className="cta__secondary">
-          COMMENTZRUS on GitHub
-        </a>
       </section>
     </article>
   );
