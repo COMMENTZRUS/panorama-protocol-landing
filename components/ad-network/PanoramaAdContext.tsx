@@ -11,11 +11,19 @@ import { emitSignedImpression } from "@/lib/ad-network/ingest";
 import { newEventId } from "@/lib/ad-network/ids";
 import { buildSimulatedRiscZeroReceipt } from "@/lib/ad-network/riscZero";
 
+function assetOriginBase(): string {
+  if (typeof process === "undefined" || !process.env.NEXT_PUBLIC_PANORAMA_ASSET_ORIGIN) return "";
+  return String(process.env.NEXT_PUBLIC_PANORAMA_ASSET_ORIGIN).replace(/\/$/, "");
+}
+
+/** Resolve catalog `assetUrl` to a browser-loadable absolute URL. */
 export function resolvePublisherAssetUrl(assetUrl: string): string {
   if (!assetUrl) return "";
   if (/^https?:\/\//i.test(assetUrl)) return assetUrl;
-  if (typeof window === "undefined") return assetUrl;
   const path = assetUrl.startsWith("/") ? assetUrl : `/${assetUrl}`;
+  const envBase = assetOriginBase();
+  if (envBase) return `${envBase}${path}`;
+  if (typeof window === "undefined") return path;
   return `${window.location.origin}${path}`;
 }
 

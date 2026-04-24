@@ -1,7 +1,9 @@
+import Link from "next/link";
+
 export const metadata = {
   title: "Proof of Impression — Panorama Protocol",
   description:
-    "How Panorama records, verifies, and settles proof-of-impression events for transparent ad delivery.",
+    "How Panorama records, verifies, and settles proof-of-impression events for transparent ad delivery — with links to live demos and the delivery ledger.",
 };
 
 const workflow = [
@@ -87,6 +89,16 @@ export default function ProofOfImpressionPage() {
         <p>
           Proof of Impression sits at the center of the marketplace, protocol status, and dCommerce narratives. It is
           the connective layer between event capture, verifier confidence, and programmable settlement outcomes.
+        </p>
+      </section>
+
+      <section className="copy">
+        <h3>See it in the product</h3>
+        <p>
+          Live surfaces that exercise capture → correlate → digest/readout today:{" "}
+          <Link href="/demo">display-first demo</Link>, <Link href="/ad-network">UGC ad network lab</Link> (display +
+          video), and <Link href="/marketplace/protocol-status">protocol status</Link> for pipeline counters. Delivery
+          milestones and what is next are tracked on the <Link href="/roadmap">roadmap</Link>.
         </p>
       </section>
     </main>

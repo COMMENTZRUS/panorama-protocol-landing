@@ -22,7 +22,9 @@ export default function MarketplaceLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`${inter.className} min-h-screen bg-main_background text-foreground`}>
+    <div
+      className={`${inter.className} min-h-screen w-full min-w-0 overflow-x-hidden bg-main_background text-foreground`}
+    >
       <ReduxProvider>
         <MUIProvider>
           <QueryProvider>

@@ -6,6 +6,7 @@ import { useSelector } from "react-redux";
 import { useEffect, useState } from "react";
 import { Contract, EventLog, ethers } from "ethers";
 import { GrantType } from "@/types/grants";
+import { mergeGrantsWithCatalog } from "@/data/externalDataUnionOffers";
 import GrantItem from "@/components/GrantItem";
 import { PANORAMAAvatarIcon } from "../../../../components/PANORAMAAvatar";
 import { marketAddress, defaultRPC } from "@/web3/config";
@@ -97,18 +98,18 @@ export default function OffersContent() {
     }
   }, [deploymentId, access]);
 
-  const grantsToRender =
-    Array.isArray(grantList) && grantList.length > 0 ? grantList : DUMMY_GRANTS;
+  const grantsToRender = mergeGrantsWithCatalog(grantList, DUMMY_GRANTS);
 
   return (
-    <div>
+    <div className="w-full min-w-0 max-w-full">
       {grantsToRender ? (
         <>
           <h1 className="text-2xl text-slate-400 font-semibold">
             Your Purchased Dataset Grants
           </h1>
-          <p className="text-sm text-slate-300 mt-1">
-            Demo grants are shown until your live purchases are indexed.
+          <p className="text-sm text-slate-300 mt-1 max-w-3xl">
+            Live catalog grants from Comment Protocol and TopNews Network appear first; demo grants fill in until
+            on-chain AccessRegistry events are indexed for your deployment.
           </p>
           <br />
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-2">

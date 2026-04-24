@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export const metadata = {
   title: "About — Panorama Protocol",
   description:
@@ -27,7 +29,13 @@ export default function AboutPage() {
 
       <section className="copy about-graphic-card">
         <h3>The flow at a glance</h3>
-        <svg className="about-flow" viewBox="0 0 980 190" role="img" aria-label="Panorama marketplace flow">
+        <svg
+          className="about-flow"
+          viewBox="0 0 980 190"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="Panorama marketplace flow"
+        >
           <rect x="20" y="45" width="210" height="100" rx="14" className="about-flow__box" />
           <rect x="265" y="45" width="210" height="100" rx="14" className="about-flow__box" />
           <rect x="510" y="45" width="210" height="100" rx="14" className="about-flow__box" />
@@ -141,6 +149,14 @@ export default function AboutPage() {
         <p>
           So for non-technical teams: RISC Zero acts like an independent math-backed witness that helps prevent
           tampering, fake delivery, and black-box attribution.
+        </p>
+      </section>
+
+      <section className="copy">
+        <h3>Delivery status</h3>
+        <p>
+          Feature-level status (live, in progress, upcoming) for the marketplace, ad network surfaces, and proof pipeline
+          is maintained on the <Link href="/roadmap">roadmap</Link> page so this About guide can stay conceptual.
         </p>
       </section>
     </main>

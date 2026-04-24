@@ -23,7 +23,17 @@ export function AuthForm({ mode }: Props) {
   }, [ready, authenticated, mode, router]);
 
   return (
-    <div style={{ maxWidth: 520, margin: "0 auto", padding: "28px 20px 8px" }}>
+    <div
+      style={{
+        maxWidth: 520,
+        width: "100%",
+        minWidth: 0,
+        margin: "0 auto",
+        padding: "clamp(20px, 4vw, 28px) clamp(14px, 4vw, 20px) 8px",
+        boxSizing: "border-box",
+        overflowWrap: "anywhere",
+      }}
+    >
       <h1 style={{ color: "#f4ecd8", fontSize: 30, marginBottom: 10 }}>{title}</h1>
       <p style={{ color: "#d8ccec", marginBottom: 18 }}>
         {isSignup

@@ -16,6 +16,7 @@ export default function SiteNav() {
             <Link href="/data-unions">Data Unions</Link>
             <Link href="/dcommerce">dCommerce</Link>
             <Link href="/ad-network">UGC Ad Network</Link>
+            <Link href="/integrations/comment-protocol">Comment Protocol × Panorama</Link>
           </div>
         </details>
         <Link href="/docs">API</Link>

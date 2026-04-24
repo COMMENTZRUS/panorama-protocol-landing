@@ -100,6 +100,11 @@ export function PanoramaDisplayAd({
 
   const serverCreative = displayDecision?.creative;
   const useAdDecision = config.useAdDecision !== false;
+  const [serverImgBroken, setServerImgBroken] = useState(false);
+
+  useEffect(() => {
+    setServerImgBroken(false);
+  }, [serverCreative?.assetUrl, serverCreative?.id]);
 
   return (
     <div
@@ -112,12 +117,18 @@ export function PanoramaDisplayAd({
       <div className="absolute right-2 top-2 z-10 rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-200">
         {serverCreative ? "Panorama · served" : "Panorama · display · RISC Zero–ready"}
       </div>
-      <div className="p-2 pt-8">
+      <div className="px-5 pb-4 pt-10 sm:px-7 sm:pt-12 sm:pb-5">
         {useAdDecision && displayDecisionLoading ? (
-          <div className="flex min-h-[200px] items-center justify-center text-sm text-violet-200/80">
-            Resolving placement via market-api…
+          <div className="relative mx-auto w-full max-w-lg">
+            <div className="opacity-95">{children}</div>
+            <p
+              className="pointer-events-none absolute bottom-2 left-2 right-2 rounded-md bg-black/65 px-2 py-1.5 text-center text-[11px] font-medium text-violet-100"
+              aria-live="polite"
+            >
+              Fetching flight from market-api…
+            </p>
           </div>
-        ) : serverCreative ? (
+        ) : serverCreative && !serverImgBroken ? (
           serverCreative.clickUrl ? (
             <a
               href={serverCreative.clickUrl}
@@ -130,9 +141,10 @@ export function PanoramaDisplayAd({
                 alt={serverCreative.title || label}
                 width={serverCreative.width}
                 height={serverCreative.height}
-                className="mx-auto block h-auto max-h-80 w-full rounded-lg object-contain"
+                className="mx-auto block h-auto max-h-[min(80vh,520px)] w-full rounded-lg object-contain bg-white/5"
                 loading="eager"
                 decoding="async"
+                onError={() => setServerImgBroken(true)}
               />
             </a>
           ) : (
@@ -141,16 +153,25 @@ export function PanoramaDisplayAd({
               alt={serverCreative.title || label}
               width={serverCreative.width}
               height={serverCreative.height}
-              className="mx-auto block h-auto max-h-80 w-full rounded-lg object-contain"
+              className="mx-auto block h-auto max-h-[min(80vh,520px)] w-full rounded-lg object-contain bg-white/5"
               loading="eager"
               decoding="async"
+              onError={() => setServerImgBroken(true)}
             />
           )
         ) : (
-          children
+          <div className="mx-auto w-full max-w-lg">
+            {children}
+            {serverImgBroken ? (
+              <p className="mt-2 text-center text-[11px] text-amber-200/90">
+                Served creative URL failed to load — showing bundled fallback. Check{" "}
+                <code className="rounded bg-black/30 px-1">/demo/crypto-display-ad-demo.png</code> on this origin.
+              </p>
+            ) : null}
+          </div>
         )}
       </div>
-      <div className="flex items-center justify-between border-t border-white/10 px-3 py-2 text-[11px] text-violet-200/90">
+      <div className="flex items-center justify-between border-t border-white/10 px-4 py-2.5 text-[11px] text-violet-200/90">
         <span>Correlation {config.correlationId.slice(0, 12)}…</span>
         <span className="uppercase tracking-wide">{state}</span>
       </div>

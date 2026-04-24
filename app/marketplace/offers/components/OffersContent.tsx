@@ -155,8 +155,8 @@ export default function OffersContent() {
       : DUMMY_ACCOUNT_OFFERS;
 
   return (
-    <div className="w-full xl:w-[1200px]">
-      <div className="w-full flex justify-between items-center">
+    <div className="w-full min-w-0 max-w-full xl:w-[1200px]">
+      <div className="w-full flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl text-slate-400 font-semibold">
           Your Market Offers
         </h1>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const pillars = [
   "Autonomous agents for campaign orchestration",
   "Permissionless publishing and open participation",
@@ -75,6 +77,16 @@ export default function HomePage() {
           flows, enabling verifiable attribution, seamless commerce, and sovereign media ownership across online stores,
           web3 applications, and emerging agent-native platforms.
         </p>
+      </section>
+
+      <section className="cta">
+        <Link href="/roadmap">Roadmap &amp; delivery ledger</Link>
+        <Link className="cta__secondary" href="/demo">
+          Live demo
+        </Link>
+        <Link className="cta__secondary" href="/docs">
+          API
+        </Link>
       </section>
     </main>
   );

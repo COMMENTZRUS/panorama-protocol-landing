@@ -4,9 +4,19 @@ import Link from "next/link";
 
 export default function SaasHome() {
   return (
-    <main style={{ padding: 0, maxWidth: 980, margin: "0 auto", minHeight: "100vh" }}>
+    <main
+      style={{
+        padding: 0,
+        maxWidth: 980,
+        width: "100%",
+        minWidth: 0,
+        margin: "0 auto",
+        minHeight: "100vh",
+        boxSizing: "border-box",
+      }}
+    >
       <Header />
-      <section style={{ padding: 24 }}>
+      <section style={{ padding: "clamp(16px, 4vw, 24px)", overflowWrap: "anywhere" }}>
         <h1 style={{ fontSize: 28, marginBottom: 8, color: "#f4ecd8" }}>Panorama Protocol SaaS</h1>
         <p style={{ marginBottom: 12, color: "#d8ccec" }}>
           Operator console shell (auth, dashboards, and integrations ship next). Env readout below is for wiring

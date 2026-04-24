@@ -118,7 +118,7 @@ export default function ProtocolStatusPage() {
     .reverse();
 
   return (
-    <main className="min-h-screen bg-main_background text-slate-100 p-8">
+    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-main_background text-slate-100 p-4 sm:p-8">
       <div className="mb-6 flex gap-3 flex-wrap">
         <Link
           href="/marketplace"
@@ -131,6 +131,12 @@ export default function ProtocolStatusPage() {
           className="bg-violet-600 text-white rounded px-3 py-2 text-sm font-medium"
         >
           Protocol Status
+        </Link>
+        <Link href="/roadmap" className="border border-violet-400/40 text-slate-200 rounded px-3 py-2 text-sm">
+          Roadmap
+        </Link>
+        <Link href="/docs#roadmap" className="border border-violet-400/40 text-slate-200 rounded px-3 py-2 text-sm">
+          Docs roadmap
         </Link>
       </div>
       <h1 className="text-2xl font-semibold mb-2">Panorama Protocol Status</h1>
@@ -254,7 +260,10 @@ function FeedCard({ title, rows }: { title: string; rows: string[] }) {
       ) : (
         <div className="space-y-2">
           {rows.map((row, idx) => (
-            <div key={`${title}-${idx}`} className="text-xs text-slate-300 bg-black/20 rounded px-2 py-1">
+            <div
+              key={`${title}-${idx}`}
+              className="text-xs text-slate-300 bg-black/20 rounded px-2 py-1 break-words"
+            >
               {row}
             </div>
           ))}

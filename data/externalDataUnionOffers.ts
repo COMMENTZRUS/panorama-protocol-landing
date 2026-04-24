@@ -129,20 +129,35 @@ export const EXTERNAL_DATA_UNION_GRANTS: GrantType[] = [
   },
 ];
 
+/**
+ * Marketplace home merge order:
+ * 1. Partner / public-surface catalog (Comment Protocol, TopNews) — always first.
+ * 2. On-chain or API `publicOffers` when present (deduped by id).
+ * 3. Streamy OS / UGC demo rows — always appended so dummy inventory stays visible below partners
+ *    even when the contract already has listings.
+ */
 export function mergeHomeOffersWithCatalog(
   publicOffers: OfferType[] | null,
   dummyOffers: OfferType[]
 ): OfferType[] {
   const out: OfferType[] = [...EXTERNAL_DATA_UNION_OFFERS];
   const seen = new Set(out.map((o) => o.id));
-  const rest =
-    Array.isArray(publicOffers) && publicOffers.length > 0 ? publicOffers : dummyOffers;
-  for (const o of rest) {
+
+  const chain = Array.isArray(publicOffers) ? publicOffers : [];
+  for (const o of chain) {
     if (!seen.has(o.id)) {
       out.push(o);
       seen.add(o.id);
     }
   }
+
+  for (const o of dummyOffers) {
+    if (!seen.has(o.id)) {
+      out.push(o);
+      seen.add(o.id);
+    }
+  }
+
   return out;
 }
 

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export const metadata = {
   title: "Data Unions — Panorama Protocol",
   description:
@@ -26,6 +28,10 @@ export default function DataUnionsPage() {
           advertisers, and settlement logic. They help transform raw behavior into privacy-preserving cohort signals that
           can be used for targeting, verification, and fair value distribution.
         </p>
+        <p>
+          For what is shipped vs planned across marketplace, ingest, proof, and integrations, see the{" "}
+          <Link href="/roadmap">Panorama roadmap</Link> — especially the marketplace and trust workstreams.
+        </p>
       </section>
 
       <section className="copy data-unions-graphic-card">
@@ -33,6 +39,7 @@ export default function DataUnionsPage() {
         <svg
           className="data-unions-graphic"
           viewBox="0 0 1280 620"
+          preserveAspectRatio="xMidYMid meet"
           role="img"
           aria-label="Panorama data unions and decentralized ad auction architecture diagram"
         >

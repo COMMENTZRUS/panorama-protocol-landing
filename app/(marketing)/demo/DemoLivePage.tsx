@@ -19,6 +19,64 @@ import {
 } from "@/components/ad-network";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
 
+/** Slot creative: PNG from `public/demo`, with inline SVG if the file is missing or blocked. */
+function DemoDisplaySlotCreative() {
+  const [pngBroken, setPngBroken] = useState(false);
+  if (pngBroken) {
+    return (
+      <svg
+        role="img"
+        aria-label="Sponsored crypto news display: Ostium RWA DEX, Blockworks, Explore Today"
+        viewBox="0 0 300 250"
+        className="mx-auto h-auto w-full max-w-lg rounded-lg border border-violet-400/35 shadow-sm"
+      >
+        <defs>
+          <linearGradient id="demo-ad-shine" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.15" />
+          </linearGradient>
+        </defs>
+        <rect width="300" height="250" fill="url(#demo-ad-shine)" rx="12" />
+        <text x="24" y="42" fill="#e9d5ff" fontSize="15" fontFamily="system-ui, sans-serif" fontWeight="600">
+          Crypto and RWA
+        </text>
+        <text x="24" y="68" fill="#c4b5fd" fontSize="11" fontFamily="system-ui, sans-serif">
+          Ostium · Blockworks · demo placement
+        </text>
+        <rect x="24" y="88" width="252" height="126" rx="8" fill="rgba(255,255,255,0.08)" />
+        <text x="150" y="156" fill="#a78bfa" fontSize="10" textAnchor="middle" fontFamily="system-ui, sans-serif">
+          Fallback (PNG failed to load)
+        </text>
+        <rect x="24" y="222" width="140" height="20" rx="4" fill="#7c3aed" />
+        <text
+          x="94"
+          y="236"
+          fill="#faf5ff"
+          fontSize="10"
+          textAnchor="middle"
+          fontFamily="system-ui, sans-serif"
+          fontWeight="600"
+        >
+          Explore
+        </text>
+      </svg>
+    );
+  }
+  return (
+    <img
+      src="/demo/crypto-display-ad-demo.png"
+      alt="Sponsored crypto news display: Ostium RWA DEX, Blockworks, Explore Today"
+      width={300}
+      height={250}
+      loading="eager"
+      fetchPriority="high"
+      decoding="async"
+      className="mx-auto h-auto w-full max-w-lg rounded-lg object-contain bg-white shadow-sm"
+      onError={() => setPngBroken(true)}
+    />
+  );
+}
+
 const pipeline = [
   {
     id: "01",
@@ -87,16 +145,62 @@ export default function DemoLivePage() {
         </h2>
       </section>
 
+      <section className="copy demo-v3-plain demo-v3-section-pad mx-auto max-w-3xl" aria-label="What this demo is">
+        <h2 className="demo-v3-plain__title">A real ad on our real ad network</h2>
+        <p className="docs__prose mb-3">
+          The creative in the live purple card below is not a looping Lottie or a canned animation. It is loaded like production
+          inventory: Panorama&apos;s <strong>market-api</strong> chooses an active line item for this placement, returns
+          the creative and click URL, and your browser renders it. Partner sites (for example Comment Protocol and
+          TopNews) use the <strong>same API and placement model</strong>—so what you trigger here is the same contract as
+          live traffic on those domains when their embeds are pointed at your deployed API.
+        </p>
+        <p className="docs__prose mb-3">
+          When measurement consent is on, we only send an impression after the ad has been <strong>actually visible</strong>{" "}
+          in your viewport for a short dwell time. That keeps &quot;counts&quot; closer to real human attention than a
+          fire-and-forget pixel hidden off-screen.
+        </p>
+        <h3 className="demo-v3-plain__subtitle">How it works, without the jargon</h3>
+        <ol className="demo-v3-plain__steps">
+          <li>
+            <strong>Ask for an ad.</strong> The page calls the decision endpoint; the server replies with which campaign
+            won and which image or asset to show.
+          </li>
+          <li>
+            <strong>Show it like any display unit.</strong> You get a normal banner (IAB-style sizing) with a label so
+            it is obvious this is sponsored.
+          </li>
+          <li>
+            <strong>Measure fairly.</strong> We watch scroll and visibility. If the ad is on screen enough, we record
+            one impression event—not before.
+          </li>
+          <li>
+            <strong>Sign and store.</strong> That event is sent to <code>/ingest/impression</code> with a deterministic
+            mock signature (demo stand-in for a production key) and a correlation id, so analytics and the proof strip
+            can line up with the same spine we use toward verifier-grade workflows.
+          </li>
+        </ol>
+      </section>
+
       <PanoramaAdProvider config={config}>
-        <section className="copy max-w-4xl mx-auto">
+        <section
+          className="copy demo-v3-live-ad-card"
+          aria-label="Live display ad demo"
+        >
+          <h2 className="demo-v3-live-ad__title">Live unit on the real network</h2>
           <p className="docs__prose mb-4">
-            Creative and campaign are resolved from <code>GET /v1/display/ads</code> when your API is reachable; the
-            digest still matches the <strong>RISC Zero</strong> guest story (prover runs out of band). Partner sites
-            use the <strong>same placement IDs</strong> and your deployed <code>NEXT_PUBLIC_API_URL</code> so their
-            traffic rolls up into the board below.
+            This is the same path production publishers use: your browser asks our ad server for a decision, we return a
+            real creative and landing URL, and you see an ordinary display unit. When you keep measurement on, we only
+            count an impression after the ad has been on screen long enough (viewability + short dwell)—then we send one
+            signed event to our API so analytics and proofs line up. The small strip under the ad is the technical
+            receipt preview (RISC Zero story in simulation here).
+          </p>
+          <p className="docs__prose mb-5 text-sm text-violet-200/85">
+            Technical detail: the decision call is <code>GET /v1/display/ads</code> against your configured{" "}
+            <code>NEXT_PUBLIC_API_URL</code>. Partner traffic uses the same placement ids, so it rolls into the board
+            further down this page.
           </p>
 
-          <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
+          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
             <label className="flex cursor-pointer items-center gap-2 text-[#e6dbf5]">
               <input
                 type="checkbox"
@@ -104,7 +208,7 @@ export default function DemoLivePage() {
                 onChange={(e) => setConsentGranted(e.target.checked)}
                 className="h-4 w-4 rounded border-violet-400/50"
               />
-              Measurement consent (required for live POST)
+              Allow measurement (needed for a live POST to the API)
             </label>
             <label className="flex items-center gap-2 text-[#e6dbf5]">
               <span className="text-violet-300/90">RISC Zero</span>
@@ -131,21 +235,79 @@ export default function DemoLivePage() {
               viewabilityThreshold={0.45}
               dwellMs={750}
             >
-              <img
-                src="/demo/crypto-display-ad-demo.png"
-                alt="Crypto news display advertisement: Ostium RWA DEX, blockworks, Explore Today"
-                className="mx-auto block h-auto w-full max-w-lg rounded-lg object-contain"
-                loading="eager"
-                decoding="async"
-              />
+              <DemoDisplaySlotCreative />
             </PanoramaDisplayAd>
 
             <AdNetworkProofStrip />
           </div>
+
+          <div
+            className="demo-v3-inline-compare mx-auto mt-10 max-w-4xl border-t border-white/12 pt-10"
+            aria-label="Web2 versus Web3 style ad networks"
+          >
+            <h2 className="demo-v3-compare__title">Web2 ad networks vs Panorama (Web3-native style)</h2>
+            <p id="demo-compare-intro" className="docs__prose mb-5 max-w-none">
+              Short side-by-side of what you are used to in programmatic Web2 versus what we are building toward with open
+              APIs, attestable impressions, and programmable settlement.
+            </p>
+            <div className="demo-v3-compare-scroll">
+              <table className="demo-v3-compare-table" aria-describedby="demo-compare-intro">
+                <thead>
+                  <tr>
+                    <th scope="col">Topic</th>
+                    <th scope="col">Typical Web2 stack</th>
+                    <th scope="col">Panorama (this demo + roadmap)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">Where the ad decision lives</th>
+                    <td>Often a black box inside a closed SSP or exchange; publishers see aggregates, not the raw policy.</td>
+                    <td>
+                      <code>GET /v1/display/ads</code> returns a concrete line item, creative, and placement ids you can
+                      log and reproduce.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Proof you got what you paid for</th>
+                    <td>Trust counterparty dashboards; disputes settle slowly with spreadsheets and make-goods.</td>
+                    <td>
+                      Viewability-gated events plus a signed payload path toward <strong>proof-of-impression</strong>{" "}
+                      (PoI) and third-party verification—not just a blind pixel.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Identity and correlation</th>
+                    <td>Cross-site profiles and device graphs; hard for users or auditors to inspect.</td>
+                    <td>
+                      Correlation ids tie events across services; this demo keeps PII out of the journal and focuses on
+                      policy-safe measurement fields.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Settlement</th>
+                    <td>Net-30 to net-90 style rails; money movement disconnected from delivery proof.</td>
+                    <td>
+                      Roadmap: tie verified receipts to <strong>programmable settlement</strong> (on-chain or hybrid) so
+                      payout follows evidence, not only trust.
+                    </td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Who can build on it</th>
+                    <td>Partner APIs are proprietary; switching costs are high.</td>
+                    <td>
+                      HTTP-first: any site can embed the slot, reserve placements in the marketplace, and roll into the
+                      same <code>market-api</code> analytics you see on this page.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </section>
       </PanoramaAdProvider>
 
-      <section className="copy max-w-4xl mx-auto px-4 sm:px-0" aria-label="Partner live examples">
+      <section className="copy demo-v3-section-pad mx-auto max-w-4xl" aria-label="Partner live examples">
         <h2 className="text-lg font-semibold text-[#f2e8ff] mb-2">Partner display inventory (live rollup)</h2>
         <p className="docs__prose mb-4">
           These are the placement IDs wired in <code>market-api</code> today. When{" "}
@@ -230,8 +392,8 @@ export default function DemoLivePage() {
         </div>
       </section>
 
-      <section className="demo-v3-layman mx-auto mt-8 max-w-3xl" aria-label="Plain-English summary">
-        <h3>In one sentence</h3>
+      <section className="demo-v3-layman demo-v3-section-pad mx-auto mt-8 max-w-3xl" aria-label="Technical summary">
+        <h3>One-line technical recap</h3>
         <p>
           When the ad is truly in view, Panorama records a <strong>signed, correlated impression</strong>, binds a{" "}
           <strong>RISC Zero–style journal digest</strong> to that event, and hands off to the same verifier/settlement

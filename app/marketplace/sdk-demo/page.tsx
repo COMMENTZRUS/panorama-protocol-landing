@@ -49,7 +49,7 @@ export default function SdkDemoPage() {
   const [status, setStatus] = useState<string>("Idle");
 
   return (
-    <main className="min-h-screen bg-main_background text-slate-100 p-8">
+    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-main_background text-slate-100 p-4 sm:p-8">
       <h1 className="text-2xl font-semibold mb-2">Panorama SDK Demo</h1>
       <p className="text-slate-300 mb-6">
         Emit signed PoI events directly to the local ingestion API.

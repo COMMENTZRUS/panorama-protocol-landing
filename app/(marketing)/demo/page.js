@@ -3,9 +3,14 @@ import DemoLivePage from "./DemoLivePage";
 export const metadata = {
   title: "Live demo — Panorama display ad + PoI",
   description:
-    "Interactive Panorama demo: viewability-gated Crypto display creative, signed /ingest/impression, and simulated RISC Zero journal binding aligned with production verifier flow.",
+    "Real display inventory on Panorama market-api: plain-English walkthrough, Web2 vs Web3 comparison, viewability-gated signed impressions, and live partner rollup.",
 };
 
 export default function DemoPage() {
-  return <DemoLivePage />;
+  return (
+    <>
+      <link rel="preload" href="/demo/crypto-display-ad-demo.png" as="image" />
+      <DemoLivePage />
+    </>
+  );
 }
