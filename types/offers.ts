@@ -11,6 +11,16 @@ export type OfferType = {
   bid?: number;
   qualityScore?: number;
   campaignId?: string;
+  /** Off-chain catalog row: hide on-chain Buy and show `sourceUrl` instead. */
+  purchaseOnChain?: boolean;
+  /** Short partner name for badges and CTA copy. */
+  sourceLabel?: string;
+  /** Canonical page for this listing (Comment Protocol thread, TopNews home, etc.). */
+  sourceUrl?: string;
+  /** In-app path (e.g. `/marketplace?placement=…`) for “Buy on Panorama” when `purchaseOnChain` is false. */
+  panoramaReserveUrl?: string;
+  /** Label for the Panorama reserve CTA (defaults in UI). */
+  panoramaReserveLabel?: string;
 };
 
 export interface CreateOfferPayload {

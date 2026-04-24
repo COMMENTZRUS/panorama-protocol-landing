@@ -3,10 +3,12 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { OfferType } from "@/types/offers";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAlertsService } from "@/components/services/useAlertsService";
 import { useAccount, useSignMessage } from "wagmi";
 import { parseEther } from "ethers";
+import { MARKETPLACE_LISTING_SYMBOL } from "@/lib/marketplaceDisplay";
 import { useDispatch, useSelector } from "react-redux";
 import { walletSignin } from "@/utils";
 import { setSigninMessage } from "@/store";
@@ -46,6 +48,9 @@ export default function OfferItem({
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
 
   const buyOffer = async (item: OfferType) => {
+    if (item.purchaseOnChain === false) {
+      return;
+    }
     if (!address) {
       setErrorAlert("No Wallet Connection", "The wallet is not connected.");
       return;
@@ -105,16 +110,21 @@ export default function OfferItem({
   }, [isAuth]);
 
   return (
-    <div className="w-[380px] group flex flex-col items-center rounded-md overflow-hidden gap-x-8 bg-main_color cursor-pointer transition py-4 px-8 shadow-[rgba(0,0,0,0.14)_0_0.125rem_0.125rem_0,rgba(0,0,0,0.2)_0_0.1875rem_0.0625rem_-0.125rem,rgba(0,0,0,0.12)_0_0.0625rem_0.3125rem_0]">
+    <div
+      id={`offer-${offer.id}`}
+      className="w-full min-w-0 max-w-[380px] group flex flex-col items-center rounded-md overflow-hidden gap-x-8 bg-main_color cursor-pointer transition py-4 px-4 sm:px-8 shadow-[rgba(0,0,0,0.14)_0_0.125rem_0.125rem_0,rgba(0,0,0,0.2)_0_0.1875rem_0.0625rem_-0.125rem,rgba(0,0,0,0.12)_0_0.0625rem_0.3125rem_0]"
+    >
       <div className="flex flex-col items-start w-full pt-4 gap-y-1">
-        {/* <p className="truncate w-full pb-4">ID: {offer.id}</p> */}
+        {offer.sourceLabel ? (
+          <p className="text-xs font-semibold uppercase tracking-wide text-violet-300 pb-1">{offer.sourceLabel}</p>
+        ) : null}
         {offer.title ? (
           <p className="truncate w-full pb-4">{offer.title}</p>
         ) : (
           <p className="text-slate-500 text-sm pb-4 w-full">No Title</p>
         )}
         {offer.description ? (
-          <p className="text-slate-300 text-sm pb-4 w-full truncat">
+          <p className="text-slate-300 text-sm pb-4 w-full min-w-0 break-words">
             {offer.description}
           </p>
         ) : (
@@ -148,7 +158,7 @@ export default function OfferItem({
           offer.term === "0"
             ? "Unlimited Access Price"
             : "Access Per Second Price"
-        }: ${offer.price} PANORAMA`}</p>
+        }: ${offer.price} ${MARKETPLACE_LISTING_SYMBOL}`}</p>
       </div>
       <div className="flex justify-center w-full">
         {pathname === "/marketplace/offers" && (
@@ -160,15 +170,32 @@ export default function OfferItem({
             Remove
           </Button>
         )}
-        {pathname === "/marketplace" && (
-          <Button
-            className="hover:bg-main_gray"
-            variant={"outline"}
-            onClick={() => buyOffer(offer)}
-          >
-            Buy
-          </Button>
-        )}
+        {pathname === "/marketplace" &&
+          (offer.purchaseOnChain === false ? (
+            <div className="flex w-full flex-col gap-2 items-stretch">
+              {offer.panoramaReserveUrl ? (
+                <Button className="bg-violet-600 text-white hover:bg-violet-500" variant="default" asChild>
+                  <Link href={offer.panoramaReserveUrl}>{offer.panoramaReserveLabel ?? "Buy on Panorama"}</Link>
+                </Button>
+              ) : null}
+              {offer.sourceUrl ? (
+                <Button className="hover:bg-main_gray" variant="outline" asChild>
+                  <a href={offer.sourceUrl} target="_blank" rel="noreferrer">
+                    Open {offer.sourceLabel ?? "partner site"}
+                  </a>
+                </Button>
+              ) : null}
+              {!offer.panoramaReserveUrl && !offer.sourceUrl ? (
+                <Button className="hover:bg-main_gray" variant="outline" disabled>
+                  Catalog listing
+                </Button>
+              ) : null}
+            </div>
+          ) : (
+            <Button className="hover:bg-main_gray" variant={"outline"} onClick={() => buyOffer(offer)}>
+              Buy
+            </Button>
+          ))}
       </div>
     </div>
   );

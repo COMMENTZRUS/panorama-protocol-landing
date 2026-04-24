@@ -20,6 +20,7 @@ import { walletSignin } from "@/utils";
 import { setSigninMessage } from "@/store";
 import { useAccountVerify, useCreateOffer } from "@/hooks";
 import { Contract, TransactionResponse, EventLog } from "ethers";
+import { MARKETPLACE_LISTING_SYMBOL } from "@/lib/marketplaceDisplay";
 
 type AddOfferDialogProps = {
   deploymentId?: string;
@@ -234,7 +235,7 @@ export default function AddOfferDialog({
                   autoComplete: "off",
                 }}
                 type="text"
-                label={"Price (PANORAMA)"}
+                label={`Price (${MARKETPLACE_LISTING_SYMBOL})`}
                 variant="standard"
                 fullWidth
                 value={offerPrice}

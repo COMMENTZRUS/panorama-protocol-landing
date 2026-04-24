@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import OfferItem from "@/components/OfferItem";
 import { PANORAMAAvatarIcon } from "../../../../components/PANORAMAAvatar";
 import { StoreStateType } from "@/types/store";
@@ -12,6 +13,7 @@ import { useSelector, useDispatch } from "react-redux";
 import { setApiPublicOffers } from "@/store";
 import { Contract, ethers } from "ethers";
 import { OfferType } from "@/types/offers";
+import { mergeHomeOffersWithCatalog } from "@/data/externalDataUnionOffers";
 
 const DUMMY_MARKET_OFFERS: OfferType[] = [
   {
@@ -94,6 +96,9 @@ const DUMMY_MARKET_OFFERS: OfferType[] = [
 ];
 
 export default function HomeContent() {
+  const searchParams = useSearchParams();
+  const placement = searchParams.get("placement");
+
   const dispatch = useDispatch();
   const { getAllOffers } = useGetContractOffers();
 
@@ -147,6 +152,14 @@ export default function HomeContent() {
   }, [apiPublicOffers, marketContract]);
 
   useEffect(() => {
+    if (!placement) return;
+    const frame = window.requestAnimationFrame(() => {
+      document.getElementById(`offer-${placement}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [placement]);
+
+  useEffect(() => {
     const runAuction = async () => {
       try {
         setAuctionError("");
@@ -165,14 +178,22 @@ export default function HomeContent() {
     runAuction();
   }, [publicOffers]);
 
-  const offersToRender =
-    Array.isArray(publicOffers) && publicOffers.length > 0
-      ? publicOffers
-      : DUMMY_MARKET_OFFERS;
+  const offersToRender = mergeHomeOffersWithCatalog(publicOffers, DUMMY_MARKET_OFFERS);
 
   return (
-    <div className="w-full xl:w-[1200px]">
+    <div className="w-full min-w-0 max-w-full xl:w-[1200px]">
       <h1 className="text-2xl text-slate-400 font-semibold">Market Offers</h1>
+      <p className="text-sm text-slate-400 mt-2 max-w-3xl">
+        Includes live catalog entries from{" "}
+        <a className="text-violet-300 underline" href="https://commentprotocol.com" target="_blank" rel="noreferrer">
+          Comment Protocol
+        </a>{" "}
+        and{" "}
+        <a className="text-violet-300 underline" href="https://topnews.network" target="_blank" rel="noreferrer">
+          TopNews Network
+        </a>{" "}
+        (links open the real sites). Panorama demo offers fill the grid when the chain has no listings yet.
+      </p>
       <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
           <p className="text-xs text-slate-300">Sample active campaigns</p>
@@ -187,8 +208,8 @@ export default function HomeContent() {
           <p className="text-lg font-semibold">420 ms</p>
         </div>
       </div>
-      <div className="mt-4 p-4 rounded border border-violet-400/30 bg-violet-900/20">
-        <div className="flex items-center justify-between">
+        <div className="mt-4 min-w-0 max-w-full p-4 rounded border border-violet-400/30 bg-violet-900/20">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-medium">RTB Winner Preview</h2>
           <button
             className="bg-violet-600 hover:bg-violet-500 px-3 py-1 rounded text-sm"
@@ -221,9 +242,9 @@ export default function HomeContent() {
             {auctionWinners.map((winner, idx) => (
               <div
                 key={`${winner.offerId}-${idx}`}
-                className="text-sm bg-black/20 rounded px-3 py-2 flex justify-between"
+                className="text-sm bg-black/20 rounded px-3 py-2 flex flex-wrap gap-x-4 gap-y-1 justify-between"
               >
-                <span>Offer: {winner.offerId}</span>
+                <span className="min-w-0 break-words">Offer: {winner.offerId}</span>
                 <span>Score: {winner.score}</span>
                 <span>Bid: {winner.bid}</span>
                 <span>Quality: {winner.quality}</span>
@@ -235,15 +256,24 @@ export default function HomeContent() {
       {offersToRender ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-10">
           {offersToRender.map((offer) => {
+            const ring = placement === offer.id;
             return (
-              <OfferItem
+              <div
                 key={offer.id}
-                offer={offer}
-                deploymentId={deploymentId}
-                purchase={purchase}
-                remove={() => {}}
-                setRemoveOfferId={() => {}}
-              />
+                className={
+                  ring
+                    ? "rounded-xl p-1 shadow-[0_0_28px_rgba(251,191,36,0.22)] ring-2 ring-amber-400/90"
+                    : undefined
+                }
+              >
+                <OfferItem
+                  offer={offer}
+                  deploymentId={deploymentId}
+                  purchase={purchase}
+                  remove={() => {}}
+                  setRemoveOfferId={() => {}}
+                />
+              </div>
             );
           })}
         </div>
