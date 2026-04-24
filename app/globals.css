@@ -474,9 +474,113 @@ li {
   fill: #c9b8ff;
 }
 
+/* —— Data unions page graphic —— */
+.data-unions-graphic-card h3 {
+  margin-bottom: 14px;
+}
+
+.data-unions-graphic {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.du-box {
+  fill: rgba(18, 8, 52, 0.78);
+  stroke: rgba(241, 230, 210, 0.3);
+  stroke-width: 2.2;
+}
+
+.du-title {
+  fill: var(--text-main);
+  font-size: 38px;
+  font-weight: 700;
+}
+
+.du-heading {
+  fill: var(--text-main);
+  font-size: 44px;
+  font-weight: 600;
+}
+
+.du-arrow {
+  stroke: #c9b8ff;
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+}
+
+.du-arrowhead {
+  fill: #c9b8ff;
+}
+
+.du-core {
+  fill: rgba(18, 8, 52, 0.78);
+  stroke: rgba(241, 230, 210, 0.35);
+  stroke-width: 2.5;
+}
+
+.du-core-title {
+  fill: #ffffff;
+  font-size: 52px;
+  font-weight: 700;
+}
+
+.du-core-sub {
+  fill: #ded0f4;
+  font-size: 34px;
+  font-weight: 500;
+}
+
+.du-inner-box {
+  fill: rgba(10, 4, 34, 0.62);
+  stroke: rgba(241, 230, 210, 0.42);
+  stroke-width: 2;
+}
+
+.du-inner-title {
+  fill: #ffffff;
+  font-size: 42px;
+  font-weight: 600;
+}
+
+.du-side-title {
+  fill: var(--text-main);
+  font-size: 50px;
+  font-weight: 600;
+}
+
+.du-zk-circle {
+  fill: rgba(13, 7, 37, 0.9);
+  stroke: #8a63ff;
+  stroke-width: 3;
+}
+
+.du-zk-text {
+  fill: #8a63ff;
+  font-size: 46px;
+  font-weight: 800;
+}
+
+.du-side-note {
+  fill: #e6dbf5;
+  font-size: 34px;
+  font-weight: 500;
+}
+
+.du-footer {
+  fill: #ffffff;
+  font-size: 54px;
+  font-weight: 700;
+}
+
 @media (max-width: 900px) {
   .about-flow {
     min-width: 860px;
+  }
+
+  .data-unions-graphic {
+    min-width: 1160px;
   }
 
   .docs__roadmap-grid {
