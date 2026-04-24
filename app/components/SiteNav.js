@@ -18,7 +18,7 @@ export default function SiteNav() {
             <Link href="/ad-network">UGC Ad Network</Link>
           </div>
         </details>
-        <Link href="/docs">Docs</Link>
+        <Link href="/docs">API</Link>
         <Link href="/roadmap">Roadmap</Link>
         <Link href="/proof-of-impression">Proof of Impression</Link>
         <Link href="/demo">Demo</Link>

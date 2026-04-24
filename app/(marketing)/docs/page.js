@@ -1,7 +1,7 @@
 export const metadata = {
-  title: "Documentation — Panorama Protocol",
+  title: "API — Panorama Protocol",
   description:
-    "README-style guide to Panorama repos: market proof pipeline, dashboard, SaaS starter, and public sites — how pieces connect.",
+    "Panorama API reference and developer guide: endpoints, auth, examples, plus repository map and stack architecture.",
 };
 
 const gh = (repo) => `https://github.com/search?q=${encodeURIComponent(repo)}&type=repositories`;
@@ -19,11 +19,11 @@ export default function DocsPage() {
   return (
     <article className="page docs">
       <header className="docs__header">
-        <p className="eyebrow">API + Repository Map</p>
-        <h1>Documentation</h1>
+        <p className="eyebrow">API + developer docs</p>
+        <h1>API</h1>
         <p className="docs__lede">
           This page starts with a practical <strong>API reference</strong>, then continues into a README-style
-          architecture and repository map. It is the single docs surface for API usage and system context.
+          architecture and repository map. It is the single surface for API usage and system context.
         </p>
       </header>
 
