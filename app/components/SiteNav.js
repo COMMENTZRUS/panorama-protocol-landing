@@ -12,6 +12,7 @@ export default function SiteNav() {
         <Link href="/about">About</Link>
         <Link href="/docs">Docs</Link>
         <Link href="/data-unions">Data Unions</Link>
+        <Link href="/proof-of-impression">Proof of Impression</Link>
         <Link href="/dcommerce">dCommerce</Link>
         <Link href="/demo">Demo</Link>
         <Link href="/marketplace">Marketplace</Link>
