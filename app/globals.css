@@ -232,6 +232,51 @@ li {
   color: var(--text-main);
 }
 
+.site-nav__dropdown {
+  position: relative;
+}
+
+.site-nav__dropdown summary {
+  list-style: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.site-nav__dropdown summary::-webkit-details-marker {
+  display: none;
+}
+
+.site-nav__dropdown[open] summary,
+.site-nav__dropdown summary:hover {
+  color: var(--text-main);
+}
+
+.site-nav__dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 190px;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: rgba(17, 7, 47, 0.97);
+  z-index: 20;
+}
+
+.site-nav__dropdown-menu a {
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.site-nav__dropdown-menu a:hover {
+  color: var(--text-main);
+}
+
 /* —— Documentation page —— */
 .docs__header {
   text-align: left;

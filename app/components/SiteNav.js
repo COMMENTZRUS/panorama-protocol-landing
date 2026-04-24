@@ -9,14 +9,18 @@ export default function SiteNav() {
       </Link>
       <div className="site-nav__links">
         <Link href="/">Home</Link>
-        <Link href="/about">About</Link>
+        <details className="site-nav__dropdown">
+          <summary>About</summary>
+          <div className="site-nav__dropdown-menu">
+            <Link href="/about">Overview</Link>
+            <Link href="/data-unions">Data Unions</Link>
+            <Link href="/dcommerce">dCommerce</Link>
+            <Link href="/ad-network">UGC Ad Network</Link>
+          </div>
+        </details>
         <Link href="/docs">Docs</Link>
-        <Link href="/api">API</Link>
         <Link href="/roadmap">Roadmap</Link>
-        <Link href="/ad-network">Ad Network</Link>
-        <Link href="/data-unions">Data Unions</Link>
         <Link href="/proof-of-impression">Proof of Impression</Link>
-        <Link href="/dcommerce">dCommerce</Link>
         <Link href="/demo">Demo</Link>
         <Link href="/marketplace">Marketplace</Link>
         <Link href="/saas">SaaS</Link>

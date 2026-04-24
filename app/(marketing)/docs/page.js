@@ -5,20 +5,92 @@ export const metadata = {
 };
 
 const gh = (repo) => `https://github.com/search?q=${encodeURIComponent(repo)}&type=repositories`;
+const apiEndpoints = [
+  { method: "GET", path: "/health", note: "Basic service health check." },
+  { method: "POST", path: "/auth/nonce", note: "Request wallet nonce for auth flow." },
+  { method: "POST", path: "/auth/verify", note: "Verify wallet signature and issue access token." },
+  { method: "GET", path: "/offers/public", note: "Read public market offers." },
+  { method: "POST", path: "/ingest/impression", note: "Submit signed impression event payload." },
+  { method: "POST", path: "/ingest/click", note: "Submit signed click event payload." },
+  { method: "GET", path: "/debug/state", note: "Inspect pipeline state for protocol status views." },
+];
 
 export default function DocsPage() {
   return (
     <article className="page docs">
       <header className="docs__header">
-        <p className="eyebrow">Repository map</p>
+        <p className="eyebrow">API + Repository Map</p>
         <h1>Documentation</h1>
         <p className="docs__lede">
-          This page is a <strong>README-style overview</strong> of the Panorama-named repositories: what each codebase
-          is responsible for, which folders matter, and how the <strong>market stack</strong> ties ingestion, proofs,
-          verification, and settlement together. For field-level API detail, use the linked repo files (
-          <code>LOCAL_STACK.md</code>, <code>SERVICES_API.md</code>).
+          This page starts with a practical <strong>API reference</strong>, then continues into a README-style
+          architecture and repository map. It is the single docs surface for API usage and system context.
         </p>
       </header>
+
+      <section className="copy docs__section" id="api">
+        <h2>API quick reference (first)</h2>
+        <p className="docs__prose">
+          The frontend uses <code>NEXT_PUBLIC_API_URL</code> as the API origin (commonly{" "}
+          <code>http://localhost:4010</code> in local development).
+        </p>
+
+        <h3>Auth flow</h3>
+        <ul className="docs__list">
+          <li>
+            Request nonce from <code>/auth/nonce</code>.
+          </li>
+          <li>
+            Sign nonce with wallet.
+          </li>
+          <li>
+            Send signature to <code>/auth/verify</code> and receive bearer token.
+          </li>
+          <li>
+            Use <code>Authorization: Bearer &lt;token&gt;</code> on protected routes.
+          </li>
+        </ul>
+
+        <h3>Core endpoints</h3>
+        <table className="docs__table" aria-label="Panorama API endpoints">
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Path</th>
+              <th>Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            {apiEndpoints.map((ep) => (
+              <tr key={`${ep.method}-${ep.path}`}>
+                <td>
+                  <strong>{ep.method}</strong>
+                </td>
+                <td>
+                  <code>{ep.path}</code>
+                </td>
+                <td>{ep.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        <h3>Real call examples</h3>
+        <p className="docs__prose">Health + debug state:</p>
+        <div className="docs__flow">{`curl http://localhost:4010/health
+curl http://localhost:4010/debug/state`}</div>
+        <p className="docs__prose">Nonce request:</p>
+        <div className="docs__flow">{`curl -X POST http://localhost:4010/auth/nonce \\
+  -H "Content-Type: application/json" \\
+  -d "{\"address\":\"0xabc123...\"}"`}</div>
+        <p className="docs__prose">Impression ingestion:</p>
+        <div className="docs__flow">{`curl -X POST http://localhost:4010/ingest/impression \\
+  -H "Content-Type: application/json" \\
+  -d "{\"eventId\":\"evt_001\",\"placementId\":\"home-top\",\"campaignId\":\"cmp_01\",\"signature\":\"0x...\"}"`}</div>
+        <p className="docs__prose">
+          For full field schemas and expanded HTTP surface details, see <code>SERVICES_API.md</code> and{" "}
+          <code>LOCAL_STACK.md</code> in the market repository.
+        </p>
+      </section>
 
       <section className="copy docs__section" id="what-is-panorama">
         <h2>What &quot;Panorama Protocol&quot; means in these repos</h2>
