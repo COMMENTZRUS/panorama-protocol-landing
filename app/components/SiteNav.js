@@ -19,12 +19,12 @@ export default function SiteNav() {
             <Link href="/integrations/comment-protocol">Comment Protocol × Panorama</Link>
           </div>
         </details>
+        <Link href="/proof-of-impression">Proof of Impression</Link>
         <Link href="/docs">API</Link>
         <Link href="/roadmap">Roadmap</Link>
-        <Link href="/proof-of-impression">Proof of Impression</Link>
         <Link href="/demo">Demo</Link>
         <Link href="/marketplace">Marketplace</Link>
-        <Link href="/saas">SaaS</Link>
+        <Link href="/saas/login">Login</Link>
       </div>
     </nav>
   );
