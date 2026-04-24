@@ -11,6 +11,14 @@ const stats = [
   { label: "Design target", value: "Privacy-first ad coordination at scale" }
 ];
 
+const homepagePipeline = [
+  "Input: Publisher SDK",
+  "Ingestion & Correlation",
+  "ZK-Proving Forge",
+  "Verifier Gate",
+  "Settlement & Optimization",
+];
+
 export default function HomePage() {
   return (
     <main className="page">
@@ -75,6 +83,21 @@ export default function HomePage() {
           flows, enabling verifiable attribution, seamless commerce, and sovereign media ownership across online stores,
           web3 applications, and emerging agent-native platforms.
         </p>
+      </section>
+
+      <section className="home-pipeline-graphic" aria-label="Simplified proof-of-impression pipeline graphic">
+        <h3>Simplified Proof-of-Impression Pipeline</h3>
+        <p>
+          Same flow shown in the demo page, displayed here for quick homepage context.
+        </p>
+        <div className="home-pipeline-strip">
+          {homepagePipeline.map((label, idx) => (
+            <div key={label} className="home-pipeline-step">
+              <strong>{label}</strong>
+              <span>Step {idx + 1}</span>
+            </div>
+          ))}
+        </div>
       </section>
     </main>
   );

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4010";
 const POLL_MS = Number(process.env.NEXT_PUBLIC_PROTOCOL_STATUS_POLL_MS || 5000);
@@ -118,6 +119,20 @@ export default function ProtocolStatusPage() {
 
   return (
     <main className="min-h-screen bg-main_background text-slate-100 p-8">
+      <div className="mb-6 flex gap-3 flex-wrap">
+        <Link
+          href="/marketplace"
+          className="border border-violet-400/40 text-slate-200 rounded px-3 py-2 text-sm"
+        >
+          Marketplace
+        </Link>
+        <Link
+          href="/marketplace/protocol-status"
+          className="bg-violet-600 text-white rounded px-3 py-2 text-sm font-medium"
+        >
+          Protocol Status
+        </Link>
+      </div>
       <h1 className="text-2xl font-semibold mb-2">Panorama Protocol Status</h1>
       <p className="text-slate-300 mb-6">Live local stack health and pipeline counters.</p>
       <p className="text-slate-400 text-sm mb-4">Auto-refreshing every {Math.round(POLL_MS / 1000)}s.</p>
