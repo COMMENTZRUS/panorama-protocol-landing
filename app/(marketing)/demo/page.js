@@ -89,6 +89,22 @@ export default function DemoPage() {
           <strong>Trust guarantee:</strong> signed boundaries, proof verification, and auditable settlement state.
         </div>
       </section>
+
+      <section className="demo-v3-layman" aria-label="Plain-English explanation of the demo graphic">
+        <h3>What this means in plain English</h3>
+        <p>
+          Think of this as a secure receipt system for advertising. When someone clicks an ad, Panorama records that
+          event, tags it so it can be tracked end-to-end, and then runs a proof check to confirm it is real.
+        </p>
+        <p>
+          Only after the proof passes does the system move to payout and campaign updates. So money and optimization
+          decisions happen on verified data, not guesswork or black-box reporting.
+        </p>
+        <p>
+          In short: <strong>capture</strong>, <strong>verify</strong>, <strong>settle</strong>, and{" "}
+          <strong>improve</strong> - with auditability at every step.
+        </p>
+      </section>
     </main>
   );
 }

@@ -615,6 +615,28 @@ li {
   font-size: 0.9rem;
 }
 
+.demo-v3-layman {
+  border: 1px solid rgba(227, 211, 255, 0.24);
+  background: rgba(23, 10, 65, 0.62);
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+
+.demo-v3-layman h3 {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.demo-v3-layman p {
+  margin: 0 0 10px;
+  color: #e6dbf5;
+  line-height: 1.5;
+}
+
+.demo-v3-layman p:last-child {
+  margin-bottom: 0;
+}
+
 @keyframes demoSegmentGlow {
   0%,
   100% {
