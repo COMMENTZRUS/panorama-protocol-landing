@@ -26,7 +26,7 @@ function DemoDisplaySlotCreative() {
     return (
       <svg
         role="img"
-        aria-label="Sponsored crypto news display: Ostium RWA DEX, Blockworks, Explore Today"
+        aria-label="Sponsored crypto: Ostium RWA DEX spotlight on TopNews — Explore Today"
         viewBox="0 0 300 250"
         className="mx-auto h-auto w-full max-w-lg rounded-lg border border-violet-400/35 shadow-sm"
       >
@@ -231,7 +231,7 @@ export default function DemoLivePage() {
 
           <div className="mx-auto flex max-w-2xl flex-col items-center gap-6">
             <PanoramaDisplayAd
-              label="Live Panorama demo: Crypto display advertisement Ostium DEX blockworks"
+              label="Live Panorama demo: TopNews crypto display (adexample) — Ostium RWA DEX"
               viewabilityThreshold={0.45}
               dwellMs={750}
             >

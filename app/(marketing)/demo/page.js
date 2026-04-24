@@ -9,7 +9,7 @@ export const metadata = {
 export default function DemoPage() {
   return (
     <>
-      <link rel="preload" href="/demo/crypto-display-ad-demo.png" as="image" />
+      <link rel="preload" href="/demo/adexample.png" as="image" />
       <DemoLivePage />
     </>
   );

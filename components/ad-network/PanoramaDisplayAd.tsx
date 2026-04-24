@@ -165,7 +165,7 @@ export function PanoramaDisplayAd({
             {serverImgBroken ? (
               <p className="mt-2 text-center text-[11px] text-amber-200/90">
                 Served creative URL failed to load — showing bundled fallback. Check{" "}
-                <code className="rounded bg-black/30 px-1">/demo/crypto-display-ad-demo.png</code> on this origin.
+                <code className="rounded bg-black/30 px-1">/demo/adexample.png</code> on this origin.
               </p>
             ) : null}
           </div>
