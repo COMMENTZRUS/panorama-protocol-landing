@@ -126,6 +126,23 @@ export default function AboutPage() {
           accountability without turning every decision into a manual reconciliation task.
         </p>
       </section>
+
+      <section className="copy">
+        <h3>How RISC Zero fits in (simple explanation)</h3>
+        <p>
+          RISC Zero is used as a &quot;trust computer&quot; in the flow. Instead of asking everyone to trust one server, Panorama
+          can produce a compact proof that says: &quot;this event processing logic ran correctly on this input.&quot;
+        </p>
+        <p>
+          In practice, that means ad events can be checked with a cryptographic proof before they influence payouts or
+          campaign decisions. You still keep privacy boundaries, but you get stronger confidence that the reported result
+          is real.
+        </p>
+        <p>
+          So for non-technical teams: RISC Zero acts like an independent math-backed witness that helps prevent
+          tampering, fake delivery, and black-box attribution.
+        </p>
+      </section>
     </main>
   );
 }
