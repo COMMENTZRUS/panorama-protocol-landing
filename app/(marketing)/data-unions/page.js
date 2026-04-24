@@ -21,6 +21,11 @@ export default function DataUnionsPage() {
           decentralized ad auction. The Solana SVM-based execution layer contains the core execution surfaces: ad management, auction
           logic, and the impression ledger.
         </p>
+        <p>
+          In Panorama, Data Unions are not a side feature. They are the coordination center between users, publishers,
+          advertisers, and settlement logic. They help transform raw behavior into privacy-preserving cohort signals that
+          can be used for targeting, verification, and fair value distribution.
+        </p>
       </section>
 
       <section className="copy data-unions-graphic-card">
@@ -73,6 +78,81 @@ export default function DataUnionsPage() {
 
           <text x="600" y="610" textAnchor="middle" className="du-footer">Panorama Protocol</text>
         </svg>
+      </section>
+
+      <section className="grid">
+        <div className="card">
+          <h3>How Data Unions work (plain English)</h3>
+          <ul>
+            <li>
+              <strong>1) Users opt in:</strong> People allow limited signal sharing through privacy-safe rules instead of
+              exposing full personal profiles.
+            </li>
+            <li>
+              <strong>2) Signals are grouped:</strong> Data Unions pool many users into cohorts (for example, interest or
+              engagement groups) so no single person is exposed.
+            </li>
+            <li>
+              <strong>3) Advertisers target cohorts:</strong> Buyers bid against useful cohorts, not raw user identity
+              records.
+            </li>
+            <li>
+              <strong>4) Proof checks run:</strong> Impression and engagement events are validated before settlement logic
+              moves funds.
+            </li>
+            <li>
+              <strong>5) Value is distributed:</strong> Payouts can be split to the right participants based on verified
+              outcomes.
+            </li>
+          </ul>
+        </div>
+        <div className="card">
+          <h3>Why Data Unions are central to Panorama</h3>
+          <ul>
+            <li>
+              <strong>Privacy + performance:</strong> unions preserve user privacy while still giving campaigns useful
+              targeting quality.
+            </li>
+            <li>
+              <strong>Stronger market efficiency:</strong> better cohort quality improves auction matching and reduces
+              wasted spend.
+            </li>
+            <li>
+              <strong>Shared upside:</strong> users, creators, and publishers can all participate in data-driven revenue
+              flows.
+            </li>
+            <li>
+              <strong>Audit-friendly operations:</strong> unions connect to proof and ledger systems, so attribution and
+              payouts are easier to inspect.
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section className="copy">
+        <h3>Efficient splitter dividend contracts</h3>
+        <p>
+          A key piece of the model is the <strong>splitter dividend contract</strong>: a programmable payout contract that
+          divides verified campaign value across participants using predefined rules. Instead of manual reconciliation,
+          Panorama can route shares automatically once proof thresholds are met.
+        </p>
+        <p>
+          In practical terms, a single verified campaign event can split proceeds between publisher surfaces, creator
+          contributors, union pools, and other configured stakeholders. This keeps settlement logic transparent, reduces
+          disputes, and makes multi-party revenue sharing far more efficient.
+        </p>
+      </section>
+
+      <section className="copy longTerm">
+        <h3>Simple takeaway</h3>
+        <p>
+          Data Unions are the center of Panorama because they connect the three hardest pieces at once: privacy-safe
+          targeting, reliable proof-based attribution, and fair multi-party payout distribution.
+        </p>
+        <p>
+          Without unions, the system is just ad plumbing. With unions, Panorama becomes a cooperative value network where
+          attention, conversion, and rewards can be coordinated with clearer trust boundaries.
+        </p>
       </section>
     </main>
   );
