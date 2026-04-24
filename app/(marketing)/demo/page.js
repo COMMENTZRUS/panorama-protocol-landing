@@ -1,81 +1,93 @@
-const steps = [
+import {
+  MonitorSmartphone,
+  Database,
+  ShieldCheck,
+  BadgeCheck,
+  Coins,
+  BrainCircuit,
+  ArrowRight,
+} from "lucide-react";
+
+const pipeline = [
   {
     id: "01",
-    title: "Event Capture",
-    action: "Publisher event enters with signed metadata and correlation id.",
-    trust: "User trust: events are attributable without exposing sensitive identity data.",
+    title: "Input: Publisher SDK",
+    caption: "A user's click creates a signed impression event.",
+    Icon: MonitorSmartphone,
   },
   {
     id: "02",
-    title: "Privacy + Verification",
-    action: "Proof worker validates integrity and records verifiable proof artifacts.",
-    trust: "User trust: verification is auditable and tamper-evident across the pipeline.",
+    title: "Ingestion & Correlation",
+    caption: "Protocol stamps a unique correlation id for end-to-end traceability.",
+    Icon: Database,
   },
   {
     id: "03",
-    title: "Optimization Decision",
-    action: "Optimizer ranks campaign fit and quality before settlement intent.",
-    trust: "User trust: quality checks reduce low-value or fraudulent outcomes.",
+    title: "ZK-Proving Forge",
+    caption: "Proof service generates compact proof artifacts for verification.",
+    Icon: ShieldCheck,
   },
   {
     id: "04",
-    title: "Auditable Outcome",
-    action: "Marketplace writes settlement outcome with protocol status updates.",
-    trust: "User trust: the final state is transparent, inspectable, and replayable.",
+    title: "Verifier Gate",
+    caption: "Verifier checks cryptographic integrity before payout intent.",
+    Icon: BadgeCheck,
+  },
+  {
+    id: "05",
+    title: "Settlement & Optimization",
+    caption: "Payout intent executes while AI optimizer updates campaign strategy.",
+    Icon: Coins,
+    ExtraIcon: BrainCircuit,
   },
 ];
 
 export default function DemoPage() {
   return (
-    <main className="page demo-v2-page">
+    <main className="page demo-v3-page">
       <section className="hero">
-        <p className="eyebrow">Protocol Explainer</p>
-        <h1>PANORAMA TRUST FLOW</h1>
+        <p className="eyebrow">AdTech's Next Frontier - Ingestion to Verification Flow</p>
+        <h1>Simplified Proof-of-Impression Pipeline</h1>
         <h2>
-          A technical walkthrough of how Panorama turns ad events into privacy-preserving, verifiable outcomes.
+          A direct visual of how Panorama transforms signed ad events into verifiable, auditable outcomes.
         </h2>
       </section>
 
-      <section className="demo-v2-stage" aria-label="Panorama protocol trust flow">
-        <div className="demo-v2-grid">
-          <div className="demo-v2-timeline" role="list" aria-label="Protocol sequence">
-            {steps.map((step, idx) => (
+      <section className="demo-v3-stage" aria-label="Panorama proof-of-impression pipeline">
+        <header className="demo-v3-header">
+          <p>Pipeline View</p>
+          <span>From user click to payout + optimizer update</span>
+        </header>
+
+        <div className="demo-v3-pipeline" role="list" aria-label="Pipeline steps">
+          {pipeline.map((step, idx) => (
+            <div key={step.id} className="demo-v3-segment-wrap">
               <article
                 role="listitem"
-                key={step.id}
-                className="demo-v2-step"
-                style={{ animationDelay: `${idx * 0.5}s` }}
+                className="demo-v3-segment"
+                style={{ animationDelay: `${idx * 0.25}s` }}
               >
-                <p className="demo-v2-step-id">{step.id}</p>
+                <p className="demo-v3-step-id">{step.id}</p>
                 <h3>{step.title}</h3>
-                <p className="demo-v2-step-action">{step.action}</p>
-                <p className="demo-v2-step-trust">{step.trust}</p>
+                <div className="demo-v3-icon-wrap">
+                  <step.Icon size={40} strokeWidth={2.2} />
+                  {step.ExtraIcon ? <step.ExtraIcon size={34} strokeWidth={2.2} /> : null}
+                </div>
+                <p>{step.caption}</p>
               </article>
-            ))}
-          </div>
 
-          <aside className="demo-v2-schematic" aria-label="Protocol schematic">
-            <div className="demo-v2-schematic-core">
-              <span>Panorama Core</span>
+              {idx < pipeline.length - 1 ? (
+                <div className="demo-v3-arrow" aria-hidden="true">
+                  <ArrowRight size={22} />
+                </div>
+              ) : null}
             </div>
-            <div className="demo-v2-node demo-v2-node--capture">Capture</div>
-            <div className="demo-v2-node demo-v2-node--proof">Proof</div>
-            <div className="demo-v2-node demo-v2-node--opt">Optimize</div>
-            <div className="demo-v2-node demo-v2-node--settle">Settle</div>
-            <div className="demo-v2-connector demo-v2-connector--h" />
-            <div className="demo-v2-connector demo-v2-connector--v" />
-            <p className="demo-v2-caption">Continuous verification + decisioning loop</p>
-          </aside>
+          ))}
         </div>
-      </section>
 
-      <section className="demo-v2-trustbar" aria-label="Why users can trust this protocol">
-        <h3>Why users can trust this flow</h3>
-        <ul>
-          <li>Signed event boundaries and deterministic checks at each stage.</li>
-          <li>Proof-backed transitions from ingestion to settlement state.</li>
-          <li>Auditable protocol status, not black-box ad delivery.</li>
-        </ul>
+        <div className="demo-v3-trustline">
+          <strong>Trust guarantee:</strong> signed boundaries, proof verification, and auditable settlement state.
+        </div>
       </section>
     </main>
   );
