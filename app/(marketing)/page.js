@@ -6,8 +6,8 @@ const pillars = [
 ];
 
 const stats = [
-  { label: "Web2 spend captured by intermediaries", value: "50-70%" },
-  { label: "Estimated fraudulent/low-quality ad traffic", value: "~50%" },
+  { label: "Intermediary take rates in Web2 channels", value: "Often high, varies by channel" },
+  { label: "Ad traffic quality risk", value: "Still significant in many channels" },
   { label: "Design target", value: "Privacy-first ad coordination at scale" }
 ];
 

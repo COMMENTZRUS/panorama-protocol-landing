@@ -18,7 +18,7 @@ export default function DataUnionsPage() {
       <section className="copy">
         <p>
           This diagram shows how <strong>Data Unions</strong> and the <strong>UGC Marketplace</strong> feed a
-          decentralized ad auction. The Solana SVM Layer-2 contains the core execution surfaces: ad management, auction
+          decentralized ad auction. The Solana SVM-based execution layer contains the core execution surfaces: ad management, auction
           logic, and the impression ledger.
         </p>
       </section>
@@ -43,7 +43,7 @@ export default function DataUnionsPage() {
           <path d="M825 230 l-13 -4 l6 -11 z" className="du-arrowhead" />
 
           <rect x="315" y="230" width="570" height="290" rx="12" className="du-core" />
-          <text x="600" y="290" textAnchor="middle" className="du-core-title">Solana SVM Layer-2</text>
+          <text x="600" y="290" textAnchor="middle" className="du-core-title">Solana SVM Layer</text>
           <text x="600" y="326" textAnchor="middle" className="du-core-sub">sovereign, app-specific sequencing</text>
 
           <rect x="350" y="355" width="500" height="70" rx="10" className="du-inner-box" />

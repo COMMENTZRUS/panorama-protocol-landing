@@ -66,7 +66,7 @@ export default function DcommercePage() {
         <p>
           Panorama provides a programmable advertising protocol and the building blocks for on-chain commerce. As AI
           agents become buyers, sellers, creators, and operators, the system moves critical ad and transaction events
-          into a verifiable execution layer instead of opaque web2 rails.
+          into a verifiable execution layer instead of opaque Web2 rails.
         </p>
         <p>
           The core thesis is simple: <strong>fair-trade data + privacy-preserving targeting + cryptographic proof</strong>{" "}
@@ -76,7 +76,7 @@ export default function DcommercePage() {
 
       <section className="grid">
         <div className="card">
-          <h3>What is broken in legacy adtech</h3>
+          <h3>What is broken in legacy AdTech</h3>
           <ul>
             <li>Opaque intermediaries hide auction logic and fee extraction.</li>
             <li>Fraudulent impressions and bot traffic erode campaign trust and ROI.</li>
@@ -98,7 +98,7 @@ export default function DcommercePage() {
       <section className="copy">
         <h3>The tech foundation</h3>
         <p>
-          Panorama is designed as a Solana SVM layer-2 optimized for high-throughput advertising and monetization
+          Panorama is designed as a Solana SVM-based execution layer optimized for high-throughput advertising and monetization
           workflows. It includes on-chain modules such as an <strong>Ad Manager</strong>, <strong>Auction Engine</strong>
           , and <strong>Impression Ledger</strong>, alongside privacy layers using zero-knowledge proofs for segment
           matching and impression validation.
@@ -154,8 +154,8 @@ export default function DcommercePage() {
         <h3>Long-term outlook</h3>
         <p>
           Panorama can evolve into a default attention and commerce substrate for agentic web ecosystems, where
-          attribution, ad quality, and conversion economics are verifiable by design. The goal is to move from adtech as
-          a trust-me service to adtech as public, programmable infrastructure.
+          attribution, ad quality, and conversion economics are verifiable by design. The goal is to move from AdTech as
+          a trust-me service to AdTech as public, programmable infrastructure.
         </p>
       </section>
     </main>

@@ -26,7 +26,7 @@ export function Header(): JSX.Element {
           Docs
         </Link>
         <Link href="/marketplace/protocol-status" style={{ color: "#f4ecd8" }}>
-          Protocol status
+          Protocol Status
         </Link>
         <Link
           href="/saas/login"

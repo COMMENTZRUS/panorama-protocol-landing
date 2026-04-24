@@ -8,9 +8,9 @@ export default function AboutPage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">About The Marketplace</p>
+        <p className="eyebrow">About the Marketplace</p>
         <h1>How Panorama Works</h1>
-        <h2>A simple marketplace for creator ads, clear reporting, and trackable payouts</h2>
+        <h2>A practical marketplace interface built on Panorama&apos;s verifiable ad protocol</h2>
       </section>
 
       <section className="copy">

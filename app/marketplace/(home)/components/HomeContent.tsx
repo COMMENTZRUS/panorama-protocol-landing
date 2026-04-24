@@ -168,16 +168,16 @@ export default function HomeContent() {
       <h1 className="text-2xl text-slate-400 font-semibold">Market Offers</h1>
       <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
         <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
-          <p className="text-xs text-slate-300">Active campaigns</p>
+          <p className="text-xs text-slate-300">Sample active campaigns</p>
           <p className="text-lg font-semibold">42</p>
         </div>
         <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
-          <p className="text-xs text-slate-300">Daily verified events</p>
+          <p className="text-xs text-slate-300">Sample daily verified events</p>
           <p className="text-lg font-semibold">1.8M</p>
         </div>
         <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
-          <p className="text-xs text-slate-300">Avg proof latency</p>
-          <p className="text-lg font-semibold">420ms</p>
+          <p className="text-xs text-slate-300">Sample avg proof latency</p>
+          <p className="text-lg font-semibold">420 ms</p>
         </div>
       </div>
       <div className="mt-4 p-4 rounded border border-violet-400/30 bg-violet-900/20">

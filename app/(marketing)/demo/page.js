@@ -18,7 +18,7 @@ const pipeline = [
   {
     id: "02",
     title: "Ingestion & Correlation",
-    caption: "Protocol stamps a unique correlation id for end-to-end traceability.",
+    caption: "Protocol stamps a unique correlation ID for end-to-end traceability.",
     Icon: Database,
   },
   {
@@ -45,7 +45,7 @@ const pipeline = [
 const flowScreens = [
   {
     title: "1) Publisher Event Captured",
-    subtitle: "User click enters Panorama with signed metadata + correlation id",
+    subtitle: "User click enters Panorama with signed metadata + correlation ID",
     tags: ["publisher-sdk", "event-signed", "corr: CID-1023"],
   },
   {
