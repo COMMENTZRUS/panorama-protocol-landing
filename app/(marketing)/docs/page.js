@@ -1,7 +1,9 @@
+import Link from "next/link";
+
 export const metadata = {
   title: "API — Panorama Protocol",
   description:
-    "Panorama API reference and developer guide: endpoints, auth, examples, plus repository map and stack architecture.",
+    "Panorama API reference and developer guide: endpoints, auth, examples, repository map, stack architecture, and a concise roadmap pointer to the full delivery ledger.",
 };
 
 const gh = (repo) => `https://github.com/search?q=${encodeURIComponent(repo)}&type=repositories`;
@@ -10,8 +12,19 @@ const apiEndpoints = [
   { method: "POST", path: "/auth/nonce", note: "Request wallet nonce for auth flow." },
   { method: "POST", path: "/auth/verify", note: "Verify wallet signature and issue access token." },
   { method: "GET", path: "/offers/public", note: "Read public market offers." },
-  { method: "POST", path: "/ingest/impression", note: "Submit signed impression event payload." },
-  { method: "POST", path: "/ingest/click", note: "Submit signed click event payload." },
+  {
+    method: "GET",
+    path: "/v1/display/ads",
+    note: "Ad decision for a placementId (+ optional publisherId): returns campaign, creative asset, click URL, decisionId for bind into impressions.",
+  },
+  {
+    method: "GET",
+    path: "/v1/display/analytics",
+    note: "Aggregated display impressions/clicks and proof status per placement + recent event feed (used by /demo live board).",
+  },
+  { method: "POST", path: "/ingest/impression", note: "Browser publisher signed impression (mock sig aligned with landing SDK)." },
+  { method: "POST", path: "/ingest/click", note: "Signed click-through event (same signature scheme as impression)." },
+  { method: "POST", path: "/ingestion/events", note: "HMAC-signed server ingestion (legacy / worker path)." },
   { method: "GET", path: "/debug/state", note: "Inspect pipeline state for protocol status views." },
 ];
 
@@ -51,28 +64,30 @@ export default function DocsPage() {
         </ul>
 
         <h3>Core endpoints</h3>
-        <table className="docs__table" aria-label="Panorama API endpoints">
-          <thead>
-            <tr>
-              <th>Method</th>
-              <th>Path</th>
-              <th>Use</th>
-            </tr>
-          </thead>
-          <tbody>
-            {apiEndpoints.map((ep) => (
-              <tr key={`${ep.method}-${ep.path}`}>
-                <td>
-                  <strong>{ep.method}</strong>
-                </td>
-                <td>
-                  <code>{ep.path}</code>
-                </td>
-                <td>{ep.note}</td>
+        <div className="docs__table-scroll">
+          <table className="docs__table" aria-label="Panorama API endpoints">
+            <thead>
+              <tr>
+                <th>Method</th>
+                <th>Path</th>
+                <th>Use</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {apiEndpoints.map((ep) => (
+                <tr key={`${ep.method}-${ep.path}`}>
+                  <td>
+                    <strong>{ep.method}</strong>
+                  </td>
+                  <td>
+                    <code>{ep.path}</code>
+                  </td>
+                  <td>{ep.note}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
 
         <h3>Real call examples</h3>
         <p className="docs__prose">Health + debug state:</p>
@@ -82,10 +97,14 @@ curl http://localhost:4010/debug/state`}</div>
         <div className="docs__flow">{`curl -X POST http://localhost:4010/auth/nonce \\
   -H "Content-Type: application/json" \\
   -d "{\"address\":\"0xabc123...\"}"`}</div>
-        <p className="docs__prose">Impression ingestion:</p>
-        <div className="docs__flow">{`curl -X POST http://localhost:4010/ingest/impression \\
+        <p className="docs__prose">Display decision then impression (browser contract):</p>
+        <div className="docs__flow">{`curl "http://localhost:4010/v1/display/ads?placementId=demo-display-stars-leaderboard&publisherId=pub_landing_ad_network"
+
+# Body must include correlationId, publisherId, surface, ctx (object), plus mock signature over sorted JSON (see landing lib/ad-network/ingest.ts). Example fields only:
+curl -X POST http://localhost:4010/ingest/impression \\
   -H "Content-Type: application/json" \\
-  -d "{\"eventId\":\"evt_001\",\"placementId\":\"home-top\",\"campaignId\":\"cmp_01\",\"signature\":\"0x...\"}"`}</div>
+  -H "x-ecosystem-correlation-id: corr-demo-1" \\
+  -d "{\"eventId\":\"evt_001\",\"placementId\":\"demo-display-stars-leaderboard\",\"campaignId\":\"cmp_panorama_display_network_seed\",\"correlationId\":\"corr-demo-1\",\"publisherId\":\"pub_landing_ad_network\",\"surface\":\"display\",\"ctx\":{},\"signature\":\"0x...\"}"`}</div>
         <p className="docs__prose">
           For full field schemas and expanded HTTP surface details, see <code>SERVICES_API.md</code> and{" "}
           <code>LOCAL_STACK.md</code> in the market repository.
@@ -258,47 +277,49 @@ market-api (state updates)  ◄────────────────�
 
       <section className="copy docs__section" id="dash-saas">
         <h2>Dashboard &amp; SaaS</h2>
-        <table className="docs__table">
-          <thead>
-            <tr>
-              <th>Repository</th>
-              <th>Summary</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>
-                <a href={gh("panorama-protocol-dash-main")} target="_blank" rel="noreferrer">
-                  panorama-protocol-dash-main
-                </a>
-              </td>
-              <td>
-                <strong>Role:</strong> Web dashboard for operators working alongside the marketplace — campaign,
-                reporting, or internal tooling angles (see in-app routes). <strong>Code:</strong>{" "}
-                <code>PANORAMA-dash-develop/</code> is Create React App + React; root is a thin Next wrapper.{" "}
-                <strong>Run:</strong> <code>cd PANORAMA-dash-develop</code>, <code>npm install</code>,{" "}
-                <code>npm run start:local</code>. <strong>Together with market:</strong> same protocol domain, different
-                UX surface; typically talks to the same or related APIs depending on how you wire environments in your
-                deployment.
-              </td>
-            </tr>
-            <tr>
-              <td>
-                <a href={gh("panorama-protocol-saas-main")} target="_blank" rel="noreferrer">
-                  panorama-protocol-saas-main
-                </a>
-              </td>
-              <td>
-                <strong>Role:</strong> Future-facing <strong>SaaS portal</strong> starter (Next.js 14, React 18,
-                TypeScript). README states auth, dashboards, and integrations are expected to evolve — use it as the
-                shell for customer onboarding, billing UI, or multi-tenant protocol management once you define those
-                flows. <strong>Together with market:</strong> not a substitute for <code>market-api</code>; it would
-                orchestrate or present data that ultimately still flows through the market stack or chain adapters you
-                configure.
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div className="docs__table-scroll">
+          <table className="docs__table">
+            <thead>
+              <tr>
+                <th>Repository</th>
+                <th>Summary</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <a href={gh("panorama-protocol-dash-main")} target="_blank" rel="noreferrer">
+                    panorama-protocol-dash-main
+                  </a>
+                </td>
+                <td>
+                  <strong>Role:</strong> Web dashboard for operators working alongside the marketplace — campaign,
+                  reporting, or internal tooling angles (see in-app routes). <strong>Code:</strong>{" "}
+                  <code>PANORAMA-dash-develop/</code> is Create React App + React; root is a thin Next wrapper.{" "}
+                  <strong>Run:</strong> <code>cd PANORAMA-dash-develop</code>, <code>npm install</code>,{" "}
+                  <code>npm run start:local</code>. <strong>Together with market:</strong> same protocol domain, different
+                  UX surface; typically talks to the same or related APIs depending on how you wire environments in your
+                  deployment.
+                </td>
+              </tr>
+              <tr>
+                <td>
+                  <a href={gh("panorama-protocol-saas-main")} target="_blank" rel="noreferrer">
+                    panorama-protocol-saas-main
+                  </a>
+                </td>
+                <td>
+                  <strong>Role:</strong> Future-facing <strong>SaaS portal</strong> starter (Next.js 14, React 18,
+                  TypeScript). README states auth, dashboards, and integrations are expected to evolve — use it as the
+                  shell for customer onboarding, billing UI, or multi-tenant protocol management once you define those
+                  flows. <strong>Together with market:</strong> not a substitute for <code>market-api</code>; it would
+                  orchestrate or present data that ultimately still flows through the market stack or chain adapters you
+                  configure.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
 
       <section className="copy docs__section" id="end-to-end">
@@ -323,62 +344,62 @@ market-api (state updates)  ◄────────────────�
       </section>
 
       <section className="copy docs__section docs__section--roadmap" id="roadmap">
-        <h2>Future roadmap</h2>
+        <h2>Roadmap (summary)</h2>
         <p className="docs__prose">
-          Panorama&apos;s next phase is to expand from web-first campaign workflows into connected screens and major online
-          platforms, while keeping the same ingestion → proof → verification → settlement model.
+          The <strong>full delivery ledger</strong> — every workstream, status, and horizon bullet — lives on the{" "}
+          <Link href="/roadmap">Roadmap</Link> page. What follows is a developer-oriented snapshot so you can orient
+          API work without leaving /docs; if anything conflicts, the ledger wins.
+        </p>
+        <p className="docs__prose">
+          <strong>Already live in this repo:</strong> /docs-style HTTP map, live PoI demos on{" "}
+          <Link href="/demo">/demo</Link> and <Link href="/ad-network">/ad-network</Link>, Panorama ad React
+          primitives posting to <code>/ingest/impression</code>, Comment Protocol integration page + embed, marketplace
+          with USC labels and merged catalog, and simulated RISC Zero journal readouts aligned with prover-bound guests.
         </p>
         <div className="docs__roadmap-grid">
           <article className="docs__roadmap-card">
-            <h3>Streaming stick integration</h3>
+            <h3>Near term (engineering)</h3>
             <ul className="docs__list">
-              <li>
-                Add a streaming-stick runtime (Android TV style shell) that can request ad decisions and send playback
-                signals to Panorama services.
-              </li>
-              <li>
-                Support UGC ad slots for channel owners so creators can monetize watch sessions directly.
-              </li>
-              <li>
-                Route playback events into the same proof and settlement lanes used by web inventory.
-              </li>
+              <li>Attach risc0-prover bundles in market-api / proof-worker for exec-mode batches; keep sim for CI and local.</li>
+              <li>Ship npm publisher SDK v0 from the same patterns as the marketing demos; document curl + SDK side by side.</li>
+              <li>Harden proof worker idempotency, marketplace offer CRUD errors, and JWT rotation behind flags.</li>
             </ul>
           </article>
 
           <article className="docs__roadmap-card">
-            <h3>Online platform connectors</h3>
+            <h3>Mid term (inventory breadth)</h3>
             <ul className="docs__list">
-              <li>
-                Build adapters for websites, creator platforms, and social channels to onboard inventory with shared
-                schemas.
-              </li>
-              <li>
-                Unify campaign controls so buyers can allocate budget across web, app, and streaming surfaces.
-              </li>
-              <li>
-                Keep reporting consistent by preserving correlation IDs and event contracts across all connector types.
-              </li>
+              <li>CTV / streaming-stick reference player + SSAI server emitter on the same impression envelope as web.</li>
+              <li>Campaign flight dashboard (read-heavy) and settlement adapters beyond dryRun for one production chain config.</li>
+              <li>OpenAPI from SERVICES_API.md with CI guarding /docs examples.</li>
             </ul>
           </article>
         </div>
-        <div className="docs__timeline" aria-label="Roadmap timeline">
+        <div className="docs__timeline" aria-label="Roadmap timeline summary">
           <div className="docs__timeline-step">
             <span>Now</span>
-            <p>Stabilize market stack and dashboard workflows.</p>
+            <p>Web-first ingest, demos, marketplace, integrations hub — stabilize what operators run daily.</p>
           </div>
           <div className="docs__timeline-step">
             <span>Next</span>
-            <p>Pilot streaming-stick playback + UGC ad delivery integration.</p>
+            <p>Prover-backed receipts, packaged SDK, decision stub in front of static demo placements.</p>
           </div>
           <div className="docs__timeline-step">
             <span>Later</span>
-            <p>Roll out platform connectors and cross-surface optimization.</p>
+            <p>Cross-surface inventory, OpenRTB shim, zkRTB research — see full ledger for ordering.</p>
           </div>
         </div>
+        <p className="docs__aside">
+          Protocol trace UI: <Link href="/marketplace/protocol-status">Marketplace protocol status</Link> polls{" "}
+          <code>/debug/state</code> and aligns with LOCAL_STACK correlation checks described above.
+        </p>
       </section>
 
       <section className="cta">
-        <a href="/">Back to home</a>
+        <Link href="/roadmap">Full roadmap ledger</Link>
+        <a className="cta__secondary" href="/">
+          Back to home
+        </a>
       </section>
     </article>
   );
