@@ -30,6 +30,26 @@ const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
     term: "0",
     price: "5",
   },
+  {
+    id: "demo-owned-offer-2",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xYourWallet...Demo",
+    title: "Cross-Vertical Outcome Signals",
+    description: "Demo owned dataset showing multi-vertical conversion outcome metadata.",
+    requiredFlags: "",
+    term: "259200",
+    price: "7",
+  },
+  {
+    id: "demo-owned-offer-3",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xYourWallet...Demo",
+    title: "Identity-Safe Retargeting Cohorts",
+    description: "Audience cohorts with privacy-safe joins and proof-ready event tags.",
+    requiredFlags: "",
+    term: "0",
+    price: "6",
+  },
 ];
 
 export default function OffersContent() {
@@ -133,6 +153,9 @@ export default function OffersContent() {
           />
         )}
       </div>
+      <p className="text-sm text-slate-300 mt-2">
+        Showing demo inventory when connected account has no live offers yet.
+      </p>
       {offersToRender ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-10">
           {offersToRender.map((offer) => {

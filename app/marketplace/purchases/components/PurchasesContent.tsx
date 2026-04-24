@@ -10,6 +10,23 @@ import GrantItem from "@/components/GrantItem";
 import { PANORAMAAvatarIcon } from "../../../../components/PANORAMAAvatar";
 import { marketAddress, defaultRPC } from "@/web3/config";
 
+const DUMMY_GRANTS: GrantType[] = [
+  {
+    dataId: "demo-data-1001",
+    grantorDeploymentId: "demo-grantor-01",
+    requiredFlags: "privacy-safe,verified",
+    readRoles: "analyst,optimizer",
+    expires: "0",
+  },
+  {
+    dataId: "demo-data-1002",
+    grantorDeploymentId: "demo-grantor-02",
+    requiredFlags: "consent-ok,proof-checked",
+    readRoles: "strategist",
+    expires: "172800",
+  },
+];
+
 export default function OffersContent() {
   const [access, setAccessContract] = useState<Contract | null>(null);
   const [grantList, setGrantList] = useState<GrantType[] | null>(null);
@@ -80,16 +97,22 @@ export default function OffersContent() {
     }
   }, [deploymentId, access]);
 
+  const grantsToRender =
+    Array.isArray(grantList) && grantList.length > 0 ? grantList : DUMMY_GRANTS;
+
   return (
     <div>
-      {grantList ? (
+      {grantsToRender ? (
         <>
           <h1 className="text-2xl text-slate-400 font-semibold">
             Your Purchased Dataset Grants
           </h1>
+          <p className="text-sm text-slate-300 mt-1">
+            Demo grants are shown until your live purchases are indexed.
+          </p>
           <br />
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-2">
-            {grantList.map((grant) => {
+            {grantsToRender.map((grant) => {
               return <GrantItem key={grant.dataId} grant={grant} />;
             })}
           </div>

@@ -44,6 +44,26 @@ const DUMMY_MARKET_OFFERS: OfferType[] = [
     term: "0",
     price: "8",
   },
+  {
+    id: "demo-offer-4",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xD9e5...4F33",
+    title: "Finance Audience Confidence Layer",
+    description: "High-confidence finance propensity events with proof-backed quality weighting.",
+    requiredFlags: "",
+    term: "604800",
+    price: "11",
+  },
+  {
+    id: "demo-offer-5",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xE0f6...5A44",
+    title: "Gaming LTV Cohorts",
+    description: "Modeled LTV clusters for UA optimization while preserving user privacy boundaries.",
+    requiredFlags: "",
+    term: "0",
+    price: "9",
+  },
 ];
 
 export default function HomeContent() {
@@ -126,6 +146,20 @@ export default function HomeContent() {
   return (
     <div className="w-full xl:w-[1200px]">
       <h1 className="text-2xl text-slate-400 font-semibold">Market Offers</h1>
+      <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
+          <p className="text-xs text-slate-300">Active campaigns</p>
+          <p className="text-lg font-semibold">42</p>
+        </div>
+        <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
+          <p className="text-xs text-slate-300">Daily verified events</p>
+          <p className="text-lg font-semibold">1.8M</p>
+        </div>
+        <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
+          <p className="text-xs text-slate-300">Avg proof latency</p>
+          <p className="text-lg font-semibold">420ms</p>
+        </div>
+      </div>
       <div className="mt-4 p-4 rounded border border-violet-400/30 bg-violet-900/20">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-medium">RTB Winner Preview</h2>

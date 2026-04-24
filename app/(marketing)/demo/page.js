@@ -42,6 +42,24 @@ const pipeline = [
   },
 ];
 
+const flowScreens = [
+  {
+    title: "1) Publisher Event Captured",
+    subtitle: "User click enters Panorama with signed metadata + correlation id",
+    tags: ["publisher-sdk", "event-signed", "corr: CID-1023"],
+  },
+  {
+    title: "2) Proof Verification Complete",
+    subtitle: "Verifier confirms cryptographic integrity and records proof status",
+    tags: ["proof: verified", "zk: valid", "latency: 420ms"],
+  },
+  {
+    title: "3) Settlement + Optimizer Update",
+    subtitle: "Payout intent issued and campaign strategy auto-adjusted",
+    tags: ["settled", "optimizer: tighten_pacing", "quality: 0.91"],
+  },
+];
+
 export default function DemoPage() {
   return (
     <main className="page demo-v3-page">
@@ -104,6 +122,41 @@ export default function DemoPage() {
           In short: <strong>capture</strong>, <strong>verify</strong>, <strong>settle</strong>, and{" "}
           <strong>improve</strong> - with auditability at every step.
         </p>
+      </section>
+
+      <section className="demo-v3-flowshots" aria-label="User flow screenshots">
+        <h3>User flow screenshots</h3>
+        <p>
+          These snapshots show the same process as real product screens: capture, verify, and settle with optimizer
+          feedback.
+        </p>
+        <div className="demo-v3-flows-grid">
+          {flowScreens.map((screen) => (
+            <article key={screen.title} className="demo-v3-shot">
+              <header>
+                <strong>{screen.title}</strong>
+                <span>{screen.subtitle}</span>
+              </header>
+              <div className="demo-v3-shot-panel">
+                <div className="demo-v3-shot-toolbar">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+                <div className="demo-v3-shot-lines">
+                  <div />
+                  <div />
+                  <div />
+                </div>
+                <div className="demo-v3-shot-tags">
+                  {screen.tags.map((tag) => (
+                    <code key={tag}>{tag}</code>
+                  ))}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
       </section>
     </main>
   );
