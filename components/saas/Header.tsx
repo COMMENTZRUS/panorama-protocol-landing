@@ -12,10 +12,9 @@ export function Header(): JSX.Element {
         color: "#f4ecd8",
       }}
     >
-      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
-        <img src="/favicon.svg" width={30} height={30} alt="Panorama Protocol" />
-        <strong>Panorama SaaS</strong>
-      </div>
+      <Link href="/" style={{ color: "#f4ecd8", textDecoration: "none", fontWeight: 700 }}>
+        Panorama Protocol
+      </Link>
       <nav style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
         <Link href="/" style={{ color: "#f4ecd8" }}>
           Marketing
