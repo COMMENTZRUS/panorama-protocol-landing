@@ -64,8 +64,8 @@ function DemoDisplaySlotCreative() {
   }
   return (
     <img
-      src="/demo/crypto-display-ad-demo.png"
-      alt="Sponsored crypto news display: Ostium RWA DEX, Blockworks, Explore Today"
+      src="/demo/adexample.png"
+      alt="Sponsored crypto: Ostium RWA DEX on TopNews — Explore Today (links to topnews.network/crypto)"
       width={300}
       height={250}
       loading="eager"
