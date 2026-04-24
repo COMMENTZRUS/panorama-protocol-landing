@@ -64,6 +64,26 @@ const DUMMY_MARKET_OFFERS: OfferType[] = [
     term: "0",
     price: "9",
   },
+  {
+    id: "demo-offer-6",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xF1a7...6B55",
+    title: "Streaming Stick UGC Ad Signals",
+    description: "Consent-safe streaming-stick viewing + interaction events tailored for UGC ad placement and pacing.",
+    requiredFlags: "",
+    term: "0",
+    price: "10",
+  },
+  {
+    id: "demo-offer-7",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xA3b8...7C66",
+    title: "Connected TV Creator Engagement Graph",
+    description: "Cross-app CTV and creator engagement graph built for UGC ad targeting without raw identity leakage.",
+    requiredFlags: "",
+    term: "172800",
+    price: "13",
+  },
 ];
 
 export default function HomeContent() {

@@ -50,6 +50,16 @@ const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
     term: "0",
     price: "6",
   },
+  {
+    id: "demo-owned-offer-4",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xYourWallet...Demo",
+    title: "Streaming Stick UGC Retargeting Pack",
+    description: "Dummy dataset of streaming-stick UGC interaction cohorts for creator ad retargeting experiments.",
+    requiredFlags: "",
+    term: "86400",
+    price: "8",
+  },
 ];
 
 export default function OffersContent() {
