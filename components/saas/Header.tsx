@@ -1,4 +1,6 @@
-﻿export function Header(): JSX.Element {
+﻿import Link from "next/link";
+
+export function Header(): JSX.Element {
   return (
     <header
       style={{
@@ -10,23 +12,48 @@
         color: "#f4ecd8",
       }}
     >
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <img src="/favicon.svg" width={28} height={28} alt="Panorama" />
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        <img src="/favicon.svg" width={30} height={30} alt="Panorama Protocol" />
         <strong>Panorama SaaS</strong>
       </div>
-      <nav style={{ display: "flex", gap: 16 }}>
-        <a href="/" style={{ color: "#f4ecd8" }}>
+      <nav style={{ display: "flex", gap: 16, alignItems: "center", flexWrap: "wrap" }}>
+        <Link href="/" style={{ color: "#f4ecd8" }}>
           Marketing
-        </a>
-        <a href="/marketplace" style={{ color: "#f4ecd8" }}>
+        </Link>
+        <Link href="/marketplace" style={{ color: "#f4ecd8" }}>
           Marketplace
-        </a>
-        <a href="/docs" style={{ color: "#f4ecd8" }}>
+        </Link>
+        <Link href="/docs" style={{ color: "#f4ecd8" }}>
           Docs
-        </a>
-        <a href="/marketplace/protocol-status" style={{ color: "#f4ecd8" }}>
+        </Link>
+        <Link href="/marketplace/protocol-status" style={{ color: "#f4ecd8" }}>
           Protocol status
-        </a>
+        </Link>
+        <Link
+          href="/saas/login"
+          style={{
+            color: "#f4ecd8",
+            border: "1px solid #6d58a8",
+            borderRadius: 8,
+            padding: "7px 12px",
+            textDecoration: "none",
+          }}
+        >
+          Login
+        </Link>
+        <Link
+          href="/saas/signup"
+          style={{
+            color: "#25114d",
+            background: "#f4ecd8",
+            borderRadius: 8,
+            padding: "7px 12px",
+            textDecoration: "none",
+            fontWeight: 700,
+          }}
+        >
+          Sign up
+        </Link>
       </nav>
     </header>
   );

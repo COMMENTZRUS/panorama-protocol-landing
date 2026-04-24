@@ -1,5 +1,6 @@
 import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
+import Link from "next/link";
 
 export default function SaasHome() {
   return (
@@ -11,6 +12,34 @@ export default function SaasHome() {
           Operator console shell (auth, dashboards, and integrations ship next). Env readout below is for wiring
           Railway → Vercel sync.
         </p>
+        <div style={{ display: "flex", gap: 10, marginBottom: 18, flexWrap: "wrap" }}>
+          <Link
+            href="/saas/login"
+            style={{
+              border: "1px solid #6d58a8",
+              borderRadius: 8,
+              padding: "8px 13px",
+              color: "#f4ecd8",
+              textDecoration: "none",
+              fontWeight: 600,
+            }}
+          >
+            Login
+          </Link>
+          <Link
+            href="/saas/signup"
+            style={{
+              borderRadius: 8,
+              padding: "8px 13px",
+              background: "#f4ecd8",
+              color: "#231253",
+              textDecoration: "none",
+              fontWeight: 700,
+            }}
+          >
+            Sign up
+          </Link>
+        </div>
         <ul style={{ lineHeight: 1.8, color: "#f4ecd8" }}>
           <li>API URL: {process.env.NEXT_PUBLIC_API_URL || "not set"}</li>
           <li>Access Server: {process.env.NEXT_PUBLIC_ACCESS_SERVER_URL || "not set"}</li>

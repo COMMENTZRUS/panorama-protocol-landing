@@ -4,24 +4,23 @@ interface Props { width?: string | number; height?: string | number }
 
 export const PanoramaLogo = ({ width = 220, height = 60 }: Props): JSX.Element => {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox="0 0 480 120">
+    <svg xmlns="http://www.w3.org/2000/svg" width={width} height={height} viewBox="0 0 680 180">
       <g fill="none" fillRule="evenodd">
         <path
-          d="M60 10c22 12 44 16 64 18v32c0 36-28 58-64 70C24 118-4 96-4 60V28C16 26 38 22 60 10z"
-          transform="translate(8,8)"
-          fill="#0C1424"
-          stroke="#FFFFFF"
-          strokeWidth="6"
+          d="M28 35 L78 35 L120 108 L104 136 L62 63 L12 63 Z"
+          fill="#FFFFFF"
         />
-        <ellipse cx="68" cy="44" rx="30" ry="12" fill="#0C1424" stroke="#FFFFFF" strokeWidth="6" />
-        <rect x="38" y="44" width="60" height="34" rx="6" fill="#0C1424" stroke="#FFFFFF" strokeWidth="6" />
-        <ellipse cx="68" cy="78" rx="30" ry="12" fill="#0C1424" stroke="#FFFFFF" strokeWidth="6" />
-        <rect x="58" y="50" width="20" height="18" rx="3" fill="#FFFFFF" />
-        <path d="M63 50v-6c0-6 5-11 11-11s11 5 11 11v6" fill="none" stroke="#FFFFFF" strokeWidth="6" />
-        <g fill="#FFFFFF" fontFamily="sans-serif" fontWeight="700">
-          <text x="150" y="55" fontSize="64">Panorama</text>
-          <text x="152" y="92" fontSize="22" letterSpacing="1">STORAGE LAYER</text>
-          <text x="152" y="116" fontSize="22" letterSpacing="1">SECURITY</text>
+        <path
+          d="M77 107 L160 107 L175 134 L62 134 L45 104 Z"
+          fill="#FFFFFF"
+        />
+        <path
+          d="M30 63 L46 91 L17 141 L1 112 Z"
+          fill="#FFFFFF"
+        />
+        <g fill="#FFFFFF" fontFamily="Inter, system-ui, sans-serif" fontWeight="700">
+          <text x="208" y="92" fontSize="68">Panorama</text>
+          <text x="212" y="136" fontSize="34" letterSpacing="2">PROTOCOL</text>
         </g>
       </g>
     </svg>
