@@ -11,6 +11,8 @@ export default function SiteNav() {
         <Link href="/">Home</Link>
         <Link href="/about">About</Link>
         <Link href="/docs">Documentation</Link>
+        <Link href="/marketplace">Marketplace</Link>
+        <Link href="/saas">SaaS</Link>
       </div>
     </nav>
   );

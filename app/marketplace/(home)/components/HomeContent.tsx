@@ -1,0 +1,157 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import OfferItem from "@/components/OfferItem";
+import { PANORAMAAvatarIcon } from "../../../../components/PANORAMAAvatar";
+import { StoreStateType } from "@/types/store";
+import MarketJson from "@/abi/Market.json";
+import { useContractWrite } from "wagmi";
+import { marketAddress, chainId, defaultRPC } from "@/web3/config";
+import { useGetPublicOffers, useGetContractOffers, useAuctionBidRequest } from "@/hooks";
+import { useSelector, useDispatch } from "react-redux";
+import { setApiPublicOffers } from "@/store";
+import { Contract, ethers } from "ethers";
+
+export default function HomeContent() {
+  const dispatch = useDispatch();
+  const { getAllOffers } = useGetContractOffers();
+
+  const { deploymentId, publicOffers } = useSelector(
+    (state: StoreStateType) => state.contract
+  );
+  const { apiPublicOffers } = useSelector(
+    (state: StoreStateType) => state.api_data
+  );
+
+  const [marketContract, setMarketContract] = useState<Contract | null>(null);
+  const [auctionWinners, setAuctionWinners] = useState<any[]>([]);
+  const [auctionError, setAuctionError] = useState<string>("");
+
+  const { write: purchase } = useContractWrite({
+    address: marketAddress,
+    abi: MarketJson.abi,
+    functionName: "purchase",
+    chainId: chainId,
+  });
+
+  const { data: apiPublicOffersData, refetch: getApiPublicOffers } =
+    useGetPublicOffers();
+  const { mutateAsync: runAuctionBidRequest } = useAuctionBidRequest();
+
+  const getMarketContract = async () => {
+    const provider = await new ethers.JsonRpcProvider(defaultRPC);
+    const marketplaceContract = new Contract(
+      marketAddress,
+      MarketJson.abi,
+      provider
+    );
+    setMarketContract(marketplaceContract);
+  };
+
+  useEffect(() => {
+    getMarketContract();
+    getApiPublicOffers();
+  }, []);
+
+  useEffect(() => {
+    if (apiPublicOffersData) {
+      dispatch(setApiPublicOffers(apiPublicOffersData));
+    }
+  }, [apiPublicOffersData]);
+
+  useEffect(() => {
+    if (apiPublicOffers && marketContract) {
+      getAllOffers(marketContract, apiPublicOffers);
+    }
+  }, [apiPublicOffers, marketContract]);
+
+  useEffect(() => {
+    const runAuction = async () => {
+      try {
+        setAuctionError("");
+        const result: any = await runAuctionBidRequest({
+          marketAddress,
+          placementId: "home-top",
+          maxWinners: 3,
+          minQuality: 0,
+          context: { page: "home" },
+        });
+        setAuctionWinners(Array.isArray(result?.winners) ? result.winners : []);
+      } catch (err: any) {
+        setAuctionError(err?.message || String(err));
+      }
+    };
+    runAuction();
+  }, [publicOffers]);
+
+  return (
+    <div className="w-full xl:w-[1200px]">
+      <h1 className="text-2xl text-slate-400 font-semibold">Market Offers</h1>
+      <div className="mt-4 p-4 rounded border border-violet-400/30 bg-violet-900/20">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-medium">RTB Winner Preview</h2>
+          <button
+            className="bg-violet-600 hover:bg-violet-500 px-3 py-1 rounded text-sm"
+            onClick={async () => {
+              try {
+                setAuctionError("");
+                const result: any = await runAuctionBidRequest({
+                  marketAddress,
+                  placementId: "home-top",
+                  maxWinners: 3,
+                  minQuality: 0,
+                  context: { page: "home", manualRefresh: true },
+                });
+                setAuctionWinners(Array.isArray(result?.winners) ? result.winners : []);
+              } catch (err: any) {
+                setAuctionError(err?.message || String(err));
+              }
+            }}
+          >
+            Refresh Auction
+          </button>
+        </div>
+        {auctionError ? (
+          <div className="text-red-300 text-sm mt-2">Auction error: {auctionError}</div>
+        ) : null}
+        {auctionWinners.length === 0 ? (
+          <div className="text-slate-300 text-sm mt-2">No winners yet.</div>
+        ) : (
+          <div className="mt-3 space-y-2">
+            {auctionWinners.map((winner, idx) => (
+              <div
+                key={`${winner.offerId}-${idx}`}
+                className="text-sm bg-black/20 rounded px-3 py-2 flex justify-between"
+              >
+                <span>Offer: {winner.offerId}</span>
+                <span>Score: {winner.score}</span>
+                <span>Bid: {winner.bid}</span>
+                <span>Quality: {winner.quality}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {publicOffers ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-10">
+          {publicOffers.map((offer) => {
+            return (
+              <OfferItem
+                key={offer.id}
+                offer={offer}
+                deploymentId={deploymentId}
+                purchase={purchase}
+                remove={() => {}}
+                setRemoveOfferId={() => {}}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div className="w-full flex justify-center mt-10">
+          <PANORAMAAvatarIcon alt="loading" isAnimating={true} size="lg" />
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,5 +1,4 @@
 import "./globals.css";
-import SiteNav from "./components/SiteNav";
 import { Baloo_2, Inter } from "next/font/google";
 
 const inter = Inter({
@@ -23,10 +22,7 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${inter.variable} ${baloo2.variable}`}>
-      <body className={inter.className}>
-        <SiteNav />
-        {children}
-      </body>
+      <body className={inter.className}>{children}</body>
     </html>
   );
 }
