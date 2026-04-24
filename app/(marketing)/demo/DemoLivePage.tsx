@@ -19,17 +19,26 @@ import {
 } from "@/components/ad-network";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
 
-/** Slot creative: PNG from `public/demo`, with inline SVG if the file is missing or blocked. */
+/** Same landing URL as market-api seed for this demo placement (`cr_demo_adexample_topnews_crypto`). */
+const DEMO_DISPLAY_CLICK_URL = "https://topnews.network/crypto";
+
+/** Slot creative: PNG from `public/demo`, with inline SVG if the file is missing or blocked. Always click-through to TopNews crypto. */
 function DemoDisplaySlotCreative() {
   const [pngBroken, setPngBroken] = useState(false);
   if (pngBroken) {
     return (
-      <svg
-        role="img"
-        aria-label="Sponsored crypto: Ostium RWA DEX spotlight on TopNews — Explore Today"
-        viewBox="0 0 300 250"
-        className="mx-auto h-auto w-full max-w-lg rounded-lg border border-violet-400/35 shadow-sm"
+      <a
+        href={DEMO_DISPLAY_CLICK_URL}
+        target="_blank"
+        rel="noreferrer noopener sponsored"
+        className="mx-auto block w-full max-w-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
       >
+        <svg
+          role="img"
+          aria-label="Sponsored crypto: Ostium RWA DEX spotlight on TopNews — Explore Today"
+          viewBox="0 0 300 250"
+          className="mx-auto h-auto w-full rounded-lg border border-violet-400/35 shadow-sm"
+        >
         <defs>
           <linearGradient id="demo-ad-shine" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.35" />
@@ -60,20 +69,28 @@ function DemoDisplaySlotCreative() {
           Explore
         </text>
       </svg>
+      </a>
     );
   }
   return (
-    <img
-      src="/demo/adexample.png"
-      alt="Sponsored crypto: Ostium RWA DEX on TopNews — Explore Today (links to topnews.network/crypto)"
-      width={300}
-      height={250}
-      loading="eager"
-      fetchPriority="high"
-      decoding="async"
-      className="mx-auto h-auto w-full max-w-lg rounded-lg object-contain bg-white shadow-sm"
-      onError={() => setPngBroken(true)}
-    />
+    <a
+      href={DEMO_DISPLAY_CLICK_URL}
+      target="_blank"
+      rel="noreferrer noopener sponsored"
+      className="mx-auto block w-full max-w-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+    >
+      <img
+        src="/demo/adexample.png"
+        alt="Sponsored crypto: Ostium RWA DEX on TopNews — Explore Today (opens topnews.network/crypto)"
+        width={300}
+        height={250}
+        loading="eager"
+        fetchPriority="high"
+        decoding="async"
+        className="mx-auto h-auto w-full max-w-lg rounded-lg object-contain bg-white shadow-sm"
+        onError={() => setPngBroken(true)}
+      />
+    </a>
   );
 }
 
