@@ -11,6 +11,40 @@ import { useGetPublicOffers, useGetContractOffers, useAuctionBidRequest } from "
 import { useSelector, useDispatch } from "react-redux";
 import { setApiPublicOffers } from "@/store";
 import { Contract, ethers } from "ethers";
+import { OfferType } from "@/types/offers";
+
+const DUMMY_MARKET_OFFERS: OfferType[] = [
+  {
+    id: "demo-offer-1",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xA1b2...9F00",
+    title: "Panorama Retail Intent Bundle",
+    description: "Anonymized clickstream + purchase-intent aggregates for retail campaign optimization.",
+    requiredFlags: "",
+    term: "0",
+    price: "12",
+  },
+  {
+    id: "demo-offer-2",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xB7c3...2D11",
+    title: "Travel Conversion Signals",
+    description: "Privacy-safe travel intent clusters with regional conversion lift metadata.",
+    requiredFlags: "",
+    term: "86400",
+    price: "4",
+  },
+  {
+    id: "demo-offer-3",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xC8d4...3E22",
+    title: "CPG Audience Quality Feed",
+    description: "Verified high-quality audience segments scored by campaign outcome confidence.",
+    requiredFlags: "",
+    term: "0",
+    price: "8",
+  },
+];
 
 export default function HomeContent() {
   const dispatch = useDispatch();
@@ -84,6 +118,11 @@ export default function HomeContent() {
     runAuction();
   }, [publicOffers]);
 
+  const offersToRender =
+    Array.isArray(publicOffers) && publicOffers.length > 0
+      ? publicOffers
+      : DUMMY_MARKET_OFFERS;
+
   return (
     <div className="w-full xl:w-[1200px]">
       <h1 className="text-2xl text-slate-400 font-semibold">Market Offers</h1>
@@ -132,9 +171,9 @@ export default function HomeContent() {
           </div>
         )}
       </div>
-      {publicOffers ? (
+      {offersToRender ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-10">
-          {publicOffers.map((offer) => {
+          {offersToRender.map((offer) => {
             return (
               <OfferItem
                 key={offer.id}

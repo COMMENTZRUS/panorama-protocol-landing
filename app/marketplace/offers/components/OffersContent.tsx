@@ -17,6 +17,20 @@ import {
   useGetContractOffers,
 } from "@/hooks";
 import { setApiPublicOffers, setAccountOffers, setPublicOffers } from "@/store";
+import { OfferType } from "@/types/offers";
+
+const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
+  {
+    id: "demo-owned-offer-1",
+    deploymentId: "demo-deployment",
+    beneficiary: "0xYourWallet...Demo",
+    title: "Demo Publisher Inventory",
+    description: "Sample owned inventory offer shown when no live offers are loaded yet.",
+    requiredFlags: "",
+    term: "0",
+    price: "5",
+  },
+];
 
 export default function OffersContent() {
   const dispatch = useDispatch();
@@ -101,6 +115,11 @@ export default function OffersContent() {
     }
   }, [isRemoveSuccess]);
 
+  const offersToRender =
+    Array.isArray(accountOffers) && accountOffers.length > 0
+      ? accountOffers
+      : DUMMY_ACCOUNT_OFFERS;
+
   return (
     <div className="w-full xl:w-[1200px]">
       <div className="w-full flex justify-between items-center">
@@ -114,9 +133,9 @@ export default function OffersContent() {
           />
         )}
       </div>
-      {accountOffers ? (
+      {offersToRender ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-10">
-          {accountOffers.map((offer) => {
+          {offersToRender.map((offer) => {
             return (
               <OfferItem
                 key={offer.id}
