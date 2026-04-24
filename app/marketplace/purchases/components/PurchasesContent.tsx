@@ -12,17 +12,17 @@ import { marketAddress, defaultRPC } from "@/web3/config";
 
 const DUMMY_GRANTS: GrantType[] = [
   {
-    dataId: "demo-data-1001",
-    grantorDeploymentId: "demo-grantor-01",
-    requiredFlags: "privacy-safe,verified",
-    readRoles: "analyst,optimizer",
+    dataId: "ugc-ad-network:streaming-stick-shoppable-2026q1",
+    grantorDeploymentId: "demo-grantor-ugc-ctv",
+    requiredFlags: "ugc-network,streaming-stick,dcommerce-ready",
+    readRoles: "auction-engine,optimizer",
     expires: "0",
   },
   {
-    dataId: "demo-data-1002",
-    grantorDeploymentId: "demo-grantor-02",
-    requiredFlags: "consent-ok,proof-checked",
-    readRoles: "strategist",
+    dataId: "dcommerce:wallet-checkout-cohort-demo",
+    grantorDeploymentId: "demo-grantor-dcommerce",
+    requiredFlags: "proof-of-impression,affiliate-split",
+    readRoles: "strategist,settlement-preview",
     expires: "172800",
   },
 ];
