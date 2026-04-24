@@ -41,14 +41,23 @@ const ecosystemRoles = [
   "Token holders and speculators",
 ];
 
-const roadmap = [
-  "Q1 2026: protocol foundations, PAN tokenomics, validator onboarding, wallet-first ad interactions",
-  "Q2 2026: zkRTB prototype, publisher SDK, proof-of-view analytics, data union schema modules",
-  "Q3 2026: autonomous targeting agents, hybrid auctions, staking and slashing for trust scores",
-  "Q4 2026: AI scaling, composable agent marketplace, multi-format ad support, partner integrations",
-  "2027: dual-settlement interoperability, governance launch, ecosystem expansion across dApps and AI channels",
-  "2028-2029: mature agentic ad economy, advanced privacy layers, cross-chain ad and commerce settlement",
-];
+const roadmapStatus = {
+  liveNow: [
+    "Unified marketing + marketplace + SaaS app navigation",
+    "Proof-of-impression demo flow and protocol status surface",
+    "Sample marketplace inventory and fallback protocol-state views",
+  ],
+  implemented: [
+    "Data Unions and dCommerce explainer pages",
+    "SaaS auth UX integration and section-level branding alignment",
+    "Cross-page terminology and content consistency pass",
+  ],
+  upcoming: [
+    "Q2 2026: zkRTB prototype, publisher SDK, and proof-of-view analytics modules",
+    "Q3 2026: autonomous targeting agents, hybrid auctions, and trust-score staking",
+    "Q4 2026 and beyond: composable agent marketplaces, multi-format ad support, and broader interoperability",
+  ],
+};
 
 export default function DcommercePage() {
   return (
@@ -143,11 +152,32 @@ export default function DcommercePage() {
 
       <section className="copy longTerm">
         <h3>Roadmap (2026-2029)</h3>
-        <ul>
-          {roadmap.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
+        <div className="grid">
+          <div className="card">
+            <h3>Live Now</h3>
+            <ul>
+              {roadmapStatus.liveNow.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="card">
+            <h3>Implemented</h3>
+            <ul>
+              {roadmapStatus.implemented.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+          <div className="card">
+            <h3>Upcoming</h3>
+            <ul>
+              {roadmapStatus.upcoming.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
       </section>
 
       <section className="copy">
