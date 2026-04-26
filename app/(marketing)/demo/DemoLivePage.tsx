@@ -21,6 +21,10 @@ import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
 
 /** Same landing URL as market-api seed for this demo placement (`cr_demo_adexample_topnews_crypto`). */
 const DEMO_DISPLAY_CLICK_URL = "https://topnews.network/crypto";
+const DEMO_DENIZEN_CLICK_URL = "https://topnews.network/denizen";
+const DEMO_DEGEN_CLICK_URL = "https://topnews.network/degen";
+const DENIZEN_AD_IMAGE = "/demo/topnews-denizen.png";
+const DEGEN_AD_IMAGE = "/demo/topnews-degen.png";
 
 /** Slot creative: PNG from `public/demo`, with inline SVG if the file is missing or blocked. Always click-through to TopNews crypto. */
 function DemoDisplaySlotCreative() {
@@ -87,8 +91,35 @@ function DemoDisplaySlotCreative() {
         loading="eager"
         fetchPriority="high"
         decoding="async"
-        className="mx-auto h-auto w-full max-w-lg rounded-lg object-contain bg-white shadow-sm"
+        className="mx-auto h-auto w-full max-w-lg rounded-lg object-contain shadow-sm"
         onError={() => setPngBroken(true)}
+      />
+    </a>
+  );
+}
+
+function DemoSideAd({
+  href,
+  src,
+  alt,
+}: {
+  href: string;
+  src: string;
+  alt: string;
+}) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer noopener sponsored"
+      className="demo-filmreel-slot demo-filmreel-slot--side focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+    >
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className="h-full w-full rounded-lg object-cover"
       />
     </a>
   );
@@ -246,14 +277,30 @@ export default function DemoLivePage() {
             </Link>
           </div>
 
-          <div className="mx-auto flex max-w-2xl flex-col items-center gap-6">
-            <PanoramaDisplayAd
-              label="Live Panorama demo: TopNews crypto display (adexample) — Ostium RWA DEX"
-              viewabilityThreshold={0.45}
-              dwellMs={750}
-            >
-              <DemoDisplaySlotCreative />
-            </PanoramaDisplayAd>
+          <div className="mx-auto flex w-full flex-col items-center gap-6">
+            <div className="demo-filmreel" aria-label="Film reel ad rail">
+              <div className="demo-filmreel-track">
+                <DemoSideAd
+                  href={DEMO_DENIZEN_CLICK_URL}
+                  src={DENIZEN_AD_IMAGE}
+                  alt="Top News Denizen ad creative"
+                />
+                <div className="demo-filmreel-slot demo-filmreel-slot--center">
+                  <PanoramaDisplayAd
+                    label="Live Panorama demo: TopNews crypto display (adexample) — Ostium RWA DEX"
+                    viewabilityThreshold={0.45}
+                    dwellMs={750}
+                  >
+                    <DemoDisplaySlotCreative />
+                  </PanoramaDisplayAd>
+                </div>
+                <DemoSideAd
+                  href={DEMO_DEGEN_CLICK_URL}
+                  src={DEGEN_AD_IMAGE}
+                  alt="Top News Degen ad creative"
+                />
+              </div>
+            </div>
 
             <AdNetworkProofStrip />
           </div>

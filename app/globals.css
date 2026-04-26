@@ -848,6 +848,49 @@ li {
   letter-spacing: 0.03em;
 }
 
+.demo-filmreel {
+  width: 100%;
+  overflow-x: auto;
+  border-top: 12px solid #15103a;
+  border-bottom: 12px solid #15103a;
+  padding: 12px 0;
+  background:
+    radial-gradient(circle at 8px 8px, rgba(0, 0, 0, 0.8) 5px, transparent 6px) 0 0 / 38px 38px repeat-x,
+    radial-gradient(circle at 8px calc(100% - 8px), rgba(0, 0, 0, 0.8) 5px, transparent 6px) 0 100% / 38px 38px
+      repeat-x,
+    linear-gradient(180deg, rgba(15, 9, 45, 0.98), rgba(6, 4, 24, 0.98));
+}
+
+.demo-filmreel-track {
+  min-width: 980px;
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) minmax(320px, 1.25fr) minmax(220px, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.demo-filmreel-slot {
+  border: 1px solid rgba(171, 150, 229, 0.42);
+  border-radius: 10px;
+  overflow: hidden;
+  background: rgba(14, 8, 44, 0.92);
+  min-height: 210px;
+}
+
+.demo-filmreel-slot--side {
+  display: block;
+  transition: transform 120ms ease;
+}
+
+.demo-filmreel-slot--side:hover {
+  transform: translateY(-1px);
+}
+
+.demo-filmreel-slot--center {
+  padding: 8px;
+  min-height: 250px;
+}
+
 .demo-v3-plain {
   border: 1px solid rgba(227, 211, 255, 0.22);
   border-radius: 14px;
