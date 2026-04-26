@@ -856,6 +856,9 @@ li {
   overflow: hidden;
   padding: 16px 10px;
   box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
   background-image:
     linear-gradient(180deg, #1a1026 0%, #2a1840 50%, #140c1f 100%),
     repeating-linear-gradient(
@@ -901,12 +904,15 @@ li {
 
 .demo-filmreel-track {
   width: 100%;
+  max-width: 1260px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   align-items: stretch;
   position: relative;
   z-index: 3;
+  margin-left: auto;
+  margin-right: auto;
 }
 
 .demo-filmreel-slot {
