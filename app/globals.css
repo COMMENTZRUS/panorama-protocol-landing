@@ -853,20 +853,20 @@ li {
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   overflow-x: auto;
-  border-top: 6px solid #1b1447;
-  border-bottom: 6px solid #1b1447;
-  padding: 6px 10px;
+  border-top: 8px solid #181142;
+  border-bottom: 8px solid #181142;
+  padding: 6px 8px;
   background:
-    radial-gradient(circle at 5px 5px, rgba(0, 0, 0, 0.8) 3px, transparent 3.8px) 0 0 / 24px 24px repeat-x,
-    radial-gradient(circle at 5px calc(100% - 5px), rgba(0, 0, 0, 0.8) 3px, transparent 3.8px) 0 100% / 24px 24px
+    radial-gradient(circle at 6px 6px, rgba(0, 0, 0, 0.9) 4px, transparent 4.7px) 0 0 / 28px 28px repeat-x,
+    radial-gradient(circle at 6px calc(100% - 6px), rgba(0, 0, 0, 0.9) 4px, transparent 4.7px) 0 100% / 28px 28px
       repeat-x,
-    linear-gradient(180deg, rgba(15, 9, 45, 0.98), rgba(6, 4, 24, 0.98));
+    linear-gradient(180deg, rgba(22, 14, 62, 0.99), rgba(8, 5, 28, 0.99));
 }
 
 .demo-filmreel-track {
-  min-width: 980px;
+  min-width: 1020px;
   display: grid;
-  grid-template-columns: repeat(3, minmax(300px, 1fr));
+  grid-template-columns: repeat(3, minmax(320px, 1fr));
   gap: 8px;
   align-items: stretch;
 }
@@ -876,7 +876,7 @@ li {
   border-radius: 8px;
   overflow: hidden;
   background: rgba(14, 8, 44, 0.92);
-  height: 168px;
+  height: 196px;
 }
 
 .demo-filmreel-slot--side {
@@ -890,32 +890,38 @@ li {
 
 .demo-filmreel-slot--center {
   padding: 0;
-  height: 168px;
+  height: 196px;
 }
 
 .demo-filmreel-slot--center .panorama-ad-display {
   max-width: none !important;
   border: 0 !important;
-  border-radius: 8px !important;
-  height: 168px !important;
-  min-height: 168px !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  height: 196px !important;
+  min-height: 196px !important;
   display: flex !important;
   flex-direction: column !important;
-  background: rgba(7, 10, 33, 0.98) !important;
+  background: transparent !important;
 }
 
 .demo-filmreel-slot--center .panorama-ad-display > div:first-of-type {
   flex: 1 !important;
-  padding: 20px 8px 6px !important;
+  padding: 18px 8px 6px !important;
   min-height: 0 !important;
   display: flex !important;
   align-items: stretch !important;
 }
 
+.demo-filmreel-slot--center .panorama-ad-display > div:last-of-type {
+  display: none !important;
+}
+
 .demo-filmreel-slot--center .panorama-ad-display img {
   width: 100% !important;
   height: 100% !important;
-  object-fit: cover !important;
+  object-fit: contain !important;
+  border-radius: 0 !important;
 }
 
 .demo-v3-plain {

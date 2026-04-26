@@ -120,7 +120,7 @@ function DemoSideAd({
         alt={alt}
         loading="lazy"
         decoding="async"
-        className="h-full w-full rounded-lg bg-white object-contain p-2"
+        className="h-full w-full object-contain"
       />
     </a>
   );
