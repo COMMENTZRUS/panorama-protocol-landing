@@ -35,7 +35,7 @@ function DemoDisplaySlotCreative() {
         href={DEMO_DISPLAY_CLICK_URL}
         target="_blank"
         rel="noreferrer noopener sponsored"
-        className="mx-auto block w-full max-w-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+        className="mx-auto block w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
       >
         <svg
           role="img"
@@ -81,7 +81,7 @@ function DemoDisplaySlotCreative() {
       href={DEMO_DISPLAY_CLICK_URL}
       target="_blank"
       rel="noreferrer noopener sponsored"
-      className="mx-auto block w-full max-w-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+      className="mx-auto block w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
     >
       <img
         src="/demo/adexample.png"
@@ -91,7 +91,7 @@ function DemoDisplaySlotCreative() {
         loading="eager"
         fetchPriority="high"
         decoding="async"
-        className="mx-auto h-auto w-full max-w-lg rounded-lg object-contain shadow-sm"
+        className="mx-auto h-auto w-full rounded-lg object-contain shadow-sm"
         onError={() => setPngBroken(true)}
       />
     </a>
