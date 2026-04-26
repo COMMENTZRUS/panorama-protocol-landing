@@ -107,6 +107,7 @@ function DemoSideAd({
   src: string;
   alt: string;
 }) {
+  const isDenizen = src === DENIZEN_AD_IMAGE;
   return (
     <a
       href={href}
@@ -119,7 +120,7 @@ function DemoSideAd({
         alt={alt}
         loading="lazy"
         decoding="async"
-        className="h-full w-full rounded-lg object-cover"
+        className={isDenizen ? "h-full w-full rounded-lg bg-white p-2 object-contain" : "h-full w-full rounded-lg object-cover"}
       />
     </a>
   );
