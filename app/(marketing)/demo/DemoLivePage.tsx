@@ -21,6 +21,10 @@ import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
 
 /** Same landing URL as market-api seed for this demo placement (`cr_demo_adexample_topnews_crypto`). */
 const DEMO_DISPLAY_CLICK_URL = "https://topnews.network/crypto";
+const DEMO_DENIZEN_CLICK_URL = "https://topnews.network/denizen";
+const DEMO_DEGEN_CLICK_URL = "https://topnews.network/degen";
+const DENIZEN_AD_IMAGE = "/demo/topnews-denizen.png";
+const DEGEN_AD_IMAGE = "/demo/topnews-degen.png";
 
 /** Slot creative: PNG from `public/demo`, with inline SVG if the file is missing or blocked. Always click-through to TopNews crypto. */
 function DemoDisplaySlotCreative() {
@@ -96,17 +100,11 @@ function DemoDisplaySlotCreative() {
 
 function DemoSideAd({
   href,
-  label,
-  headline,
-  cta,
-  accent,
+  src,
   alt,
 }: {
   href: string;
-  label: string;
-  headline: string;
-  cta: string;
-  accent: string;
+  src: string;
   alt: string;
 }) {
   return (
@@ -117,21 +115,13 @@ function DemoSideAd({
       aria-label={alt}
       className="demo-filmreel-slot demo-filmreel-slot--side focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 no-underline"
     >
-      <div className="flex h-full flex-col justify-between rounded-lg border border-[rgba(121,110,176,0.62)] bg-[linear-gradient(145deg,rgba(5,11,39,0.98),rgba(9,7,27,0.98))] px-[10px] pb-[8px] pt-[9px] text-[#eef2ff]">
-        <div className="flex items-center justify-between gap-2">
-          <strong className="text-xs tracking-[0.08em]">{label}</strong>
-          <span className="rounded-full border border-[rgba(191,201,255,0.35)] px-1.5 py-[1px] text-[10px] text-[#d6dcff]">
-            Ad
-          </span>
-        </div>
-        <p className="my-[7px] text-[18px] font-bold leading-[1.1]">{headline}</p>
-        <span
-          className="inline-flex w-fit rounded-md px-[9px] py-[5px] text-[11px] font-bold text-white"
-          style={{ background: accent }}
-        >
-          {cta}
-        </span>
-      </div>
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className="h-full w-full rounded-lg bg-white object-contain p-2"
+      />
     </a>
   );
 }
@@ -292,12 +282,9 @@ export default function DemoLivePage() {
             <div className="demo-filmreel" aria-label="Film reel ad rail">
               <div className="demo-filmreel-track">
                 <DemoSideAd
-                  href={DEMO_DISPLAY_CLICK_URL}
-                  label="LUMEN"
-                  headline="High-throughput RPC for builders"
-                  cta="Get started"
-                  accent="linear-gradient(90deg,#6d5bff,#7f3cff)"
-                  alt="Lumen sponsored card"
+                  href={DEMO_DENIZEN_CLICK_URL}
+                  src={DENIZEN_AD_IMAGE}
+                  alt="Top News Denizen ad creative"
                 />
                 <div className="demo-filmreel-slot demo-filmreel-slot--center">
                   <PanoramaDisplayAd
@@ -309,12 +296,9 @@ export default function DemoLivePage() {
                   </PanoramaDisplayAd>
                 </div>
                 <DemoSideAd
-                  href={DEMO_DISPLAY_CLICK_URL}
-                  label="CIRCLE"
-                  headline="Payments built for the internet"
-                  cta="Build now"
-                  accent="linear-gradient(90deg,#1d84ff,#00a9ff)"
-                  alt="Circle sponsored card"
+                  href={DEMO_DEGEN_CLICK_URL}
+                  src={DEGEN_AD_IMAGE}
+                  alt="Top News Degen ad creative"
                 />
               </div>
             </div>
