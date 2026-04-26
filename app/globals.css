@@ -849,14 +849,12 @@ li {
 }
 
 .demo-filmreel {
-  position: relative;
-  left: 50%;
-  right: 50%;
   width: 100vw;
-  margin-left: -50vw;
-  margin-right: -50vw;
-  overflow-x: auto;
-  padding: 16px 8px;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  position: relative;
+  overflow: hidden;
+  padding: 16px 10px;
   box-sizing: border-box;
   background-image:
     linear-gradient(180deg, #1a1026 0%, #2a1840 50%, #140c1f 100%),
@@ -902,11 +900,13 @@ li {
 }
 
 .demo-filmreel-track {
-  min-width: 1020px;
+  width: 100%;
   display: grid;
-  grid-template-columns: repeat(3, minmax(320px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   align-items: stretch;
+  position: relative;
+  z-index: 3;
 }
 
 .demo-filmreel-slot {
@@ -1560,8 +1560,8 @@ li {
 
 @media (max-width: 1120px) {
   .demo-filmreel-track {
-    min-width: 980px;
-    grid-template-columns: minmax(240px, 1fr) minmax(360px, 1.35fr) minmax(240px, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
   }
 
   .demo-v3-pipeline {
