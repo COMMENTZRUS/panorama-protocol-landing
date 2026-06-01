@@ -6,6 +6,8 @@ import {
   PanoramaAdProvider,
   PanoramaDisplayAd,
   PanoramaVideoAd,
+  PanoramaCreatorVideoPlayer,
+  PanoramaDynamicAd,
   AdNetworkProofStrip,
 } from "@/components/ad-network";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
@@ -23,11 +25,15 @@ export default function LiveAdNetworkDemo() {
   const config: PanoramaAdProviderConfig = useMemo(
     () => ({
       apiUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4010",
-      campaignId: "cmp_panorama_ad_network_demo",
+      campaignId: "cmp_panorama_display_network_seed",
       publisherId: "pub_landing_ad_network",
       placementDisplay: "demo-display-stars-leaderboard",
-      placementVideo: "demo-video-stream-preroll",
+      placementVideo: "demo-video-preroll-streamy",
       correlationId,
+      viewerKey: correlationId,
+      ...(process.env.NEXT_PUBLIC_PANORAMA_DISPLAY_ADS_KEY
+        ? { displayAdsApiKey: process.env.NEXT_PUBLIC_PANORAMA_DISPLAY_ADS_KEY }
+        : {}),
       consentGranted,
       riscZeroMode,
     }),
@@ -37,17 +43,10 @@ export default function LiveAdNetworkDemo() {
   return (
     <PanoramaAdProvider config={config}>
       <section id="panorama-live-ad-network" className="copy mt-6">
-        <h3>Live components (display + video)</h3>
+        <h3>Live components (static · video · dynamic)</h3>
         <p className="docs__prose">
-          These are the production-shaped React primitives wired to the same config you would pass from a publisher app.
-          They POST signed impressions to <code>/ingest/impression</code> when consent is on and{" "}
-          <code>NEXT_PUBLIC_API_URL</code> points at a running market-api. The strip below shows the{" "}
-          <strong>journal digest</strong> (sim) and receipt fields your prover lane should align with; for a
-          display-only hero, use{" "}
-          <Link href="/demo" className="underline">
-            /demo
-          </Link>
-          .
+          All three canonical ad types from the protocol taxonomy. Each emits signed impressions to{" "}
+          <code>/ingest/impression</code> with the matching proof guest tag when consent is on.
         </p>
 
         <div className="mb-5 flex flex-wrap items-center gap-4 text-sm">
@@ -71,12 +70,15 @@ export default function LiveAdNetworkDemo() {
               <option value="exec">exec (prover service — not run client-side)</option>
             </select>
           </label>
+          <Link href="/demo" className="text-violet-300 underline text-sm">
+            Film-reel demo →
+          </Link>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-2">
+        <div className="grid gap-8 lg:grid-cols-3">
           <div>
-            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-violet-200">Static display</h4>
-            <PanoramaDisplayAd label="Panorama demo display advertisement">
+            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-violet-200">Static</h4>
+            <PanoramaDisplayAd label="Panorama static display ad">
               <img
                 src="/demo/crypto-display-ad-demo.png"
                 alt="Demo display creative"
@@ -86,14 +88,34 @@ export default function LiveAdNetworkDemo() {
             </PanoramaDisplayAd>
           </div>
           <div>
-            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-cyan-200">Streaming-style video</h4>
+            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-cyan-200">Video</h4>
             <PanoramaVideoAd
-              label="Panorama demo streaming preroll sample"
+              label="Panorama video preroll sample"
               sources={[{ src: DEMO_VIDEO, type: "video/mp4" }]}
               muted
               playsInline
             />
           </div>
+          <div>
+            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-emerald-200">Dynamic</h4>
+            <PanoramaDynamicAd
+              placementId="demo-dynamic-feed-card"
+              label="Panorama dynamic feed card"
+              viewabilityThreshold={0.45}
+              dwellMs={750}
+            />
+          </div>
+        </div>
+
+        <div className="mt-8">
+          <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-fuchsia-200">
+            Creator video (YouTube-style)
+          </h4>
+          <p className="mb-4 text-sm text-violet-200/80">
+            Creators host content and pick which preroll creative plays — not an auction default. Playback
+            manifest from <code>/v1/creator-videos/:id/playback</code>.
+          </p>
+          <PanoramaCreatorVideoPlayer videoId="cv_demo_streamy_bunny" />
         </div>
 
         <div className="mt-8">
