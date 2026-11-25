@@ -86,7 +86,7 @@ export const roadmapLedger = [
         status: "Implemented",
         deliverable: "Solana Anchor program (panorama-market)",
         detail:
-          "Anchor 0.31.1 program (F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw) managing six PDAs on Solana devnet: market_config, deployment, offer, grant, access_record, and settlement.",
+          "Anchor 0.31.1 program (6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY) managing six PDAs on Solana devnet: market_config, deployment, offer, grant, access_record, and settlement.",
       },
       {
         status: "Implemented",
