@@ -2,20 +2,22 @@ name: security-baseline
 
 on:
   push:
-    branches: [main, "release/**"]
+    branches: [master, main, "release/**"]
   pull_request:
-    branches: [main]
+    branches: [master, main]
   schedule:
     - cron: "25 7 * * *"
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   security:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
