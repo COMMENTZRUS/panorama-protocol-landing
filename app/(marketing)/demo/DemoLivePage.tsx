@@ -216,9 +216,13 @@ export default function DemoLivePage() {
   const [lastViewMetrics, setLastViewMetrics] = useState<ViewabilityMetrics | null>(null);
   const [botResult, setBotResult] = useState<BotSimulationResult | null>(null);
 
-  const correlationId = useMemo(() => {
-    if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
-    return `corr_${Date.now().toString(36)}`;
+  const [correlationId, setCorrelationId] = useState("");
+  useEffect(() => {
+    setCorrelationId(
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `corr_${Date.now().toString(36)}`
+    );
   }, []);
 
   // Revoke object URL on replacement or unmount

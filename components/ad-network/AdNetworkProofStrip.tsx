@@ -85,7 +85,9 @@ export function AdNetworkProofStrip({
           <dl className="grid gap-2 text-xs sm:grid-cols-2">
             <div>
               <dt className="text-violet-300/90">Correlation ID</dt>
-              <dd className="font-mono text-[11px] text-violet-100/90 break-all">{config.correlationId}</dd>
+              <dd className="font-mono text-[11px] text-violet-100/90 break-all">
+                {config.correlationId || "initializing…"}
+              </dd>
             </div>
             <div>
               <dt className="text-violet-300/90">Guest / Mode</dt>

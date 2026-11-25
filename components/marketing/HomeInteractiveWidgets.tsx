@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Calculator, Check, Copy, Mail, Sparkles, Upload } from "lucide-react";
 import { PanoramaAdProvider, PanoramaDisplayAd } from "@/components/ad-network";
@@ -19,9 +19,13 @@ function formatUsd(n: number): string {
 /** Compact live Proof of Impression banner right on the homepage. */
 export function HomeLiveMiniDemo() {
   const apiUrl = useMemo(() => getApiBaseUrl(), []);
-  const correlationId = useMemo(() => {
-    if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
-    return `home_${Date.now().toString(36)}`;
+  const [correlationId, setCorrelationId] = useState("");
+  useEffect(() => {
+    setCorrelationId(
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `home_${Date.now().toString(36)}`
+    );
   }, []);
   const [metrics, setMetrics] = useState<ViewabilityMetrics | null>(null);
 
