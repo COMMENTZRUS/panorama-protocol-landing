@@ -1,5 +1,6 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
+import { PublisherEmbedBuilder } from "@/components/marketing/PublisherEmbedBuilder";
 
 const LiveAdNetworkDemo = dynamic(() => import("./LiveAdNetworkDemo"), {
   ssr: false,
@@ -98,6 +99,8 @@ export default function AdNetworkPage() {
         </ul>
       </section>
 
+      <PublisherEmbedBuilder />
+
       <section className="grid">
         <div className="card">
           <h3>What is live today</h3>
@@ -107,7 +110,7 @@ export default function AdNetworkPage() {
             ))}
           </ul>
           <p className="mt-4 text-sm" style={{ color: "var(--text-muted)" }}>
-            Prefer a single-banner walkthrough? Try{" "}
+            Want to upload and test your own creative? Try{" "}
             <Link href="/demo" className="underline">
               /demo
             </Link>

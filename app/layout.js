@@ -15,8 +15,24 @@ const baloo2 = Baloo_2({
 });
 
 export const metadata = {
-  title: "Panorama Protocol",
-  description: "AdTech's next frontier for privacy-preserving programmable advertising.",
+  metadataBase: new URL("https://panoramaprotocol.com"),
+  title: "Panorama Protocol — Verifiable Advertising on Solana",
+  description:
+    "An open ad network where every view is checked with RISC Zero Proof of Impression and settled transparently on Solana—with zero PII stored on-chain.",
+  openGraph: {
+    title: "Panorama Protocol — Verifiable Advertising on Solana",
+    description:
+      "Every ad view is checked for real visibility via RISC Zero before anyone gets paid on Solana.",
+    url: "https://panoramaprotocol.com",
+    siteName: "Panorama Protocol",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Panorama Protocol — Verifiable Advertising on Solana",
+    description:
+      "Test your own ad live: viewability-checked delivery, RISC Zero receipts, and Solana settlement.",
+  },
 };
 
 export default function RootLayout({ children }) {

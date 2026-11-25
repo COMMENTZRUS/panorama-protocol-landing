@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   MonitorSmartphone,
@@ -10,15 +10,26 @@ import {
   Coins,
   BrainCircuit,
   ArrowRight,
+  Upload,
+  Trash2,
+  Bot,
+  CheckCircle2,
+  XCircle,
+  Newspaper,
+  Sparkles,
+  Film,
+  ShieldAlert,
 } from "lucide-react";
 import {
   PanoramaAdProvider,
   PanoramaDisplayAd,
+  PanoramaVideoAd,
   AdNetworkProofStrip,
   DisplayAdAnalyticsLive,
 } from "@/components/ad-network";
+import type { ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
-import { getApiBaseUrl } from "@/lib/security";
+import { getApiBaseUrl, sanitizeExternalUrl } from "@/lib/security";
 
 /** Same landing URL as market-api seed for this demo placement (`cr_demo_adexample_topnews_crypto`). */
 const DEMO_DISPLAY_CLICK_URL = "https://topnews.network/crypto";
@@ -27,7 +38,40 @@ const DEMO_DEGEN_CLICK_URL = "https://topnews.network/degen";
 const DENIZEN_AD_IMAGE = "/demo/topnews-denizen.png";
 const DEGEN_AD_IMAGE = "/demo/topnews-degen.png";
 
-/** Slot creative: PNG from `public/demo`, with inline SVG if the file is missing or blocked. Always click-through to TopNews crypto. */
+const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const ALLOWED_VIDEO_MIMES = new Set(["video/mp4", "video/webm"]);
+const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
+const MAX_VIDEO_BYTES = 10 * 1024 * 1024; // 10 MB
+
+type CustomCreative = {
+  objectUrl: string;
+  kind: "image" | "video";
+  mime: string;
+  fileName: string;
+  sizeBytes: number;
+  sha256: string;
+};
+
+type PublisherFrame = "showcase" | "news" | "stars";
+type DisplaySize = "300x250" | "728x90";
+
+type BotSimulationResult = {
+  attemptedAt: string;
+  visiblePercent: number;
+  dwellMs: number;
+  reason: string;
+  payoutLamports: number;
+};
+
+async function computeFileSha256(file: File): Promise<string> {
+  const buf = await file.arrayBuffer();
+  const digest = await crypto.subtle.digest("SHA-256", buf);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/** Slot creative: PNG from `public/demo`, with inline SVG if the file is missing or blocked. */
 function DemoDisplaySlotCreative() {
   const [pngBroken, setPngBroken] = useState(false);
   if (pngBroken) {
@@ -44,36 +88,36 @@ function DemoDisplaySlotCreative() {
           viewBox="0 0 300 250"
           className="mx-auto h-auto w-full rounded-lg border border-violet-400/35 shadow-sm"
         >
-        <defs>
-          <linearGradient id="demo-ad-shine" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.15" />
-          </linearGradient>
-        </defs>
-        <rect width="300" height="250" fill="url(#demo-ad-shine)" rx="12" />
-        <text x="24" y="42" fill="#e9d5ff" fontSize="15" fontFamily="system-ui, sans-serif" fontWeight="600">
-          Crypto and RWA
-        </text>
-        <text x="24" y="68" fill="#c4b5fd" fontSize="11" fontFamily="system-ui, sans-serif">
-          Ostium · Blockworks · demo placement
-        </text>
-        <rect x="24" y="88" width="252" height="126" rx="8" fill="rgba(255,255,255,0.08)" />
-        <text x="150" y="156" fill="#a78bfa" fontSize="10" textAnchor="middle" fontFamily="system-ui, sans-serif">
-          Fallback (PNG failed to load)
-        </text>
-        <rect x="24" y="222" width="140" height="20" rx="4" fill="#7c3aed" />
-        <text
-          x="94"
-          y="236"
-          fill="#faf5ff"
-          fontSize="10"
-          textAnchor="middle"
-          fontFamily="system-ui, sans-serif"
-          fontWeight="600"
-        >
-          Explore
-        </text>
-      </svg>
+          <defs>
+            <linearGradient id="demo-ad-shine" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.35" />
+              <stop offset="100%" stopColor="#06b6d4" stopOpacity="0.15" />
+            </linearGradient>
+          </defs>
+          <rect width="300" height="250" fill="url(#demo-ad-shine)" rx="12" />
+          <text x="24" y="42" fill="#e9d5ff" fontSize="15" fontFamily="system-ui, sans-serif" fontWeight="600">
+            Crypto and RWA
+          </text>
+          <text x="24" y="68" fill="#c4b5fd" fontSize="11" fontFamily="system-ui, sans-serif">
+            Ostium · Blockworks · demo placement
+          </text>
+          <rect x="24" y="88" width="252" height="126" rx="8" fill="rgba(255,255,255,0.08)" />
+          <text x="150" y="156" fill="#a78bfa" fontSize="10" textAnchor="middle" fontFamily="system-ui, sans-serif">
+            Fallback (PNG failed to load)
+          </text>
+          <rect x="24" y="222" width="140" height="20" rx="4" fill="#7c3aed" />
+          <text
+            x="94"
+            y="236"
+            fill="#faf5ff"
+            fontSize="10"
+            textAnchor="middle"
+            fontFamily="system-ui, sans-serif"
+            fontWeight="600"
+          >
+            Explore
+          </text>
+        </svg>
       </a>
     );
   }
@@ -99,15 +143,7 @@ function DemoDisplaySlotCreative() {
   );
 }
 
-function DemoSideAd({
-  href,
-  src,
-  alt,
-}: {
-  href: string;
-  src: string;
-  alt: string;
-}) {
+function DemoSideAd({ href, src, alt }: { href: string; src: string; alt: string }) {
   return (
     <a
       href={href}
@@ -116,13 +152,7 @@ function DemoSideAd({
       aria-label={alt}
       className="demo-filmreel-slot demo-filmreel-slot--side focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 no-underline"
     >
-      <img
-        src={src}
-        alt={alt}
-        loading="lazy"
-        decoding="async"
-        className="h-full w-full object-contain"
-      />
+      <img src={src} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-contain" />
     </a>
   );
 }
@@ -165,75 +195,369 @@ export default function DemoLivePage() {
   const apiUrl = useMemo(() => getApiBaseUrl(), []);
   const [consentGranted, setConsentGranted] = useState(true);
   const [riscZeroMode, setRiscZeroMode] = useState<"sim" | "exec">("sim");
+  const [publisherFrame, setPublisherFrame] = useState<PublisherFrame>("showcase");
+  const [displaySize, setDisplaySize] = useState<DisplaySize>("300x250");
+
+  // BYOA state (client-side only — never uploaded to server)
+  const [customCreative, setCustomCreative] = useState<CustomCreative | null>(null);
+  const [customTitle, setCustomTitle] = useState("My Test Campaign");
+  const [customClickUrl, setCustomClickUrl] = useState("https://panoramaprotocol.com");
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Viewability + bot fraud comparison state
+  const [lastViewMetrics, setLastViewMetrics] = useState<ViewabilityMetrics | null>(null);
+  const [botResult, setBotResult] = useState<BotSimulationResult | null>(null);
+
   const correlationId = useMemo(() => {
     if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
     return `corr_${Date.now().toString(36)}`;
   }, []);
 
+  // Revoke object URL on replacement or unmount
+  useEffect(() => {
+    return () => {
+      if (customCreative?.objectUrl) {
+        URL.revokeObjectURL(customCreative.objectUrl);
+      }
+    };
+  }, [customCreative]);
+
+  const handleFile = useCallback(async (file: File | null) => {
+    setUploadError(null);
+    if (!file) return;
+
+    if (file.type === "image/svg+xml" || file.name.toLowerCase().endsWith(".svg")) {
+      setUploadError("SVG uploads are blocked for XSS safety. Please use PNG, JPG, WebP, MP4, or WebM.");
+      return;
+    }
+
+    const isImg = ALLOWED_IMAGE_MIMES.has(file.type);
+    const isVid = ALLOWED_VIDEO_MIMES.has(file.type);
+    if (!isImg && !isVid) {
+      setUploadError("Unsupported file type. Upload a PNG, JPG, WebP image (≤ 2 MB) or MP4/WebM video (≤ 10 MB).");
+      return;
+    }
+
+    if (isImg && file.size > MAX_IMAGE_BYTES) {
+      setUploadError("Image is larger than 2 MB. Please compress or pick a smaller banner.");
+      return;
+    }
+    if (isVid && file.size > MAX_VIDEO_BYTES) {
+      setUploadError("Video is larger than 10 MB. Please pick a shorter preroll clip.");
+      return;
+    }
+
+    try {
+      const sha256 = await computeFileSha256(file);
+      const objectUrl = URL.createObjectURL(file);
+      setCustomCreative({
+        objectUrl,
+        kind: isImg ? "image" : "video",
+        mime: file.type,
+        fileName: file.name,
+        sizeBytes: file.size,
+        sha256,
+      });
+      setLastViewMetrics(null);
+    } catch {
+      setUploadError("Could not read file in your browser. Please try another file.");
+    }
+  }, []);
+
+  const clearCustomCreative = useCallback(() => {
+    setCustomCreative(null);
+    setUploadError(null);
+    setLastViewMetrics(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  }, []);
+
+  const triggerBotSimulation = useCallback(() => {
+    setBotResult({
+      attemptedAt: new Date().toLocaleTimeString(),
+      visiblePercent: 0,
+      dwellMs: 0,
+      reason: "VIEWABILITY_V1 policy rejected: visible 0% < 45% required, dwell 0 ms < 750 ms required.",
+      payoutLamports: 0,
+    });
+  }, []);
+
+  const safeCustomClickUrl = sanitizeExternalUrl(customClickUrl);
+  const clickUrlInvalid = Boolean(customClickUrl.trim()) && !safeCustomClickUrl;
+
   const config: PanoramaAdProviderConfig = useMemo(
     () => ({
       apiUrl,
-      campaignId: "cmp_panorama_display_network_seed",
+      campaignId: customCreative ? "cmp_byoa_client_sandbox" : "cmp_panorama_display_network_seed",
       publisherId: "pub_panorama_marketing_demo",
-      placementDisplay: "demo-page-crypto-display-ostium",
-      placementVideo: "demo-page-video-unused",
+      placementDisplay:
+        publisherFrame === "stars"
+          ? "catalog-commentprotocol-stars-hero-display-300x250"
+          : publisherFrame === "news"
+            ? "catalog-topnews-network-display-300x250"
+            : "demo-page-crypto-display-ostium",
+      placementVideo: "demo-video-preroll-streamy",
       correlationId,
       consentGranted,
       riscZeroMode,
+      useAdDecision: !customCreative,
     }),
-    [apiUrl, consentGranted, riscZeroMode, correlationId]
+    [apiUrl, consentGranted, riscZeroMode, correlationId, customCreative, publisherFrame]
   );
+
+  // The active ad slot element (either custom uploaded image/video or default live banner)
+  const renderAdSlot = () => {
+    if (customCreative?.kind === "video") {
+      return (
+        <div className="w-full max-w-xl mx-auto">
+          <PanoramaVideoAd
+            label={customTitle || "Uploaded video preroll preview"}
+            sources={[{ src: customCreative.objectUrl, type: customCreative.mime }]}
+            muted
+            playsInline
+          />
+        </div>
+      );
+    }
+
+    const customImageBody = customCreative ? (
+      safeCustomClickUrl ? (
+        <a
+          href={safeCustomClickUrl}
+          target="_blank"
+          rel="noreferrer noopener sponsored"
+          className="mx-auto block w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+        >
+          <img
+            src={customCreative.objectUrl}
+            alt={customTitle || customCreative.fileName}
+            className={`mx-auto block w-full rounded-lg object-contain shadow-sm ${
+              displaySize === "728x90" ? "max-h-[110px]" : "max-h-[320px]"
+            }`}
+          />
+          {customTitle ? (
+            <span className="mt-2 block text-center text-xs font-medium text-violet-100/90">
+              {customTitle} · <span className="underline text-violet-300">{safeCustomClickUrl.replace(/^https?:\/\//, "")}</span>
+            </span>
+          ) : null}
+        </a>
+      ) : (
+        <div>
+          <img
+            src={customCreative.objectUrl}
+            alt={customTitle || customCreative.fileName}
+            className={`mx-auto block w-full rounded-lg object-contain shadow-sm ${
+              displaySize === "728x90" ? "max-h-[110px]" : "max-h-[320px]"
+            }`}
+          />
+          {customTitle ? (
+            <span className="mt-2 block text-center text-xs font-medium text-violet-100/90">{customTitle}</span>
+          ) : null}
+        </div>
+      )
+    ) : (
+      <DemoDisplaySlotCreative />
+    );
+
+    return (
+      <PanoramaDisplayAd
+        label={customCreative ? customTitle || customCreative.fileName : "Live Panorama demo: TopNews crypto display"}
+        viewabilityThreshold={0.45}
+        dwellMs={750}
+        creativeHash={customCreative?.sha256}
+        customOverride={Boolean(customCreative)}
+        onEmitComplete={setLastViewMetrics}
+      >
+        {customImageBody}
+      </PanoramaDisplayAd>
+    );
+  };
 
   return (
     <main className="page demo-v3-page">
       <section className="hero">
-        <p className="eyebrow">Live Proof of Impression</p>
-        <h1>Watch a Real Ad Fire on Panorama</h1>
+        <p className="eyebrow">Interactive Proof of Impression Sandbox</p>
+        <h1>Test a Live Ad—or Drop In Your Own</h1>
         <h2>
-          Scroll the banner below into view to trigger a real ad decision, a viewability-checked impression, and a live
-          receipt readout—using the exact same API partner sites embed.
+          Scroll the ad unit into view to watch the live viewability meter, simulate a bot pixel getting blocked, or
+          upload your own banner/video to see how Panorama verifies it locally.
         </h2>
       </section>
 
-      <section className="copy demo-v3-plain demo-v3-section-pad mx-auto max-w-3xl" aria-label="How this demo works">
-        <h2 className="demo-v3-plain__title">Not a mockup—this is the live ad code path</h2>
-        <p className="docs__prose mb-3">
-          The banner below runs through the exact same steps as a production publisher site (like Comment Protocol or
-          TopNews Network). Nothing fires while the ad is off-screen, and turning off measurement stops all network
-          calls immediately.
-        </p>
-        <ol className="demo-v3-plain__steps">
-          <li>
-            <strong>Request an ad:</strong> Your browser calls <code>GET /v1/display/ads</code>, and{" "}
-            <code>market-api</code> replies with the winning creative, click URL, and a signed <code>decisionToken</code>.
-          </li>
-          <li>
-            <strong>Wait for real attention:</strong> The slot watches scroll position and only counts a view once at
-            least 45% of the banner stays visible for 750 ms.
-          </li>
-          <li>
-            <strong>Sign and log:</strong> One signed impression (carrying the <code>decisionToken</code> and a unique{" "}
-            <code>correlationId</code>) posts to <code>/ingest/impression</code>.
-          </li>
-          <li>
-            <strong>Preview the receipt:</strong> The strip underneath shows the <code>VIEWABILITY_V1</code> journal
-            digest that the backend RISC Zero prover and verifier check before Solana settlement.
-          </li>
-        </ol>
+      {/* Bring Your Own Ad (BYOA) Upload Panel */}
+      <section
+        className="copy demo-v3-section-pad mx-auto max-w-4xl"
+        aria-label="Upload your own ad to test"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="text-lg font-semibold text-[#f2e8ff]">Test your own ad (runs 100% in your browser)</h2>
+            <p className="text-xs text-violet-200/80">
+              Drop a PNG, JPG, WebP (≤ 2 MB) or MP4/WebM clip (≤ 10 MB). Your file never leaves your device—we compute
+              its SHA-256 hash locally and bind it straight into the Proof of Impression receipt below.
+            </p>
+          </div>
+          {customCreative ? (
+            <button
+              type="button"
+              onClick={clearCustomCreative}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-100 hover:bg-rose-500/25 cursor-pointer"
+            >
+              <Trash2 size={13} aria-hidden />
+              Back to default ad
+            </button>
+          ) : null}
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              const file = e.dataTransfer.files?.[0] ?? null;
+              void handleFile(file);
+            }}
+            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition ${
+              isDragging
+                ? "border-violet-300 bg-violet-500/20"
+                : "border-violet-400/35 bg-black/25 hover:border-violet-300/60"
+            }`}
+          >
+            <Upload size={22} className="mb-2 text-violet-300" aria-hidden />
+            <p className="text-sm font-medium text-violet-100">
+              {customCreative ? `Loaded: ${customCreative.fileName}` : "Drag & drop your banner or video here"}
+            </p>
+            <p className="mt-1 text-xs text-violet-300/80">
+              {customCreative
+                ? `${(customCreative.sizeBytes / 1024).toFixed(1)} KB · sha256:${customCreative.sha256.slice(0, 14)}…`
+                : "PNG, JPG, WebP (max 2 MB) or MP4, WebM (max 10 MB) · SVG blocked for safety"}
+            </p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,video/mp4,video/webm"
+              onChange={(e) => void handleFile(e.target.files?.[0] ?? null)}
+              className="sr-only"
+              id="byoa-file-input"
+            />
+            <label
+              htmlFor="byoa-file-input"
+              className="mt-3 inline-block cursor-pointer rounded-lg bg-violet-400 px-3.5 py-1.5 text-xs font-bold text-[#14072c] hover:bg-violet-300 transition"
+            >
+              {customCreative ? "Choose different file" : "Browse files"}
+            </label>
+            {uploadError ? (
+              <p className="mt-2 text-xs text-rose-300" role="alert">
+                {uploadError}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-4 text-xs">
+            <label className="block">
+              <span className="mb-1 block text-violet-200 font-medium">Ad title / caption</span>
+              <input
+                type="text"
+                value={customTitle}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                maxLength={80}
+                placeholder="Acme Protocol — Trade Faster"
+                className="w-full rounded-lg border border-violet-400/35 bg-[#120733] px-3 py-1.5 text-violet-100 placeholder:text-violet-300/40"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-violet-200 font-medium">Click-through URL (HTTPS only)</span>
+              <input
+                type="url"
+                value={customClickUrl}
+                onChange={(e) => setCustomClickUrl(e.target.value)}
+                placeholder="https://yoursite.com"
+                className={`w-full rounded-lg border bg-[#120733] px-3 py-1.5 text-violet-100 placeholder:text-violet-300/40 ${
+                  clickUrlInvalid ? "border-rose-400" : "border-violet-400/35"
+                }`}
+              />
+              {clickUrlInvalid ? (
+                <span className="mt-1 block text-[11px] text-rose-300">Must be a valid https:// URL.</span>
+              ) : null}
+            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-violet-200 font-medium">Banner shape</span>
+              <div className="flex gap-1.5">
+                {(["300x250", "728x90"] as DisplaySize[]).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setDisplaySize(sz)}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition ${
+                      displaySize === sz
+                        ? "bg-violet-400 text-[#14072c]"
+                        : "border border-violet-400/35 bg-transparent text-violet-200 hover:bg-violet-500/20"
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <PanoramaAdProvider config={config}>
-        <section
-          className="copy demo-v3-live-ad-card"
-          aria-label="Live display ad demo"
-        >
-          <h2 className="demo-v3-live-ad__title">Live display unit</h2>
-          <p className="docs__prose mb-5">
-            Keep measurement on and let the center banner sit in view for a second—you will see the receipt strip update
-            immediately and the event roll into the live analytics board further down.
-          </p>
+        <section className="copy demo-v3-live-ad-card" aria-label="Live display ad demo">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <h2 className="demo-v3-live-ad__title">Live verifiable unit</h2>
+              <p className="text-xs text-violet-200/85">
+                Watch the visibility % meter and 750 ms dwell bar fill up—or scroll away early to see it cancel.
+              </p>
+            </div>
+            {/* Publisher Context Switcher */}
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Publisher preview layout">
+              <button
+                type="button"
+                onClick={() => setPublisherFrame("showcase")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                  publisherFrame === "showcase"
+                    ? "bg-violet-400 text-[#14072c]"
+                    : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
+                }`}
+              >
+                <Film size={13} aria-hidden /> Showcase
+              </button>
+              <button
+                type="button"
+                onClick={() => setPublisherFrame("news")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                  publisherFrame === "news"
+                    ? "bg-violet-400 text-[#14072c]"
+                    : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
+                }`}
+              >
+                <Newspaper size={13} aria-hidden /> News Article
+              </button>
+              <button
+                type="button"
+                onClick={() => setPublisherFrame("stars")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                  publisherFrame === "stars"
+                    ? "bg-violet-400 text-[#14072c]"
+                    : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
+                }`}
+              >
+                <Sparkles size={13} aria-hidden /> Starfield Hero
+              </button>
+            </div>
+          </div>
 
-          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
+          {/* Demo controls + Bot fraud simulator button */}
+          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm border-y border-white/10 py-3">
             <label className="flex cursor-pointer items-center gap-2 text-[#e6dbf5]">
               <input
                 type="checkbox"
@@ -241,7 +565,7 @@ export default function DemoLivePage() {
                 onChange={(e) => setConsentGranted(e.target.checked)}
                 className="h-4 w-4 rounded border-violet-400/50"
               />
-              Allow measurement (required to send a live impression)
+              Allow measurement
             </label>
             <label className="flex items-center gap-2 text-[#e6dbf5]">
               <span className="text-violet-300/90">RISC Zero</span>
@@ -254,40 +578,134 @@ export default function DemoLivePage() {
                 <option value="exec">exec — server-side prover service</option>
               </select>
             </label>
-            <Link className="text-violet-300 underline text-sm" href="/ad-network">
+            <button
+              type="button"
+              onClick={triggerBotSimulation}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/45 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-100 hover:bg-rose-500/25 transition cursor-pointer"
+            >
+              <Bot size={14} aria-hidden />
+              Simulate bot / hidden pixel (0 ms)
+            </button>
+            <Link className="text-violet-300 underline text-xs ml-auto" href="/ad-network">
               All 4 ad formats →
-            </Link>
-            <Link className="text-violet-300 underline text-sm" href="/docs">
-              API reference →
             </Link>
           </div>
 
+          {/* Publisher Frame Wrapper */}
           <div className="mx-auto flex w-full flex-col items-center gap-6">
-            <div className="demo-filmreel" aria-label="Film reel ad rail">
-              <div className="demo-filmreel-track">
-                <DemoSideAd
-                  href={DEMO_DENIZEN_CLICK_URL}
-                  src={DENIZEN_AD_IMAGE}
-                  alt="Top News Denizen ad creative"
-                />
-                <div className="demo-filmreel-slot demo-filmreel-slot--center">
-                  <PanoramaDisplayAd
-                    label="Live Panorama demo: TopNews crypto display (adexample) — Ostium RWA DEX"
-                    viewabilityThreshold={0.45}
-                    dwellMs={750}
-                  >
-                    <DemoDisplaySlotCreative />
-                  </PanoramaDisplayAd>
+            {publisherFrame === "showcase" ? (
+              customCreative ? (
+                <div className={`w-full mx-auto ${displaySize === "728x90" ? "max-w-2xl" : "max-w-md"}`}>
+                  {renderAdSlot()}
                 </div>
-                <DemoSideAd
-                  href={DEMO_DEGEN_CLICK_URL}
-                  src={DEGEN_AD_IMAGE}
-                  alt="Top News Degen ad creative"
-                />
+              ) : (
+                <div className="demo-filmreel" aria-label="Film reel ad rail">
+                  <div className="demo-filmreel-track">
+                    <DemoSideAd
+                      href={DEMO_DENIZEN_CLICK_URL}
+                      src={DENIZEN_AD_IMAGE}
+                      alt="Top News Denizen ad creative"
+                    />
+                    <div className="demo-filmreel-slot demo-filmreel-slot--center">{renderAdSlot()}</div>
+                    <DemoSideAd
+                      href={DEMO_DEGEN_CLICK_URL}
+                      src={DEGEN_AD_IMAGE}
+                      alt="Top News Degen ad creative"
+                    />
+                  </div>
+                </div>
+              )
+            ) : publisherFrame === "news" ? (
+              <div className="w-full rounded-2xl border border-white/15 bg-[#0e0626] p-5 text-left">
+                <div className="mb-3 flex items-center justify-between border-b border-white/10 pb-2 text-xs text-violet-300/80">
+                  <strong className="tracking-wide uppercase text-violet-100">TopNews Network · Preview</strong>
+                  <span>Editorial Sidebar Placement</span>
+                </div>
+                <div className="grid gap-6 md:grid-cols-5 items-start">
+                  <div className="md:col-span-3 space-y-2.5 text-sm text-violet-100/85">
+                    <h3 className="text-lg font-bold text-white leading-snug">
+                      Why Independent Publishers Are Replacing Blind Tracking Pixels With Cryptographic Receipts
+                    </h3>
+                    <p className="text-xs text-violet-300/75">By Editorial Desk · 3 min read</p>
+                    <p className="text-xs leading-relaxed">
+                      For twenty years, digital publishers have handed half of every advertising dollar to opaque ad
+                      exchanges while still absorbing surprise clawbacks weeks later. By checking viewability directly in
+                      the browser and binding each view to a zero-knowledge receipt, independent media sites can prove
+                      human attention without selling reader identities.
+                    </p>
+                    <p className="text-xs leading-relaxed text-violet-200/75">
+                      Notice how the sponsored unit in the sidebar waits until at least 45% of the frame sits on screen
+                      for 750 ms before counting a single impression.
+                    </p>
+                  </div>
+                  <div className="md:col-span-2">{renderAdSlot()}</div>
+                </div>
               </div>
-            </div>
+            ) : (
+              <div
+                className="w-full rounded-2xl border border-[rgba(241,230,210,0.22)] overflow-hidden p-5"
+                style={{
+                  background: "radial-gradient(circle at 50% 0%, #2a1f52 0%, #0f0828 55%, #050210 100%)",
+                }}
+              >
+                <div className="text-center mb-4">
+                  <p className="text-[11px] uppercase tracking-widest text-violet-300/80">Comment Protocol · Preview</p>
+                  <h3 className="text-lg font-bold text-[#f3ebdd] mt-1">&quot;Under the Stars&quot; Hero Placement</h3>
+                </div>
+                <div className="mx-auto max-w-md">{renderAdSlot()}</div>
+              </div>
+            )}
 
-            <AdNetworkProofStrip />
+            {/* Bot vs. Human Live Comparison Card */}
+            {botResult ? (
+              <div className="grid w-full gap-4 md:grid-cols-2" role="region" aria-label="Bot vs human comparison">
+                <div className="rounded-xl border border-rose-400/45 bg-rose-950/30 p-4 text-xs text-rose-100">
+                  <div className="mb-1.5 flex items-center gap-2 font-semibold text-sm text-rose-200">
+                    <XCircle size={16} aria-hidden />
+                    Bot / Hidden Pixel Attempt — REJECTED
+                  </div>
+                  <p className="text-rose-200/90 mb-2">{botResult.reason}</p>
+                  <div className="flex flex-wrap gap-3 font-mono text-[11px] text-rose-200/80">
+                    <span>Visible: {botResult.visiblePercent}%</span>
+                    <span>Dwell: {botResult.dwellMs} ms</span>
+                    <span>Settlement: 0 lamports</span>
+                    <span>At: {botResult.attemptedAt}</span>
+                  </div>
+                </div>
+                <div className="rounded-xl border border-emerald-400/45 bg-emerald-950/25 p-4 text-xs text-emerald-100">
+                  <div className="mb-1.5 flex items-center gap-2 font-semibold text-sm text-emerald-200">
+                    <CheckCircle2 size={16} aria-hidden />
+                    Your Human View — {lastViewMetrics ? "VERIFIED" : "WAITING FOR VIEWABILITY"}
+                  </div>
+                  <p className="text-emerald-200/90 mb-2">
+                    {lastViewMetrics
+                      ? `Passed VIEWABILITY_V1 (${lastViewMetrics.visiblePercent}% visible for ${lastViewMetrics.dwellMs} ms) — eligible for verifier & Solana settlement.`
+                      : "Keep the ad unit above in view for 750 ms to verify a real human impression."}
+                  </p>
+                  <div className="flex flex-wrap gap-3 font-mono text-[11px] text-emerald-200/80">
+                    <span>Visible: {lastViewMetrics ? `${lastViewMetrics.visiblePercent}%` : "…"}</span>
+                    <span>Dwell: {lastViewMetrics ? `${lastViewMetrics.dwellMs} ms` : "…"}</span>
+                    <span>PII Stored: 0 fields</span>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+
+            {/* Two-Column Privacy Receipt */}
+            <AdNetworkProofStrip
+              creativeSha256={customCreative?.sha256}
+              creativeLabel={customCreative?.fileName}
+              lastViewMetrics={lastViewMetrics}
+            />
+
+            <p className="w-full rounded-lg border border-white/10 bg-black/25 px-3.5 py-2 text-[11px] text-violet-200/80 flex items-center gap-2">
+              <ShieldAlert size={14} className="shrink-0 text-violet-300" aria-hidden />
+              <span>
+                Using an ad blocker (like Brave Shields or uBlock Origin)? It may block live{" "}
+                <code>/ingest/impression</code> POSTs, while the viewability meter and local RISC Zero receipt above
+                still run cleanly in your browser.
+              </span>
+            </p>
           </div>
 
           <div
@@ -372,9 +790,7 @@ export default function DemoLivePage() {
         <div className="demo-partner-cards">
           <article className="demo-partner-card">
             <h3>Comment Protocol · 300×250 &quot;Under the Stars&quot;</h3>
-            <p>
-              Ready-to-drop iframe embed and marketplace listing for the Comment Protocol hero starfield slot.
-            </p>
+            <p>Ready-to-drop iframe embed and marketplace listing for the Comment Protocol hero starfield slot.</p>
             <div className="demo-partner-card__meta">
               <strong>placementId</strong>{" "}
               <code className="demo-analytics__code">catalog-commentprotocol-stars-hero-display-300x250</code>
