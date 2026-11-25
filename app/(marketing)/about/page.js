@@ -3,38 +3,39 @@ import Link from "next/link";
 export const metadata = {
   title: "About — Panorama Protocol",
   description:
-    "A simple guide to Panorama's UGC ads marketplace: who uses it, what happens step-by-step, and how payments are tracked.",
+    "How Panorama works from ad listing to Solana payout: viewability checks, RISC Zero proofs, and shared receipts for creators, publishers, and advertisers.",
 };
 
 export default function AboutPage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">About the Marketplace</p>
-        <h1>How Panorama Works</h1>
-        <h2>A practical marketplace interface built on Panorama&apos;s verifiable ad protocol</h2>
+        <p className="eyebrow">How It Works</p>
+        <h1>Following One Ad From Listing to Payout</h1>
+        <h2>How creators, publishers, and advertisers coordinate on Panorama without trusting a black box</h2>
       </section>
 
       <section className="copy">
         <p>
-          Think of Panorama as a meeting place for three groups: <strong>creators</strong>, <strong>publishers</strong>,
-          and <strong>ad buyers</strong>. Creators bring ad content, buyers fund campaigns, and publishers deliver views
-          and clicks.
+          Think of Panorama as a shared workbench for three groups: <strong>creators and publishers</strong> who have
+          real attention to sell, <strong>advertisers</strong> who want verified reach, and <strong>viewers</strong> who
+          should not have to trade away their privacy just to load a webpage.
         </p>
         <p>
-          Instead of relying only on trust and screenshots, Panorama keeps a shared record of what happened so teams can
-          see delivery results, verify activity, and connect those results to settlement steps.
+          In normal ad tech, each party stares at a different dashboard and argues when the numbers do not match. On
+          Panorama, one correlation ID follows every ad view from the moment a placement loads to the moment a payout is
+          recorded on Solana.
         </p>
       </section>
 
       <section className="copy about-graphic-card">
-        <h3>The flow at a glance</h3>
+        <h3>One impression, four stages</h3>
         <svg
           className="about-flow"
           viewBox="0 0 980 190"
           preserveAspectRatio="xMidYMid meet"
           role="img"
-          aria-label="Panorama marketplace flow"
+          aria-label="Panorama ad flow from buyers and publishers through Market API, RISC Zero verification, and Solana settlement"
         >
           <rect x="20" y="45" width="210" height="100" rx="14" className="about-flow__box" />
           <rect x="265" y="45" width="210" height="100" rx="14" className="about-flow__box" />
@@ -42,31 +43,31 @@ export default function AboutPage() {
           <rect x="755" y="45" width="210" height="100" rx="14" className="about-flow__box" />
 
           <text x="125" y="83" textAnchor="middle" className="about-flow__title">
-            Creators & Buyers
+            Buyers &amp; Publishers
           </text>
           <text x="125" y="110" textAnchor="middle" className="about-flow__label">
-            list offers
+            list slots &amp; fund ads
           </text>
 
           <text x="370" y="83" textAnchor="middle" className="about-flow__title">
-            Marketplace API
+            Market API
           </text>
           <text x="370" y="110" textAnchor="middle" className="about-flow__label">
-            stores events
+            serves ad + token
           </text>
 
           <text x="615" y="83" textAnchor="middle" className="about-flow__title">
-            Proof + Verify
+            RISC Zero + Verifier
           </text>
           <text x="615" y="110" textAnchor="middle" className="about-flow__label">
-            checks delivery
+            proves real delivery
           </text>
 
           <text x="860" y="83" textAnchor="middle" className="about-flow__title">
-            Settlement
+            Solana Settlement
           </text>
           <text x="860" y="110" textAnchor="middle" className="about-flow__label">
-            records payout intent
+            records verified payout
           </text>
 
           <path d="M232 95 L258 95" className="about-flow__arrow" />
@@ -84,79 +85,80 @@ export default function AboutPage() {
           <h3>What happens, step by step</h3>
           <ul>
             <li>
-              <strong>1) Offer is posted:</strong> A creator or publisher posts ad inventory in the marketplace.
+              <strong>1) A slot is listed and funded:</strong> A publisher or creator lists an ad placement in the
+              marketplace, and an advertiser funds a campaign against it.
             </li>
             <li>
-              <strong>2) Campaign runs:</strong> Views and clicks are sent into Panorama through the event pipeline.
+              <strong>2) The ad loads with a signed ticket:</strong> When a visitor opens the page,{" "}
+              <code>market-api</code> picks an active campaign and returns the creative along with a signed{" "}
+              <code>decisionToken</code>.
             </li>
             <li>
-              <strong>3) Delivery is checked:</strong> Proof and verifier services confirm the activity matches expected
-              campaign behavior.
+              <strong>3) Delivery is checked, not guessed:</strong> Only after the viewer opts into measurement and the
+              ad stays genuinely visible (or a video plays past its quartile mark) does the browser send a signed event
+              to <code>/ingest/impression</code>.
             </li>
             <li>
-              <strong>4) Settlement is tracked:</strong> Verified outcomes create settlement intent records that can be
-              processed by settlement services.
+              <strong>4) Proof unlocks Solana settlement:</strong> <code>proof-worker</code> proves the delivery checks
+              via RISC Zero, <code>verifier-api</code> validates the receipt, and the settlement worker records the
+              payout on Solana through the <code>panorama-market</code> Anchor program.
             </li>
           </ul>
         </div>
 
         <div className="card">
-          <h3>Why people use it</h3>
+          <h3>What changes for each side</h3>
           <ul>
             <li>
-              <span>Clearer reporting</span>
-              <strong>Campaign stakeholders can follow the same source of truth for delivery outcomes.</strong>
+              <span>Advertisers</span>
+              <strong>Pay for checked human views, with one correlation ID tracing every event from load to payout.</strong>
             </li>
             <li>
-              <span>Fairer creator economics</span>
-              <strong>UGC supply can be measured and tied to transparent payout logic.</strong>
+              <span>Creators &amp; publishers</span>
+              <strong>Keep more of each ad dollar and track earnings against shared receipts—not monthly black boxes.</strong>
             </li>
             <li>
-              <span>Less manual ops</span>
-              <strong>Automation services can handle pacing, proof transitions, and optimization actions.</strong>
+              <span>Viewers</span>
+              <strong>Raw personal identities stay off-chain; proofs only bind hashed, policy-safe delivery facts.</strong>
             </li>
             <li>
-              <span>Build-friendly platform</span>
-              <strong>Shared APIs and schemas make it easier to add dashboard and SaaS experiences over time.</strong>
+              <span>Developers</span>
+              <strong>Integrate with plain HTTP endpoints, Sign-In With Solana (SIWS), and drop-in React or iframe embeds.</strong>
             </li>
           </ul>
         </div>
       </section>
 
       <section className="copy longTerm">
-        <h3>In plain terms</h3>
+        <h3>Why this beats screenshots and spreadsheets</h3>
         <p>
-          Panorama helps teams move from &quot;we think this ad ran&quot; to &quot;we can show what happened and process the
-          next step.&quot; It is not just a listing page — it is a workflow from offer creation to verified outcomes.
-        </p>
-        <p>
-          As the network grows, this model supports more creator inventory, more campaign automation, and better
-          accountability without turning every decision into a manual reconciliation task.
+          Panorama moves ad operations from &quot;send me a screenshot of your analytics tab&quot; to &quot;here is the
+          verified receipt and the Solana settlement record.&quot; Because the listing, impression check, proof, and
+          payout all share the same IDs and schemas, teams spend less time reconciling discrepancies and more time
+          running campaigns.
         </p>
       </section>
 
       <section className="copy">
-        <h3>How RISC Zero fits in (simple explanation)</h3>
+        <h3>What RISC Zero actually does (without the math lecture)</h3>
         <p>
-          RISC Zero is used as a &quot;trust computer&quot; in the flow. Instead of asking everyone to trust one server, Panorama
-          can produce a compact proof that says: &quot;this event processing logic ran correctly on this input.&quot;
+          Think of <strong>RISC Zero</strong> like a tamper-proof notary for software. Normally, if a publisher claims
+          &quot;10,000 real people saw your banner for at least one second,&quot; the advertiser either takes their word
+          for it or demands raw user logs—which creates a privacy nightmare.
         </p>
         <p>
-          In practice, that means ad events can be checked with a cryptographic proof before they influence payouts or
-          campaign decisions. You still keep privacy boundaries, but you get stronger confidence that the reported result
-          is real.
-        </p>
-        <p>
-          So for non-technical teams: RISC Zero acts like an independent math-backed witness that helps prevent
-          tampering, fake delivery, and black-box attribution.
+          RISC Zero lets Panorama run the viewability check off-chain and output a compact math receipt proving that the
+          exact rules ran on valid inputs and passed. The advertiser gets cryptographic confidence that the views were
+          real, while the viewer&apos;s personal details stay out of the receipt and off the blockchain.
         </p>
       </section>
 
       <section className="copy">
-        <h3>Delivery status</h3>
+        <h3>See it running</h3>
         <p>
-          Feature-level status (live, in progress, upcoming) for the marketplace, ad network surfaces, and proof pipeline
-          is maintained on the <Link href="/roadmap">roadmap</Link> page so this About guide can stay conceptual.
+          Want to watch a real display unit fire a viewability-checked impression? Try the{" "}
+          <Link href="/demo">live demo</Link>, or check the <Link href="/roadmap">roadmap</Link> for what is live today
+          versus what is shipping next.
         </p>
       </section>
     </main>

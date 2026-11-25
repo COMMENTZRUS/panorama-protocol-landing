@@ -1,44 +1,42 @@
+import Link from "next/link";
+
 export const metadata = {
   title: "dCommerce — Panorama Protocol",
   description:
-    "Panorama's decentralized commerce vision: programmable ads, verified impressions, autonomous agents, and privacy-preserving conversion flows.",
+    "Ads that connect straight to checkout on Solana: wallet purchases, automatic creator affiliate splits, privacy-safe attribution, and zkRTB.",
 };
 
 const dcommerceFeatures = [
   {
-    title: "One-click wallet checkout",
-    body: "Users can buy directly from ads using wallet flows, with no redirect-heavy checkout stack.",
+    title: "Wallet checkout inside the ad",
+    body: "Shoppers can buy directly from a verified ad unit using their Solana wallet—skipping multi-page redirects and broken checkout funnels.",
   },
   {
-    title: "Tokenized affiliate commerce",
-    body: "Creators embed referral logic in campaigns and receive direct, programmable settlement.",
+    title: "Automatic creator affiliate splits",
+    body: "Creators embed referral terms directly into a campaign so every verified sale routes their commission automatically on Solana.",
   },
   {
-    title: "Composable product graphs",
-    body: "Products, creatives, and conversions become interoperable on-chain objects with flexible pricing logic.",
+    title: "Open product and offer catalog",
+    body: "Listings, creatives, and conversion events share one open schema so storefronts and marketplaces can plug into the same inventory.",
   },
   {
-    title: "Incentivized buyer journeys",
-    body: "Campaigns can reward engagement, reviews, or participation with loyalty tokens, NFTs, or points.",
+    title: "Opt-in loyalty and rewards",
+    body: "Merchants can reward verified purchases, reviews, or repeat engagement with points, discounts, or on-chain perks.",
   },
   {
-    title: "Marketplace-level logic",
-    body: "Teams can launch vertical storefronts with built-in auctioning, splits, and verifiable conversion metrics.",
-  },
-  {
-    title: "Privacy-preserving analytics",
-    body: "Merchants receive cohort-level and attribution insights without exposing personal user identity data.",
+    title: "Privacy-safe conversion tracking",
+    body: "Brands learn which cohorts and placements drove real sales without buying cross-site surveillance profiles on individual shoppers.",
   },
 ];
 
 const ecosystemRoles = [
-  "Users",
-  "Publishers",
-  "Content creators and UGC surfaces",
-  "Agent deployers",
-  "Validators",
-  "Data unions",
-  "Token holders and speculators",
+  "Shoppers and everyday users (opt-in privacy, optional rewards)",
+  "Publishers and independent media sites",
+  "Creators and UGC video channels",
+  "Merchants and campaign advertisers",
+  "Data Unions pooling opt-in audience cohorts",
+  "Automated buying and optimization agents",
+  "Proof and verifier operators",
 ];
 
 export default function DcommercePage() {
@@ -46,69 +44,64 @@ export default function DcommercePage() {
     <main className="page">
       <section className="hero">
         <p className="eyebrow">Decentralized Commerce</p>
-        <h1>AdTech&apos;s Next Frontier</h1>
+        <h1>From Verified Ad View to Instant Checkout</h1>
         <h2>
-          Autonomous agents, permissionless publishing, generative ad content, and verified impressions on a public
-          ledger.
+          Connecting Proof of Impression directly to Solana payments, creator affiliate splits, and privacy-safe
+          conversion tracking.
         </h2>
       </section>
 
       <section className="copy">
         <p>
-          Panorama provides a programmable advertising protocol and the building blocks for on-chain commerce. As AI
-          agents become buyers, sellers, creators, and operators, the system moves critical ad and transaction events
-          into a verifiable execution layer instead of opaque Web2 rails.
+          In Web2, advertising and checkout live in completely different worlds. You pay an ad network for clicks, lose
+          half your attribution data to cookie blockers, wait weeks to pay creator affiliates, and still argue over which
+          campaign actually drove a sale.
         </p>
         <p>
-          The core thesis is simple: <strong>fair-trade data + privacy-preserving targeting + cryptographic proof</strong>{" "}
-          creates stronger economics for users, publishers, creators, and merchants.
+          <strong>dCommerce</strong> puts ad delivery and purchase settlement on the same Solana rails. When a shopper
+          clicks a verified ad and checks out with a wallet, the merchant gets clean proof of what drove the order, the
+          publisher and creator receive their split automatically, and the buyer&apos;s personal identity stays private.
         </p>
       </section>
 
       <section className="grid">
         <div className="card">
-          <h3>What is broken in legacy AdTech</h3>
+          <h3>What breaks in legacy ad-to-checkout flows</h3>
           <ul>
-            <li>Opaque intermediaries hide auction logic and fee extraction.</li>
-            <li>Fraudulent impressions and bot traffic erode campaign trust and ROI.</li>
-            <li>Privacy compliance and targeting are often in direct conflict.</li>
-            <li>Settlement is delayed and difficult to audit across many vendors.</li>
+            <li>Multiple intermediaries take fees on both the ad impression and the checkout payment.</li>
+            <li>Third-party tracking cookies fail across browsers, making attribution guesswork.</li>
+            <li>Creator affiliate payouts sit behind 30-to-60-day holds and opaque conversion dashboards.</li>
+            <li>Merchants cannot easily verify whether paid traffic was human before rewarding referrals.</li>
           </ul>
         </div>
         <div className="card">
           <h3>What Panorama changes</h3>
           <ul>
-            <li>Open smart-contract logic for ad campaigns, auctions, and payouts.</li>
-            <li>Proof-based verification for delivery, targeting compliance, and attribution.</li>
-            <li>Lower middleman dependency so more value reaches creators and users.</li>
-            <li>Composable rails for both advertising and downstream commerce conversion.</li>
+            <li>Shared Solana settlement rails connect campaign offers, verified delivery, and payouts.</li>
+            <li>Cryptographic proofs verify impressions and cohort compliance before money moves.</li>
+            <li>Creators and publishers receive transparent, programmatic splits instead of waiting on manual checks.</li>
+            <li>Open HTTP APIs let human marketers and automated buying agents run under the same auditable rules.</li>
           </ul>
         </div>
       </section>
 
       <section className="copy">
-        <h3>The tech foundation</h3>
+        <h3>What zkRTB means in plain English</h3>
         <p>
-          Panorama is designed as a Solana SVM-based execution layer optimized for high-throughput advertising and monetization
-          workflows. It includes on-chain modules such as an <strong>Ad Manager</strong>, <strong>Auction Engine</strong>
-          , and <strong>Impression Ledger</strong>, alongside privacy layers using zero-knowledge proofs for segment
-          matching and impression validation.
+          Normal real-time bidding (RTB) works by broadcasting a visitor&apos;s cookies, IP address, and browsing history
+          to dozens of ad exchanges every time a page loads—even to bidders who lose the auction.
         </p>
-      </section>
-
-      <section className="copy">
-        <h3>zkRTB in plain language</h3>
         <p>
-          In zkRTB, users keep raw data private. Ad requests are filtered via blind tags, bidders prove eligibility in
-          zero knowledge, and the winning bid is selected from provably compliant bids. Impression and engagement proofs
-          drive programmable settlement, so payment can happen against cryptographic evidence rather than black-box
-          dashboards.
+          <strong>zkRTB</strong> (zero-knowledge real-time bidding) keeps that raw data private. Ad requests use blind
+          cohort tags, bidders prove they meet campaign rules using zero-knowledge proofs, and the winning ad is picked
+          without leaking the viewer&apos;s personal profile to everyone in the room. Delivery proofs then trigger
+          Solana settlement against verifiable evidence rather than black-box reports.
         </p>
       </section>
 
       <section className="grid">
         <div className="card">
-          <h3>dCommerce features</h3>
+          <h3>What you can build with dCommerce</h3>
           <ul>
             {dcommerceFeatures.map((feature) => (
               <li key={feature.title}>
@@ -118,26 +111,27 @@ export default function DcommercePage() {
           </ul>
         </div>
         <div className="card">
-          <h3>Ecosystem participants</h3>
+          <h3>Who participates</h3>
           <ul>
             {ecosystemRoles.map((role) => (
               <li key={role}>{role}</li>
             ))}
           </ul>
-          <h3 style={{ marginTop: 18 }}>AI-era positioning</h3>
+          <h3 style={{ marginTop: 18 }}>Ready for automated buyers</h3>
           <p>
-            As autonomous agents manage media buying and content production, Panorama is positioned as a verification and
-            settlement layer where bots, publishers, and buyers can coordinate with transparent rules.
+            As software agents take over media buying, creative testing, and storefront pricing, they need clear rules
+            and instant verification—not human phone calls and PDF invoices. Panorama gives agents open endpoints,
+            verifiable receipts, and Solana settlement built in.
           </p>
         </div>
       </section>
 
       <section className="copy">
-        <h3>Long-term outlook</h3>
+        <h3>Where it stands today</h3>
         <p>
-          Panorama can evolve into a default attention and commerce substrate for agentic web ecosystems, where
-          attribution, ad quality, and conversion economics are verifiable by design. The goal is to move from AdTech as
-          a trust-me service to AdTech as public, programmable infrastructure.
+          Display ad serving, viewability-gated impressions, and Solana marketplace programs are already built; zkRTB
+          bidding prototypes and full in-ad commerce flows sit on the active research and mid-term tracks. Check the{" "}
+          <Link href="/roadmap">roadmap</Link> for exact status, or try the <Link href="/demo">live ad demo</Link>.
         </p>
       </section>
     </main>

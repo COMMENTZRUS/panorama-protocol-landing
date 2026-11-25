@@ -1,9 +1,9 @@
 import DemoLivePage from "./DemoLivePage";
 
 export const metadata = {
-  title: "Live demo — Panorama display ad + PoI",
+  title: "Live Demo — Panorama Protocol",
   description:
-    "Real display inventory on Panorama market-api: plain-English walkthrough, Web2 vs Web3 comparison, viewability-gated signed impressions, and live partner rollup.",
+    "Watch a live display ad on Panorama's Solana ad network: real ad decision, viewability-gated impression, RISC Zero receipt preview, and live partner analytics.",
 };
 
 export default function DemoPage() {

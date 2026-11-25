@@ -1,60 +1,87 @@
 import Link from "next/link";
 
-const pillars = [
-  "Autonomous agents for campaign orchestration",
-  "Permissionless publishing and open participation",
-  "Generative ad content with programmable controls",
-  "Verified impressions using proof-of-impression pipelines"
+const capabilities = [
+  {
+    title: "Viewability-checked delivery",
+    detail:
+      "Display banners only count after staying on screen; video units track real playback quartiles (VIEWABILITY_V1 and PLAYBACK_QUARTILES_V1).",
+  },
+  {
+    title: "Cryptographic receipts via RISC Zero",
+    detail:
+      "Delivery rules run inside a verifiable prover so buyers get math-backed confirmation without exposing raw viewer identity.",
+  },
+  {
+    title: "Direct Solana settlement",
+    detail:
+      "Verified outcomes record payout intents through the panorama-market Anchor program on Solana, cutting out slow, multi-hop intermediaries.",
+  },
+  {
+    title: "Opt-in Data Unions",
+    detail:
+      "Viewers and creators can pool privacy-safe cohort signals and share campaign revenue through programmable splits.",
+  },
 ];
 
-const stats = [
-  { label: "Intermediary take rates in Web2 channels", value: "Often high, varies by channel" },
-  { label: "Ad traffic quality risk", value: "Still significant in many channels" },
-  { label: "Design target", value: "Privacy-first ad coordination at scale" }
+const problems = [
+  {
+    label: "Middleman take rates",
+    value: "Programmatic chains routinely absorb 30%–50% of ad spend across DSPs, SSPs, and resellers.",
+  },
+  {
+    label: "Unverifiable impressions",
+    value: "Hidden iframes, bots, and instant-fire tracking pixels drain campaign budgets before a human sees the ad.",
+  },
+  {
+    label: "Slow, disputed payouts",
+    value: "Publishers wait net-30 to net-90 to get paid and absorb retroactive clawbacks from opaque reports.",
+  },
 ];
 
 export default function HomePage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">AdTech&apos;s Next Frontier</p>
+        <p className="eyebrow">Verifiable Advertising on Solana</p>
         <h1>PANORAMA PROTOCOL</h1>
-        <h2>Autonomous Agents, Permissionless Publishing, Generative Ad Content, Verified Impressions</h2>
+        <h2>An open ad network where every view is checked before anyone gets paid</h2>
       </section>
 
       <section className="copy">
         <p>
-          Panorama provides a protocol for privacy-preserving programmable advertising through a permissionless
-          AI + crypto native display ad network. The stack combines zero knowledge, MPC, and modular blockchain
-          primitives so advanced privacy-first ad systems can operate at real market scale.
+          Online advertising runs on &quot;trust me&quot; spreadsheets. Advertisers pay for impressions they cannot
+          independently verify, ad-tech middlemen take a cut at every hop, and publishers wait months for payouts while
+          dealing with surprise clawbacks.
         </p>
         <p>
-          As digital advertising and transactional commerce evolve toward autonomous agents, generative content,
-          and new behavioral formats, Panorama introduces a public ledger layer to track these interactions with
-          verifiable integrity. In a market where intermediaries capture most value and fraud remains high,
-          Panorama reconnects publishers and creators directly to measurable outcomes.
+          Panorama replaces that black box with an open ad network settled on <strong>Solana</strong>. When a banner
+          stays visible on screen (or a video plays past its checkpoint), the publisher site sends a signed impression
+          tied to a server-issued <code>decisionToken</code>. Our pipeline proves the delivery rules ran honestly using{" "}
+          <strong>RISC Zero</strong>, verifies the receipt, and records the payout on-chain—without putting personal
+          user profiles on a public ledger.
         </p>
         <p>
-          By connecting creators and publishers to a permissionless real-time bidding network that verifies
-          Proof-of-Impression events, Panorama enables attribution, settlement, and optimization loops that are
-          transparent by default. The protocol is designed to support UGC ecosystems, data unions, and privacy-safe
-          zkRTB across millions of users.
+          Advertisers stop paying for invisible slots and bot noise. Creators and publishers keep more of every dollar
+          with transparent payout trails. Viewers keep control of their data—and can opt into{" "}
+          <Link href="/data-unions">Data Unions</Link> to share in the value their attention generates.
         </p>
       </section>
 
       <section className="grid">
         <div className="card">
-          <h3>Core Capabilities</h3>
+          <h3>What Panorama does</h3>
           <ul>
-            {pillars.map((item) => (
-              <li key={item}>{item}</li>
+            {capabilities.map((item) => (
+              <li key={item.title}>
+                <strong>{item.title}:</strong> {item.detail}
+              </li>
             ))}
           </ul>
         </div>
         <div className="card">
-          <h3>Why Now</h3>
+          <h3>Why the old stack breaks</h3>
           <ul>
-            {stats.map((item) => (
+            {problems.map((item) => (
               <li key={item.label}>
                 <span>{item.label}</span>
                 <strong>{item.value}</strong>
@@ -65,27 +92,26 @@ export default function HomePage() {
       </section>
 
       <section className="copy longTerm">
-        <h3>Long-Term Outlook</h3>
+        <h3>Built for humans today—and software agents tomorrow</h3>
         <p>
-          As AI agents become economic actors and onchain commerce scales, Panorama is positioned as a foundational
-          attention layer for agent-web ecosystems. Proof of Impression, composable data unions, and permissionless
-          auction logic can underpin B2B agent negotiation, autonomous brand strategies, and new forms of
-          user-generated ad networks.
+          AI tools are already drafting ad creatives, pacing budgets, and buying placements automatically. When software
+          is spending real money across the open web, black-box dashboards are not enough—every step needs clear rules
+          and a receipt anyone can inspect.
         </p>
         <p>
-          Over time, Panorama can evolve into a default settlement and verification layer for decentralized marketing
-          flows, enabling verifiable attribution, seamless commerce, and sovereign media ownership across online stores,
-          web3 applications, and emerging agent-native platforms.
+          Panorama gives publishers, advertisers, and automated bidding agents one open HTTP API, cryptographic{" "}
+          <Link href="/proof-of-impression">Proof of Impression</Link>, and programmable Solana settlement—so ad spend
+          moves on verified outcomes instead of guesswork.
         </p>
       </section>
 
       <section className="cta">
-        <Link href="/roadmap">Roadmap &amp; delivery ledger</Link>
-        <Link className="cta__secondary" href="/demo">
-          Live demo
-        </Link>
+        <Link href="/demo">Try the live demo</Link>
         <Link className="cta__secondary" href="/docs">
-          API
+          API &amp; docs
+        </Link>
+        <Link className="cta__secondary" href="/roadmap">
+          Roadmap
         </Link>
       </section>
     </main>

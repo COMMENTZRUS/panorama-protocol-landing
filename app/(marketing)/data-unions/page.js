@@ -3,52 +3,51 @@ import Link from "next/link";
 export const metadata = {
   title: "Data Unions — Panorama Protocol",
   description:
-    "How Data Unions and the UGC marketplace connect to Panorama's decentralized ad auction and proof pipeline.",
+    "How Data Unions work like a co-op for attention: opt-in audience cohorts, privacy-safe targeting, and automatic revenue splits on Solana.",
 };
 
 export default function DataUnionsPage() {
   return (
     <main className="page data-unions-page">
       <section className="hero">
-        <p className="eyebrow">Data Unions Architecture</p>
-        <h1>Decentralized UGC Ad Auction Flow</h1>
+        <p className="eyebrow">Collective Data Ownership</p>
+        <h1>Data Unions on Panorama</h1>
         <h2>
-          A visual model of how advertisers, publishers, and zk agents interact through Panorama Protocol.
+          Think of a Data Union like a co-op for attention: people opt in together, stay anonymous individually, and
+          share the ad revenue they help generate.
         </h2>
       </section>
 
       <section className="copy">
         <p>
-          This diagram shows how <strong>Data Unions</strong> and the <strong>UGC Marketplace</strong> feed a
-          decentralized ad auction. The Solana SVM-based execution layer contains the core execution surfaces: ad management, auction
-          logic, and the impression ledger.
+          On today&apos;s web, platforms quietly collect everyone&apos;s browsing history, package it into targeting
+          segments, and keep 100% of the ad check. Viewers get tracked across the internet and receive nothing in return,
+          while small publishers struggle to prove the quality of their audience.
         </p>
         <p>
-          In Panorama, Data Unions are not a side feature. They are the coordination center between users, publishers,
-          advertisers, and settlement logic. They help transform raw behavior into privacy-preserving cohort signals that
-          can be used for targeting, verification, and fair value distribution.
-        </p>
-        <p>
-          For what is shipped vs planned across marketplace, ingest, proof, and integrations, see the{" "}
-          <Link href="/roadmap">Panorama roadmap</Link> — especially the marketplace and trust workstreams.
+          <strong>Data Unions</strong> turn that upside down. Instead of selling individual user profiles, a union pools
+          opt-in signals from thousands of members into privacy-safe cohorts (for example, people interested in gaming
+          hardware or DeFi tools). Advertisers bid on the cohort, <strong>Proof of Impression</strong> confirms the ads
+          were actually seen, and <strong>Solana</strong> splits the payout across the publisher, creator, and union
+          members automatically.
         </p>
       </section>
 
       <section className="copy data-unions-graphic-card">
-        <h3>Data Union + UGC Marketplace graphic</h3>
+        <h3>How Data Unions connect to the auction and Solana ledger</h3>
         <svg
           className="data-unions-graphic"
           viewBox="0 0 1280 620"
           preserveAspectRatio="xMidYMid meet"
           role="img"
-          aria-label="Panorama data unions and decentralized ad auction architecture diagram"
+          aria-label="Panorama Data Unions and decentralized ad auction architecture on Solana"
         >
           <rect x="315" y="30" width="240" height="84" rx="10" className="du-box" />
           <rect x="590" y="30" width="300" height="84" rx="10" className="du-box" />
           <text x="435" y="80" textAnchor="middle" className="du-title">Data Unions</text>
           <text x="740" y="80" textAnchor="middle" className="du-title">UGC Marketplace</text>
 
-          <text x="640" y="170" textAnchor="middle" className="du-heading">decentralized ad auction</text>
+          <text x="640" y="170" textAnchor="middle" className="du-heading">privacy-safe ad auction</text>
           <path d="M500 190 L455 230" className="du-arrow" />
           <path d="M780 190 L825 230" className="du-arrow" />
           <path d="M455 230 l13 -4 l-6 -11 z" className="du-arrowhead" />
@@ -56,7 +55,7 @@ export default function DataUnionsPage() {
 
           <rect x="315" y="230" width="570" height="290" rx="12" className="du-core" />
           <text x="600" y="290" textAnchor="middle" className="du-core-title">Solana SVM Layer</text>
-          <text x="600" y="326" textAnchor="middle" className="du-core-sub">sovereign, app-specific sequencing</text>
+          <text x="600" y="326" textAnchor="middle" className="du-core-sub">fast, transparent settlement &amp; rules</text>
 
           <rect x="350" y="355" width="500" height="70" rx="10" className="du-inner-box" />
           <rect x="350" y="435" width="500" height="70" rx="10" className="du-inner-box" />
@@ -79,9 +78,9 @@ export default function DataUnionsPage() {
           <path d="M886 385 l12 -6 v12 z" className="du-arrowhead" />
 
           <text x="190" y="452" textAnchor="middle" className="du-side-note">ZK Agent</text>
-          <text x="190" y="478" textAnchor="middle" className="du-side-note">targeting &amp; bidding</text>
+          <text x="190" y="478" textAnchor="middle" className="du-side-note">private targeting</text>
           <text x="1010" y="452" textAnchor="middle" className="du-side-note">ZK Agent</text>
-          <text x="1010" y="478" textAnchor="middle" className="du-side-note">verifying proofs</text>
+          <text x="1010" y="478" textAnchor="middle" className="du-side-note">proof verification</text>
 
           <text x="600" y="610" textAnchor="middle" className="du-footer">Panorama Protocol</text>
         </svg>
@@ -89,76 +88,64 @@ export default function DataUnionsPage() {
 
       <section className="grid">
         <div className="card">
-          <h3>How Data Unions work (plain English)</h3>
+          <h3>How a Data Union works</h3>
           <ul>
             <li>
-              <strong>1) Users opt in:</strong> People allow limited signal sharing through privacy-safe rules instead of
-              exposing full personal profiles.
+              <strong>1) Members opt in:</strong> People choose which lightweight signals to contribute—never raw
+              personal identities, names, or cross-site tracking dossiers.
             </li>
             <li>
-              <strong>2) Signals are grouped:</strong> Data Unions pool many users into cohorts (for example, interest or
-              engagement groups) so no single person is exposed.
+              <strong>2) Signals form cohorts:</strong> The union groups members into shared interest or engagement
+              buckets so advertisers see group demand, not individuals.
             </li>
             <li>
-              <strong>3) Advertisers target cohorts:</strong> Buyers bid against useful cohorts, not raw user identity
-              records.
+              <strong>3) Advertisers bid on cohorts:</strong> Media buyers target relevant groups without needing
+              third-party cookies or invasive data brokers.
             </li>
             <li>
-              <strong>4) Proof checks run:</strong> Impression and engagement events are validated before settlement logic
-              moves funds.
+              <strong>4) Delivery is proven:</strong> Impressions and clicks pass viewability and RISC Zero receipt
+              checks before qualifying for payout.
             </li>
             <li>
-              <strong>5) Value is distributed:</strong> Payouts can be split to the right participants based on verified
-              outcomes.
+              <strong>5) Proceeds split automatically:</strong> Verified campaign earnings distribute to the publisher,
+              creator, and union pool according to preset rules.
             </li>
           </ul>
         </div>
         <div className="card">
-          <h3>Why Data Unions are central to Panorama</h3>
+          <h3>Why everyone wins</h3>
           <ul>
             <li>
-              <strong>Privacy + performance:</strong> unions preserve user privacy while still giving campaigns useful
-              targeting quality.
+              <strong>Better targeting without stalking:</strong> Advertisers reach opt-in audiences that actually care,
+              without violating user privacy.
             </li>
             <li>
-              <strong>Stronger market efficiency:</strong> better cohort quality improves auction matching and reduces
-              wasted spend.
+              <strong>Higher publisher yield:</strong> Verified cohort quality lets independent sites compete with giant
+              walled gardens.
             </li>
             <li>
-              <strong>Shared upside:</strong> users, creators, and publishers can all participate in data-driven revenue
-              flows.
+              <strong>Fair share for users:</strong> The people supplying the attention and signal finally share in the
+              revenue it creates.
             </li>
             <li>
-              <strong>Audit-friendly operations:</strong> unions connect to proof and ledger systems, so attribution and
-              payouts are easier to inspect.
+              <strong>Inspectable accounting:</strong> Contributions, verification status, and payout splits tie back to
+              auditable records instead of black-box spreadsheets.
             </li>
           </ul>
         </div>
       </section>
 
       <section className="copy">
-        <h3>Efficient splitter dividend contracts</h3>
+        <h3>Automatic revenue splits on Solana</h3>
         <p>
-          A key piece of the model is the <strong>splitter dividend contract</strong>: a programmable payout contract that
-          divides verified campaign value across participants using predefined rules. Instead of manual reconciliation,
-          Panorama can route shares automatically once proof thresholds are met.
+          Paying multiple contributors on a single ad campaign is normally an accounting headache. On Panorama,{" "}
+          <strong>programmable payout splitters</strong> divide verified campaign proceeds as soon as proof checks
+          clear—no manual monthly invoices or spreadsheet reconciliations.
         </p>
         <p>
-          In practical terms, a single verified campaign event can split proceeds between publisher surfaces, creator
-          contributors, union pools, and other configured stakeholders. This keeps settlement logic transparent, reduces
-          disputes, and makes multi-party revenue sharing far more efficient.
-        </p>
-      </section>
-
-      <section className="copy longTerm">
-        <h3>Simple takeaway</h3>
-        <p>
-          Data Unions are the center of Panorama because they connect the three hardest pieces at once: privacy-safe
-          targeting, reliable proof-based attribution, and fair multi-party payout distribution.
-        </p>
-        <p>
-          Without unions, the system is just ad plumbing. With unions, Panorama becomes a cooperative value network where
-          attention, conversion, and rewards can be coordinated with clearer trust boundaries.
+          One verified settlement on Solana can simultaneously route the publisher&apos;s cut, the creator&apos;s
+          commission, and the Data Union pool share under rules everyone agreed to upfront. Track current Data Union API
+          and contract milestones on the <Link href="/roadmap">roadmap</Link>.
         </p>
       </section>
     </main>
