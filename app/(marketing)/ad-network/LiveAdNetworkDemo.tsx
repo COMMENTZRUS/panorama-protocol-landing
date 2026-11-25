@@ -41,10 +41,10 @@ export default function LiveAdNetworkDemo() {
   return (
     <PanoramaAdProvider config={config}>
       <section id="panorama-live-ad-network" className="copy mt-6">
-        <h3>Live components (static · video · dynamic)</h3>
+        <h3>Interactive sandbox (static · video · dynamic · creator)</h3>
         <p className="docs__prose">
-          All three canonical ad types from the protocol taxonomy. Each emits signed impressions to{" "}
-          <code>/ingest/impression</code> with the matching proof guest tag when consent is on.
+          Toggle consent off to see network calls pause, or keep it on and scroll/play to watch signed events flow to{" "}
+          <code>/ingest/impression</code> and appear in the live receipt strip below.
         </p>
 
         <div className="mb-5 flex flex-wrap items-center gap-4 text-sm">
@@ -55,27 +55,27 @@ export default function LiveAdNetworkDemo() {
               onChange={(e) => setConsentGranted(e.target.checked)}
               className="h-4 w-4 rounded border-violet-400/50"
             />
-            Measurement consent (required for emits)
+            Measurement consent (required to send impressions)
           </label>
           <label className="flex items-center gap-2 text-[#e6dbf5]">
-            <span className="text-violet-300/90">RISC Zero</span>
+            <span className="text-violet-300/90">RISC Zero mode</span>
             <select
               value={riscZeroMode}
               onChange={(e) => setRiscZeroMode(e.target.value as "sim" | "exec")}
               className="rounded-md border border-violet-400/40 bg-[#1a0d45] px-2 py-1 text-violet-100"
             >
-              <option value="sim">sim (journal digest here)</option>
-              <option value="exec">exec (prover service — not run client-side)</option>
+              <option value="sim">sim (preview journal digest in browser)</option>
+              <option value="exec">exec (server-side risc0-prover)</option>
             </select>
           </label>
           <Link href="/demo" className="text-violet-300 underline text-sm">
-            Film-reel demo →
+            Single-unit walkthrough →
           </Link>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-3">
           <div>
-            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-violet-200">Static</h4>
+            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-violet-200">Static display</h4>
             <PanoramaDisplayAd label="Panorama static display ad">
               <img
                 src="/demo/crypto-display-ad-demo.png"
@@ -86,7 +86,7 @@ export default function LiveAdNetworkDemo() {
             </PanoramaDisplayAd>
           </div>
           <div>
-            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-cyan-200">Video</h4>
+            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-cyan-200">Video preroll</h4>
             <PanoramaVideoAd
               label="Panorama video preroll sample"
               sources={[{ src: DEMO_VIDEO, type: "video/mp4" }]}
@@ -95,7 +95,7 @@ export default function LiveAdNetworkDemo() {
             />
           </div>
           <div>
-            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-emerald-200">Dynamic</h4>
+            <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-emerald-200">Dynamic feed card</h4>
             <PanoramaDynamicAd
               placementId="demo-dynamic-feed-card"
               label="Panorama dynamic feed card"
@@ -107,11 +107,11 @@ export default function LiveAdNetworkDemo() {
 
         <div className="mt-8">
           <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-fuchsia-200">
-            Creator video (YouTube-style)
+            Creator-hosted video
           </h4>
           <p className="mb-4 text-sm text-violet-200/80">
-            Creators host content and pick which preroll creative plays — not an auction default. Playback
-            manifest from <code>/v1/creator-videos/:id/playback</code>.
+            Creators host their own video and choose which sponsor preroll plays—rather than handing the slot to an
+            opaque auction. Manifest served from <code>/v1/creator-videos/:id/playback</code>.
           </p>
           <PanoramaCreatorVideoPlayer videoId="cv_demo_streamy_bunny" />
         </div>

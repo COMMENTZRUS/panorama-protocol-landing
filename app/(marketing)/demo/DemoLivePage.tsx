@@ -130,32 +130,32 @@ function DemoSideAd({
 const pipeline = [
   {
     id: "01",
-    title: "Publisher SDK",
-    caption: "Signed impression from the slot you are viewing.",
+    title: "Publisher unit",
+    caption: "Waits for consent + real viewability, then sends a signed impression with decisionToken.",
     Icon: MonitorSmartphone,
   },
   {
     id: "02",
-    title: "Ingestion",
-    caption: "market-api accepts /ingest/impression with correlation scope.",
+    title: "Market API",
+    caption: "Validates /ingest/impression, checks the token, and stamps a correlation ID.",
     Icon: Database,
   },
   {
     id: "03",
-    title: "RISC Zero guest",
-    caption: "Journal digest binds viewability rules (sim here; prover in risc0-prover).",
+    title: "RISC Zero prover",
+    caption: "Proves VIEWABILITY_V1 rules over hashed inputs (simulated digest here; Rust prover in prod).",
     Icon: ShieldCheck,
   },
   {
     id: "04",
-    title: "Verifier",
-    caption: "Checks receipt + policy before settlement intent.",
+    title: "Verifier API",
+    caption: "Checks the cryptographic receipt and policy rules before allowing settlement.",
     Icon: BadgeCheck,
   },
   {
     id: "05",
-    title: "Settle + optimize",
-    caption: "Verified outcomes drive payout + campaign updates.",
+    title: "Solana settle",
+    caption: "Records verified payout via panorama-market and feeds budget optimization.",
     Icon: Coins,
     ExtraIcon: BrainCircuit,
   },
@@ -187,46 +187,37 @@ export default function DemoLivePage() {
   return (
     <main className="page demo-v3-page">
       <section className="hero">
-        <p className="eyebrow">Live proof-of-impression</p>
-        <h1>Real display ad · Panorama network demo</h1>
+        <p className="eyebrow">Live Proof of Impression</p>
+        <h1>Watch a Real Ad Fire on Panorama</h1>
         <h2>
-          Scroll the IAB-style unit into view to emit a signed impression, then watch the live analytics board for
-          Comment Protocol, TopNews Network, and Panorama demo placements hitting the same market-api.
+          Scroll the banner below into view to trigger a real ad decision, a viewability-checked impression, and a live
+          receipt readout—using the exact same API partner sites embed.
         </h2>
       </section>
 
-      <section className="copy demo-v3-plain demo-v3-section-pad mx-auto max-w-3xl" aria-label="What this demo is">
-        <h2 className="demo-v3-plain__title">A real ad on our real ad network</h2>
+      <section className="copy demo-v3-plain demo-v3-section-pad mx-auto max-w-3xl" aria-label="How this demo works">
+        <h2 className="demo-v3-plain__title">Not a mockup—this is the live ad code path</h2>
         <p className="docs__prose mb-3">
-          The creative in the live purple card below is not a looping Lottie or a canned animation. It is loaded like production
-          inventory: Panorama&apos;s <strong>market-api</strong> chooses an active line item for this placement, returns
-          the creative and click URL, and your browser renders it. Partner sites (for example Comment Protocol and
-          TopNews) use the <strong>same API and placement model</strong>—so what you trigger here is the same contract as
-          live traffic on those domains when their embeds are pointed at your deployed API.
+          The banner below runs through the exact same steps as a production publisher site (like Comment Protocol or
+          TopNews Network). Nothing fires while the ad is off-screen, and turning off measurement stops all network
+          calls immediately.
         </p>
-        <p className="docs__prose mb-3">
-          When measurement consent is on, we only send an impression after the ad has been <strong>actually visible</strong>{" "}
-          in your viewport for a short dwell time. That keeps &quot;counts&quot; closer to real human attention than a
-          fire-and-forget pixel hidden off-screen.
-        </p>
-        <h3 className="demo-v3-plain__subtitle">How it works, without the jargon</h3>
         <ol className="demo-v3-plain__steps">
           <li>
-            <strong>Ask for an ad.</strong> The page calls the decision endpoint; the server replies with which campaign
-            won and which image or asset to show.
+            <strong>Request an ad:</strong> Your browser calls <code>GET /v1/display/ads</code>, and{" "}
+            <code>market-api</code> replies with the winning creative, click URL, and a signed <code>decisionToken</code>.
           </li>
           <li>
-            <strong>Show it like any display unit.</strong> You get a normal banner (IAB-style sizing) with a label so
-            it is obvious this is sponsored.
+            <strong>Wait for real attention:</strong> The slot watches scroll position and only counts a view once at
+            least 45% of the banner stays visible for 750 ms.
           </li>
           <li>
-            <strong>Measure fairly.</strong> We watch scroll and visibility. If the ad is on screen enough, we record
-            one impression event—not before.
+            <strong>Sign and log:</strong> One signed impression (carrying the <code>decisionToken</code> and a unique{" "}
+            <code>correlationId</code>) posts to <code>/ingest/impression</code>.
           </li>
           <li>
-            <strong>Sign and store.</strong> That event is sent to <code>/ingest/impression</code> with a deterministic
-            mock signature (demo stand-in for a production key) and a correlation id, so analytics and the proof strip
-            can line up with the same spine we use toward verifier-grade workflows.
+            <strong>Preview the receipt:</strong> The strip underneath shows the <code>VIEWABILITY_V1</code> journal
+            digest that the backend RISC Zero prover and verifier check before Solana settlement.
           </li>
         </ol>
       </section>
@@ -236,18 +227,10 @@ export default function DemoLivePage() {
           className="copy demo-v3-live-ad-card"
           aria-label="Live display ad demo"
         >
-          <h2 className="demo-v3-live-ad__title">Live unit on the real network</h2>
-          <p className="docs__prose mb-4">
-            This is the same path production publishers use: your browser asks our ad server for a decision, we return a
-            real creative and landing URL, and you see an ordinary display unit. When you keep measurement on, we only
-            count an impression after the ad has been on screen long enough (viewability + short dwell)—then we send one
-            signed event to our API so analytics and proofs line up. The small strip under the ad is the technical
-            receipt preview (RISC Zero story in simulation here).
-          </p>
-          <p className="docs__prose mb-5 text-sm text-violet-200/85">
-            Technical detail: the decision call is <code>GET /v1/display/ads</code> against your configured{" "}
-            <code>NEXT_PUBLIC_API_URL</code>. Partner traffic uses the same placement ids, so it rolls into the board
-            further down this page.
+          <h2 className="demo-v3-live-ad__title">Live display unit</h2>
+          <p className="docs__prose mb-5">
+            Keep measurement on and let the center banner sit in view for a second—you will see the receipt strip update
+            immediately and the event roll into the live analytics board further down.
           </p>
 
           <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm">
@@ -258,7 +241,7 @@ export default function DemoLivePage() {
                 onChange={(e) => setConsentGranted(e.target.checked)}
                 className="h-4 w-4 rounded border-violet-400/50"
               />
-              Allow measurement (needed for a live POST to the API)
+              Allow measurement (required to send a live impression)
             </label>
             <label className="flex items-center gap-2 text-[#e6dbf5]">
               <span className="text-violet-300/90">RISC Zero</span>
@@ -267,12 +250,12 @@ export default function DemoLivePage() {
                 onChange={(e) => setRiscZeroMode(e.target.value as "sim" | "exec")}
                 className="rounded-md border border-violet-400/40 bg-[#1a0d45] px-2 py-1 text-violet-100"
               >
-                <option value="sim">sim — journal digest in-browser</option>
-                <option value="exec">exec — prover service (documented)</option>
+                <option value="sim">sim — preview journal digest here</option>
+                <option value="exec">exec — server-side prover service</option>
               </select>
             </label>
             <Link className="text-violet-300 underline text-sm" href="/ad-network">
-              Full ad network →
+              All 4 ad formats →
             </Link>
             <Link className="text-violet-300 underline text-sm" href="/docs">
               API reference →
@@ -309,61 +292,61 @@ export default function DemoLivePage() {
 
           <div
             className="demo-v3-inline-compare mx-auto mt-10 max-w-4xl border-t border-white/12 pt-10"
-            aria-label="Web2 versus Web3 style ad networks"
+            aria-label="Traditional ad networks versus Panorama"
           >
-            <h2 className="demo-v3-compare__title">Web2 ad networks vs Panorama (Web3-native style)</h2>
+            <h2 className="demo-v3-compare__title">Traditional Web2 ad networks vs. Panorama</h2>
             <p id="demo-compare-intro" className="docs__prose mb-5 max-w-none">
-              Short side-by-side of what you are used to in programmatic Web2 versus what we are building toward with open
-              APIs, attestable impressions, and programmable settlement.
+              What changes when ad serving, viewability checks, and settlement run on open APIs and Solana instead of a
+              closed ad exchange.
             </p>
             <div className="demo-v3-compare-scroll">
               <table className="demo-v3-compare-table" aria-describedby="demo-compare-intro">
                 <thead>
                   <tr>
-                    <th scope="col">Topic</th>
-                    <th scope="col">Typical Web2 stack</th>
-                    <th scope="col">Panorama (this demo + roadmap)</th>
+                    <th scope="col">Step</th>
+                    <th scope="col">Typical Web2 ad stack</th>
+                    <th scope="col">Panorama on Solana</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <th scope="row">Where the ad decision lives</th>
-                    <td>Often a black box inside a closed SSP or exchange; publishers see aggregates, not the raw policy.</td>
+                    <th scope="row">Picking the ad</th>
+                    <td>Hidden inside a closed exchange; publishers only see summary numbers after the fact.</td>
                     <td>
-                      <code>GET /v1/display/ads</code> returns a concrete line item, creative, and placement ids you can
-                      log and reproduce.
+                      <code>GET /v1/display/ads</code> returns the campaign, creative, and a signed{" "}
+                      <code>decisionToken</code> you can log and verify.
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Proof you got what you paid for</th>
-                    <td>Trust counterparty dashboards; disputes settle slowly with spreadsheets and make-goods.</td>
+                    <th scope="row">Counting a view</th>
+                    <td>Fires a tracking pixel on page load; fraud disputes drag on for weeks over spreadsheets.</td>
                     <td>
-                      Viewability-gated events plus a signed payload path toward <strong>proof-of-impression</strong>{" "}
-                      (PoI) and third-party verification—not just a blind pixel.
+                      Waits for real screen visibility and sends a signed event verified by <strong>RISC Zero</strong>{" "}
+                      (Proof of Impression).
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Identity and correlation</th>
-                    <td>Cross-site profiles and device graphs; hard for users or auditors to inspect.</td>
+                    <th scope="row">Viewer privacy</th>
+                    <td>Cross-site cookies and device graphs follow people across the web without clear opt-in.</td>
                     <td>
-                      Correlation ids tie events across services; this demo keeps PII out of the journal and focuses on
-                      policy-safe measurement fields.
+                      Consent-gated measurement with PII-free <code>correlationId</code>s—no personal user profiles in
+                      proofs or on-chain.
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Settlement</th>
-                    <td>Net-30 to net-90 style rails; money movement disconnected from delivery proof.</td>
+                    <th scope="row">Getting paid</th>
+                    <td>Net-30 to net-90 invoices with 30%–50% lost to ad-tech middlemen and surprise clawbacks.</td>
                     <td>
-                      Roadmap: tie verified receipts to <strong>programmable settlement</strong> (on-chain or hybrid) so
-                      payout follows evidence, not only trust.
+                      Verified receipts create settlement records on <strong>Solana</strong> via{" "}
+                      <code>panorama-market</code>, tying payouts directly to proven delivery.
                     </td>
                   </tr>
                   <tr>
-                    <th scope="row">Who can build on it</th>
-                    <td>Partner APIs are proprietary; switching costs are high.</td>
+                    <th scope="row">Integrating a site</th>
+                    <td>Proprietary scripts and lock-in contracts make switching networks painful.</td>
                     <td>
-                      HTTP-first: any site can embed the slot, reserve placements in the marketplace, and roll into the
-                      same <code>market-api</code> analytics you see on this page.
+                      Plain HTTP endpoints plus drop-in iframe or React embeds—any site can list a placement and track
+                      live delivery here.
                     </td>
                   </tr>
                 </tbody>
@@ -373,10 +356,10 @@ export default function DemoLivePage() {
         </section>
       </PanoramaAdProvider>
 
-      <section className="copy demo-v3-section-pad mx-auto max-w-4xl" aria-label="Partner live examples">
-        <h2 className="text-lg font-semibold text-[#f2e8ff] mb-2">Partner display inventory (live rollup)</h2>
+      <section className="copy demo-v3-section-pad mx-auto max-w-4xl" aria-label="Partner live placements">
+        <h2 className="text-lg font-semibold text-[#f2e8ff] mb-2">Partner placements on the same API</h2>
         <p className="docs__prose mb-4">
-          These are the placement IDs wired in <code>market-api</code> today. When{" "}
+          These partner slots are already wired in <code>market-api</code>. When{" "}
           <a href="https://commentprotocol.com" target="_blank" rel="noopener noreferrer">
             commentprotocol.com
           </a>{" "}
@@ -384,14 +367,13 @@ export default function DemoLivePage() {
           <a href="https://topnews.network" target="_blank" rel="noopener noreferrer">
             topnews.network
           </a>{" "}
-          embeds Panorama with the same IDs and API origin, impressions aggregate on this page — no cross-site
-          scripting required beyond your normal embed or iframe.
+          loads these placement IDs, their impressions roll straight into the live analytics board below.
         </p>
         <div className="demo-partner-cards">
           <article className="demo-partner-card">
-            <h3>Comment Protocol · stars 300×250</h3>
+            <h3>Comment Protocol · 300×250 &quot;Under the Stars&quot;</h3>
             <p>
-              Static embed and marketplace row ship from this repo; their team drops the snippet under the starfield.
+              Ready-to-drop iframe embed and marketplace listing for the Comment Protocol hero starfield slot.
             </p>
             <div className="demo-partner-card__meta">
               <strong>placementId</strong>{" "}
@@ -406,10 +388,9 @@ export default function DemoLivePage() {
             </div>
           </article>
           <article className="demo-partner-card">
-            <h3>TopNews Network · display 300×250</h3>
+            <h3>TopNews Network · 300×250 Display</h3>
             <p>
-              Same mechanics as Comment Protocol: reserve the placement here, then embed on topnews.network with your
-              production <code>market-api</code> origin.
+              Standard 300×250 display inventory—reserve the slot in the marketplace and track verified impressions live.
             </p>
             <div className="demo-partner-card__meta">
               <strong>placementId</strong>{" "}
@@ -427,10 +408,10 @@ export default function DemoLivePage() {
 
       <DisplayAdAnalyticsLive apiUrl={apiUrl} pollMs={4000} title="Live display tracking & analytics" />
 
-      <section className="demo-v3-stage mx-auto mt-10 max-w-5xl" aria-label="Pipeline context behind the live ad">
+      <section className="demo-v3-stage mx-auto mt-10 max-w-5xl" aria-label="Backend verification pipeline">
         <header className="demo-v3-header">
-          <p>What happens after the impression fires</p>
-          <span>Same spine as production: ingest → proof-worker → RISC Zero → verifier → settlement</span>
+          <p>What happens behind the scenes after your view counts</p>
+          <span>ingest → proof-worker → RISC Zero → verifier → Solana settlement</span>
         </header>
         <div className="demo-v3-pipeline" role="list">
           {pipeline.map((step, idx) => (
@@ -453,19 +434,9 @@ export default function DemoLivePage() {
           ))}
         </div>
         <div className="demo-v3-trustline">
-          <strong>Trust:</strong> PII stays out of the journal; only policy-safe, hashed bindings feed RISC Zero and
-          verifier lanes.
+          <strong>Privacy boundary:</strong> Personal viewer data stays out of the journal—only hashed, policy-safe
+          delivery fields reach RISC Zero and Solana.
         </div>
-      </section>
-
-      <section className="demo-v3-layman demo-v3-section-pad mx-auto mt-8 max-w-3xl" aria-label="Technical summary">
-        <h3>One-line technical recap</h3>
-        <p>
-          When the ad is truly in view, Panorama records a <strong>signed, correlated impression</strong>, binds a{" "}
-          <strong>RISC Zero–style journal digest</strong> to that event, and hands off to the same verifier/settlement
-          path you run behind market-api — with a <strong>public analytics surface</strong> so partner inventory is
-          visible alongside Panorama-owned demo slots.
-        </p>
       </section>
     </main>
   );

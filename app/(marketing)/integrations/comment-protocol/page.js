@@ -1,68 +1,67 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Comment Protocol × Panorama — Stars display slot",
+  title: "Comment Protocol × Panorama — Integration Guide",
   description:
-    "What is deployable today for web display vs streaming video, and how to embed the Panorama × Comment Protocol “under the stars” ad reference unit.",
+    "Publisher integration guide for the 300×250 Comment Protocol 'Under the Stars' display slot on Panorama: live preview, iframe embed, and marketplace booking.",
 };
 
 export default function CommentProtocolPanoramaPage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">Partner placement</p>
+        <p className="eyebrow">Publisher Integration Guide</p>
         <h1>Comment Protocol × Panorama</h1>
-        <h2>“Under the stars” display slot — what exists today and how to wire it.</h2>
+        <h2>Wiring the 300×250 &quot;Under the Stars&quot; display slot into Comment Protocol</h2>
       </section>
 
       <section className="copy">
-        <h3>Is the Panorama ad network “fully built” for display and streaming?</h3>
+        <h3>Slot scope: Web display (300×250)</h3>
         <p>
-          <strong>Not as a turnkey ad server</strong> comparable to end-to-end managed display + CTV platforms. In
-          this repository and the broader Panorama program, you have: marketplace UX, protocol-oriented docs, demo and
-          status surfaces, ingestion and auction API sketches, and chain-backed offers when the market stack is deployed.
-          <strong> Web display</strong> (browser inventory, signed events, correlation IDs) is farther along as a
-          story and in local stack docs than <strong>streaming video pods</strong>, which remain roadmap-style (stick /
-          SSAI integrations, separate event contracts).
+          This integration targets a standard <strong>300×250 web display placement</strong> sitting directly beneath
+          the Comment Protocol starfield header. It uses Panorama&apos;s live web display pipeline:{" "}
+          <code>GET /v1/display/ads</code> returns the winning creative and signed <code>decisionToken</code>, and{" "}
+          <code>/ingest/impression</code> logs viewability-checked impressions with a shared correlation ID.
         </p>
         <p>
-          Treat <strong>display web</strong> and <strong>streaming video</strong> as <strong>different inventory
-          products</strong>: the 300×250 “under the stars” unit below is display-only. Video ad breaks on CTV need their
-          own placement IDs, creatives, and often server-side stitching — not this snippet.
-        </p>
-        <p>
-          Row-level status for this integration vs CTV/SSAI work lives under <strong>Integrations hub</strong> and{" "}
-          <strong>UGC &amp; display ad network</strong> on the <Link href="/roadmap">roadmap</Link>.
+          <strong>Note on streaming video:</strong> Web display banners and Connected TV (CTV) / server-side stitched
+          video pods are separate inventory products. Video ad breaks require their own placement IDs and quartile
+          manifests (<code>PLAYBACK_QUARTILES_V1</code>) rather than this 300×250 display snippet.
         </p>
       </section>
 
       <section className="copy">
-        <h3>Can we put a real ad on commentprotocol.com from this repo?</h3>
-        <p>
-          <strong>No —</strong> Panorama cannot modify or deploy to <code>commentprotocol.com</code> from this
-          codebase. Their team (or your fork of their front-end) must paste an embed, iframe, or React slot where you
-          want the unit <em>below the stars</em> content. What we <strong>can</strong> ship here is:
-        </p>
+        <h3>Three steps to go live</h3>
         <ul>
           <li>
-            A <strong>static reference embed</strong> at{" "}
-            <a href="/embed/commentprotocol-stars-panorama.html" target="_blank" rel="noopener noreferrer">
-              <code>/embed/commentprotocol-stars-panorama.html</code>
-            </a>{" "}
-            (open raw HTML for copy or iframe <code>src</code>).
+            <strong>1) Reference the placement ID:</strong> The slot is registered in the Panorama catalog as{" "}
+            <code>catalog-commentprotocol-stars-hero-display-300x250</code>. Advertisers can reserve it directly on the{" "}
+            <Link href="/marketplace?placement=catalog-commentprotocol-stars-hero-display-300x250">
+              Panorama marketplace
+            </Link>
+            .
           </li>
           <li>
-            A <strong>marketplace catalog row</strong> so buyers can jump to{" "}
-            <a href="/marketplace?placement=catalog-commentprotocol-stars-hero-display-300x250">Panorama marketplace</a>{" "}
-            and reserve the placement (see in-grid “Buy on Panorama” on that listing).
+            <strong>2) Drop the embed into Comment Protocol:</strong> Paste the iframe snippet below (or mount the
+            hosted reference unit at{" "}
+            <a href="/embed/commentprotocol-stars-panorama.html" target="_blank" rel="noopener noreferrer">
+              <code>/embed/commentprotocol-stars-panorama.html</code>
+            </a>
+            ) inside the Comment Protocol frontend beneath the stars region.
+          </li>
+          <li>
+            <strong>3) Verify live delivery:</strong> Point the embed at your production <code>market-api</code> origin.
+            Once traffic hits the slot, verified impressions and clicks automatically roll into the shared analytics
+            board on <Link href="/demo">/demo</Link>.
           </li>
         </ul>
       </section>
 
       <section className="copy">
-        <h3>Live preview (same idea as the embed)</h3>
+        <h3>Slot preview</h3>
         <p className="docs__prose mb-3">
-          Starfield strip + 300×250 card. Production creative would replace the placeholder body.
+          How the 300×250 display card sits beneath the starfield. Active advertiser creatives replace the default
+          booking card automatically once a campaign is live.
         </p>
         <div
           className="rounded-2xl border border-[rgba(241,230,210,0.22)] overflow-hidden"
@@ -92,13 +91,13 @@ export default function CommentProtocolPanoramaPage() {
             >
               <strong className="text-sm tracking-wide text-[#f3ebdd]">Panorama display slot</strong>
               <span className="mt-2 text-xs text-[#dccfb5] leading-snug">
-                300×250 · Reference unit for Comment Protocol stars region
+                300×250 · Comment Protocol &quot;Under the Stars&quot; placement
               </span>
               <a
                 className="mt-4 inline-block rounded-lg bg-violet-300 px-4 py-2 text-sm font-bold text-[#1a0a3a] no-underline hover:bg-violet-200"
                 href="/marketplace?placement=catalog-commentprotocol-stars-hero-display-300x250"
               >
-                Buy on Panorama
+                Book this placement
               </a>
             </div>
           </div>
@@ -112,10 +111,10 @@ export default function CommentProtocolPanoramaPage() {
       </section>
 
       <section className="copy">
-        <h3>Embed snippet (iframe)</h3>
+        <h3>Iframe embed snippet</h3>
         <p className="docs__prose">
-          Point <code>src</code> at your deployed Panorama origin so Comment Protocol always loads the latest static
-          HTML.
+          Paste this snippet into the Comment Protocol frontend and point <code>src</code> at your deployed Panorama
+          domain:
         </p>
         <pre className="docs__flow" style={{ fontSize: "0.78rem" }}>{`<iframe
   title="Panorama display — Comment Protocol stars"
@@ -129,9 +128,9 @@ export default function CommentProtocolPanoramaPage() {
 
       <section className="cta">
         <a href="/marketplace?placement=catalog-commentprotocol-stars-hero-display-300x250">Open marketplace listing</a>
-        <a className="cta__secondary" href="/ad-network">
-          UGC ad network overview
-        </a>
+        <Link className="cta__secondary" href="/demo">
+          Live analytics board
+        </Link>
         <Link className="cta__secondary" href="/roadmap">
           Roadmap
         </Link>

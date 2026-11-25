@@ -12,50 +12,36 @@ import {
 export const metadata = {
   title: "Roadmap — Panorama Protocol",
   description:
-    "Authoritative delivery ledger: public site, UGC ad network, integrations, marketplace, SaaS, identity, ingestion, proof and settlement, optimization, trust, and zkRTB research — with near-, mid-, and long-term horizons.",
+    "Live status of Panorama Protocol on Solana: what is shipped today, what is in progress, and what comes next across ad serving, RISC Zero proofs, Data Unions, and settlement.",
 };
 
 export default function RoadmapPage() {
   return (
     <main className="page roadmap">
       <section className="hero">
-        <p className="eyebrow">Delivery status</p>
-        <h1>Panorama roadmap</h1>
-        <h2>Granular view of what is live, in flight, queued, and exploratory — including the UGC ad network track.</h2>
+        <p className="eyebrow">Delivery Tracker</p>
+        <h1>Panorama Roadmap</h1>
+        <h2>An honest, item-by-item look at what is live today, what is built on devnet, and what comes next.</h2>
       </section>
 
       <section className="copy">
         <p className="docs__prose roadmap__intro">
-          This page is the <strong>authoritative roadmap surface</strong> for the Panorama Protocol public program.
-          Product pages explain the &quot;why&quot;; here we track discrete deliverables, how we label maturity, and what
-          sits on the horizon. For the live display and video surfaces, see{" "}
-          <Link href="/demo">Demo</Link> and <Link href="/ad-network">UGC Ad Network</Link>. For HTTP and repository
-          context, see the <Link href="/docs">API</Link> page (which includes a shorter roadmap summary that always
-          defers here).
+          Every feature below is tagged with its real maturity level so you can tell the difference between something
+          running in production today, something working on Solana devnet and local stacks, and early research. To test
+          the live ad units yourself, visit <Link href="/demo">the demo</Link> or{" "}
+          <Link href="/ad-network">the ad network sandbox</Link>. For endpoints and architecture, see{" "}
+          <Link href="/docs">API &amp; docs</Link>.
         </p>
       </section>
 
       <section className="copy">
-        <h3>How this differs from /docs</h3>
-        <p className="docs__prose">
-          The <Link href="/docs#roadmap">API page roadmap section</Link> stays high-level for developers scanning
-          endpoints and repos. This ledger is the detailed source: every row is a checkable deliverable with status and
-          evidence notes. When the two diverge, treat this page as current.
-        </p>
-      </section>
-
-      <section className="copy">
-        <h3>How we label delivery</h3>
-        <p className="docs__prose">
-          Every row in the ledger below uses one of these statuses. They are intentionally finer than a simple
-          &quot;done / not done&quot; so readers can tell production exposure from local-only or research work.
-        </p>
+        <h3>What each status label means</h3>
         <div className="docs__table-scroll">
           <table className="docs__table roadmap__label-table" aria-label="Roadmap status definitions">
             <thead>
               <tr>
                 <th>Status</th>
-                <th>What it means</th>
+                <th>Meaning</th>
               </tr>
             </thead>
             <tbody>
@@ -73,18 +59,18 @@ export default function RoadmapPage() {
       </section>
 
       <section className="copy">
-        <h3>Master delivery ledger</h3>
+        <h3>Delivery ledger by workstream</h3>
         <p className="docs__prose">
-          Rows are grouped by <strong>workstream</strong>. Within a group, order is roughly closest to user-visible
-          impact first, then deeper systems— not a strict priority ranking across groups.
+          Grouped by layer of the stack, starting with publisher-facing surfaces and moving down into Solana settlement,
+          proof verification, and zkRTB research.
         </p>
         <div className="docs__table-scroll">
-          <table className="docs__table roadmap__ledger" aria-label="Panorama granular roadmap ledger">
+          <table className="docs__table roadmap__ledger" aria-label="Panorama delivery ledger">
             <thead>
               <tr>
                 <th>Status</th>
                 <th>Deliverable</th>
-                <th>Detail &amp; evidence</th>
+                <th>What it covers</th>
               </tr>
             </thead>
             <tbody>
@@ -143,7 +129,7 @@ export default function RoadmapPage() {
       </section>
 
       <section className="copy">
-        <h3>Risks &amp; dependencies</h3>
+        <h3>Open risks &amp; dependencies</h3>
         <ul className="docs__list">
           {risksAndDependencies.map((r) => (
             <li key={r}>{r}</li>
@@ -152,12 +138,12 @@ export default function RoadmapPage() {
       </section>
 
       <section className="cta">
-        <Link href="/demo">Live demo</Link>
+        <Link href="/demo">Try the live demo</Link>
         <Link className="cta__secondary" href="/ad-network">
-          UGC Ad Network
+          Ad network sandbox
         </Link>
         <Link className="cta__secondary" href="/docs">
-          API &amp; developer context
+          API &amp; docs
         </Link>
         <Link className="cta__secondary" href="/">
           Back to home

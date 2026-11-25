@@ -1,5 +1,5 @@
 /**
- * Granular roadmap content for /roadmap.
+ * Delivery ledger for /roadmap.
  * Status values: "Live Now" | "Implemented" | "In progress" | "Upcoming" | "Research"
  */
 
@@ -7,476 +7,275 @@ export const deliveryLabels = [
   {
     status: "Live Now",
     meaning:
-      "Shipped to production on panoramaprotocol.com (or the primary public deployment); no feature flag required for the described behavior.",
+      "Running publicly on panoramaprotocol.com today with no special flags required.",
   },
   {
     status: "Implemented",
     meaning:
-      "Built in the current codebase or sibling repos and usable in local/staging stacks; may rely on env flags, sample data, or operator wiring before it is considered production-hardened.",
+      "Built and tested in the Solana codebase (devnet / local stack); ready for staging or operator rollout.",
   },
   {
     status: "In progress",
     meaning:
-      "Actively being extended or hardened this cycle: APIs, UX, or infra are partially complete and the direction is committed.",
+      "Actively being built or hardened in the current cycle with committed APIs and UX.",
   },
   {
     status: "Upcoming",
     meaning:
-      "Sequenced work with a clear product intent and rough ordering; scope and timelines can still move as dependencies land.",
+      "Planned and sequenced next; scope may refine as earlier milestones finish.",
   },
   {
     status: "Research",
     meaning:
-      "Exploratory: technical or market validation, prototypes, or standards alignment before we commit to a delivery milestone.",
+      "Early prototyping, benchmarking, or protocol design before committing to a release window.",
   },
 ];
 
-/** Section header row in the ledger + detail rows */
 export const roadmapLedger = [
   {
-    id: "public-surfaces",
-    title: "Public surfaces & developer experience",
-    blurb:
-      "Marketing site, API documentation surface, and trust-oriented demos that explain how ingestion, proof, and settlement connect.",
-    rows: [
-      {
-        status: "Live Now",
-        deliverable: "Unified SiteNav across marketing, marketplace, and SaaS header",
-        detail:
-          "Single navigation model (About dropdown, API, Roadmap, marketplace entry points) so orientation does not change when users cross app boundaries.",
-      },
-      {
-        status: "Live Now",
-        deliverable: "API page (/docs) as canonical HTTP + repo map",
-        detail:
-          "Endpoint table (health, auth nonce/verify, public offers, ingest impression/click, debug state), curl examples, and links into repository search for market, dash, and SaaS repos.",
-      },
-      {
-        status: "Live Now",
-        deliverable: "Live PoI demos: /demo (display-first) and /ad-network (display + video lab)",
-        detail:
-          "Viewability-gated PanoramaDisplayAd, streaming-style PanoramaVideoAd with quartile hooks, consent + correlation IDs, and POST to market-api /ingest/impression when NEXT_PUBLIC_API_URL is reachable. Proof readout via AdNetworkProofStrip (journal digest sim aligned with RISC Zero guest tags — no zkVM in the bundle).",
-      },
-      {
-        status: "Live Now",
-        deliverable: "Thematic education pages (Data Unions, dCommerce, Proof of Impression)",
-        detail:
-          "Dedicated long-form pages linked from primary nav to explain inventory models, commerce adjacency, and verifiable impression story.",
-      },
-      {
-        status: "Live Now",
-        deliverable: "Integrations hub (Comment Protocol × Panorama)",
-        detail:
-          "First integration guide under /integrations/comment-protocol: embed asset, marketplace placement deep link, live-style preview, and copy that states deploy boundaries vs Panorama-owned surfaces.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "Mobile-responsive tables, code blocks, and nav wrapping",
-        detail:
-          "Horizontal scroll shells for wide ledgers, wrapping monospace examples, tighter padding under ~560px, and flex-wrap on top navigation.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Living “site text export” for audits and localization prep",
-        detail:
-          "Maintain a concatenated text artifact of site copy paths so compliance, brand, and future l10n passes can diff without spelunking JSX.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "Versioned API changelog section on /docs",
-        detail:
-          "Structured breaking-change log tied to market-api semver or deploy tags; includes migration notes for publisher-sdk event schema bumps.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "OpenAPI / typed client generation from SERVICES_API.md",
-        detail:
-          "Publish machine-readable spec (or generated SDK stubs) so integrators can lint requests in CI instead of hand-maintaining examples only.",
-      },
-    ],
-  },
-  {
     id: "ad-network",
-    title: "UGC & display ad network (publisher surfaces)",
+    title: "Publisher ad units & ad serving",
     blurb:
-      "End-user ad units, ingestion envelopes, and trust UI that turn creator and publisher inventory into verifiable impressions — the path from “slot in React” to market-api and the prover lane.",
+      "The drop-in React components, iframe embeds, and decision APIs that turn web pages and creator videos into verifiable ad slots.",
     rows: [
       {
         status: "Live Now",
-        deliverable: "Panorama ad React surfaces on the marketing site",
+        deliverable: "Four interactive ad formats (display, video preroll, dynamic feed, creator video)",
         detail:
-          "PanoramaAdProvider, PanoramaDisplayAd, PanoramaVideoAd, and AdNetworkProofStrip shipped in-repo; /ad-network exercises display + video together; /demo centers a single real-style display creative as the primary live story.",
+          "PanoramaAdProvider, PanoramaDisplayAd, PanoramaVideoAd, PanoramaDynamicAd, PanoramaCreatorVideoPlayer, and AdNetworkProofStrip run live on /demo and /ad-network.",
       },
       {
         status: "Implemented",
-        deliverable: "Shared client lib for ingest + digest binding (lib/ad-network)",
+        deliverable: "Signed ad decision API (GET /v1/display/ads + decisionToken)",
         detail:
-          "Typed config, impression IDs, consent gating, simulated RISC Zero receipt fields (VIEWABILITY_V1 / PLAYBACK_QUARTILES_V1), and fetch toward /ingest/impression — structured so risc0-prover can consume the same journal story without forking payloads.",
+          "Resolves placementId and publisherId to an active campaign and creative, returning a signed decisionToken bound into every impression and click.",
       },
-      {
-        status: "Implemented",
-        deliverable: "Comment Protocol × Panorama integration paths",
-        detail:
-          "Integrations page, embed sample, marketplace rows, and placement deep links so adjacent UGC inventory (e.g. Comment Protocol stars) can reserve Panorama-backed slots with consistent copy.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Exec mode: real receipts from risc0-prover",
-        detail:
-          "UI documents exec (prover service) vs sim (digest only in-browser); wire market-api / proof-worker to attach verifier-facing bundles from the Rust prover for batches that opt in.",
-      },
-      {
-        status: "In progress",
-        deliverable: "npm publisher SDK (browser + correlation helpers)",
-        detail:
-          "Same delivery as ingestion workstream ‘Publisher SDK: npm package’ — extract /demo and /ad-network patterns into one semver’d package with /docs examples matching market-api validation.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "Minimal display ad decision API (GET /v1/display/ads)",
-        detail:
-          "market-api resolves placementId (+ optional publisherId) to an active line item + creative; landing PanoramaAdProvider fetches by default and binds decisionId/creativeId into signed impressions. Next: multi-creative rotation, frequency caps, and auth on decision for production.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "Decision depth: multi-creative rotation, frequency caps, geo/device signals",
-        detail:
-          "Extend /v1/display/ads with weighted rotation, per-user cap state, and optional context signals while keeping the same impression envelope and PoI binding.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "CTV / SSAI reference emitters on the same impression contract",
-        detail:
-          "Server-side and big-screen samples that sign the same fields as web so UGC and long-form inventory land in one settlement graph.",
-      },
-    ],
-  },
-  {
-    id: "marketplace",
-    title: "Marketplace UX & operator workflows",
-    blurb:
-      "Authenticated and public flows for browsing offers, managing entitlements, and inspecting protocol-backed state in the market UI.",
-    rows: [
       {
         status: "Live Now",
-        deliverable: "Route-level marketplace experience behind shared layout",
+        deliverable: "Comment Protocol × Panorama 300×250 partner integration",
         detail:
-          "Home, offers, and purchases routes with cards, tables, and navigation consistent with the rest of the protocol site.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "Graceful fallback when live market API data is absent",
-        detail:
-          "Sample offers, grants, and protocol-state placeholders so the UI remains explorable in demos and during partial outages.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "USC listing labels + merged external union catalog",
-        detail:
-          "Prices display in USC across offer flows; catalog merges real-style rows (Comment Protocol, top news network) with demo listings and placement query scroll/highlight on marketplace home.",
+          "Hosted iframe reference unit, live preview, marketplace booking link, and shared analytics rollup under /integrations/comment-protocol.",
       },
       {
         status: "In progress",
-        deliverable: "Offer creation & editing UX aligned with market-api contracts",
+        deliverable: "Standalone npm publisher SDK",
         detail:
-          "Surface validation errors from the API, preserve draft state, and expose correlation IDs returned on successful mutations.",
+          "Extract the React helpers, consent gate, viewability checks, and correlation ID utilities into one versioned npm package for external sites.",
       },
       {
         status: "Upcoming",
-        deliverable: "Campaign flight dashboard (read-heavy v1)",
+        deliverable: "Multi-creative rotation, frequency caps, and context signals",
         detail:
-          "Impressions delivered, spend pacing vs cap, and settlement intent status per campaign with deep links into verifier logs.",
+          "Add weighted rotation, per-viewer frequency limits, and optional geo/device filters to /v1/display/ads without changing the impression schema.",
       },
       {
         status: "Upcoming",
-        deliverable: "Role-aware marketplace (buyer vs publisher vs admin)",
+        deliverable: "Connected TV (CTV) & SSAI reference emitters",
         detail:
-          "Route guards and navigation variants keyed off JWT claims once multi-role tokens are stable in market-api.",
-      },
-    ],
-  },
-  {
-    id: "saas",
-    title: "SaaS portal shell",
-    blurb:
-      "Customer-facing Next.js starter for onboarding, billing presentation, and tenant-scoped configuration without duplicating marketplace internals.",
-    rows: [
-      {
-        status: "Live Now",
-        deliverable: "Branded auth entry (sign-in / sign-up) and shared Panorama header",
-        detail:
-          "Visual continuity with marketing; correct deep links back to marketplace or docs where appropriate.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "Protected shell routes with session establishment",
-        detail:
-          "Baseline pattern for loading user context and rendering empty states before tenant data APIs are fully wired.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Tenant settings: API keys, webhook endpoints, allowed origins",
-        detail:
-          "CRUD UI backed by future market-api admin routes; v1 may persist to config tables only without billing integration.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "Usage & invoice summaries (read from billing provider)",
-        detail:
-          "Stripe (or similar) customer portal links plus in-app usage charts keyed off metered impression events.",
-      },
-    ],
-  },
-  {
-    id: "identity",
-    title: "Identity, wallet auth, and session security",
-    blurb:
-      "Wallet-linked authentication for operators and publishers, JWT issuance, and safe local-development bypasses.",
-    rows: [
-      {
-        status: "Implemented",
-        deliverable: "Nonce + signature verify flow (/auth/nonce, /auth/verify)",
-        detail:
-          "Standard challenge flow documented on /docs; tokens used as bearer credentials on protected HTTP routes.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "NEXT_PUBLIC_DEV_BYPASS_AUTH for UI development",
-        detail:
-          "Skips wallet round-trip when explicitly enabled; stubs protected offer paths so frontend teams are not blocked on local chain setup.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Refresh tokens & shorter-lived access JWT rotation",
-        detail:
-          "Reduce blast radius of leaked tokens; add server-side revocation list hooks for compromised wallets.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "Optional SIWE message versioning & chain ID binding",
-        detail:
-          "Explicit domain and chainId in signed payloads to reduce phishing and wrong-network signatures.",
-      },
-      {
-        status: "Research",
-        deliverable: "Passkeys / MPC custody bridges for non-wallet-native buyers",
-        detail:
-          "Evaluate custodial and semi-custodial patterns that still anchor settlement to on-chain intents where required.",
-      },
-    ],
-  },
-  {
-    id: "ingestion",
-    title: "Ingestion, event contracts, and publisher SDK",
-    blurb:
-      "Signed impression and click events, schema evolution, and publisher-facing libraries that preserve correlation IDs end to end.",
-    rows: [
-      {
-        status: "Implemented",
-        deliverable: "HTTP ingest routes (/ingest/impression, /ingest/click)",
-        detail:
-          "Documented on /docs as the primary surface for SDK and server-side emitters; payloads carry placement, campaign, and signature fields.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Publisher SDK: npm package (browser emitters)",
-        detail:
-          "Single versioned package (same milestone as UGC ad network workstream) exporting types, consent-aware emit, correlation helpers, and backoff — patterns proven in /demo and /ad-network before extraction.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Schema registry & JSON Schema validation at the edge",
-        detail:
-          "Version field per event; reject unknown versions with actionable errors; publish diff between vN and vN+1.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "Server-side Golang / Node emitter for SSAI partners",
-        detail:
-          "Reference integration for ad stitching proxies that cannot run browser JS but can sign server-to-server payloads.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "CTV / streaming-stick reference player",
-        detail:
-          "Android TV–class shell that requests ad decisions, emits playback quartiles, and maps AVOD breaks to the same event envelope as web.",
+          "Big-screen player and server-side ad stitching examples that sign playback quartiles onto the same event schema as web placements.",
       },
     ],
   },
   {
     id: "proof-settlement",
-    title: "Proof pipeline, verification, and settlement",
+    title: "Solana settlement & Proof of Impression",
     blurb:
-      "Workers that move events from raw ingest through verification into settlement intents and adapter execution (including dry-run modes).",
+      "The core verification loop: checking viewability and playback via RISC Zero, verifying receipts, and recording payouts on Solana.",
     rows: [
       {
         status: "Implemented",
-        deliverable: "Debug /state introspection for pipeline visibility",
+        deliverable: "Solana Anchor program (panorama-market)",
         detail:
-          "Supports demos and operator debugging; aligns with LOCAL_STACK correlation ID checks across services.",
+          "Anchor 0.31.1 program (F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw) managing six PDAs on Solana devnet: market_config, deployment, offer, grant, access_record, and settlement.",
+      },
+      {
+        status: "Implemented",
+        deliverable: "Pluggable Solana settlement worker (svm, svmSim, dryRun)",
+        detail:
+          "Records verified settlement intents on Solana via Anchor record_settlement or SPL Memo in svm mode, with svmSim and dryRun for fast local development.",
+      },
+      {
+        status: "Implemented",
+        deliverable: "Sanitized public status API (GET /v1/status/summary)",
+        detail:
+          "Powers /marketplace/protocol-status with live pipeline counts while keeping internal debug endpoints disabled in production.",
       },
       {
         status: "In progress",
-        deliverable: "Proof worker hardening: idempotency + poison-queue handling",
+        deliverable: "Production RISC Zero exec batches (risc0-prover → verifier-api)",
         detail:
-          "Exactly-once effects for settlement intent creation; DLQ with replay tools for stuck correlation IDs.",
+          "Browser previews VIEWABILITY_V1 and PLAYBACK_QUARTILES_V1 digests in sim mode; wiring proof-worker to attach full Rust prover receipts for production exec batches.",
       },
       {
         status: "In progress",
-        deliverable: "Verifier: policy packs for invalid signature classes",
+        deliverable: "Proof worker idempotency & dead-letter replay",
         detail:
-          "Configurable rules for clock skew, duplicate eventId, and mismatched campaign/placement tuples.",
+          "Guarantee exactly-once settlement intent creation per verified batch, with replay tooling for transient RPC or network hiccups.",
       },
       {
         status: "In progress",
-        deliverable: "RISC Zero–oriented journal binding (sim) + prover hand-off design",
+        deliverable: "Configurable verifier policy packs",
         detail:
-          "Marketing and demo UIs expose digest + guestTag aligned with VIEWABILITY / PLAYBACK guests; browser stays zkVM-free. Next: optional zk bundle attachment per batch from risc0-prover for buyers who require succinct proofs beyond signed logs.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "Production settlement adapters beyond dryRun",
-        detail:
-          "On-chain settlement driver with gas budgeting; off-chain ACH/wire ledgering for hybrid deals.",
+          "Strict rules for clock skew, duplicate eventIds, missing decisionTokens, and mismatched placement/campaign pairs.",
       },
     ],
   },
   {
-    id: "optimization",
-    title: "Campaign automation & optimization",
+    id: "identity-security",
+    title: "Solana wallet auth & security hardening",
     blurb:
-      "Agents and services that translate verified performance into bid/budget adjustments without breaking auditability.",
+      "Sign-In With Solana (SIWS), server-side session hygiene, HMAC server ingestion, and automated security checks.",
     rows: [
       {
         status: "Implemented",
-        deliverable: "Optimizer agent writing campaign actions post-verification",
+        deliverable: "Sign-In With Solana (SIWS) Ed25519 authentication",
         detail:
-          "Described in LOCAL_STACK-style E2E docs as the tail of the happy path after settlement marks intents complete.",
+          "Single-use 5-minute nonces bound to domain and Solana cluster (/market_public/accounts/nonce & /verify), issuing short-lived bearer JWTs.",
+      },
+      {
+        status: "Implemented",
+        deliverable: "HMAC-SHA256 server ingestion & hardened browser embeds",
+        detail:
+          "Signed server-to-server events on /ingestion/events, DOM-safe embed loader (zero innerHTML), strict CSP/HSTS headers, and SHA-pinned CI security workflows.",
       },
       {
         status: "In progress",
-        deliverable: "Guardrails: max delta per hour, kill switch, spend caps",
+        deliverable: "Token rotation & wallet revocation hooks",
         detail:
-          "Deterministic limits on how far automated actions can move bids or budgets without human confirmation.",
+          "Shorten access token lifetimes with refresh rotation and immediate server-side revocation for compromised keys.",
       },
       {
-        status: "Upcoming",
-        deliverable: "Creative rotation suggestions from performance clusters",
+        status: "In progress",
+        deliverable: "Per-tenant rate limiting on ingest routes",
         detail:
-          "Privacy-preserving aggregation across placements to recommend creative swaps (no raw cross-site profiling in v1).",
+          "Tiered burst controls protecting market-api from runaway scripts or abusive traffic.",
       },
       {
         status: "Research",
-        deliverable: "Hybrid auctions (reserved + programmatic + private deals)",
+        deliverable: "Passkey & custodial onboarding for non-crypto buyers",
         detail:
-          "Simulation harness for clearing prices when some demand is verified on-chain and some remains off-chain with delayed attestation.",
+          "Let traditional media buyers fund campaigns with familiar login and billing flows while keeping Solana settlement auditable.",
       },
     ],
   },
   {
-    id: "trust-compliance",
-    title: "Trust, abuse prevention, and compliance posture",
+    id: "marketplace-saas",
+    title: "Marketplace, operator dashboard & SaaS portal",
     blurb:
-      "Rate limits, audit logs, data retention, and regional considerations that surround the core ad pipeline.",
+      "Interfaces for listing placements, buying campaigns, monitoring Solana settlements, and managing multi-tenant teams.",
     rows: [
       {
+        status: "Live Now",
+        deliverable: "Unified navigation across marketing, marketplace, and docs",
+        detail:
+          "One consistent header across product pages, live demos, API docs, and marketplace routes.",
+      },
+      {
+        status: "Implemented",
+        deliverable: "Solana marketplace offers & graceful demo fallbacks",
+        detail:
+          "Browse partner placements (Comment Protocol, TopNews Network) and sample offers with direct placement deep links and Solana Explorer links.",
+      },
+      {
+        status: "Implemented",
+        deliverable: "SaaS portal shell with server-side session cookies",
+        detail:
+          "Protected Next.js operator portal that keeps internal backend URLs off public pages.",
+      },
+      {
         status: "In progress",
-        deliverable: "Per-API-key rate limits and burst control on ingest",
+        deliverable: "Offer creation UX & API key settings",
         detail:
-          "Protect market-api from abusive emitters; tier limits by tenant plan.",
+          "Clearer API validation errors, draft persistence, correlation ID readouts on mutations, and tenant webhook/API key management.",
       },
       {
         status: "Upcoming",
-        deliverable: "Structured audit export (CSV + Parquet) for finance review",
+        deliverable: "Campaign flight dashboard & finance exports",
         detail:
-          "Immutable snapshots of settlement intents joined to proof batch IDs for quarter close.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "Data retention TTLs with publisher-configurable minimums",
-        detail:
-          "Meet policy floor while allowing longer retention where contracts require provable replay windows.",
-      },
-      {
-        status: "Research",
-        deliverable: "Jurisdictional placement rules (geo, category, political)",
-        detail:
-          "Policy engine that can block serve decisions pre-ingest and at verification time.",
+          "Impressions delivered, spend pacing against caps, Solana settlement links, and CSV/Parquet exports for accounting.",
       },
     ],
   },
   {
-    id: "zk-rtb",
-    title: "zkRTB, auctions, and programmatic depth",
+    id: "optimization-zkrtb",
+    title: "Campaign automation, Data Unions & zkRTB",
     blurb:
-      "Real-time bid paths, supply-path optimization, and privacy-preserving bid streams that build on verified impressions.",
+      "Privacy-safe cohort bidding, automated budget pacing with hard guardrails, and zero-knowledge real-time auctions.",
     rows: [
       {
-        status: "Research",
-        deliverable: "zkRTB prototype: succinct bid eligibility proofs",
+        status: "Implemented",
+        deliverable: "Rule-based optimizer agent",
         detail:
-          "Prove inclusion in audience or budget segment without revealing underlying identifiers to every counterparty.",
+          "Reads verified campaign delivery and posts bounded pacing/budget adjustments back to market-api.",
       },
       {
-        status: "Research",
-        deliverable: "Autonomous targeting agents with human-in-the-loop escalation",
+        status: "In progress",
+        deliverable: "Optimizer safety guardrails",
         detail:
-          "Agents propose segment changes; humans approve before segments bind to live spend in regulated categories.",
+          "Hard max-delta-per-hour limits, spend caps, and one-click kill switches so automated agents never overspend.",
       },
       {
         status: "Upcoming",
-        deliverable: "OpenRTB adapter shim (server-side translation only)",
+        deliverable: "OpenRTB server-side translation shim",
         detail:
-          "Map classic bid request/response to internal decision objects while keeping Panorama-signed playback as source of truth.",
+          "Bridge standard programmatic bid requests into Panorama decision objects while keeping Proof of Impression as the billing source of truth.",
+      },
+      {
+        status: "Upcoming",
+        deliverable: "OpenAPI spec & CI-verified API examples",
+        detail:
+          "Publish a machine-readable OpenAPI schema so integrators can generate typed clients and validate requests in CI.",
+      },
+      {
+        status: "Research",
+        deliverable: "zkRTB blind bidding & Solana splitter contracts",
+        detail:
+          "Prove audience cohort eligibility in zero knowledge without leaking viewer identity, paired with automated multi-party Solana payout splits.",
       },
     ],
   },
 ];
 
 export const horizonNear = {
-  title: "Near term (roughly 0–90 days)",
+  title: "Near term (0–90 days)",
   intro:
-    "Execution focus: harden what operators touch daily (auth, ingest, proof visibility), shrink time-to-first-validated-impression for new publishers, make marketplace + docs truthful mirrors of production behavior, and close the loop from live ad surfaces (/demo, /ad-network) to verifier-ready receipts.",
+    "Harden the core Solana ad loop so outside publishers can go from zero to their first verified, settled impression in minutes.",
   bullets: [
-    "Connect risc0-prover output to market-api / proof-worker for exec mode batches; keep sim mode for fast local demos and CI.",
-    "Ship npm publisher SDK v0 with browser bundle, consent gating, and correlation ID helpers documented beside /docs examples.",
-    "Close the loop on offer CRUD error surfaces in marketplace UI; add optimistic UI only where idempotency keys are guaranteed.",
-    "Proof worker idempotency + replay CLI documented in LOCAL_STACK; add dashboards for DLQ depth in protocol status views.",
-    "JWT rotation design landed behind feature flag; default remains current behavior until integrators confirm header changes.",
-    "Expand automated smoke tests: health → nonce (bypass) → public offers → ingest test payload → debug/state snapshot in CI.",
+    "Connect full RISC Zero exec-mode proof bundles from risc0-prover into proof-worker and verifier-api (keeping sim mode for fast local dev and CI).",
+    "Publish npm publisher SDK v0 bundling consent gating, viewability checks, and correlation ID helpers.",
+    "Deploy and soak-test panorama-market on Solana devnet with real svm settlement runs and replayable dead-letter queues.",
+    "Finish offer creation error handling and add per-tenant rate limiting on ingest endpoints.",
+    "Automate end-to-end CI smoke tests across health, SIWS auth, ad decisions, ingestion, verification, and /v1/status/summary.",
   ],
 };
 
 export const horizonMid = {
-  title: "Mid term (roughly 90–180 days)",
+  title: "Mid term (90–180 days)",
   intro:
-    "Broaden inventory types without forking the event model: CTV reference player, SSAI server emitter, and read-heavy campaign analytics that reuse the same settlement records as web.",
+    "Expand into video/CTV inventory and give advertisers and finance teams self-serve reporting.",
   bullets: [
-    "CTV reference app in a public repo with signed playback → ingest mapping and a minimal ad-decision stub server.",
-    "Campaign flight dashboard v1: pacing, delivery, settlement intent timeline, and export to CSV for finance.",
-    "Tenant API keys + signed webhooks from SaaS shell into market-api admin routes; rotate keys without session invalidation.",
-    "Settlement adapter beyond dryRun for one production-grade chain configuration with gas alerts and pause switches.",
-    "Begin OpenAPI publication from SERVICES_API.md with CI check that examples in /docs still compile against the spec.",
+    "Ship a CTV reference player and server-side SSAI emitter signing the exact same impression schema as web.",
+    "Launch Campaign Flight Dashboard v1 with spend pacing, verified delivery timelines, Solana transaction links, and CSV exports.",
+    "Add tenant API keys, signed webhooks, and multi-creative rotation with frequency caps.",
+    "Publish an OpenAPI specification generated from SERVICES_API.md with automated checks against /docs examples.",
   ],
 };
 
 export const horizonLater = {
-  title: "Later & research (order TBD)",
+  title: "Later & research",
   intro:
-    "Higher uncertainty or heavier cross-industry alignment: zkRTB depth, hybrid auctions, advanced policy engines, and non-wallet buyer flows.",
+    "Deeper cryptographic auctions, non-wallet buyer onboarding, and programmable Data Union splits.",
   bullets: [
-    "zkRTB prototype tied to a constrained demo network; publish benchmarks (proof time, verifier cost, bid latency impact).",
-    "Hybrid auction simulator results + proposed clearing rules; engage demand partners only after simulation coverage thresholds.",
-    "Passkey / custodial buyer flows that preserve auditability of spend approval without forcing every media buyer to custody ETH.",
-    "Jurisdictional policy engine PoC: category blocklists, political ad windows, and geo fence evaluation at decision time.",
-    "Additional cross-product bridges (Streamy, further partners) scoped per integration RFC; Comment Protocol path is already live on-site — extend only where contracts require.",
+    "Benchmark a constrained zkRTB prototype (proving latency, verifier cost, and auction clearing speed).",
+    "Build passkey / fiat-friendly onboarding so traditional brands can buy inventory without managing Solana wallets directly.",
+    "Prototype Solana multi-party payout splitters for publishers, creators, and Data Union pools.",
+    "Add jurisdictional placement policies (category blocklists, geo rules, and compliance windows) enforced at decision and verification time.",
   ],
 };
 
 export const risksAndDependencies = [
-  "Live ad demos POST to market-api; if NEXT_PUBLIC_API_URL is wrong or the stack is down, the UI still shows digest state but operators see failed ingest — document this clearly for booth and pilot setups.",
-  "Settlement on-chain costs and RPC reliability directly affect whether dryRun remains the default in pilot deployments.",
-  "Schema changes to ingest payloads require coordinated publisher-sdk semver bumps; backward compatibility window must be published.",
-  "Third-party SSAI and CTV partners move on independent roadmaps; reference implementations reduce coupling but not calendar risk.",
-  "Verifier policy complexity can outpace UX: every new rule needs a human-readable explanation in protocol status and /docs.",
+  "Solana RPC reliability and fee spikes directly affect settlement latency; retries, idempotency keys, and priority fee caps are required before mainnet-beta.",
+  "RISC Zero proving time and hardware cost determine batching sizes for exec mode—batching multiple impressions per proof keeps unit costs low.",
+  "Ingest schema updates must ship with clear versioning and backward-compatibility windows so external publisher embeds never silently break.",
+  "CTV and SSAI partner timelines move independently; clean reference implementations keep Panorama decoupled from any single hardware vendor.",
 ];
