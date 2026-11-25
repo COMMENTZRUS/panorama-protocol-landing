@@ -38,4 +38,4 @@ vercel
 vercel --prod
 ```
 
-Set at least `NEXT_PUBLIC_API_URL` (Railway `market-api` URL) for marketplace auth/offers and Solana RPC configuration (`NEXT_PUBLIC_SOLANA_CLUSTER=devnet`, `NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com`, `NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID=F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw`). Optional: `NEXT_PUBLIC_DEV_BYPASS_AUTH=true` only for local development demos without a live API.
+Set at least `NEXT_PUBLIC_API_URL` (Railway `market-api` URL) for marketplace auth/offers and Solana RPC configuration (`NEXT_PUBLIC_SOLANA_CLUSTER=devnet`, `NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com`, `NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID=6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY`). Optional: `NEXT_PUBLIC_DEV_BYPASS_AUTH=true` only for local development demos without a live API.

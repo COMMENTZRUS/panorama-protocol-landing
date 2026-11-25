@@ -135,7 +135,7 @@ curl http://localhost:4010/v1/status/summary`}</div>
         <p className="docs__prose">Request a SIWS login nonce for a Solana wallet:</p>
         <div className="docs__flow">{`curl -X POST http://localhost:4010/market_public/accounts/nonce \\
   -H "Content-Type: application/json" \\
-  -d '{"walletAddress":"F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw"}'`}</div>
+  -d '{"walletAddress":"6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"}'`}</div>
 
         <p className="docs__prose">Fetch an ad decision, then log a viewability-checked impression:</p>
         <div className="docs__flow">{`# 1. Request creative + signed decisionToken
@@ -175,7 +175,7 @@ proof-worker  ──►  risc0-prover :4020 (VIEWABILITY_V1 / PLAYBACK_QUARTILES
 market-api (marks verified & queues settlement intent)  ◄──────────────────────────────────┘
         │
         ├──► settlement worker (CHAIN_ADAPTER_MODE=svm | svmSim | dryRun)
-        │         └──► Solana Anchor program: panorama-market (F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw)
+        │         └──► Solana Anchor program: panorama-market (6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY)
         │
         └──► optimizer-agent (pacing & budget adjustments within guardrails)`}
         </div>
@@ -186,7 +186,7 @@ market-api (marks verified & queues settlement intent)  ◄───────
           <strong>
             <code>panorama-market</code>
           </strong>{" "}
-          Anchor program (<code>F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw</code>, defaulting to{" "}
+          Anchor program (<code>6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY</code>, defaulting to{" "}
           <code>devnet</code>). The program manages six Program Derived Accounts (PDAs):{" "}
           <code>market_config</code>, <code>deployment</code>, <code>offer</code>, <code>grant</code>,{" "}
           <code>access_record</code>, and <code>settlement</code>.

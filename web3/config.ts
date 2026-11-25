@@ -7,7 +7,7 @@ import {
 
 export type SolanaCluster = "devnet" | "testnet" | "mainnet-beta";
 
-export const PANORAMA_MARKET_PROGRAM_ID = "F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw";
+export const PANORAMA_MARKET_PROGRAM_ID = "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
 export const DEFAULT_SOLANA_CLUSTER: SolanaCluster = "devnet";
 export const DEFAULT_SOLANA_RPC_URL = "https://api.devnet.solana.com";
 export const SOLANA_EXPLORER_URL = "https://explorer.solana.com";

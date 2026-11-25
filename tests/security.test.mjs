@@ -31,7 +31,7 @@ test("PL-05/07/12 runtime: lib/security.ts URL sanitizers, Solana Base58 validat
   assert.equal(sec.isValidOfferIdPathSegment("0xabc123_demo-1"), true);
 
   // Solana Base58 address & signature validation
-  const canonicalProgramId = "F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw";
+  const canonicalProgramId = "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
   assert.equal(sec.isValidSolanaAddress(canonicalProgramId), true);
   assert.equal(sec.isNonZeroSolanaAddress(canonicalProgramId), true);
   assert.equal(sec.isValidSolanaAddress("11111111111111111111111111111111"), true);
@@ -97,7 +97,7 @@ test("Solana migration: zero Gnosis/wagmi/ethers/viem/siwe/web3modal/WalletConne
 
   // Canonical constants & Privy Solana embedded wallet config
   const web3Cfg = fs.readFileSync(path.join(repoRoot, "web3", "config.ts"), "utf8");
-  assert.ok(web3Cfg.includes("F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw"));
+  assert.ok(web3Cfg.includes("6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"));
   assert.ok(web3Cfg.includes("https://api.devnet.solana.com"));
   assert.ok(web3Cfg.includes("https://explorer.solana.com"));
 
@@ -108,7 +108,7 @@ test("Solana migration: zero Gnosis/wagmi/ethers/viem/siwe/web3modal/WalletConne
   const envExample = fs.readFileSync(path.join(repoRoot, ".env.example"), "utf8");
   assert.ok(envExample.includes("NEXT_PUBLIC_SOLANA_CLUSTER=devnet"));
   assert.ok(envExample.includes("NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com"));
-  assert.ok(envExample.includes("NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID=F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw"));
+  assert.ok(envExample.includes("NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID=6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"));
 
   // Scan source tree for zero legacy EVM/Gnosis/WalletConnect references
   const banned = /\b(wagmi|viem|siwe|web3modal|gnosis|xdai|gnosisscan|walletconnect)\b|from\s+["']ethers["']/i;
