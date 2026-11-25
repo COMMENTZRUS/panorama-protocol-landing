@@ -27,6 +27,11 @@ import {
   AdNetworkProofStrip,
   DisplayAdAnalyticsLive,
 } from "@/components/ad-network";
+import {
+  ActiveAdBlockerBanner,
+  GuidedWalkthroughPlayer,
+  Tier2PublishCard,
+} from "@/components/marketing/DemoExtras";
 import type { ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
 import { getApiBaseUrl, sanitizeExternalUrl } from "@/lib/security";
@@ -44,6 +49,7 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB
 const MAX_VIDEO_BYTES = 10 * 1024 * 1024; // 10 MB
 
 type CustomCreative = {
+  file: File;
   objectUrl: string;
   kind: "image" | "video";
   mime: string;
@@ -253,6 +259,7 @@ export default function DemoLivePage() {
       const sha256 = await computeFileSha256(file);
       const objectUrl = URL.createObjectURL(file);
       setCustomCreative({
+        file,
         objectUrl,
         kind: isImg ? "image" : "video",
         mime: file.type,
@@ -385,6 +392,8 @@ export default function DemoLivePage() {
         </h2>
       </section>
 
+      <ActiveAdBlockerBanner />
+
       {/* Bring Your Own Ad (BYOA) Upload Panel */}
       <section
         className="copy demo-v3-section-pad mx-auto max-w-4xl"
@@ -507,7 +516,17 @@ export default function DemoLivePage() {
             </div>
           </div>
         </div>
+
+        <Tier2PublishCard
+          file={customCreative?.file ?? null}
+          creativeSha256={customCreative?.sha256}
+          title={customTitle}
+          clickUrl={customClickUrl}
+          placementId={config.placementDisplay}
+        />
       </section>
+
+      <GuidedWalkthroughPlayer />
 
       <PanoramaAdProvider config={config}>
         <section className="copy demo-v3-live-ad-card" aria-label="Live display ad demo">
