@@ -5,7 +5,7 @@ const baseCspDirectives = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
-  "media-src 'self' https:",
+  "media-src 'self' blob: https:",
   "connect-src 'self' https: wss:",
   "frame-src 'self' https://auth.privy.io https://verify.walletconnect.com https://verify.walletconnect.org https://challenges.cloudflare.com",
   "object-src 'none'",

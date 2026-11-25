@@ -1,0 +1,26 @@
+import type { MetadataRoute } from "next";
+
+const ROUTES = [
+  "",
+  "/demo",
+  "/ad-network",
+  "/about",
+  "/proof-of-impression",
+  "/data-unions",
+  "/dcommerce",
+  "/docs",
+  "/roadmap",
+  "/integrations/comment-protocol",
+  "/marketplace",
+];
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const baseUrl = "https://panoramaprotocol.com";
+  const lastModified = new Date();
+  return ROUTES.map((route) => ({
+    url: `${baseUrl}${route}`,
+    lastModified,
+    changeFrequency: route === "" || route === "/demo" || route === "/roadmap" ? "weekly" : "monthly",
+    priority: route === "" ? 1 : route === "/demo" || route === "/ad-network" ? 0.9 : 0.75,
+  }));
+}

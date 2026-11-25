@@ -1,4 +1,11 @@
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { AdDollarCalculator, PilotRequestCard } from "@/components/marketing/HomeInteractiveWidgets";
+
+const HomeLiveMiniDemo = dynamic(
+  () => import("@/components/marketing/HomeInteractiveWidgets").then((m) => m.HomeLiveMiniDemo),
+  { ssr: false }
+);
 
 const capabilities = [
   {
@@ -47,6 +54,8 @@ export default function HomePage() {
         <h2>An open ad network where every view is checked before anyone gets paid</h2>
       </section>
 
+      <HomeLiveMiniDemo />
+
       <section className="copy">
         <p>
           Online advertising runs on &quot;trust me&quot; spreadsheets. Advertisers pay for impressions they cannot
@@ -66,6 +75,8 @@ export default function HomePage() {
           <Link href="/data-unions">Data Unions</Link> to share in the value their attention generates.
         </p>
       </section>
+
+      <AdDollarCalculator />
 
       <section className="grid">
         <div className="card">
@@ -105,8 +116,10 @@ export default function HomePage() {
         </p>
       </section>
 
+      <PilotRequestCard />
+
       <section className="cta">
-        <Link href="/demo">Try the live demo</Link>
+        <Link href="/demo">Test your own ad on /demo</Link>
         <Link className="cta__secondary" href="/docs">
           API &amp; docs
         </Link>

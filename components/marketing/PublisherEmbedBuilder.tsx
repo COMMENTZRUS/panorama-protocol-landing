@@ -1,0 +1,234 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import { Check, Code2, Copy } from "lucide-react";
+
+type EmbedFormat = "display-300x250" | "display-728x90" | "video-preroll" | "dynamic-card";
+type EmbedMode = "iframe" | "react";
+
+function sanitizeSlug(raw: string, fallback: string): string {
+  const cleaned = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9-_]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 64);
+  return cleaned || fallback;
+}
+
+const FORMAT_META: Record<EmbedFormat, { label: string; w: number; h: number; component: string }> = {
+  "display-300x250": { label: "300×250 Display", w: 300, h: 250, component: "PanoramaDisplayAd" },
+  "display-728x90": { label: "728×90 Leaderboard", w: 728, h: 90, component: "PanoramaDisplayAd" },
+  "video-preroll": { label: "Video Preroll", w: 640, h: 360, component: "PanoramaVideoAd" },
+  "dynamic-card": { label: "Dynamic Feed Card", w: 360, h: 280, component: "PanoramaDynamicAd" },
+};
+
+/** 30-second self-serve snippet generator for publishers. */
+export function PublisherEmbedBuilder() {
+  const [format, setFormat] = useState<EmbedFormat>("display-300x250");
+  const [mode, setMode] = useState<EmbedMode>("iframe");
+  const [placementInput, setPlacementInput] = useState("my-site-sidebar-300x250");
+  const [publisherInput, setPublisherInput] = useState("pub_my_site");
+  const [copied, setCopied] = useState(false);
+
+  const placementId = sanitizeSlug(placementInput, "my-site-sidebar-300x250");
+  const publisherId = sanitizeSlug(publisherInput, "pub_my_site");
+  const meta = FORMAT_META[format];
+
+  const snippet = useMemo(() => {
+    if (mode === "iframe") {
+      return `<iframe
+  title="Panorama verified ad — ${placementId}"
+  src="https://panoramaprotocol.com/embed/commentprotocol-stars-panorama.html?placementId=${encodeURIComponent(
+    placementId
+  )}&publisherId=${encodeURIComponent(publisherId)}"
+  width="${meta.w}"
+  height="${meta.h}"
+  style="border:0;border-radius:12px;max-width:100%;"
+  loading="lazy"
+  sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+></iframe>`;
+    }
+
+    if (format === "video-preroll") {
+      return `import { PanoramaAdProvider, PanoramaVideoAd } from "@/components/ad-network";
+
+export function MyVideoSlot() {
+  return (
+    <PanoramaAdProvider
+      config={{
+        apiUrl: process.env.NEXT_PUBLIC_API_URL || "",
+        publisherId: "${publisherId}",
+        campaignId: "cmp_panorama_display_network_seed",
+        placementDisplay: "${placementId}",
+        placementVideo: "${placementId}",
+        correlationId: crypto.randomUUID(),
+        consentGranted: true,
+        riscZeroMode: "sim",
+      }}
+    >
+      <PanoramaVideoAd
+        label="${placementId}"
+        sources={[{ src: "https://your-cdn.example/preroll.mp4", type: "video/mp4" }]}
+        muted
+        playsInline
+      />
+    </PanoramaAdProvider>
+  );
+}`;
+    }
+
+    if (format === "dynamic-card") {
+      return `import { PanoramaAdProvider, PanoramaDynamicAd } from "@/components/ad-network";
+
+export function MyFeedCard() {
+  return (
+    <PanoramaAdProvider
+      config={{
+        apiUrl: process.env.NEXT_PUBLIC_API_URL || "",
+        publisherId: "${publisherId}",
+        campaignId: "cmp_panorama_display_network_seed",
+        placementDisplay: "${placementId}",
+        placementVideo: "${placementId}",
+        correlationId: crypto.randomUUID(),
+        consentGranted: true,
+        riscZeroMode: "sim",
+      }}
+    >
+      <PanoramaDynamicAd
+        placementId="${placementId}"
+        label="Sponsored feed card"
+        viewabilityThreshold={0.45}
+        dwellMs={750}
+      />
+    </PanoramaAdProvider>
+  );
+}`;
+    }
+
+    return `import { PanoramaAdProvider, PanoramaDisplayAd } from "@/components/ad-network";
+
+export function MyBannerSlot() {
+  return (
+    <PanoramaAdProvider
+      config={{
+        apiUrl: process.env.NEXT_PUBLIC_API_URL || "",
+        publisherId: "${publisherId}",
+        campaignId: "cmp_panorama_display_network_seed",
+        placementDisplay: "${placementId}",
+        placementVideo: "${placementId}",
+        correlationId: crypto.randomUUID(),
+        consentGranted: true,
+        riscZeroMode: "sim",
+      }}
+    >
+      <PanoramaDisplayAd
+        label="Panorama ${meta.label}"
+        viewabilityThreshold={0.45}
+        dwellMs={750}
+      >
+        <div style={{ width: ${meta.w}, height: ${meta.h} }}>Fallback creative</div>
+      </PanoramaDisplayAd>
+    </PanoramaAdProvider>
+  );
+}`;
+  }, [format, meta.h, meta.label, meta.w, mode, placementId, publisherId]);
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <section className="copy" aria-label="Publisher embed snippet builder">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+            <Code2 size={13} aria-hidden /> 30-second publisher setup
+          </p>
+          <h3 className="mt-0.5">Generate your embed snippet</h3>
+        </div>
+        <div className="flex gap-1.5" role="group" aria-label="Snippet language">
+          <button
+            type="button"
+            onClick={() => setMode("iframe")}
+            className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer transition ${
+              mode === "iframe"
+                ? "bg-violet-400 text-[#14072c]"
+                : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
+            }`}
+          >
+            HTML &lt;iframe&gt;
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("react")}
+            className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer transition ${
+              mode === "react"
+                ? "bg-violet-400 text-[#14072c]"
+                : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
+            }`}
+          >
+            React / Next.js
+          </button>
+        </div>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3 text-xs mb-4">
+        <label className="block">
+          <span className="mb-1 block text-violet-200 font-medium">Ad format</span>
+          <select
+            value={format}
+            onChange={(e) => setFormat(e.target.value as EmbedFormat)}
+            className="w-full rounded-lg border border-violet-400/35 bg-[#120733] px-3 py-2 text-violet-100"
+          >
+            {(Object.keys(FORMAT_META) as EmbedFormat[]).map((k) => (
+              <option key={k} value={k}>
+                {FORMAT_META[k].label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-violet-200 font-medium">Placement ID</span>
+          <input
+            type="text"
+            value={placementInput}
+            onChange={(e) => setPlacementInput(e.target.value)}
+            maxLength={64}
+            className="w-full rounded-lg border border-violet-400/35 bg-[#120733] px-3 py-2 font-mono text-violet-100"
+          />
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-violet-200 font-medium">Publisher ID</span>
+          <input
+            type="text"
+            value={publisherInput}
+            onChange={(e) => setPublisherInput(e.target.value)}
+            maxLength={64}
+            className="w-full rounded-lg border border-violet-400/35 bg-[#120733] px-3 py-2 font-mono text-violet-100"
+          />
+        </label>
+      </div>
+
+      <div className="relative">
+        <pre className="docs__flow pr-24" style={{ fontSize: "0.78rem" }}>
+          {snippet}
+        </pre>
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          className="absolute right-3 top-3 inline-flex items-center gap-1 rounded-md border border-violet-400/40 bg-[#1a0d45] px-2.5 py-1 text-xs font-semibold text-violet-100 hover:bg-violet-500/30 transition cursor-pointer"
+        >
+          {copied ? <Check size={13} aria-hidden /> : <Copy size={13} aria-hidden />}
+          {copied ? "Copied" : "Copy"}
+        </button>
+      </div>
+    </section>
+  );
+}
