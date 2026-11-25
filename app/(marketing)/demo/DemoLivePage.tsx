@@ -873,6 +873,16 @@ export default function DemoLivePage() {
           delivery fields reach RISC Zero and Solana.
         </div>
       </section>
+
+      <section className="cta">
+        <Link href="/marketplace">Book a Placement in Marketplace →</Link>
+        <Link className="cta__secondary" href="/#pilot">
+          Run a Devnet / Mainnet Pilot
+        </Link>
+        <Link className="cta__secondary" href="/ad-network">
+          Get Your Embed Snippet
+        </Link>
+      </section>
     </main>
   );
 }

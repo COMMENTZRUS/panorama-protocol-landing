@@ -110,6 +110,16 @@ export default function ProofOfImpressionPage() {
           <Link href="/marketplace/protocol-status">protocol status</Link>.
         </p>
       </section>
+
+      <section className="cta">
+        <Link href="/demo">Simulate Bot vs. Human Live →</Link>
+        <Link className="cta__secondary" href="/marketplace/protocol-status">
+          Inspect Live Counters
+        </Link>
+        <Link className="cta__secondary" href="/docs">
+          Read Technical Docs
+        </Link>
+      </section>
     </main>
   );
 }

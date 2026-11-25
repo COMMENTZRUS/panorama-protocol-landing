@@ -134,6 +134,16 @@ export default function DcommercePage() {
           <Link href="/roadmap">roadmap</Link> for exact status, or try the <Link href="/demo">live ad demo</Link>.
         </p>
       </section>
+
+      <section className="cta">
+        <Link href="/marketplace">Browse Live Placements →</Link>
+        <Link className="cta__secondary" href="/roadmap">
+          See the Roadmap
+        </Link>
+        <Link className="cta__secondary" href="/#pilot">
+          Run a Pilot
+        </Link>
+      </section>
     </main>
   );
 }

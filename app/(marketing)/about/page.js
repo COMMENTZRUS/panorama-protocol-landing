@@ -161,6 +161,16 @@ export default function AboutPage() {
           versus what is shipping next.
         </p>
       </section>
+
+      <section className="cta">
+        <Link href="/demo">Watch a Live Ad Fire →</Link>
+        <Link className="cta__secondary" href="/marketplace">
+          Explore Marketplace
+        </Link>
+        <Link className="cta__secondary" href="/#pilot">
+          Run a Pilot
+        </Link>
+      </section>
     </main>
   );
 }
