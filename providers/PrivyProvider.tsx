@@ -1,26 +1,45 @@
 "use client";
 
+import React, { createContext, useContext } from "react";
 import { PrivyProvider as BasePrivyProvider } from "@privy-io/react-auth";
 
+const PrivyConfigContext = createContext<{ configured: boolean }>({ configured: false });
+
+export function usePrivyConfigured(): boolean {
+  return useContext(PrivyConfigContext).configured;
+}
+
 export function PrivyProvider({ children }: { children: React.ReactNode }) {
-  const appId = process.env.NEXT_PUBLIC_PRIVY_APP_ID || "cmocjp4rv00oy0cjs71pljebq";
+  const appId = (process.env.NEXT_PUBLIC_PRIVY_APP_ID || "").trim();
+
+  if (!appId) {
+    return (
+      <PrivyConfigContext.Provider value={{ configured: false }}>
+        {children}
+      </PrivyConfigContext.Provider>
+    );
+  }
 
   return (
-    <BasePrivyProvider
-      appId={appId}
-      config={{
-        appearance: {
-          theme: "dark",
-          accentColor: "#7c5cff",
-          logo: "/favicon.svg",
-        },
-        loginMethods: ["email", "wallet"],
-        embeddedWallets: {
-          createOnLogin: "users-without-wallets",
-        },
-      }}
-    >
-      {children}
-    </BasePrivyProvider>
+    <PrivyConfigContext.Provider value={{ configured: true }}>
+      <BasePrivyProvider
+        appId={appId}
+        config={{
+          appearance: {
+            theme: "dark",
+            accentColor: "#7c5cff",
+            logo: "/favicon.svg",
+          },
+          loginMethods: ["email", "wallet"],
+          embeddedWallets: {
+            ethereum: {
+              createOnLogin: "users-without-wallets",
+            },
+          },
+        }}
+      >
+        {children}
+      </BasePrivyProvider>
+    </PrivyConfigContext.Provider>
   );
 }

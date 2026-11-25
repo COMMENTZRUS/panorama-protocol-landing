@@ -1,13 +1,14 @@
 "use client";
 
-import axios from "axios";
 import { useMutation } from "react-query";
 import { apiAccountVerify, apiAccountNonce } from "@/network/auth.network";
+import { setApiAuthSession } from "@/lib/apiClient";
+import { isDevBypassAuthEnabled } from "@/lib/security";
 import { AccountVerifyPayload, AccountNoncePayload } from "@/types/auth";
 import { useDispatch } from "react-redux";
 import { setIsAuth, setNonce } from "@/store";
 
-const DEV_BYPASS_AUTH = process.env.NEXT_PUBLIC_DEV_BYPASS_AUTH === "true";
+const DEV_BYPASS_AUTH = isDevBypassAuthEnabled();
 
 export const useAccountNonce = (
   account_address: `0x${string}` | undefined,
@@ -42,8 +43,8 @@ export const useAccountNonce = (
       return apiAccountNonce(payload);
     },
     {
-      onError: (e) => {
-        console.info("Get Nonce Error: ", e);
+      onError: () => {
+        dispatch(setNonce(""));
       },
       onSuccess: (result: any) => {
         const nonce = result?.data?.data?.attributes?.nonce;
@@ -96,23 +97,18 @@ export const useAccountVerify = (
       return apiAccountVerify(payload);
     },
     {
-      onError: (e) => {
-        console.info("Verify Error", e); // to do - display "Failed Authentication" notification
+      onError: () => {
+        dispatch(setIsAuth(false));
       },
       onSuccess: (result: any) => {
         const accessToken = result?.data?.data?.attributes?.access_token;
-        if (accessToken) {
-          localStorage.setItem("access_token", accessToken);
-          localStorage.setItem(
-            "account_address",
-            result?.data?.data?.attributes?.account_address
-          );
-          axios.defaults.headers.common[
-            "Authorization"
-          ] = `Bearer ${accessToken}`;
+        const verifiedAddress =
+          result?.data?.data?.attributes?.account_address || account_address;
+        if (accessToken && typeof accessToken === "string") {
+          setApiAuthSession(accessToken, verifiedAddress);
           dispatch(setIsAuth(true));
         } else {
-          // to do - display "Failed Authentication" notification
+          dispatch(setIsAuth(false));
         }
       },
       ...options,

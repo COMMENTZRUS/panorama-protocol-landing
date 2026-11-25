@@ -117,7 +117,7 @@ curl -X POST http://localhost:4010/ingest/impression \\
           Public messaging (this landing site) describes a <strong>privacy-oriented programmable ad network</strong>:
           permissionless participation, verifiable impressions, and settlement-friendly attribution. The{" "}
           <strong>implementation spine</strong> for that story today lives primarily in{" "}
-          <a href={gh("panorama-protocol-market-main")} target="_blank" rel="noreferrer">
+          <a href={gh("panorama-protocol-market-main")} target="_blank" rel="noopener noreferrer">
             panorama-protocol-market-main
           </a>
           : a Next.js marketplace UI, a Node <code>market-api</code>, workers for proofs and settlement, a verifier,
@@ -182,7 +182,7 @@ market-api (state updates)  ◄────────────────�
         <h2>panorama-protocol-market-main (core stack)</h2>
         <p className="docs__prose">
           Repository:{" "}
-          <a href={gh("panorama-protocol-market-main")} target="_blank" rel="noreferrer">
+          <a href={gh("panorama-protocol-market-main")} target="_blank" rel="noopener noreferrer">
             panorama-protocol-market-main
           </a>
           . This is the <strong>richest</strong> Panorama repo: it implements the loop from wallet auth and offers through
@@ -288,7 +288,7 @@ market-api (state updates)  ◄────────────────�
             <tbody>
               <tr>
                 <td>
-                  <a href={gh("panorama-protocol-dash-main")} target="_blank" rel="noreferrer">
+                  <a href={gh("panorama-protocol-dash-main")} target="_blank" rel="noopener noreferrer">
                     panorama-protocol-dash-main
                   </a>
                 </td>
@@ -304,7 +304,7 @@ market-api (state updates)  ◄────────────────�
               </tr>
               <tr>
                 <td>
-                  <a href={gh("panorama-protocol-saas-main")} target="_blank" rel="noreferrer">
+                  <a href={gh("panorama-protocol-saas-main")} target="_blank" rel="noopener noreferrer">
                     panorama-protocol-saas-main
                   </a>
                 </td>

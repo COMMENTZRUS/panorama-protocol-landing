@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
+import { usePrivyConfigured } from "@/providers/PrivyProvider";
 
 type Mode = "login" | "signup";
 
@@ -10,17 +11,86 @@ interface Props {
   mode: Mode;
 }
 
-export function AuthForm({ mode }: Props) {
+function PrivyAuthCard({ mode }: Props) {
   const router = useRouter();
   const isSignup = mode === "signup";
   const { ready, authenticated, user, login, logout } = usePrivy();
-  const title = useMemo(() => (isSignup ? "Create your Panorama SaaS account" : "Login to Panorama SaaS"), [isSignup]);
 
   useEffect(() => {
-    if (ready && authenticated && mode === "login") {
+    if (ready && authenticated) {
       router.push("/saas");
     }
-  }, [ready, authenticated, mode, router]);
+  }, [ready, authenticated, router]);
+
+  return (
+    <div
+      style={{
+        display: "grid",
+        gap: 12,
+        border: "1px solid #4f3b84",
+        borderRadius: 12,
+        background: "#231253",
+        padding: 18,
+      }}
+    >
+      <button
+        type="button"
+        disabled={!ready}
+        onClick={() => login()}
+        style={{
+          marginTop: 4,
+          borderRadius: 8,
+          border: "none",
+          padding: "11px 13px",
+          background: ready ? "#f4ecd8" : "#9c91b8",
+          color: "#21124b",
+          fontWeight: 700,
+          cursor: ready ? "pointer" : "not-allowed",
+        }}
+      >
+        {!ready
+          ? "Loading authentication…"
+          : isSignup
+            ? "Continue to sign up"
+            : "Continue to login"}
+      </button>
+
+      {ready && authenticated ? (
+        <div style={{ display: "grid", gap: 8 }}>
+          <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
+            Logged in as {user?.email?.address || user?.wallet?.address || "authenticated user"}.
+          </p>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            style={{
+              borderRadius: 8,
+              border: "1px solid #6a56a4",
+              padding: "10px 12px",
+              background: "transparent",
+              color: "#f4ecd8",
+              cursor: "pointer",
+            }}
+          >
+            Log out
+          </button>
+        </div>
+      ) : (
+        <p style={{ minHeight: 20, margin: 0, color: "#d8ccec", fontSize: 14 }}>
+          Privy modal supports email, wallet, and embedded-wallet flows.
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function AuthForm({ mode }: Props) {
+  const isSignup = mode === "signup";
+  const privyConfigured = usePrivyConfigured();
+  const title = useMemo(
+    () => (isSignup ? "Create your Panorama SaaS account" : "Login to Panorama SaaS"),
+    [isSignup]
+  );
 
   return (
     <div
@@ -41,59 +111,23 @@ export function AuthForm({ mode }: Props) {
           : "Authenticate with Privy to access the Panorama SaaS operator console."}
       </p>
 
-      <div
-        style={{
-          display: "grid",
-          gap: 12,
-          border: "1px solid #4f3b84",
-          borderRadius: 12,
-          background: "#231253",
-          padding: 18,
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => login()}
+      {privyConfigured ? (
+        <PrivyAuthCard mode={mode} />
+      ) : (
+        <div
           style={{
-            marginTop: 4,
-            borderRadius: 8,
-            border: "none",
-            padding: "11px 13px",
-            background: "#f4ecd8",
-            color: "#21124b",
-            fontWeight: 700,
-            cursor: "pointer",
+            border: "1px solid #4f3b84",
+            borderRadius: 12,
+            background: "#231253",
+            padding: 18,
+            color: "#d8ccec",
+            fontSize: 14,
           }}
         >
-          {isSignup ? "Continue to sign up" : "Continue to login"}
-        </button>
-
-        {ready && authenticated ? (
-          <div style={{ display: "grid", gap: 8 }}>
-            <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
-              Logged in as {user?.email?.address || user?.wallet?.address || "authenticated user"}.
-            </p>
-            <button
-              type="button"
-              onClick={() => logout()}
-              style={{
-                borderRadius: 8,
-                border: "1px solid #6a56a4",
-                padding: "10px 12px",
-                background: "transparent",
-                color: "#f4ecd8",
-                cursor: "pointer",
-              }}
-            >
-              Log out
-            </button>
-          </div>
-        ) : (
-          <p style={{ minHeight: 20, margin: 0, color: "#d8ccec", fontSize: 14 }}>
-            Privy modal supports email, wallet, and embedded-wallet flows.
-          </p>
-        )}
-      </div>
+          Authentication is unavailable because <code>NEXT_PUBLIC_PRIVY_APP_ID</code> is not configured in this
+          environment.
+        </div>
+      )}
     </div>
   );
 }

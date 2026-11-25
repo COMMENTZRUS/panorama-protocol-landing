@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePanoramaAd } from "./PanoramaAdContext";
+import { sanitizeExternalUrl } from "@/lib/security";
 
 type PanoramaDisplayAdProps = {
   /** IAB-style label for screen readers. */
@@ -32,13 +33,21 @@ export function PanoramaDisplayAd({
     resolvePublisherAssetUrl,
   } = usePanoramaAd();
   const [state, setState] = useState<"idle" | "watching" | "armed" | "emitted" | "error">("idle");
+  const [serverImgBroken, setServerImgBroken] = useState(false);
   const dwellTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const emitted = useRef(false);
+
+  const serverCreative = displayDecision?.creative;
+  const useAdDecision = config.useAdDecision !== false;
 
   useEffect(() => {
     emitted.current = false;
     setState("idle");
   }, [config.consentGranted]);
+
+  useEffect(() => {
+    setServerImgBroken(false);
+  }, [serverCreative?.assetUrl, serverCreative?.id]);
 
   const clearDwell = () => {
     if (dwellTimer.current) {
@@ -98,13 +107,8 @@ export function PanoramaDisplayAd({
     );
   }
 
-  const serverCreative = displayDecision?.creative;
-  const useAdDecision = config.useAdDecision !== false;
-  const [serverImgBroken, setServerImgBroken] = useState(false);
-
-  useEffect(() => {
-    setServerImgBroken(false);
-  }, [serverCreative?.assetUrl, serverCreative?.id]);
+  const safeClickUrl = sanitizeExternalUrl(serverCreative?.clickUrl);
+  const safeAssetUrl = serverCreative ? resolvePublisherAssetUrl(serverCreative.assetUrl) : "";
 
   return (
     <div
@@ -115,7 +119,7 @@ export function PanoramaDisplayAd({
     >
       <span className="absolute h-px w-px overflow-hidden whitespace-nowrap">{label}</span>
       <div className="absolute right-2 top-2 z-10 rounded bg-black/50 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-200">
-        {serverCreative ? "Panorama · served" : "Panorama · display · RISC Zero–ready"}
+        {serverCreative && safeAssetUrl ? "Panorama · served" : "Panorama · display · RISC Zero–ready"}
       </div>
       <div className="px-5 pb-4 pt-10 sm:px-7 sm:pt-12 sm:pb-5">
         {useAdDecision && displayDecisionLoading ? (
@@ -128,16 +132,16 @@ export function PanoramaDisplayAd({
               Fetching flight from market-api…
             </p>
           </div>
-        ) : serverCreative && !serverImgBroken ? (
-          serverCreative.clickUrl ? (
+        ) : serverCreative && safeAssetUrl && !serverImgBroken ? (
+          safeClickUrl ? (
             <a
-              href={serverCreative.clickUrl}
+              href={safeClickUrl}
               target="_blank"
-              rel="noreferrer noopener sponsored"
+              rel="noopener noreferrer sponsored"
               className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
             >
               <img
-                src={resolvePublisherAssetUrl(serverCreative.assetUrl)}
+                src={safeAssetUrl}
                 alt={serverCreative.title || label}
                 width={serverCreative.width}
                 height={serverCreative.height}
@@ -149,7 +153,7 @@ export function PanoramaDisplayAd({
             </a>
           ) : (
             <img
-              src={resolvePublisherAssetUrl(serverCreative.assetUrl)}
+              src={safeAssetUrl}
               alt={serverCreative.title || label}
               width={serverCreative.width}
               height={serverCreative.height}

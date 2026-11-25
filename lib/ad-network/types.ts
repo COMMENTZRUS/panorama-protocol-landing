@@ -3,7 +3,7 @@
  * Ingestion shapes follow market-api docs; RISC Zero fields describe the prover hand-off.
  */
 
-export type AdSurface = "display" | "video";
+export type AdSurface = "display" | "video" | "dynamic";
 
 export type VideoMilestone = "q25" | "q50" | "q75" | "complete";
 
@@ -17,6 +17,8 @@ export type PanoramaAdProviderConfig = {
   placementVideo: string;
   /** Initial correlation scope for this page view. */
   correlationId: string;
+  /** Optional pseudonymous viewer key for session-scoped playback metrics. */
+  viewerKey?: string;
   /** If false, components must not emit network I/O. */
   consentGranted: boolean;
   /**
@@ -33,6 +35,7 @@ export type PanoramaAdProviderConfig = {
 /** Response shape from market-api GET /v1/display/ads */
 export type DisplayAdDecision = {
   decisionId: string;
+  decisionToken?: string;
   placementId: string;
   campaignId: string;
   creativeId: string;
@@ -53,7 +56,12 @@ export type IngestImpressionBody = {
   placementId: string;
   campaignId: string;
   decisionId?: string;
+  decisionToken?: string;
   creativeId?: string;
+  adType?: AdSurface;
+  schemaVersion?: number;
+  publisherId?: string;
+  viewerKey?: string;
 };
 
 /** Metadata carried alongside ingestion for UI / future schema expansion. */
@@ -61,6 +69,7 @@ export type ImpressionTelemetry = {
   correlationId: string;
   publisherId: string;
   surface: AdSurface;
+  adType?: AdSurface;
   /** Viewability or playback context (non-PII). */
   context: Record<string, unknown>;
 };

@@ -10,21 +10,23 @@ import type {
 import { emitSignedImpression } from "@/lib/ad-network/ingest";
 import { newEventId } from "@/lib/ad-network/ids";
 import { buildSimulatedRiscZeroReceipt } from "@/lib/ad-network/riscZero";
+import { sanitizeExternalUrl, sanitizeMediaUrl } from "@/lib/security";
 
 function assetOriginBase(): string {
   if (typeof process === "undefined" || !process.env.NEXT_PUBLIC_PANORAMA_ASSET_ORIGIN) return "";
-  return String(process.env.NEXT_PUBLIC_PANORAMA_ASSET_ORIGIN).replace(/\/$/, "");
+  const safe = sanitizeExternalUrl(process.env.NEXT_PUBLIC_PANORAMA_ASSET_ORIGIN);
+  return safe ? safe.replace(/\/$/, "") : "";
 }
 
-/** Resolve catalog `assetUrl` to a browser-loadable absolute URL. */
+/** Resolve catalog `assetUrl` to a browser-loadable safe URL (relative path or HTTPS). */
 export function resolvePublisherAssetUrl(assetUrl: string): string {
-  if (!assetUrl) return "";
-  if (/^https?:\/\//i.test(assetUrl)) return assetUrl;
-  const path = assetUrl.startsWith("/") ? assetUrl : `/${assetUrl}`;
+  const safe = sanitizeMediaUrl(assetUrl);
+  if (!safe) return "";
+  if (/^https?:\/\//i.test(safe)) return safe;
   const envBase = assetOriginBase();
-  if (envBase) return `${envBase}${path}`;
-  if (typeof window === "undefined") return path;
-  return `${window.location.origin}${path}`;
+  if (envBase) return `${envBase}${safe}`;
+  if (typeof window === "undefined") return safe;
+  return `${window.location.origin}${safe}`;
 }
 
 type PanoramaAdContextValue = {
@@ -37,6 +39,7 @@ type PanoramaAdContextValue = {
   lastEmit: EmitResult | null;
   lastReceipt: RiscZeroSimulatedReceipt | null;
   lastError: string | null;
+  recordEmit: (result: EmitResult) => void;
   emitDisplayImpression: (ctx: Record<string, unknown>) => Promise<EmitResult>;
   emitVideoMilestone: (milestone: string, ctx: Record<string, unknown>) => Promise<EmitResult>;
 };
@@ -69,8 +72,15 @@ export function PanoramaAdProvider({
   );
   const [displayDecisionError, setDisplayDecisionError] = useState<string | null>(null);
 
+  const recordEmit = useCallback((result: EmitResult) => {
+    setLastEmit(result);
+    setLastReceipt(result.receipt);
+    setLastError(result.ok ? null : result.bodyText || `HTTP ${result.status}`);
+  }, []);
+
   useEffect(() => {
-    if (!useAdDecision || !config.apiUrl || !config.placementDisplay) {
+    const safeApi = sanitizeExternalUrl(config.apiUrl);
+    if (!useAdDecision || !safeApi || !config.placementDisplay) {
       setDisplayDecision(null);
       setDisplayDecisionLoading(false);
       setDisplayDecisionError(null);
@@ -79,7 +89,7 @@ export function PanoramaAdProvider({
     let cancelled = false;
     setDisplayDecisionLoading(true);
     setDisplayDecisionError(null);
-    const url = `${config.apiUrl.replace(/\/$/, "")}/v1/display/ads?${new URLSearchParams({
+    const url = `${safeApi.replace(/\/$/, "")}/v1/display/ads?${new URLSearchParams({
       placementId: config.placementDisplay,
       publisherId: config.publisherId || "",
     }).toString()}`;
@@ -131,9 +141,7 @@ export function PanoramaAdProvider({
         const msg = "Consent not granted — impression not emitted.";
         const receipt = await deniedReceipt();
         const r: EmitResult = { ok: false, status: 0, bodyText: msg, receipt };
-        setLastEmit(r);
-        setLastReceipt(receipt);
-        setLastError(msg);
+        recordEmit(r);
         return r;
       }
       const eventId = newEventId("evt_display");
@@ -142,6 +150,7 @@ export function PanoramaAdProvider({
         placementId: effectiveConfig.placementDisplay,
         campaignId: effectiveConfig.campaignId,
         ...(displayDecision?.decisionId ? { decisionId: displayDecision.decisionId } : {}),
+        ...(displayDecision?.decisionToken ? { decisionToken: displayDecision.decisionToken } : {}),
         ...(displayDecision?.creativeId ? { creativeId: displayDecision.creativeId } : {}),
       };
       const result = await emitSignedImpression({
@@ -155,12 +164,10 @@ export function PanoramaAdProvider({
         },
         riscZeroMode: effectiveConfig.riscZeroMode,
       });
-      setLastEmit(result);
-      setLastReceipt(result.receipt);
-      setLastError(result.ok ? null : result.bodyText || `HTTP ${result.status}`);
+      recordEmit(result);
       return result;
     },
-    [effectiveConfig, displayDecision]
+    [effectiveConfig, displayDecision, recordEmit]
   );
 
   const emitVideoMilestone = useCallback(
@@ -174,9 +181,7 @@ export function PanoramaAdProvider({
           mode: "sim",
         });
         const r: EmitResult = { ok: false, status: 0, bodyText: msg, receipt };
-        setLastEmit(r);
-        setLastReceipt(receipt);
-        setLastError(msg);
+        recordEmit(r);
         return r;
       }
       const eventId = newEventId("evt_video");
@@ -196,12 +201,10 @@ export function PanoramaAdProvider({
         },
         riscZeroMode: effectiveConfig.riscZeroMode,
       });
-      setLastEmit(result);
-      setLastReceipt(result.receipt);
-      setLastError(result.ok ? null : result.bodyText || `HTTP ${result.status}`);
+      recordEmit(result);
       return result;
     },
-    [effectiveConfig]
+    [effectiveConfig, recordEmit]
   );
 
   const value = useMemo(
@@ -215,6 +218,7 @@ export function PanoramaAdProvider({
       lastEmit,
       lastReceipt,
       lastError,
+      recordEmit,
       emitDisplayImpression,
       emitVideoMilestone,
     }),
@@ -227,6 +231,7 @@ export function PanoramaAdProvider({
       lastEmit,
       lastReceipt,
       lastError,
+      recordEmit,
       emitDisplayImpression,
       emitVideoMilestone,
     ]

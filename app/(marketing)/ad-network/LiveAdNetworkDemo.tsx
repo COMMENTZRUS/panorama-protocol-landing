@@ -11,6 +11,7 @@ import {
   AdNetworkProofStrip,
 } from "@/components/ad-network";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
+import { getApiBaseUrl } from "@/lib/security";
 
 const DEMO_VIDEO = "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
 
@@ -24,16 +25,13 @@ export default function LiveAdNetworkDemo() {
 
   const config: PanoramaAdProviderConfig = useMemo(
     () => ({
-      apiUrl: process.env.NEXT_PUBLIC_API_URL || "http://localhost:4010",
+      apiUrl: getApiBaseUrl(),
       campaignId: "cmp_panorama_display_network_seed",
       publisherId: "pub_landing_ad_network",
       placementDisplay: "demo-display-stars-leaderboard",
       placementVideo: "demo-video-preroll-streamy",
       correlationId,
       viewerKey: correlationId,
-      ...(process.env.NEXT_PUBLIC_PANORAMA_DISPLAY_ADS_KEY
-        ? { displayAdsApiKey: process.env.NEXT_PUBLIC_PANORAMA_DISPLAY_ADS_KEY }
-        : {}),
       consentGranted,
       riscZeroMode,
     }),

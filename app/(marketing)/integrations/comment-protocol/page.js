@@ -46,7 +46,7 @@ export default function CommentProtocolPanoramaPage() {
         <ul>
           <li>
             A <strong>static reference embed</strong> at{" "}
-            <a href="/embed/commentprotocol-stars-panorama.html" target="_blank" rel="noreferrer">
+            <a href="/embed/commentprotocol-stars-panorama.html" target="_blank" rel="noopener noreferrer">
               <code>/embed/commentprotocol-stars-panorama.html</code>
             </a>{" "}
             (open raw HTML for copy or iframe <code>src</code>).

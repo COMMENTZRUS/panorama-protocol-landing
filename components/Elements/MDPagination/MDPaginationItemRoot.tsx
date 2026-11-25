@@ -2,7 +2,7 @@
 import { styled, Theme } from '@mui/material/styles';
 import MDButton from '../MDButton';
 
-export default styled(MDButton)(({ theme, ownerState }: { theme: Theme | any; ownerState: any }) => {
+export default styled(MDButton)<{ ownerState?: any }>(({ theme, ownerState }: { theme?: Theme | any; ownerState?: any }) => {
   const { borders, functions, typography, palette } = theme;
   const { variant, paginationSize, active } = ownerState;
 

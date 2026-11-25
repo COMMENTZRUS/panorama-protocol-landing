@@ -64,7 +64,7 @@ export function ProfilesList({
             <MDButton
               href={action.route}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               variant="text"
               color={action.color}
             >

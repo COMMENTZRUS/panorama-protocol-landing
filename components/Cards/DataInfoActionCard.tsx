@@ -225,7 +225,7 @@ export function DataInfoActionCard({
         {formattedSubDescription()}
       </MDBox>
       {(onClick || route) && (
-        <MDBox ml="auto" target="_blank" rel="noreferrer" color={color} pr={2}>
+        <MDBox ml="auto" color={color} pr={2}>
           {label}
         </MDBox>
       )}

@@ -14,13 +14,20 @@ import MDInput from "@/components/Elements/MDInput";
 import AddCircleIcon from "@mui/icons-material/AddCircleOutlineOutlined";
 import { useDispatch, useSelector } from "react-redux";
 import { useAccount, useSignMessage } from "wagmi";
-import { parseEther } from "ethers";
+import { parseEther, isAddress } from "ethers";
 import { StoreStateType } from "@/types/store";
 import { walletSignin } from "@/utils";
 import { setSigninMessage } from "@/store";
 import { useAccountVerify, useCreateOffer } from "@/hooks";
 import { Contract, TransactionResponse, EventLog } from "ethers";
 import { MARKETPLACE_LISTING_SYMBOL } from "@/lib/marketplaceDisplay";
+import { assertExpectedChain } from "@/lib/onchain/accessRegistry";
+import {
+  isValidBytes32,
+  isValidNonNegativeInt,
+  isValidPositiveDecimal,
+} from "@/lib/security";
+import { chainId as expectedChainId } from "@/web3/config";
 
 type AddOfferDialogProps = {
   deploymentId?: string;
@@ -42,9 +49,6 @@ export default function AddOfferDialog({
   const { isAuth, nonce, signinMessage } = useSelector(
     (state: StoreStateType) => state.auth
   );
-  const { apiPublicOffers } = useSelector(
-    (state: StoreStateType) => state.api_data
-  );
 
   const [open, setOpen] = useState(false);
   const [isSigning, setIsSigning] = useState(false);
@@ -54,8 +58,9 @@ export default function AddOfferDialog({
   const [requiredFlags, setRequiredFlags] = useState("1");
   const [readRoles, setReadRoles] = useState("1");
   const [term, setTerm] = useState("1");
-  const [dataIds, setDataIds] = useState("");
-  const [offerId, setOfferId] = useState(null);
+  const [offerId, setOfferId] = useState<`0x${string}` | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const clearState = () => {
     setOfferTitle("");
@@ -64,7 +69,7 @@ export default function AddOfferDialog({
     setRequiredFlags("1");
     setReadRoles("1");
     setTerm("1");
-    setDataIds("");
+    setSubmitError(null);
   };
 
   const closeDialog = () => {
@@ -73,56 +78,94 @@ export default function AddOfferDialog({
   };
 
   const onNewOfferClick = async () => {
+    setSubmitError(null);
     if (isAuth) {
       setOpen(true);
     } else {
-      const message = await walletSignin(nonce, address, signMessage);
-      console.log("---- sign in message:", message); // to delete
-      dispatch(setSigninMessage(message));
-      setIsSigning(true);
+      try {
+        const message = await walletSignin(nonce, address, signMessage);
+        dispatch(setSigninMessage(message));
+        setIsSigning(true);
+      } catch (e: any) {
+        setSubmitError(e?.message || "Wallet authentication failed.");
+      }
     }
   };
 
   const onSubmit = async () => {
-    const dataIds = [
-      "0x35b7cedc9d1feae95b41395a8e7a5f133c908e302fa8807100284fefa684fc7b",
-    ]; // anon
-    const price = parseEther(offerPrice);
-    const token = "0x0000000000000000000000000000000000000000";
-
-    const newOffer = [
-      deploymentId,
-      dataIds,
-      requiredFlags,
-      readRoles,
-      term,
-      price,
-      token,
-      address,
-    ];
-    const txResponse: TransactionResponse = await contract.addOffer(newOffer);
-    setOpen(false);
-
-    const txReceipt = await txResponse.wait();
-    if (!txReceipt) {
-      // to do - Error notification
-      console.log(`Add new offer TX not confirmed ${txResponse.hash}`);
+    setSubmitError(null);
+    if (!address || !isAddress(address)) {
+      setSubmitError("Connect a valid wallet address before posting an offer.");
       return;
     }
-    for (let event of txReceipt.logs) {
-      if (!(event instanceof EventLog) || event.args === undefined) continue;
-      if (event.eventName != "OfferPosted") continue;
-      const newOfferId = event.args[0];
-      setOfferId(newOfferId);
-      break;
+    if (!deploymentId || !isValidBytes32(deploymentId)) {
+      setSubmitError("A valid deploymentId (bytes32) is required.");
+      return;
+    }
+    if (!offerTitle.trim() || offerTitle.trim().length > 120) {
+      setSubmitError("Offer title must be between 1 and 120 characters.");
+      return;
+    }
+    if (!isValidPositiveDecimal(offerPrice)) {
+      setSubmitError("Price must be a valid positive number.");
+      return;
+    }
+    if (
+      !isValidNonNegativeInt(requiredFlags) ||
+      !isValidNonNegativeInt(readRoles) ||
+      !isValidNonNegativeInt(term)
+    ) {
+      setSubmitError("Flags, read roles, and access type must be non-negative integers.");
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+      await assertExpectedChain(contract.runner?.provider, expectedChainId);
+
+      const defaultDataIds = [
+        "0x35b7cedc9d1feae95b41395a8e7a5f133c908e302fa8807100284fefa684fc7b",
+      ];
+      const price = parseEther(offerPrice.trim());
+      const token = "0x0000000000000000000000000000000000000000";
+
+      const newOffer = [
+        deploymentId,
+        defaultDataIds,
+        BigInt(requiredFlags.trim()),
+        BigInt(readRoles.trim()),
+        BigInt(term.trim()),
+        price,
+        token,
+        address,
+      ];
+      const txResponse: TransactionResponse = await contract.addOffer(newOffer);
+      setOpen(false);
+
+      const txReceipt = await txResponse.wait();
+      if (!txReceipt) {
+        setSubmitError("Offer transaction was not confirmed.");
+        return;
+      }
+      for (const event of txReceipt.logs) {
+        if (!(event instanceof EventLog) || event.args === undefined) continue;
+        if (event.eventName !== "OfferPosted") continue;
+        const newOfferId = event.args[0] as `0x${string}`;
+        setOfferId(newOfferId);
+        break;
+      }
+    } catch (e: any) {
+      setSubmitError(e?.shortMessage || e?.message || "Failed to post offer.");
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
-  const { data: newOfferApiData, mutate: createOfferApiCall } = useCreateOffer(
+  const { mutate: createOfferApiCall } = useCreateOffer(
     offerId,
     address,
-    offerTitle,
-    offerDescription
+    offerTitle.trim(),
+    offerDescription.trim()
   );
 
   useEffect(() => {
@@ -131,13 +174,6 @@ export default function AddOfferDialog({
       clearState();
     }
   }, [offerId]);
-
-  useEffect(() => {
-    if (newOfferApiData && deploymentId) {
-      // to do - stop/remove processing toaster
-      console.log("------------- newOfferApiData:", newOfferApiData); // to delete
-    }
-  }, [newOfferApiData]);
 
   const { mutate: verifyAccount } = useAccountVerify(
     address,
@@ -156,7 +192,7 @@ export default function AddOfferDialog({
       setOpen(true);
       setIsSigning(false);
     }
-  }, [isAuth]);
+  }, [isAuth, isSigning]);
 
   useEffect(() => {
     if (signError) {
@@ -181,11 +217,17 @@ export default function AddOfferDialog({
           <DialogTitle>New Offer</DialogTitle>
         </DialogHeader>
         <div className="py-3 px-8">
+          {submitError ? (
+            <p className="mb-3 rounded bg-red-950/60 px-3 py-2 text-xs text-red-200" role="alert">
+              {submitError}
+            </p>
+          ) : null}
           <div className="pb-4">
             <MDInput
               inputProps={{
                 data: `add-offer-title`,
                 autoComplete: "off",
+                maxLength: 120,
               }}
               type="text"
               label={"Offer Title"}
@@ -202,6 +244,7 @@ export default function AddOfferDialog({
               inputProps={{
                 data: `add-offer-description`,
                 autoComplete: "off",
+                maxLength: 1000,
               }}
               type="text"
               label={"Offer Description"}
@@ -277,22 +320,6 @@ export default function AddOfferDialog({
               />
             </div>
           </div>
-          {/* <div className="pb-4">
-            <MDInput
-              inputProps={{
-                data: `add-offer-data-ids`,
-                autoComplete: "off",
-              }}
-              type="text"
-              label={"Data IDs"}
-              variant="standard"
-              fullWidth
-              value={dataIds}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                setDataIds(event.target.value)
-              }
-            />
-          </div> */}
         </div>
         <DialogFooter className="sm:justify-between">
           <Button
@@ -308,14 +335,15 @@ export default function AddOfferDialog({
             className="bg-violet-600 hover:bg-violet-500 text-white"
             onClick={onSubmit}
             disabled={
-              !offerTitle ||
-              !offerPrice ||
-              !requiredFlags ||
-              !readRoles ||
-              !term
+              isSubmitting ||
+              !offerTitle.trim() ||
+              !offerPrice.trim() ||
+              !requiredFlags.trim() ||
+              !readRoles.trim() ||
+              !term.trim()
             }
           >
-            Post Offer
+            {isSubmitting ? "Submitting…" : "Post Offer"}
           </Button>
         </DialogFooter>
       </DialogContent>

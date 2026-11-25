@@ -2,7 +2,7 @@
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-export default styled(Typography)(({ theme, ownerState }: any): any => {
+export default styled(Typography)<{ ownerState?: any }>(({ theme, ownerState }: any): any => {
   const { palette, typography, functions }: any = theme;
   const { color, textTransform, verticalAlign, fontWeight, opacity, textGradient, darkMode } =
     ownerState;

@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Activity, BarChart3, ExternalLink, RefreshCw } from "lucide-react";
+import { sanitizeExternalUrl } from "@/lib/security";
 
 export type DisplayPlacementAnalytics = {
   placementId: string;
@@ -53,12 +54,18 @@ export function DisplayAdAnalyticsLive({
   pollMs?: number;
   title?: string;
 }) {
-  const base = apiUrl.replace(/\/$/, "");
+  const safeApiBase = sanitizeExternalUrl(apiUrl);
+  const base = safeApiBase ? safeApiBase.replace(/\/$/, "") : "";
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    if (!base) {
+      setLoading(false);
+      setError("NEXT_PUBLIC_API_URL is not configured");
+      return;
+    }
     try {
       setError(null);
       const res = await fetch(`${base}/v1/display/analytics`);
@@ -159,19 +166,23 @@ export function DisplayAdAnalyticsLive({
                       <code className="demo-analytics__mono">{row.placementId}</code>
                     </td>
                     <td>
-                      {row.partnerSiteUrl ? (
-                        <a
-                          href={row.partnerSiteUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="demo-analytics__link"
-                        >
-                          {row.partnerSiteUrl.replace(/^https?:\/\//, "")}
-                          <ExternalLink size={12} className="demo-analytics__ext" aria-hidden />
-                        </a>
-                      ) : (
-                        <span className="demo-analytics__muted">Panorama demo</span>
-                      )}
+                      {(() => {
+                        const safePartnerUrl = sanitizeExternalUrl(row.partnerSiteUrl);
+                        if (!safePartnerUrl) {
+                          return <span className="demo-analytics__muted">Panorama demo</span>;
+                        }
+                        return (
+                          <a
+                            href={safePartnerUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="demo-analytics__link"
+                          >
+                            {safePartnerUrl.replace(/^https?:\/\//, "")}
+                            <ExternalLink size={12} className="demo-analytics__ext" aria-hidden />
+                          </a>
+                        );
+                      })()}
                     </td>
                     <td>{row.impressions}</td>
                     <td>{row.clicks}</td>

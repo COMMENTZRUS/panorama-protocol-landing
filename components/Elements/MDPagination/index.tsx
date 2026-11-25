@@ -66,7 +66,7 @@ const MDPagination: FC<Props | any> = forwardRef(
         {item ? (
           <MDPaginationItemRoot
             {...rest}
-            ref={ref}
+            ref={ref as any}
             variant={active ? context.variant : "outlined"}
             color={active ? context.color : "secondary"}
             iconOnly
