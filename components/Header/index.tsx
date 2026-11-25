@@ -14,7 +14,7 @@ import {
 } from "@/store";
 import { StoreStateType } from "@/types/store";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useAccountNonce, useSolanaWallet } from "@/hooks";
 import {
   clearApiAuthSession,
@@ -29,10 +29,16 @@ import {
 } from "@/lib/onchain/panoramaMarket";
 
 const DEV_BYPASS_AUTH = isDevBypassAuthEnabled();
+const PUBLIC_MARKETPLACE_PATHS = new Set([
+  "/marketplace",
+  "/marketplace/protocol-status",
+  "/marketplace/sdk-demo",
+]);
 
 export default function Header() {
   const dispatch = useDispatch();
   const router = useRouter();
+  const pathname = usePathname();
   const { address, publicKey, connection } = useSolanaWallet();
 
   const { isConnected } = useSelector((state: StoreStateType) => state.auth);
@@ -92,9 +98,11 @@ export default function Header() {
       dispatch(setNonce(""));
       dispatch(setSigninMessage(null));
       dispatch(setDeploymentId(null));
-      router.push("/marketplace");
+      if (pathname && !PUBLIC_MARKETPLACE_PATHS.has(pathname)) {
+        router.push("/marketplace");
+      }
     }
-  }, [address]);
+  }, [address, pathname, router]);
 
   useEffect(() => {
     if (publicKey && address) {

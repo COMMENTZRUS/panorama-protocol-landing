@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   PanoramaAdProvider,
@@ -18,9 +18,13 @@ const DEMO_VIDEO = "https://storage.googleapis.com/gtv-videos-bucket/sample/BigB
 export default function LiveAdNetworkDemo() {
   const [consentGranted, setConsentGranted] = useState(true);
   const [riscZeroMode, setRiscZeroMode] = useState<"sim" | "exec">("sim");
-  const correlationId = useMemo(() => {
-    if (typeof crypto !== "undefined" && crypto.randomUUID) return crypto.randomUUID();
-    return `corr_${Date.now().toString(36)}`;
+  const [correlationId, setCorrelationId] = useState("");
+  useEffect(() => {
+    setCorrelationId(
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `corr_${Date.now().toString(36)}`
+    );
   }, []);
 
   const config: PanoramaAdProviderConfig = useMemo(

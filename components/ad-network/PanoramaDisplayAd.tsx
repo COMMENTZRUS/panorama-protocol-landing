@@ -324,7 +324,7 @@ export function PanoramaDisplayAd({
 
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2.5 text-[11px] text-violet-200/90">
         <span className="font-mono text-[10px]">
-          Correlation {config.correlationId.slice(0, 12)}…
+          Correlation {config.correlationId ? `${config.correlationId.slice(0, 12)}…` : "initializing…"}
           {creativeHash ? ` · sha256:${creativeHash.slice(0, 8)}…` : ""}
         </span>
         <div className="flex items-center gap-2">

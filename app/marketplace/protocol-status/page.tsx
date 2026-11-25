@@ -100,11 +100,36 @@ export default function ProtocolStatusPage() {
     try {
       setError("");
       const res = await fetch(`${API_URL}/v1/status/summary`);
-      if (!res.ok) {
-        throw new Error(`Failed status fetch (${res.status})`);
+      if (res.ok) {
+        const json = await res.json();
+        setSummary(json?.data ?? json ?? null);
+        return;
       }
-      const json = await res.json();
-      setSummary(json?.data ?? json ?? null);
+      if (res.status === 404) {
+        const analyticsRes = await fetch(`${API_URL}/v1/display/analytics`);
+        if (analyticsRes.ok) {
+          const analyticsJson = await analyticsRes.json();
+          const data = analyticsJson?.data ?? analyticsJson;
+          const totals = data?.totals ?? {};
+          const impressions = Number(totals.impressions ?? 0);
+          const clicks = Number(totals.clicks ?? 0);
+          const verifiedProofs = Number(totals.proofsVerified ?? 0);
+          const pendingIntents = Number(totals.proofsPending ?? 0);
+          setSummary({
+            updatedAt: data?.updatedAt,
+            counts: {
+              events: impressions + clicks,
+              verifiedProofs,
+              settledIntents: verifiedProofs,
+              pendingIntents,
+              optimizerActions: 0,
+              attributionRecords: clicks,
+            },
+          });
+          return;
+        }
+      }
+      throw new Error(`Failed status fetch (${res.status})`);
     } catch (err: any) {
       setError(err?.message || String(err));
     }
