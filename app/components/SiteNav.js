@@ -1,36 +1,61 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const LEARN_ROUTES = [
+  { href: "/about", label: "How It Works" },
+  { href: "/proof-of-impression", label: "Proof of Impression" },
+  { href: "/data-unions", label: "Data Unions" },
+  { href: "/dcommerce", label: "dCommerce" },
+  { href: "/integrations/comment-protocol", label: "Comment Protocol Guide" },
+];
 
 export default function SiteNav() {
+  const pathname = usePathname() || "/";
+  const isActive = (href) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+
   return (
-    <nav className="site-nav" aria-label="Primary">
-      <Link href="/" className="site-nav__brand" aria-label="Panorama Protocol">
-        <span className="site-nav__brand-line">Panorama</span>
-        <span className="site-nav__brand-line">Protocol</span>
-      </Link>
-      <div className="site-nav__links">
-        <Link href="/demo">Live Demo</Link>
-        <Link href="/ad-network">Ad Network</Link>
-        <Link href="/marketplace">Marketplace</Link>
-        <details className="site-nav__dropdown">
-          <summary className="site-nav__dropdown-trigger">Learn ▾</summary>
-          <div className="site-nav__dropdown-menu">
-            <Link href="/about">How It Works</Link>
-            <Link href="/proof-of-impression">Proof of Impression</Link>
-            <Link href="/data-unions">Data Unions</Link>
-            <Link href="/dcommerce">dCommerce</Link>
-            <Link href="/integrations/comment-protocol">Comment Protocol Guide</Link>
-          </div>
-        </details>
-        <Link href="/docs">API</Link>
-        <Link href="/roadmap">Roadmap</Link>
-        <Link href="/saas/login">Login</Link>
-        <Link
-          href="/#pilot"
-          className="rounded-lg bg-[#f1e6d2] px-3 py-1.5 text-xs font-bold !text-[#180548] no-underline hover:bg-[#fff5e7] transition"
-        >
-          Run a Pilot →
+    <header className="site-nav-wrap">
+      <nav className="site-nav" aria-label="Primary">
+        <Link href="/" className="site-nav__brand" aria-label="Panorama Protocol">
+          <span className="site-nav__brand-line">Panorama</span>
+          <span className="site-nav__brand-line">Protocol</span>
         </Link>
-      </div>
-    </nav>
+        <div className="site-nav__links">
+          <Link href="/demo" className={isActive("/demo") ? "site-nav__link--active" : undefined}>
+            Live Demo
+          </Link>
+          <Link href="/ad-network" className={isActive("/ad-network") ? "site-nav__link--active" : undefined}>
+            Ad Network
+          </Link>
+          <Link href="/marketplace" className={isActive("/marketplace") ? "site-nav__link--active" : undefined}>
+            Marketplace
+          </Link>
+          <details className="site-nav__dropdown">
+            <summary className="site-nav__dropdown-trigger">Learn ▾</summary>
+            <div className="site-nav__dropdown-menu">
+              {LEARN_ROUTES.map((item) => (
+                <Link key={item.href} href={item.href}>
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </details>
+          <Link href="/docs" className={isActive("/docs") ? "site-nav__link--active" : undefined}>
+            API
+          </Link>
+          <Link href="/roadmap" className={isActive("/roadmap") ? "site-nav__link--active" : undefined}>
+            Roadmap
+          </Link>
+          <Link href="/saas/login" className={isActive("/saas/login") ? "site-nav__link--active" : undefined}>
+            Login
+          </Link>
+          <Link href="/#pilot" className="site-nav__cta">
+            Run a Pilot →
+          </Link>
+        </div>
+      </nav>
+    </header>
   );
 }
