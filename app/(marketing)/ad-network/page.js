@@ -163,6 +163,16 @@ export default function AdNetworkPage() {
       </section>
 
       <LiveAdNetworkDemo />
+
+      <section className="cta">
+        <Link href="/#pilot">List Your Inventory / Run a Pilot →</Link>
+        <Link className="cta__secondary" href="/demo">
+          Upload &amp; Test Your Own Ad
+        </Link>
+        <Link className="cta__secondary" href="/docs">
+          API &amp; Docs
+        </Link>
+      </section>
     </main>
   );
 }

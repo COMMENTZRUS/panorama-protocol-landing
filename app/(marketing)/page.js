@@ -52,6 +52,15 @@ export default function HomePage() {
         <p className="eyebrow">Verifiable Advertising on Solana</p>
         <h1>PANORAMA PROTOCOL</h1>
         <h2>An open ad network where every view is checked before anyone gets paid</h2>
+        <div className="cta">
+          <Link href="/demo">Test Your Own Ad Live →</Link>
+          <Link className="cta__secondary" href="/marketplace">
+            Browse Placements
+          </Link>
+          <Link className="cta__secondary" href="/#pilot">
+            Run a Pilot
+          </Link>
+        </div>
       </section>
 
       <HomeLiveMiniDemo />

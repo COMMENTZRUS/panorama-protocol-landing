@@ -148,6 +148,16 @@ export default function DataUnionsPage() {
           and contract milestones on the <Link href="/roadmap">roadmap</Link>.
         </p>
       </section>
+
+      <section className="cta">
+        <Link href="/#pilot">Start a Data Union Pilot →</Link>
+        <Link className="cta__secondary" href="/docs">
+          Read API &amp; Schemas
+        </Link>
+        <Link className="cta__secondary" href="/demo">
+          Try Live Demo
+        </Link>
+      </section>
     </main>
   );
 }

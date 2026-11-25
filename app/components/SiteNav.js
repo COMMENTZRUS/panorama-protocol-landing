@@ -24,6 +24,12 @@ export default function SiteNav() {
         <Link href="/docs">API</Link>
         <Link href="/roadmap">Roadmap</Link>
         <Link href="/saas/login">Login</Link>
+        <Link
+          href="/#pilot"
+          className="rounded-lg bg-[#f1e6d2] px-3 py-1.5 text-xs font-bold !text-[#180548] no-underline hover:bg-[#fff5e7] transition"
+        >
+          Run a Pilot →
+        </Link>
       </div>
     </nav>
   );
