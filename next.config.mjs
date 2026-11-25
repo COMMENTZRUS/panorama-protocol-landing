@@ -62,6 +62,19 @@ const nextConfig = {
   images: {
     remotePatterns: [{ protocol: "https", hostname: "www.w3.org", pathname: "/**" }],
   },
+  webpack(config) {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "@farcaster/mini-app-solana": false,
+      "@abstract-foundation/agw-client": false,
+      "@solana-program/memo": false,
+      "@solana-program/system": false,
+      "@solana-program/token": false,
+      "@solana/kit": false,
+      permissionless: false,
+    };
+    return config;
+  },
   async headers() {
     return [
       {
