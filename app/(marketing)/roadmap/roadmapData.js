@@ -252,10 +252,10 @@ export const roadmapLedger = [
           "Reduce blast radius of leaked tokens; add server-side revocation list hooks for compromised wallets.",
       },
       {
-        status: "Upcoming",
-        deliverable: "Optional SIWE message versioning & chain ID binding",
+        status: "Implemented",
+        deliverable: "Sign-In With Solana (SIWS) message versioning & cluster binding",
         detail:
-          "Explicit domain and chainId in signed payloads to reduce phishing and wrong-network signatures.",
+          "Explicit domain, Ed25519 Base58 signatures, and Solana cluster binding (devnet/mainnet-beta) in signed payloads to prevent phishing and wrong-cluster signatures.",
       },
       {
         status: "Research",
@@ -467,7 +467,7 @@ export const horizonLater = {
   bullets: [
     "zkRTB prototype tied to a constrained demo network; publish benchmarks (proof time, verifier cost, bid latency impact).",
     "Hybrid auction simulator results + proposed clearing rules; engage demand partners only after simulation coverage thresholds.",
-    "Passkey / custodial buyer flows that preserve auditability of spend approval without forcing every media buyer to custody ETH.",
+    "Passkey / custodial buyer flows that preserve auditability of spend approval without forcing every media buyer to custody SOL.",
     "Jurisdictional policy engine PoC: category blocklists, political ad windows, and geo fence evaluation at decision time.",
     "Additional cross-product bridges (Streamy, further partners) scoped per integration RFC; Comment Protocol path is already live on-site — extend only where contracts require.",
   ],

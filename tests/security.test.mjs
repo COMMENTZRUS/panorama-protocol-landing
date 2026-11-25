@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
 const require = createRequire(import.meta.url);
 
-test("PL-05/07/12 runtime: lib/security.ts URL sanitizers, path checks, and prod bypass guard", async () => {
+test("PL-05/07/12 runtime: lib/security.ts URL sanitizers, Solana Base58 validation, lamports math, and prod bypass guard", async () => {
   const sec = await import(pathToFileURL(path.join(repoRoot, "lib", "security.ts")).href);
 
   // URL sanitization blocks XSS/unsafe schemes
@@ -29,6 +29,30 @@ test("PL-05/07/12 runtime: lib/security.ts URL sanitizers, path checks, and prod
   assert.equal(sec.isValidOfferIdPathSegment("../admin/reset"), false);
   assert.equal(sec.isValidOfferIdPathSegment("offer/123"), false);
   assert.equal(sec.isValidOfferIdPathSegment("0xabc123_demo-1"), true);
+
+  // Solana Base58 address & signature validation
+  const canonicalProgramId = "F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw";
+  assert.equal(sec.isValidSolanaAddress(canonicalProgramId), true);
+  assert.equal(sec.isNonZeroSolanaAddress(canonicalProgramId), true);
+  assert.equal(sec.isValidSolanaAddress("11111111111111111111111111111111"), true);
+  assert.equal(sec.isNonZeroSolanaAddress("11111111111111111111111111111111"), false);
+  assert.equal(sec.isValidSolanaAddress("0x381CFAfe120c0c2fFB35Fdbb06791c4BfD61eEAb"), false);
+  assert.equal(sec.isValidSolanaAddress("not-a-valid-key"), false);
+  assert.equal(sec.isValidSolanaAddress("0OIl" + "1".repeat(36)), false);
+
+  // Solana 64-byte signature check (64 zero bytes encodes to 64 '1' chars in Base58)
+  assert.equal(sec.isValidSolanaSignature("1".repeat(64)), true);
+  assert.equal(sec.isValidSolanaSignature("0x" + "a".repeat(128)), false);
+  assert.equal(sec.isValidSolanaSignature("short"), false);
+
+  // Exact lamports <-> SOL conversions
+  assert.equal(sec.isValidPositiveSolAmount("0"), false);
+  assert.equal(sec.isValidPositiveSolAmount("-1"), false);
+  assert.equal(sec.isValidPositiveSolAmount("0.0000000001"), false);
+  assert.equal(sec.isValidPositiveSolAmount("1.25"), true);
+  assert.equal(sec.parseLamportsFromSol("1.25"), BigInt(1_250_000_000));
+  assert.equal(sec.formatSolFromLamports(BigInt(1_250_000_000)), "1.25");
+  assert.equal(sec.formatSolFromLamports(BigInt(5_000_000_000)), "5");
 
   // Numeric & bytes32 validators
   assert.equal(sec.isValidPositiveDecimal("0"), false);
@@ -53,6 +77,59 @@ test("PL-05/07/12 runtime: lib/security.ts URL sanitizers, path checks, and prod
     if (prevBypass === undefined) delete process.env.NEXT_PUBLIC_DEV_BYPASS_AUTH;
     else process.env.NEXT_PUBLIC_DEV_BYPASS_AUTH = prevBypass;
   }
+});
+
+test("Solana migration: zero Gnosis/wagmi/ethers/viem/siwe/web3modal/WalletConnect refs, legacy ABIs removed, Privy Solana enabled", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+  for (const removed of ["wagmi", "viem", "@web3modal/wagmi", "ethers", "siwe"]) {
+    assert.equal(pkg.dependencies?.[removed], undefined, `Legacy EVM dep ${removed} must be removed`);
+  }
+  assert.ok(pkg.dependencies?.["@solana/web3.js"], "@solana/web3.js must be in dependencies");
+  assert.ok(pkg.dependencies?.["bs58"], "bs58 must be in dependencies");
+
+  // Legacy EVM ABI files & WagmiProvider removed
+  assert.equal(fs.existsSync(path.join(repoRoot, "abi", "Market.json")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, "abi", "AccessPermissions.json")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, "abi", "ClientConfigManager.json")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, "providers", "WagmiProvider.tsx")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, "providers", "SolanaProvider.tsx")), true);
+  assert.equal(fs.existsSync(path.join(repoRoot, "lib", "onchain", "panoramaMarket.ts")), true);
+
+  // Canonical constants & Privy Solana embedded wallet config
+  const web3Cfg = fs.readFileSync(path.join(repoRoot, "web3", "config.ts"), "utf8");
+  assert.ok(web3Cfg.includes("F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw"));
+  assert.ok(web3Cfg.includes("https://api.devnet.solana.com"));
+  assert.ok(web3Cfg.includes("https://explorer.solana.com"));
+
+  const privyProvider = fs.readFileSync(path.join(repoRoot, "providers", "PrivyProvider.tsx"), "utf8");
+  assert.ok(privyProvider.includes("solana:"));
+  assert.equal(privyProvider.includes("ethereum:"), false);
+
+  const envExample = fs.readFileSync(path.join(repoRoot, ".env.example"), "utf8");
+  assert.ok(envExample.includes("NEXT_PUBLIC_SOLANA_CLUSTER=devnet"));
+  assert.ok(envExample.includes("NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com"));
+  assert.ok(envExample.includes("NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID=F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw"));
+
+  // Scan source tree for zero legacy EVM/Gnosis/WalletConnect references
+  const banned = /\b(wagmi|viem|siwe|web3modal|gnosis|xdai|gnosisscan|walletconnect)\b|from\s+["']ethers["']/i;
+  const dirsToScan = ["app", "components", "hooks", "lib", "network", "providers", "store", "types", "utils", "web3"];
+  const scanDir = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) scanDir(full);
+      else if (/\.(ts|tsx|js|jsx|mjs)$/.test(ent.name)) {
+        const txt = fs.readFileSync(full, "utf8");
+        assert.equal(banned.test(txt), false, `Found banned legacy EVM/Gnosis ref in ${path.relative(repoRoot, full)}`);
+      }
+    }
+  };
+  for (const d of dirsToScan) {
+    const abs = path.join(repoRoot, d);
+    if (fs.existsSync(abs)) scanDir(abs);
+  }
+  const nextCfgSrc = fs.readFileSync(path.join(repoRoot, "next.config.mjs"), "utf8");
+  assert.equal(banned.test(nextCfgSrc), false, "next.config.mjs must not reference WalletConnect/Gnosis");
+  assert.ok(nextCfgSrc.includes("https://api.devnet.solana.com"));
 });
 
 test("PL-01: panorama-display-loader.js eliminates innerHTML and sanitizes URLs & dimensions", () => {
@@ -89,9 +166,9 @@ test("PL-02 & PL-03 & PL-17: no hardcoded secrets or provider API keys in client
   assert.equal(web3Cfg.includes("quiknode.pro"), false);
   assert.equal(web3Cfg.includes("464b20e08fa724cf922fc2197e9015bfb464c88a"), false);
 
-  const wagmiProvider = fs.readFileSync(path.join(repoRoot, "providers", "WagmiProvider.tsx"), "utf8");
-  assert.equal(wagmiProvider.includes("cd2a677835fce2fc1da920663432408d"), false);
-  assert.equal(wagmiProvider.includes("Eclipse PANORAMA Testnet"), false);
+  const solanaProvider = fs.readFileSync(path.join(repoRoot, "providers", "SolanaProvider.tsx"), "utf8");
+  assert.equal(solanaProvider.includes("cd2a677835fce2fc1da920663432408d"), false);
+  assert.equal(solanaProvider.includes("Eclipse PANORAMA Testnet"), false);
 
   const privyProvider = fs.readFileSync(path.join(repoRoot, "providers", "PrivyProvider.tsx"), "utf8");
   assert.equal(privyProvider.includes("cmocjp4rv00oy0cjs71pljebq"), false);

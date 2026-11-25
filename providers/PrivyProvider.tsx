@@ -32,7 +32,7 @@ export function PrivyProvider({ children }: { children: React.ReactNode }) {
           },
           loginMethods: ["email", "wallet"],
           embeddedWallets: {
-            ethereum: {
+            solana: {
               createOnLogin: "users-without-wallets",
             },
           },

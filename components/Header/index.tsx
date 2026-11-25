@@ -1,69 +1,62 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useEffect, useCallback } from "react";
 import Box from "@mui/material/Box";
 import { ConnectWalletBtn } from "@/components/Buttons";
-import ClientConfigManagerJson from "@/abi/ClientConfigManager.json";
-import MarketJson from "@/abi/Market.json";
 import { NavMenu } from "@/components/NavMenu";
-import { Contract, ethers } from "ethers";
-import { useAccount } from "wagmi";
 import { useDispatch, useSelector } from "react-redux";
-import { setDeploymentId, setIsConnected, setIsAuth, setNonce, setSigninMessage } from "@/store";
+import {
+  setDeploymentId,
+  setIsConnected,
+  setIsAuth,
+  setNonce,
+  setSigninMessage,
+} from "@/store";
 import { StoreStateType } from "@/types/store";
 import Link from "next/link";
-import { marketAddress, defaultRPC } from "@/web3/config";
 import { useRouter } from "next/navigation";
-import { useAccountNonce } from "@/hooks";
+import { useAccountNonce, useSolanaWallet } from "@/hooks";
 import {
   clearApiAuthSession,
   getApiAuthSession,
   setApiAuthSession,
 } from "@/lib/apiClient";
-import { isDevBypassAuthEnabled } from "@/lib/security";
+import { isDevBypassAuthEnabled, isNonZeroSolanaAddress } from "@/lib/security";
+import {
+  bytesToHex32,
+  fetchDeploymentsForOwner,
+  labelToBytes32,
+} from "@/lib/onchain/panoramaMarket";
 
 const DEV_BYPASS_AUTH = isDevBypassAuthEnabled();
 
 export default function Header() {
   const dispatch = useDispatch();
   const router = useRouter();
-  const { address } = useAccount();
+  const { address, publicKey, connection } = useSolanaWallet();
 
   const { isConnected } = useSelector((state: StoreStateType) => state.auth);
-
-  const [marketContract, setMarketContract] = useState<Contract | null>(null);
-
   const { mutate: accountNonceCall } = useAccountNonce(address);
 
-  const getDeploymentId = useCallback(
-    async (contract: Contract, walletAddress: string | undefined) => {
-      if (!walletAddress || !ethers.isAddress(walletAddress)) return;
-      const configAddr = await contract.clientConfig();
-      if (!ethers.isAddress(configAddr)) return;
-      const configMgr = new Contract(
-        configAddr,
-        ClientConfigManagerJson.abi,
-        contract.runner
-      );
-      const [deploymentId] = await configMgr.currentDeploymentId(walletAddress);
-      dispatch(setDeploymentId(deploymentId));
-    },
-    [dispatch]
-  );
-
-  const getMarketContract = async () => {
-    const provider = new ethers.JsonRpcProvider(defaultRPC);
-    const marketplaceContract = new Contract(
-      marketAddress,
-      MarketJson.abi,
-      provider
-    );
-    setMarketContract(marketplaceContract);
-  };
-
-  useEffect(() => {
-    void getMarketContract();
-  }, []);
+  const resolveDeploymentId = useCallback(async () => {
+    if (!publicKey || !address || !isNonZeroSolanaAddress(address)) return;
+    try {
+      const deployments = await fetchDeploymentsForOwner(connection, publicKey);
+      const activeDeployment = deployments.find((d) => d.active) ?? deployments[0];
+      if (activeDeployment) {
+        dispatch(setDeploymentId(activeDeployment.deploymentId));
+        return;
+      }
+    } catch {
+      // fall back to deterministic owner-derived deployment ID when RPC/program has no account yet
+    }
+    try {
+      const derived = await labelToBytes32(`deployment:${address}`);
+      dispatch(setDeploymentId(bytesToHex32(derived)));
+    } catch {
+      dispatch(setDeploymentId(null));
+    }
+  }, [address, connection, dispatch, publicKey]);
 
   useEffect(() => {
     if (address) {
@@ -79,8 +72,9 @@ export default function Header() {
 
       const { accessToken, accountAddress } = getApiAuthSession();
 
+      // Solana Base58 addresses are case-sensitive
       if (accessToken && accountAddress) {
-        if (accountAddress.toLowerCase() === address.toLowerCase()) {
+        if (accountAddress === address) {
           dispatch(setIsAuth(true));
         } else {
           clearApiAuthSession();
@@ -103,10 +97,10 @@ export default function Header() {
   }, [address]);
 
   useEffect(() => {
-    if (marketContract && address) {
-      void getDeploymentId(marketContract, address);
+    if (publicKey && address) {
+      void resolveDeploymentId();
     }
-  }, [marketContract, address, getDeploymentId]);
+  }, [publicKey, address, resolveDeploymentId]);
 
   return (
     <header className="sticky top-0 z-50 w-full flex justify-between items-center bg-main_background/[.50] backdrop-blur transition-colors duration-500 border-b border-slate-300/10 py-5 px-10">

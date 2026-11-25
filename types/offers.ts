@@ -27,8 +27,8 @@ export interface CreateOfferPayload {
   data: {
     type: "market_offers";
     attributes: {
-      offer_id: `0x${string}`;
-      account_address: `0x${string}`;
+      offer_id: string;
+      account_address: string;
       name: string;
       description: string;
     };
@@ -37,9 +37,9 @@ export interface CreateOfferPayload {
 
 export type ApiOfferType = {
   type: "market_public_offers";
-  id: `0x${string}`;
+  id: string;
   attributes: {
-    account_address: `0x${string}`;
+    account_address: string;
     name: string;
     description: string;
   };

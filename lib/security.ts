@@ -1,4 +1,12 @@
 const LOCAL_DEV_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const BASE58_MAP: Record<string, number> = Object.create(null);
+for (let i = 0; i < BASE58_ALPHABET.length; i += 1) {
+  BASE58_MAP[BASE58_ALPHABET[i]] = i;
+}
+
+export const SOLANA_SYSTEM_PROGRAM_ID = "11111111111111111111111111111111";
+export const LAMPORTS_PER_SOL_BIGINT = BigInt(1_000_000_000);
 
 export function isDevelopmentRuntime(): boolean {
   return process.env.NODE_ENV === "development";
@@ -83,6 +91,70 @@ export function sanitizeMediaUrl(raw: string | null | undefined): string | null 
   return sanitizeNavHref(raw);
 }
 
+/**
+ * Pure Base58 decoder (Bitcoin/Solana alphabet) for offline/browser validation without extra runtime deps.
+ */
+export function decodeBase58(input: string): Uint8Array | null {
+  if (typeof input !== "string" || input.length === 0) return null;
+  const bytes: number[] = [0];
+  for (let i = 0; i < input.length; i += 1) {
+    const value = BASE58_MAP[input[i]];
+    if (value === undefined) return null;
+    let carry = value;
+    for (let j = 0; j < bytes.length; j += 1) {
+      carry += bytes[j] * 58;
+      bytes[j] = carry & 0xff;
+      carry >>= 8;
+    }
+    while (carry > 0) {
+      bytes.push(carry & 0xff);
+      carry >>= 8;
+    }
+  }
+  let leadingZeros = 0;
+  while (leadingZeros < input.length && input[leadingZeros] === "1") {
+    leadingZeros += 1;
+  }
+  const out = new Uint8Array(leadingZeros + bytes.length - (bytes.length === 1 && bytes[0] === 0 ? 1 : 0));
+  let offset = leadingZeros;
+  for (let i = bytes.length - 1; i >= 0; i -= 1) {
+    if (i === bytes.length - 1 && bytes.length === 1 && bytes[0] === 0) continue;
+    out[offset] = bytes[i];
+    offset += 1;
+  }
+  return out;
+}
+
+/**
+ * Strict Solana Base58 public key validation (32 decoded bytes, exact Base58 charset).
+ */
+export function isValidSolanaAddress(val: string | null | undefined): boolean {
+  if (typeof val !== "string") return false;
+  const trimmed = val.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed)) return false;
+  const decoded = decodeBase58(trimmed);
+  return decoded !== null && decoded.length === 32;
+}
+
+/**
+ * Validates a Solana Base58 public key and rejects the all-zero System Program address.
+ */
+export function isNonZeroSolanaAddress(val: string | null | undefined): boolean {
+  if (!isValidSolanaAddress(val)) return false;
+  return (val as string).trim() !== SOLANA_SYSTEM_PROGRAM_ID;
+}
+
+/**
+ * Strict Solana Ed25519 signature validation (Base58 decoding to exactly 64 bytes).
+ */
+export function isValidSolanaSignature(val: string | null | undefined): boolean {
+  if (typeof val !== "string") return false;
+  const trimmed = val.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(trimmed)) return false;
+  const decoded = decodeBase58(trimmed);
+  return decoded !== null && decoded.length === 64;
+}
+
 export function isValidBytes32(val: string | null | undefined): boolean {
   return typeof val === "string" && /^0x[0-9a-fA-F]{64}$/.test(val.trim());
 }
@@ -93,6 +165,57 @@ export function isValidPositiveDecimal(val: string | null | undefined): boolean 
   if (!/^\d+(\.\d{1,18})?$/.test(trimmed)) return false;
   const num = Number(trimmed);
   return Number.isFinite(num) && num > 0;
+}
+
+/**
+ * Validates a positive SOL amount with at most 9 decimal places (lamport precision).
+ */
+export function isValidPositiveSolAmount(val: string | null | undefined): boolean {
+  if (typeof val !== "string") return false;
+  const trimmed = val.trim();
+  if (!/^\d+(\.\d{1,9})?$/.test(trimmed)) return false;
+  try {
+    return parseLamportsFromSol(trimmed) > BigInt(0);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Exact decimal SOL -> lamports (BigInt) conversion without floating-point precision loss.
+ */
+export function parseLamportsFromSol(val: string): bigint {
+  if (typeof val !== "string") {
+    throw new Error("SOL amount must be a string");
+  }
+  const trimmed = val.trim();
+  if (!/^\d+(\.\d{1,9})?$/.test(trimmed)) {
+    throw new Error("Invalid SOL amount (expected positive decimal with up to 9 decimal places)");
+  }
+  const [wholePart, fracPart = ""] = trimmed.split(".");
+  const paddedFrac = (fracPart + "000000000").slice(0, 9);
+  const lamports = BigInt(wholePart) * LAMPORTS_PER_SOL_BIGINT + BigInt(paddedFrac);
+  if (lamports <= BigInt(0)) {
+    throw new Error("SOL amount must be greater than zero");
+  }
+  return lamports;
+}
+
+/**
+ * Exact lamports -> SOL decimal string conversion.
+ */
+export function formatSolFromLamports(lamports: bigint | number | string): string {
+  const value = typeof lamports === "bigint" ? lamports : BigInt(lamports);
+  if (value < BigInt(0)) {
+    throw new Error("Lamports cannot be negative");
+  }
+  const whole = value / LAMPORTS_PER_SOL_BIGINT;
+  const frac = value % LAMPORTS_PER_SOL_BIGINT;
+  if (frac === BigInt(0)) {
+    return whole.toString();
+  }
+  const fracStr = frac.toString().padStart(9, "0").replace(/0+$/, "");
+  return `${whole.toString()}.${fracStr}`;
 }
 
 export function isValidNonNegativeInt(val: string | null | undefined): boolean {

@@ -93,10 +93,10 @@ export default function DocsPage() {
         <p className="docs__prose">Health + debug state:</p>
         <div className="docs__flow">{`curl http://localhost:4010/health
 curl http://localhost:4010/debug/state`}</div>
-        <p className="docs__prose">Nonce request:</p>
+        <p className="docs__prose">Nonce request (Solana Base58 public key):</p>
         <div className="docs__flow">{`curl -X POST http://localhost:4010/auth/nonce \\
   -H "Content-Type: application/json" \\
-  -d "{\"address\":\"0xabc123...\"}"`}</div>
+  -d "{\"address\":\"F4XY8LKGo5QNE27fh7QkKkjMGAv53nF1sCaNtqTKePbw\"}"`}</div>
         <p className="docs__prose">Display decision then impression (browser contract):</p>
         <div className="docs__flow">{`curl "http://localhost:4010/v1/display/ads?placementId=demo-display-stars-leaderboard&publisherId=pub_landing_ad_network"
 

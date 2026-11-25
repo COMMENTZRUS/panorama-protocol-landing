@@ -1,4 +1,6 @@
-import { Contract, formatEther } from "ethers";
+"use client";
+
+import { Connection } from "@solana/web3.js";
 import { useDispatch } from "react-redux";
 import {
   addPublicOffer,
@@ -6,115 +8,75 @@ import {
   addAccountOffer,
   clearAccountOffers,
 } from "@/store";
+import { fetchAllOffers } from "@/lib/onchain/panoramaMarket";
 import { ApiOfferType, OfferType } from "@/types/offers";
 
-const MAX_LIST_ITERATIONS = 500;
-
 export const useGetContractOffers = () => {
-  const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
   const dispatch = useDispatch();
 
-  async function iterateOverOffers(
-    market: Contract,
-    deploymentId: string,
-    offerIdCallback: (offerId: string) => Promise<void> | void
-  ) {
-    const dinfo = await market.getDeploymentInfo(deploymentId);
-    let next = dinfo[0];
-    const visited = new Set<string>();
-    let count = 0;
-
-    while (next && BigInt(next) !== BigInt(0) && count < MAX_LIST_ITERATIONS) {
-      const key = String(next);
-      if (visited.has(key)) break;
-      visited.add(key);
-      count += 1;
-
-      await offerIdCallback(key);
-      const olr = await market.getOfferLeftRight(next);
-      next = olr[1];
-    }
-  }
-
-  async function iterateOverDeployments(
-    market: Contract,
-    deploymentIdCallback: (deploymentId: string) => Promise<void> | void
-  ) {
-    let next = await market.deploymentsLLHead();
-    const visited = new Set<string>();
-    let count = 0;
-
-    while (next && BigInt(next) !== BigInt(0) && count < MAX_LIST_ITERATIONS) {
-      const key = String(next);
-      if (visited.has(key)) break;
-      visited.add(key);
-      count += 1;
-
-      await deploymentIdCallback(key);
-      const dinfo = await market.getDeploymentInfo(next);
-      next = dinfo[3];
-    }
-  }
-
   async function getAllOffers(
-    market: Contract,
+    connection: Connection,
     apiPublicOffers: ApiOfferType[]
   ) {
     dispatch(clearPublicOffers());
-    await iterateOverDeployments(market, async (deploymentId: string) => {
-      await iterateOverOffers(market, deploymentId, async (offerId: string) => {
-        const offer = await market.getOffer(offerId);
-        let ethVal = BigInt(0);
-        if (String(offer.token).toLowerCase() === ZERO_ADDRESS) ethVal = offer.price;
+    try {
+      const onchainOffers = await fetchAllOffers(connection);
+      for (const offer of onchainOffers) {
         const offerApiData = apiPublicOffers.find(
-          (item) => item.id === offerId
+          (item) => item.id === offer.offerId
         );
         const offerObj: OfferType = {
-          id: offerId,
+          id: offer.offerId,
           title: offerApiData?.attributes?.name ?? "",
           description: offerApiData?.attributes?.description ?? "",
-          price: formatEther(ethVal),
+          price: offer.priceSol,
           deploymentId: offer.deploymentId,
           beneficiary: offer.beneficiary,
-          requiredFlags: offer.requiredFlags.toString(),
-          readRoles: offer.readRoles.toString(),
-          term: offer.term.toString(),
+          requiredFlags: offer.requiredFlags,
+          readRoles: offer.readRoles,
+          term: offer.termSeconds,
         };
         dispatch(addPublicOffer(offerObj));
-      });
-    });
+      }
+    } catch {
+      // ignore offline RPC failures so catalog and demo offers still render
+    }
   }
 
   async function getAccountOffers(
-    market: Contract,
+    connection: Connection,
     apiPublicOffers: ApiOfferType[],
-    deploymentId: string,
+    deploymentId: string | null | undefined,
     address: string
   ) {
     dispatch(clearAccountOffers());
-    const targetAddr = address.toLowerCase();
-    await iterateOverOffers(market, deploymentId, async (offerId: string) => {
-      const offer = await market.getOffer(offerId);
-      if (String(offer.beneficiary || "").toLowerCase() === targetAddr) {
-        let ethVal = BigInt(0);
-        if (String(offer.token).toLowerCase() === ZERO_ADDRESS) ethVal = offer.price;
+    const targetAddr = address.trim();
+    try {
+      const onchainOffers = await fetchAllOffers(connection);
+      for (const offer of onchainOffers) {
+        // Solana Base58 public keys are case-sensitive
+        if (offer.beneficiary !== targetAddr) continue;
+        if (deploymentId && offer.deploymentId !== deploymentId) continue;
+
         const offerApiData = apiPublicOffers.find(
-          (item) => item.id === offerId
+          (item) => item.id === offer.offerId
         );
         const offerObj: OfferType = {
-          id: offerId,
+          id: offer.offerId,
           title: offerApiData?.attributes?.name ?? "",
           description: offerApiData?.attributes?.description ?? "",
-          price: formatEther(ethVal),
+          price: offer.priceSol,
           deploymentId: offer.deploymentId,
           beneficiary: offer.beneficiary,
-          requiredFlags: offer.requiredFlags.toString(),
-          readRoles: offer.readRoles.toString(),
-          term: offer.term.toString(),
+          requiredFlags: offer.requiredFlags,
+          readRoles: offer.readRoles,
+          term: offer.termSeconds,
         };
         dispatch(addAccountOffer(offerObj));
       }
-    });
+    } catch {
+      // ignore offline RPC failures so demo offers still render
+    }
   }
 
   return { getAllOffers, getAccountOffers };

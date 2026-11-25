@@ -62,7 +62,7 @@ apiClient.interceptors.request.use((config) => {
 
 export function setApiAuthSession(accessToken: string, accountAddress?: string | null): void {
   memoryAccessToken = accessToken;
-  memoryAccountAddress = accountAddress ? accountAddress.toLowerCase() : null;
+  memoryAccountAddress = accountAddress ? accountAddress.trim() : null;
   if (typeof window !== "undefined") {
     try {
       window.sessionStorage.setItem(SESSION_TOKEN_KEY, accessToken);
@@ -88,7 +88,7 @@ export function getApiAuthSession(): { accessToken: string | null; accountAddres
       const account = window.sessionStorage.getItem(SESSION_ACCOUNT_KEY);
       if (token) {
         memoryAccessToken = token;
-        memoryAccountAddress = account ? account.toLowerCase() : null;
+        memoryAccountAddress = account ? account.trim() : null;
       }
     } catch {
       // ignore storage errors
