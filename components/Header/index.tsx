@@ -6,20 +6,23 @@ import { ConnectWalletBtn } from "@/components/Buttons";
 import ClientConfigManagerJson from "@/abi/ClientConfigManager.json";
 import MarketJson from "@/abi/Market.json";
 import { NavMenu } from "@/components/NavMenu";
-import { Contract, EventLog, Log, ethers, formatEther } from "ethers";
+import { Contract, ethers } from "ethers";
 import { useAccount } from "wagmi";
 import { useDispatch, useSelector } from "react-redux";
-import { setDeploymentId, setIsConnected, setIsAuth } from "@/store";
+import { setDeploymentId, setIsConnected, setIsAuth, setNonce, setSigninMessage } from "@/store";
 import { StoreStateType } from "@/types/store";
-import { ApiOfferType, OfferType } from "@/types/offers";
-import axios from "axios";
 import Link from "next/link";
-import { Card } from "@mui/material";
 import { marketAddress, defaultRPC } from "@/web3/config";
 import { useRouter } from "next/navigation";
 import { useAccountNonce } from "@/hooks";
+import {
+  clearApiAuthSession,
+  getApiAuthSession,
+  setApiAuthSession,
+} from "@/lib/apiClient";
+import { isDevBypassAuthEnabled } from "@/lib/security";
 
-const DEV_BYPASS_AUTH = process.env.NEXT_PUBLIC_DEV_BYPASS_AUTH === "true";
+const DEV_BYPASS_AUTH = isDevBypassAuthEnabled();
 
 export default function Header() {
   const dispatch = useDispatch();
@@ -33,22 +36,23 @@ export default function Header() {
   const { mutate: accountNonceCall } = useAccountNonce(address);
 
   const getDeploymentId = useCallback(
-    async (contract: Contract, address: string | undefined) => {
+    async (contract: Contract, walletAddress: string | undefined) => {
+      if (!walletAddress || !ethers.isAddress(walletAddress)) return;
+      const configAddr = await contract.clientConfig();
+      if (!ethers.isAddress(configAddr)) return;
       const configMgr = new Contract(
-        await contract.clientConfig(),
+        configAddr,
         ClientConfigManagerJson.abi,
         contract.runner
       );
-      const [deploymentId, roles] = await configMgr.currentDeploymentId(
-        address
-      );
+      const [deploymentId] = await configMgr.currentDeploymentId(walletAddress);
       dispatch(setDeploymentId(deploymentId));
     },
     [dispatch]
   );
 
   const getMarketContract = async () => {
-    const provider = await new ethers.JsonRpcProvider(defaultRPC);
+    const provider = new ethers.JsonRpcProvider(defaultRPC);
     const marketplaceContract = new Contract(
       marketAddress,
       MarketJson.abi,
@@ -58,7 +62,7 @@ export default function Header() {
   };
 
   useEffect(() => {
-    getMarketContract();
+    void getMarketContract();
   }, []);
 
   useEffect(() => {
@@ -66,41 +70,43 @@ export default function Header() {
       dispatch(setIsConnected(true));
 
       if (DEV_BYPASS_AUTH) {
-        localStorage.setItem("access_token", "dev-access-token");
-        localStorage.setItem("account_address", address);
-        axios.defaults.headers.common["Authorization"] = "Bearer dev-access-token";
+        setApiAuthSession("dev-access-token", address);
         dispatch(setIsAuth(true));
         return;
       }
 
       accountNonceCall();
 
-      const accessToken = localStorage.getItem("access_token");
-      const accountAddress = localStorage.getItem("account_address");
+      const { accessToken, accountAddress } = getApiAuthSession();
 
       if (accessToken && accountAddress) {
-        if (accountAddress === address) {
-          axios.defaults.headers.common[
-            "Authorization"
-          ] = `Bearer ${accessToken}`;
+        if (accountAddress.toLowerCase() === address.toLowerCase()) {
           dispatch(setIsAuth(true));
         } else {
+          clearApiAuthSession();
           dispatch(setIsAuth(false));
-          localStorage.removeItem("access_token");
-          localStorage.removeItem("account_address");
+          dispatch(setSigninMessage(null));
         }
+      } else {
+        clearApiAuthSession();
+        dispatch(setIsAuth(false));
       }
     } else {
+      clearApiAuthSession();
       dispatch(setIsConnected(false));
+      dispatch(setIsAuth(false));
+      dispatch(setNonce(""));
+      dispatch(setSigninMessage(null));
+      dispatch(setDeploymentId(null));
       router.push("/marketplace");
     }
   }, [address]);
 
   useEffect(() => {
     if (marketContract && address) {
-      getDeploymentId(marketContract, address);
+      void getDeploymentId(marketContract, address);
     }
-  }, [marketContract, address]);
+  }, [marketContract, address, getDeploymentId]);
 
   return (
     <header className="sticky top-0 z-50 w-full flex justify-between items-center bg-main_background/[.50] backdrop-blur transition-colors duration-500 border-b border-slate-300/10 py-5 px-10">
@@ -125,4 +131,3 @@ export default function Header() {
     </header>
   );
 }
-

@@ -6,6 +6,44 @@
 (function () {
   "use strict";
 
+  var LOCAL_HOSTS = { localhost: true, "127.0.0.1": true, "::1": true, "[::1]": true };
+
+  function isSafeHttpUrl(raw) {
+    if (!raw || typeof raw !== "string") return false;
+    try {
+      var parsed = new URL(raw);
+      if (parsed.protocol === "https:") return true;
+      if (parsed.protocol === "http:" && LOCAL_HOSTS[parsed.hostname.toLowerCase()]) {
+        return true;
+      }
+    } catch (_e) {
+      return false;
+    }
+    return false;
+  }
+
+  function sanitizeHttpUrl(raw) {
+    if (!isSafeHttpUrl(raw)) return "";
+    return new URL(raw).toString();
+  }
+
+  function sanitizeDimension(val, fallback) {
+    if (typeof val === "number") {
+      if (!isFinite(val) || !Number.isInteger(val) || val < 1 || val > 2000) {
+        return fallback;
+      }
+      return val;
+    }
+    if (typeof val !== "string" || !/^\d+$/.test(val.trim())) {
+      return fallback;
+    }
+    var parsed = parseInt(val.trim(), 10);
+    if (!isFinite(parsed) || parsed < 1 || parsed > 2000) {
+      return fallback;
+    }
+    return parsed;
+  }
+
   function stableStringify(obj) {
     if (obj === null || typeof obj !== "object" || Array.isArray(obj)) {
       return JSON.stringify(obj);
@@ -43,21 +81,120 @@
   }
 
   function resolveAssetUrl(assetUrl, assetOrigin) {
-    if (!assetUrl) return "";
-    if (/^https?:\/\//i.test(assetUrl)) return assetUrl;
-    var base = (assetOrigin || "").replace(/\/$/, "");
-    var path = assetUrl.startsWith("/") ? assetUrl : "/" + assetUrl;
-    return base ? base + path : path;
+    if (!assetUrl || typeof assetUrl !== "string") return "";
+    var trimmed = assetUrl.trim();
+    if (!trimmed) return "";
+    if (/^https?:\/\//i.test(trimmed)) {
+      return sanitizeHttpUrl(trimmed);
+    }
+    // Reject any other explicit URI scheme (javascript:, data:, vbscript:, etc.) or protocol-relative //
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || trimmed.startsWith("//")) {
+      return "";
+    }
+    var safeOrigin = sanitizeHttpUrl(assetOrigin || "https://panoramaprotocol.com").replace(/\/$/, "");
+    if (!safeOrigin) return "";
+    var path = trimmed.startsWith("/") ? trimmed : "/" + trimmed;
+    return sanitizeHttpUrl(safeOrigin + path);
+  }
+
+  function randomHex(bytesLen) {
+    if (globalThis.crypto && typeof globalThis.crypto.getRandomValues === "function") {
+      var arr = new Uint8Array(bytesLen);
+      globalThis.crypto.getRandomValues(arr);
+      return hex(arr);
+    }
+    return Date.now().toString(16);
   }
 
   function newEventId(prefix) {
-    return (
-      (prefix || "evt") +
-      "_" +
-      Date.now().toString(36) +
-      "_" +
-      Math.random().toString(36).slice(2, 10)
-    );
+    if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") {
+      return (prefix || "evt") + "_" + globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+    }
+    return (prefix || "evt") + "_" + Date.now().toString(36) + "_" + randomHex(6);
+  }
+
+  function buildSlotShell(mount, consent) {
+    while (mount.firstChild) {
+      mount.removeChild(mount.firstChild);
+    }
+
+    var slot = document.createElement("div");
+    slot.className = "panorama-ad-slot";
+    slot.style.fontFamily = "system-ui,sans-serif";
+    slot.style.maxWidth = "320px";
+    slot.style.margin = "12px auto";
+
+    var inner = document.createElement("div");
+    inner.className = "panorama-ad-inner";
+    inner.style.position = "relative";
+    inner.style.border = "1px solid rgba(0,0,0,0.12)";
+    inner.style.borderRadius = "12px";
+    inner.style.overflow = "hidden";
+    inner.style.background = "#0f0828";
+    inner.style.color = "#e6dbf5";
+
+    var badge = document.createElement("span");
+    badge.textContent = "Ad \u00b7 Panorama";
+    badge.style.position = "absolute";
+    badge.style.right = "6px";
+    badge.style.top = "6px";
+    badge.style.fontSize = "10px";
+    badge.style.opacity = "0.85";
+
+    var body = document.createElement("div");
+    body.className = "panorama-ad-body";
+    body.style.padding = "28px 10px 10px";
+    body.style.minHeight = "120px";
+    body.style.textAlign = "center";
+    body.textContent = "Loading\u2026";
+
+    var foot = document.createElement("div");
+    foot.className = "panorama-ad-foot";
+    foot.style.fontSize = "10px";
+    foot.style.opacity = "0.75";
+    foot.style.padding = "6px 8px";
+    foot.style.borderTop = "1px solid rgba(255,255,255,0.1)";
+    foot.textContent = "PoI-ready \u00b7 consent " + (consent ? "on" : "off");
+
+    inner.appendChild(badge);
+    inner.appendChild(body);
+    inner.appendChild(foot);
+    slot.appendChild(inner);
+    mount.appendChild(slot);
+
+    return { slot: slot, body: body };
+  }
+
+  function renderCreative(body, imgUrl, clickUrl, title, width, height) {
+    while (body.firstChild) {
+      body.removeChild(body.firstChild);
+    }
+
+    var img = document.createElement("img");
+    img.setAttribute("src", imgUrl);
+    img.setAttribute("alt", typeof title === "string" && title.trim() ? title.trim().slice(0, 200) : "Advertisement");
+    img.setAttribute("width", String(sanitizeDimension(width, 300)));
+    img.setAttribute("height", String(sanitizeDimension(height, 250)));
+    img.style.maxWidth = "100%";
+    img.style.height = "auto";
+    img.style.borderRadius = "8px";
+    img.setAttribute("loading", "eager");
+    img.setAttribute("decoding", "async");
+
+    var safeClick = sanitizeHttpUrl(clickUrl);
+    if (safeClick) {
+      var link = document.createElement("a");
+      link.setAttribute("href", safeClick);
+      link.setAttribute("target", "_blank");
+      link.setAttribute("rel", "noopener noreferrer sponsored");
+      link.style.display = "block";
+      link.appendChild(img);
+      body.appendChild(link);
+    } else {
+      var span = document.createElement("span");
+      span.appendChild(img);
+      body.appendChild(span);
+    }
   }
 
   function run() {
@@ -65,27 +202,25 @@
     if (!cfg || !cfg.apiUrl || !cfg.placementId || !cfg.publisherId) {
       return;
     }
+    var api = sanitizeHttpUrl(String(cfg.apiUrl)).replace(/\/$/, "");
+    if (!api) return;
+
     var mount =
       (cfg.mountId && document.getElementById(cfg.mountId)) ||
       document.querySelector("[data-panorama-root]");
     if (!mount) return;
 
-    var api = String(cfg.apiUrl).replace(/\/$/, "");
-    var correlationId = cfg.correlationId || (crypto.randomUUID ? crypto.randomUUID() : "corr_" + Date.now());
-    var assetOrigin = cfg.assetOrigin || "https://panoramaprotocol.com";
+    var correlationId =
+      cfg.correlationId ||
+      (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function"
+        ? globalThis.crypto.randomUUID()
+        : "corr_" + Date.now() + "_" + randomHex(6));
+    var assetOrigin = sanitizeHttpUrl(cfg.assetOrigin || "https://panoramaprotocol.com") || "https://panoramaprotocol.com";
     var consent = cfg.consentGranted !== false;
 
-    mount.innerHTML =
-      '<div class="panorama-ad-slot" style="font-family:system-ui,sans-serif;max-width:320px;margin:12px auto;">' +
-      '<div class="panorama-ad-inner" style="position:relative;border:1px solid rgba(0,0,0,0.12);border-radius:12px;overflow:hidden;background:#0f0828;color:#e6dbf5;">' +
-      '<span style="position:absolute;right:6px;top:6px;font-size:10px;opacity:0.85;">Ad · Panorama</span>' +
-      '<div class="panorama-ad-body" style="padding:28px 10px 10px;min-height:120px;text-align:center;">Loading…</div>' +
-      '<div class="panorama-ad-foot" style="font-size:10px;opacity:0.75;padding:6px 8px;border-top:1px solid rgba(255,255,255,0.1);">PoI-ready · consent ' +
-      (consent ? "on" : "off") +
-      "</div></div></div>";
-
-    var body = mount.querySelector(".panorama-ad-body");
-    var inner = mount.querySelector(".panorama-ad-inner");
+    var shell = buildSlotShell(mount, consent);
+    var body = shell.body;
+    var slot = shell.slot;
 
     if (!consent) {
       body.textContent = "Panorama ads paused (consent off).";
@@ -108,34 +243,25 @@
         var d = json && json.data;
         if (!d || !d.creative || !d.creative.assetUrl) throw new Error("bad_decision");
         var imgUrl = resolveAssetUrl(d.creative.assetUrl, assetOrigin);
-        var click = d.creative.clickUrl || "";
-        var title = d.creative.title || "Advertisement";
-        var wrap = click
-          ? '<a href="' +
-            click.replace(/"/g, "&quot;") +
-            '" target="_blank" rel="noopener noreferrer sponsored" style="display:block">'
-          : "<span>";
-        var wrapEnd = click ? "</a>" : "</span>";
-        body.innerHTML =
-          wrap +
-          '<img src="' +
-          imgUrl.replace(/"/g, "&quot;") +
-          '" alt="' +
-          title.replace(/"/g, "&quot;") +
-          '" width="' +
-          (d.creative.width || 300) +
-          '" height="' +
-          (d.creative.height || 250) +
-          '" style="max-width:100%;height:auto;border-radius:8px;" loading="eager" decoding="async" />' +
-          wrapEnd;
+        if (!imgUrl) throw new Error("unsafe_asset_url");
+
+        renderCreative(
+          body,
+          imgUrl,
+          d.creative.clickUrl || "",
+          d.creative.title || "Advertisement",
+          d.creative.width,
+          d.creative.height
+        );
 
         var campaignId = d.campaignId;
         var decisionId = d.decisionId;
+        var decisionToken = d.decisionToken;
         var creativeId = d.creativeId;
         var emitted = false;
 
         function emit(box) {
-          if (emitted) return;
+          if (emitted) return Promise.resolve();
           emitted = true;
           var eventId = newEventId("evt_display");
           var ctx = {
@@ -157,22 +283,23 @@
           if (creativeId) payload.creativeId = creativeId;
 
           return mockSignatureHex(stableStringify(payload)).then(function (sig) {
+            var bodyObj = Object.assign({}, payload, {
+              signature: sig,
+            });
+            if (decisionToken && typeof decisionToken === "string") {
+              bodyObj.decisionToken = decisionToken;
+            }
             return fetch(api + "/ingest/impression", {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
                 "x-ecosystem-correlation-id": correlationId,
               },
-              body: JSON.stringify(
-                Object.assign({}, payload, {
-                  signature: sig,
-                })
-              ),
+              body: JSON.stringify(bodyObj),
             });
           });
         }
 
-        var slot = mount.querySelector(".panorama-ad-slot");
         var io = new IntersectionObserver(
           function (entries) {
             var hit = entries.some(function (e) {
@@ -204,9 +331,19 @@
       });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", run);
-  } else {
-    run();
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      isSafeHttpUrl: isSafeHttpUrl,
+      sanitizeHttpUrl: sanitizeHttpUrl,
+      sanitizeDimension: sanitizeDimension,
+      resolveAssetUrl: resolveAssetUrl,
+      renderCreative: renderCreative,
+    };
+  } else if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", run);
+    } else {
+      run();
+    }
   }
 })();

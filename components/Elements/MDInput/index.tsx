@@ -31,7 +31,7 @@ const MDInput: FC<Props | any> = forwardRef(
         autoComplete,
       }}
       {...rest}
-      ref={ref}
+      ref={ref as any}
       ownerState={{ error, success, disabled }}
     />
   )

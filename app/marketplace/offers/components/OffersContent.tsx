@@ -68,7 +68,7 @@ const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
 
 export default function OffersContent() {
   const dispatch = useDispatch();
-  const ethersSigner = useEthersSigner();
+  const ethersSigner = useEthersSigner({ chainId });
   const { address } = useAccount();
   const { getAccountOffers } = useGetContractOffers();
 
@@ -93,7 +93,7 @@ export default function OffersContent() {
     abi: MarketJson.abi,
     functionName: "removeOffer",
     chainId: chainId,
-  });
+  } as any);
 
   const getMarketContract = async (signer: Signer) => {
     const marketplaceContract = await new Contract(

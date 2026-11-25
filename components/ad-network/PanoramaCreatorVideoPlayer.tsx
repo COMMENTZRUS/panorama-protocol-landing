@@ -5,6 +5,7 @@ import { usePanoramaAd } from "./PanoramaAdContext";
 import { emitSignedImpression } from "@/lib/ad-network/ingest";
 import { newEventId } from "@/lib/ad-network/ids";
 import type { VideoMilestone } from "@/lib/ad-network/types";
+import { sanitizeExternalUrl, sanitizeMediaUrl } from "@/lib/security";
 
 type Source = { src: string; type: string };
 
@@ -116,7 +117,13 @@ export function PanoramaCreatorVideoPlayer({ videoId, className = "" }: Panorama
     setManifest(null);
     playedSlotIds.current.clear();
 
-    const base = (effectiveConfig.apiUrl || "").replace(/\/$/, "");
+    const safeBase = sanitizeExternalUrl(effectiveConfig.apiUrl);
+    if (!safeBase) {
+      setError("Playback API URL is not configured");
+      setPhase("error");
+      return;
+    }
+    const base = safeBase.replace(/\/$/, "");
     void (async () => {
       try {
         const res = await fetch(`${base}/v1/creator-videos/${encodeURIComponent(videoId)}/playback`);
@@ -325,12 +332,16 @@ export function PanoramaCreatorVideoPlayer({ videoId, className = "" }: Panorama
   }
 
   const isAd = phase === "ad" && activeSlot;
-  const activeSources = isAd && activeSlot.creative?.sources?.length
+  const rawSources = isAd && activeSlot.creative?.sources?.length
     ? activeSlot.creative.sources
     : manifest.sources;
-  const activePoster = isAd
+  const activeSources = rawSources
+    .map((s) => ({ ...s, src: sanitizeMediaUrl(s.src) || "" }))
+    .filter((s) => Boolean(s.src));
+  const rawPoster = isAd
     ? activeSlot.creative?.poster || manifest.poster
     : manifest.poster;
+  const activePoster = sanitizeMediaUrl(rawPoster);
   const label = isAd
     ? `Ad · ${activeSlot.creative?.title || activeSlot.slotType}`
     : manifest.title;

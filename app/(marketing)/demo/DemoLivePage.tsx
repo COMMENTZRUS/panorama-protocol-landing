@@ -18,6 +18,7 @@ import {
   DisplayAdAnalyticsLive,
 } from "@/components/ad-network";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
+import { getApiBaseUrl } from "@/lib/security";
 
 /** Same landing URL as market-api seed for this demo placement (`cr_demo_adexample_topnews_crypto`). */
 const DEMO_DISPLAY_CLICK_URL = "https://topnews.network/crypto";
@@ -161,7 +162,7 @@ const pipeline = [
 ];
 
 export default function DemoLivePage() {
-  const apiUrl = useMemo(() => process.env.NEXT_PUBLIC_API_URL || "http://localhost:4010", []);
+  const apiUrl = useMemo(() => getApiBaseUrl(), []);
   const [consentGranted, setConsentGranted] = useState(true);
   const [riscZeroMode, setRiscZeroMode] = useState<"sim" | "exec">("sim");
   const correlationId = useMemo(() => {
@@ -376,11 +377,11 @@ export default function DemoLivePage() {
         <h2 className="text-lg font-semibold text-[#f2e8ff] mb-2">Partner display inventory (live rollup)</h2>
         <p className="docs__prose mb-4">
           These are the placement IDs wired in <code>market-api</code> today. When{" "}
-          <a href="https://commentprotocol.com" target="_blank" rel="noreferrer">
+          <a href="https://commentprotocol.com" target="_blank" rel="noopener noreferrer">
             commentprotocol.com
           </a>{" "}
           or{" "}
-          <a href="https://topnews.network" target="_blank" rel="noreferrer">
+          <a href="https://topnews.network" target="_blank" rel="noopener noreferrer">
             topnews.network
           </a>{" "}
           embeds Panorama with the same IDs and API origin, impressions aggregate on this page — no cross-site
@@ -398,7 +399,7 @@ export default function DemoLivePage() {
             </div>
             <div className="demo-partner-card__actions">
               <Link href="/integrations/comment-protocol">Integration guide</Link>
-              <a href="/embed/commentprotocol-stars-panorama.html" target="_blank" rel="noreferrer">
+              <a href="/embed/commentprotocol-stars-panorama.html" target="_blank" rel="noopener noreferrer">
                 Embed HTML
               </a>
               <Link href="/marketplace?placement=catalog-commentprotocol-stars-hero-display-300x250">Marketplace</Link>
@@ -415,7 +416,7 @@ export default function DemoLivePage() {
               <code className="demo-analytics__code">catalog-topnews-network-display-300x250</code>
             </div>
             <div className="demo-partner-card__actions">
-              <a href="https://topnews.network" target="_blank" rel="noreferrer">
+              <a href="https://topnews.network" target="_blank" rel="noopener noreferrer">
                 Live site
               </a>
               <Link href="/marketplace?placement=catalog-topnews-network-display-300x250">Marketplace</Link>

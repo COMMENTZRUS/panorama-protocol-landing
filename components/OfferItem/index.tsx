@@ -6,7 +6,7 @@ import { OfferType } from "@/types/offers";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAlertsService } from "@/components/services/useAlertsService";
-import { useAccount, useSignMessage } from "wagmi";
+import { useAccount, useNetwork, useSignMessage } from "wagmi";
 import { parseEther } from "ethers";
 import { MARKETPLACE_LISTING_SYMBOL } from "@/lib/marketplaceDisplay";
 import { useDispatch, useSelector } from "react-redux";
@@ -14,6 +14,11 @@ import { walletSignin } from "@/utils";
 import { setSigninMessage } from "@/store";
 import { StoreStateType } from "@/types/store";
 import { useAccountVerify } from "@/hooks";
+import { chainId as expectedChainId } from "@/web3/config";
+import {
+  isValidPositiveDecimal,
+  sanitizeNavHref,
+} from "@/lib/security";
 
 type OfferItemProps = {
   offer: OfferType;
@@ -33,12 +38,13 @@ export default function OfferItem({
   const dispatch = useDispatch();
   const pathname = usePathname();
   const { address } = useAccount();
+  const { chain } = useNetwork();
   const {
     data: signMessageData,
     signMessage,
     error: signError,
   } = useSignMessage();
-  const { setSuccessAlert, setErrorAlert } = useAlertsService();
+  const { setErrorAlert } = useAlertsService();
 
   const { isAuth, nonce, signinMessage } = useSelector(
     (state: StoreStateType) => state.auth
@@ -46,6 +52,10 @@ export default function OfferItem({
 
   const [isSigning, setIsSigning] = useState(false);
   const [selectedOfferId, setSelectedOfferId] = useState<string | null>(null);
+
+  const safeReserveHref = sanitizeNavHref(offer.panoramaReserveUrl);
+  const safeSourceHref = sanitizeNavHref(offer.sourceUrl);
+  const isExternalSource = Boolean(safeSourceHref && /^https?:\/\//i.test(safeSourceHref));
 
   const buyOffer = async (item: OfferType) => {
     if (item.purchaseOnChain === false) {
@@ -55,29 +65,59 @@ export default function OfferItem({
       setErrorAlert("No Wallet Connection", "The wallet is not connected.");
       return;
     }
-    // to do - get duration from input
-    const duration = 1; // to do - change 1 second to 1 hour as default and minimum
-    await purchase({
-      args: [[item.id], deploymentId, BigInt(duration)],
-      from: address,
-      value: parseEther(offer.price),
-    });
-    // setSuccessAlert("Success", "The offer was successfully purchased.");
+    if (!chain || chain.id !== expectedChainId) {
+      setErrorAlert(
+        "Wrong Network",
+        `Please switch your wallet to chainId ${expectedChainId} before purchasing.`
+      );
+      return;
+    }
+    if (!deploymentId) {
+      setErrorAlert("Missing Deployment", "No active deployment ID found for your wallet.");
+      return;
+    }
+    if (!isValidPositiveDecimal(item.price)) {
+      setErrorAlert("Invalid Price", "Offer price is invalid and cannot be purchased.");
+      return;
+    }
+    try {
+      const duration = item.term === "0" ? 0 : 3600;
+      await purchase({
+        args: [[item.id], deploymentId, BigInt(duration)],
+        from: address,
+        value: parseEther(item.price.trim()),
+      });
+    } catch (e: any) {
+      setErrorAlert("Purchase Failed", e?.shortMessage || e?.message || "Transaction failed.");
+    }
   };
 
   const removeOffer = async (item: OfferType) => {
     if (!address) {
-      alert("Wallet not connected"); // to do - notification
+      setErrorAlert("No Wallet Connection", "The wallet is not connected.");
+      return;
+    }
+    if (!chain || chain.id !== expectedChainId) {
+      setErrorAlert(
+        "Wrong Network",
+        `Please switch your wallet to chainId ${expectedChainId} before removing an offer.`
+      );
       return;
     }
     setRemoveOfferId(item.id);
     if (isAuth) {
       await remove({ args: [item.id] });
     } else {
-      setSelectedOfferId(item.id);
-      const message = await walletSignin(nonce, address, signMessage);
-      dispatch(setSigninMessage(message));
-      setIsSigning(true);
+      try {
+        setSelectedOfferId(item.id);
+        const message = await walletSignin(nonce, address, signMessage);
+        dispatch(setSigninMessage(message));
+        setIsSigning(true);
+      } catch (e: any) {
+        setRemoveOfferId(null);
+        setSelectedOfferId(null);
+        setErrorAlert("Authentication Failed", e?.message || "Could not prepare sign-in.");
+      }
     }
   };
 
@@ -107,7 +147,7 @@ export default function OfferItem({
       setIsSigning(false);
       setSelectedOfferId(null);
     }
-  }, [isAuth]);
+  }, [isAuth, isSigning, selectedOfferId]);
 
   return (
     <div
@@ -130,9 +170,6 @@ export default function OfferItem({
         ) : (
           <p className="text-slate-500 text-sm pb-4 w-full">No Description</p>
         )}
-        {/* <p className="text-slate-300 text-sm pb-4 w-full truncate">
-          {offer.description ? offer.description : "-"}
-        </p> */}
         <p className="text-slate-300 text-sm pb-4 w-full truncate">
           Beneficiary: {offer.beneficiary}
         </p>
@@ -143,12 +180,6 @@ export default function OfferItem({
         <p className="truncate w-full pb-4">
           Deployment ID: {offer.deploymentId}
         </p>
-        {/* <p className="text-slate-400 text-sm pb-4 w-full truncate">
-          Required Flags: {offer.requiredFlags}
-        </p> */}
-        {/* <p className="text-slate-400 text-sm pb-4 w-full truncate">
-          Read Roles: {offer.readRoles}
-        </p> */}
         <p className="text-slate-300 text-sm pb-4 w-full truncate">
           {offer.term === "0"
             ? "Unlimted Duration Access"
@@ -173,19 +204,25 @@ export default function OfferItem({
         {pathname === "/marketplace" &&
           (offer.purchaseOnChain === false ? (
             <div className="flex w-full flex-col gap-2 items-stretch">
-              {offer.panoramaReserveUrl ? (
+              {safeReserveHref ? (
                 <Button className="bg-violet-600 text-white hover:bg-violet-500" variant="default" asChild>
-                  <Link href={offer.panoramaReserveUrl}>{offer.panoramaReserveLabel ?? "Buy on Panorama"}</Link>
+                  <Link href={safeReserveHref}>{offer.panoramaReserveLabel ?? "Buy on Panorama"}</Link>
                 </Button>
               ) : null}
-              {offer.sourceUrl ? (
+              {safeSourceHref ? (
                 <Button className="hover:bg-main_gray" variant="outline" asChild>
-                  <a href={offer.sourceUrl} target="_blank" rel="noreferrer">
-                    Open {offer.sourceLabel ?? "partner site"}
-                  </a>
+                  {isExternalSource ? (
+                    <a href={safeSourceHref} target="_blank" rel="noopener noreferrer">
+                      Open {offer.sourceLabel ?? "partner site"}
+                    </a>
+                  ) : (
+                    <Link href={safeSourceHref}>
+                      Open {offer.sourceLabel ?? "partner site"}
+                    </Link>
+                  )}
                 </Button>
               ) : null}
-              {!offer.panoramaReserveUrl && !offer.sourceUrl ? (
+              {!safeReserveHref && !safeSourceHref ? (
                 <Button className="hover:bg-main_gray" variant="outline" disabled>
                   Catalog listing
                 </Button>

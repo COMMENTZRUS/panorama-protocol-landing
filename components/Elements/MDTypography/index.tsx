@@ -60,7 +60,7 @@ const MDTypography: FC<Props | any> = forwardRef(
     return (
       <MDTypographyRoot
         {...rest}
-        ref={ref}
+        ref={ref as any}
         ownerState={{
           color,
           textTransform,

@@ -2,7 +2,7 @@
 import Icon from '@mui/material/Icon';
 import { styled, Theme } from '@mui/material/styles';
 
-export default styled(Icon)(({ theme, ownerState }: { theme: Theme | any; ownerState: any }) => {
+export default styled(Icon)<{ ownerState?: any }>(({ theme, ownerState }: { theme?: Theme | any; ownerState?: any }) => {
   const { palette, functions, typography } = theme;
   const { color, bgWhite } = ownerState;
 

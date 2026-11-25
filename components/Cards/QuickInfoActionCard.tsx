@@ -193,7 +193,7 @@ export function QuickInfoActionCard({
               display="inline"
               onClick={(e: any) => onClick(e)}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               variant="text"
               color={color}
               disabled={isDisabled}
@@ -207,7 +207,7 @@ export function QuickInfoActionCard({
               display="inline"
               href={route}
               target="_blank"
-              rel="noreferrer"
+              rel="noopener noreferrer"
               variant="text"
               color={color}
               disabled={isDisabled}

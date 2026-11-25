@@ -9,7 +9,7 @@ function walletClientToSigner(walletClient: WalletClient) {
     name: chain.name,
     ensAddress: chain.contracts?.ensRegistry?.address,
   };
-  const provider = new BrowserProvider(transport, network);
+  const provider = new BrowserProvider(transport as any, network);
   const signer = new JsonRpcSigner(provider, account.address);
   return signer;
 }

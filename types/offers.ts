@@ -6,7 +6,7 @@ export type OfferType = {
   deploymentId: string;
   beneficiary: string;
   requiredFlags: string;
-  readRoles: string;
+  readRoles?: string;
   term: string;
   bid?: number;
   qualityScore?: number;

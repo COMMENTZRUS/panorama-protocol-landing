@@ -1,17 +1,22 @@
 "use client";
 
-import axios from "axios";
+import { apiClient } from "@/lib/apiClient";
+import {
+  getApiBaseUrl,
+  isDevBypassAuthEnabled,
+  isValidOfferIdPathSegment,
+} from "@/lib/security";
 import { CreateOfferPayload } from "@/types/offers";
 import { marketAddress } from "@/web3/config";
 
-const DEV_BYPASS_AUTH = process.env.NEXT_PUBLIC_DEV_BYPASS_AUTH === "true";
+const DEV_BYPASS_AUTH = isDevBypassAuthEnabled();
 
-export const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4010";
-export const PUBLIC_OFFERS_URL = `${API_URL}/market_public/${marketAddress}/offers`;
-export const OFFER_URL = `${API_URL}/market/${marketAddress}/offers`;
+export const API_URL = getApiBaseUrl();
+export const PUBLIC_OFFERS_URL = `${API_URL}/market_public/${encodeURIComponent(marketAddress)}/offers`;
+export const OFFER_URL = `${API_URL}/market/${encodeURIComponent(marketAddress)}/offers`;
 export const AUCTION_BID_REQUEST_URL = `${API_URL}/auction/bid-request`;
 
-export const apiGetPublicOffers = (): Promise<Response> => {
+export const apiGetPublicOffers = (): Promise<any> => {
   if (DEV_BYPASS_AUTH) {
     return Promise.resolve({
       data: {
@@ -19,10 +24,13 @@ export const apiGetPublicOffers = (): Promise<Response> => {
       },
     } as any);
   }
-  return axios.get(PUBLIC_OFFERS_URL, {});
+  if (!API_URL) {
+    return Promise.resolve({ data: { data: [] } } as any);
+  }
+  return apiClient.get(PUBLIC_OFFERS_URL, {});
 };
 
-export const apiCreateOffer = (data: CreateOfferPayload): Promise<Response> => {
+export const apiCreateOffer = (data: CreateOfferPayload): Promise<any> => {
   if (DEV_BYPASS_AUTH) {
     return Promise.resolve({
       data: {
@@ -30,10 +38,16 @@ export const apiCreateOffer = (data: CreateOfferPayload): Promise<Response> => {
       },
     } as any);
   }
-  return axios.post(OFFER_URL, data);
+  if (!API_URL) {
+    return Promise.reject(new Error("NEXT_PUBLIC_API_URL is not configured"));
+  }
+  return apiClient.post(OFFER_URL, data);
 };
 
 export const apiDeleteOffer = (id: string) => {
+  if (!isValidOfferIdPathSegment(id)) {
+    return Promise.reject(new Error("Invalid offer ID format"));
+  }
   if (DEV_BYPASS_AUTH) {
     return Promise.resolve({
       data: {
@@ -41,7 +55,10 @@ export const apiDeleteOffer = (id: string) => {
       },
     } as any);
   }
-  return axios.delete(`${OFFER_URL}/${id}`, {});
+  if (!API_URL) {
+    return Promise.reject(new Error("NEXT_PUBLIC_API_URL is not configured"));
+  }
+  return apiClient.delete(`${OFFER_URL}/${encodeURIComponent(id.trim())}`, {});
 };
 
 export const apiAuctionBidRequest = (payload: {
@@ -51,5 +68,8 @@ export const apiAuctionBidRequest = (payload: {
   minQuality?: number;
   context?: Record<string, unknown>;
 }) => {
-  return axios.post(AUCTION_BID_REQUEST_URL, payload);
+  if (!API_URL) {
+    return Promise.resolve({ data: { data: { winners: [] } } } as any);
+  }
+  return apiClient.post(AUCTION_BID_REQUEST_URL, payload);
 };

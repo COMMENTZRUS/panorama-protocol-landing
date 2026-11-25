@@ -149,7 +149,7 @@ export default function HomeContent() {
     abi: MarketJson.abi,
     functionName: "purchase",
     chainId: chainId,
-  });
+  } as any);
 
   const { data: apiPublicOffersData, refetch: getApiPublicOffers } =
     useGetPublicOffers();
@@ -219,11 +219,11 @@ export default function HomeContent() {
       <h1 className="text-2xl text-slate-400 font-semibold">Market Offers</h1>
       <p className="text-sm text-slate-400 mt-2 max-w-3xl">
         The first cards are live-style catalog rows for{" "}
-        <a className="text-violet-300 underline" href="https://commentprotocol.com" target="_blank" rel="noreferrer">
+        <a className="text-violet-300 underline" href="https://commentprotocol.com" target="_blank" rel="noopener noreferrer">
           Comment Protocol
         </a>{" "}
         and{" "}
-        <a className="text-violet-300 underline" href="https://topnews.network" target="_blank" rel="noreferrer">
+        <a className="text-violet-300 underline" href="https://topnews.network" target="_blank" rel="noopener noreferrer">
           TopNews Network
         </a>{" "}
         (links open the real sites). Below that we always show Streamy OS / stick-stream mocks and UGC ad-network demo

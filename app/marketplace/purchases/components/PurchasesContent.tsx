@@ -37,64 +37,64 @@ export default function OffersContent() {
   );
 
   const getMarketContract = async () => {
-    const provider = await new ethers.JsonRpcProvider(defaultRPC);
-    const marketplaceContract = await new Contract(
-      marketAddress,
-      MarketJson.abi,
-      provider
-    );
+    try {
+      const provider = new ethers.JsonRpcProvider(defaultRPC);
+      const marketplaceContract = new Contract(
+        marketAddress,
+        MarketJson.abi,
+        provider
+      );
 
-    marketplaceContract.accessPermissions().then((address) => {
+      const accessAddr = await marketplaceContract.accessPermissions();
+      if (!ethers.isAddress(accessAddr)) return;
       const accessContract = new Contract(
-        address,
+        accessAddr,
         AccessPermissionsJson.abi,
         provider
       );
       setAccessContract(accessContract);
-    });
+    } catch {
+      // ignore offline RPC failures; catalog & demo grants still render
+    }
   };
 
-  const getGrants = async (deploymentId: string, contract: Contract) => {
-    const filter = await contract?.filters.AccessSet(null, deploymentId);
-    const events = await contract?.queryFilter(filter);
-    const grantList: GrantType[] = [];
+  const getGrants = async (targetDeploymentId: string, contract: Contract) => {
+    const filter = contract.filters.AccessSet(null, targetDeploymentId);
+    const events = await contract.queryFilter(filter);
+    const collected: GrantType[] = [];
+    const alreadySeen = new Set<string>();
 
-    events?.forEach(async (event) => {
-      if (!(event instanceof EventLog)) return;
-      if (event.args === undefined) return;
-      const alreadySeen: Set<string> = new Set<string>();
+    for (const event of events) {
+      if (!(event instanceof EventLog) || event.args === undefined) continue;
       const grantorDeploymentId = event.args[0];
       const dataId = event.args[2];
-      const id =
-        deploymentId &&
-        deploymentId?.toString() + deploymentId?.toString() + dataId.toString();
-      if (alreadySeen.has(id!!)) return;
-      if (access !== null) {
-        const [requiredFlags, readRoles, expires] = await access.getPermissions(
-          grantorDeploymentId,
-          deploymentId,
-          dataId
-        );
-        const grantObj: GrantType = {
-          dataId: dataId,
-          grantorDeploymentId: grantorDeploymentId,
-          requiredFlags: requiredFlags.toString(),
-          readRoles: readRoles.toString(),
-          expires: expires.toString(),
-        };
-        grantList.push(grantObj);
-        setGrantList(grantList);
-      }
-    });
+      const dedupKey = `${String(grantorDeploymentId)}:${String(targetDeploymentId)}:${String(dataId)}`;
+      if (alreadySeen.has(dedupKey)) continue;
+      alreadySeen.add(dedupKey);
+
+      const [requiredFlags, readRoles, expires] = await contract.getPermissions(
+        grantorDeploymentId,
+        targetDeploymentId,
+        dataId
+      );
+      collected.push({
+        dataId,
+        grantorDeploymentId,
+        requiredFlags: requiredFlags.toString(),
+        readRoles: readRoles.toString(),
+        expires: expires.toString(),
+      });
+    }
+    setGrantList(collected);
   };
 
   useEffect(() => {
-    getMarketContract();
+    void getMarketContract();
   }, []);
 
   useEffect(() => {
     if (deploymentId && access) {
-      getGrants(deploymentId, access);
+      void getGrants(deploymentId, access);
     }
   }, [deploymentId, access]);
 
@@ -114,7 +114,7 @@ export default function OffersContent() {
           <br />
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-2">
             {grantsToRender.map((grant) => {
-              return <GrantItem key={grant.dataId} grant={grant} />;
+              return <GrantItem key={String(grant.dataId)} grant={grant} />;
             })}
           </div>
         </>
