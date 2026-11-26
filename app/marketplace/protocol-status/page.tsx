@@ -179,6 +179,12 @@ export default function ProtocolStatusPage() {
         >
           Protocol Status
         </Link>
+        <Link
+          href="/marketplace/splits"
+          className="border border-violet-400/40 text-slate-200 rounded px-3 py-2 text-sm"
+        >
+          Revenue Splits &amp; Data Unions
+        </Link>
         <Link href="/demo" className="border border-violet-400/40 text-slate-200 rounded px-3 py-2 text-sm">
           Live Demo
         </Link>

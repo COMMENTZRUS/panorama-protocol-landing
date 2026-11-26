@@ -44,6 +44,11 @@ export default function SiteFooter() {
                 Live Protocol Status
               </Link>
             </li>
+            <li>
+              <Link href="/marketplace/splits" className="text-[#cfc3e8] no-underline hover:text-white">
+                Revenue Splits &amp; Data Unions
+              </Link>
+            </li>
           </ul>
         </div>
 

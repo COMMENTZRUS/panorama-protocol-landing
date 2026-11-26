@@ -150,9 +150,9 @@ export default function DataUnionsPage() {
       </section>
 
       <section className="cta">
-        <Link href="/#pilot">Start a Data Union Pilot →</Link>
-        <Link className="cta__secondary" href="/docs">
-          Read API &amp; Schemas
+        <Link href="/marketplace/splits">Open Live Revenue Splitter →</Link>
+        <Link className="cta__secondary" href="/#pilot">
+          Start a Data Union Pilot
         </Link>
         <Link className="cta__secondary" href="/demo">
           Try Live Demo

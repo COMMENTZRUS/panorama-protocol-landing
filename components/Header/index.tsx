@@ -26,6 +26,7 @@ const DEV_BYPASS_AUTH = isDevBypassAuthEnabled();
 const PUBLIC_MARKETPLACE_PATHS = new Set([
   "/marketplace",
   "/marketplace/protocol-status",
+  "/marketplace/splits",
   "/marketplace/sdk-demo",
 ]);
 
