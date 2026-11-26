@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
+  AlertTriangle,
   CheckCircle2,
   Copy,
   Check,
@@ -23,14 +24,30 @@ const MARKET_PROGRAM_ID =
   process.env.NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID ||
   "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
 
+const DEFAULT_DEVNET_DU_POOL_PDA = "DKNJ1f3BSZGvJAN1okvbtQV6AdjW7hT8ThFeb6zr97fi";
+const DEFAULT_DEVNET_PUB_POOL_PDA = "J2ZKJ3GNyDJWnPFqAzgZv7kGUHWAxcZCNtRLcH2AnZ33";
+const DEFAULT_DEVNET_PUB_VAULT_PDA = "3nC1jT1tRH9cr2WFRSp4h9ku9htc2CcDqv3ssN6of7Jb";
+const DEFAULT_DEVNET_DU_VAULT_PDA = "4UvHYu97eGvUbzaiA4zkGasEssXhPiiFPKk7h77es76E";
+
+const KNOWN_EXECUTABLE_PROGRAMS = new Set([
+  "11111111111111111111111111111111",
+  "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA",
+  "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
+  SPLITTER_PROGRAM_ID,
+  MARKET_PROGRAM_ID,
+  "6T9t151KH4VKSVhPkmDmPp8vbqBe7Wyd8YEXnNkFZXGA",
+]);
+
 const DEVNET_RPC = "https://api.devnet.solana.com";
 const RPS_PRECISION = BigInt("1000000000000000000");
+const U64_MAX = BigInt("18446744073709551615");
+const MAX_TOTAL_SHARES = BigInt("1000000000000");
 
 type SplitMember = {
   id: string;
   label: string;
   wallet: string;
-  shares: number;
+  shares: string;
 };
 
 type MerkleEntry = {
@@ -47,8 +64,9 @@ type ApiSplitPool = {
   kind: "publisher_syndicate" | "data_union";
   programId: string;
   currency: string;
+  poolPda?: string | null;
+  vaultPda?: string | null;
   linkedPlacementIds?: string[];
-  members?: Array<{ wallet: string; label: string; shares: number }>;
   totalShares: number;
 };
 
@@ -59,8 +77,8 @@ for (let i = 0; i < BASE58_ALPHABET.length; i += 1) {
 }
 
 function decodeBase58Browser(input: string): Uint8Array | null {
-  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(input.trim())) return null;
   const s = input.trim();
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s)) return null;
   const bytes: number[] = [0];
   for (let i = 0; i < s.length; i += 1) {
     const val = BASE58_MAP[s[i]];
@@ -78,7 +96,9 @@ function decodeBase58Browser(input: string): Uint8Array | null {
   }
   let leadingZeros = 0;
   while (leadingZeros < s.length && s[leadingZeros] === "1") leadingZeros += 1;
-  const out = new Uint8Array(leadingZeros + bytes.length - (bytes.length === 1 && bytes[0] === 0 ? 1 : 0));
+  const out = new Uint8Array(
+    leadingZeros + bytes.length - (bytes.length === 1 && bytes[0] === 0 ? 1 : 0)
+  );
   let offset = leadingZeros;
   for (let i = bytes.length - 1; i >= 0; i -= 1) {
     if (i === bytes.length - 1 && bytes.length === 1 && bytes[0] === 0) continue;
@@ -115,22 +135,42 @@ async function sha256Concat(parts: Uint8Array[]): Promise<Uint8Array> {
 }
 
 function u64LeBytes(val: bigint): Uint8Array {
+  if (val < BigInt(0) || val > U64_MAX) {
+    throw new Error("Value out of u64 range");
+  }
   const buf = new ArrayBuffer(8);
   new DataView(buf).setBigUint64(0, val, true);
   return new Uint8Array(buf);
 }
 
-function solToLamports(solStr: string): bigint {
-  const clean = solStr.trim();
-  if (!/^\d+(\.\d{1,9})?$/.test(clean)) return BigInt(0);
+function toBaseUnits(amountStr: string, decimals: number): bigint | null {
+  const clean = amountStr.trim();
+  const re = new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`);
+  if (!re.test(clean)) return null;
   const [whole, frac = ""] = clean.split(".");
-  return BigInt(whole) * BigInt(1_000_000_000) + BigInt((frac + "000000000").slice(0, 9));
+  const scale = BigInt(10) ** BigInt(decimals);
+  const val = BigInt(whole) * scale + BigInt((frac + "0".repeat(decimals)).slice(0, decimals));
+  if (val > U64_MAX) return null;
+  return val;
 }
 
-function formatSolFromLamports(lamports: bigint): string {
-  const whole = lamports / BigInt(1_000_000_000);
-  const frac = (lamports % BigInt(1_000_000_000)).toString().padStart(9, "0").slice(0, 4);
+function formatFromBaseUnits(units: bigint, decimals: number): string {
+  const scale = BigInt(10) ** BigInt(decimals);
+  const whole = units / scale;
+  const displayFracDigits = Math.min(decimals, 4);
+  const frac = (units % scale).toString().padStart(decimals, "0").slice(0, displayFracDigits);
   return `${whole.toString()}.${frac}`;
+}
+
+function parseNonNegBigInt(raw: string): bigint {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return BigInt(0);
+  try {
+    const bi = BigInt(trimmed);
+    return bi > U64_MAX ? U64_MAX : bi;
+  } catch {
+    return BigInt(0);
+  }
 }
 
 export default function RevenueSplitsConsole() {
@@ -140,30 +180,33 @@ export default function RevenueSplitsConsole() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Publisher Syndicate O(1) simulator state
-  const [depositSol, setDepositSol] = useState("10");
+  const [depositAmount, setDepositAmount] = useState("10");
   const [currency, setCurrency] = useState<"SOL" | "USDC">("SOL");
+  const decimals = currency === "USDC" ? 6 : 9;
+
   const [members, setMembers] = useState<SplitMember[]>([
     {
       id: "m1",
       label: "Publisher Host (TopNews Network)",
       wallet: "2JAZcuTmGhGHBSLmHNgVfXWEQiM4VwsQk94txan9pEiD",
-      shares: 5500,
+      shares: "5500",
     },
     {
       id: "m2",
       label: "Creator / Embed Partner (Comment Protocol)",
       wallet: "6ZcvTkx4n2VKr24ce2AnKpo55iXKNudRdyLYwkZEVDEh",
-      shares: 3500,
+      shares: "3500",
     },
     {
       id: "m3",
       label: "Referral / Curator Pool",
-      wallet: "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY",
-      shares: 1000,
+      wallet: "H4yiPhdSsmSMJTznXzmZvdqWuhxDRzzkoQMEWXZ6agKH",
+      shares: "1000",
     },
   ]);
 
-  // Zero-PII Data Union Merkle Epoch builder state
+  // Zero-PII Data Union Merkle Epoch builder state — explicitly bound to SplitPool PDA!
+  const [boundPoolPda, setBoundPoolPda] = useState(DEFAULT_DEVNET_DU_POOL_PDA);
   const [epochIndex, setEpochIndex] = useState(1);
   const [merkleEntries, setMerkleEntries] = useState<MerkleEntry[]>([
     {
@@ -181,11 +224,13 @@ export default function RevenueSplitsConsole() {
     {
       id: "e3",
       label: "Opt-in Viewer #3 (fresh payout wallet)",
-      wallet: "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY",
+      wallet: "H4yiPhdSsmSMJTznXzmZvdqWuhxDRzzkoQMEWXZ6agKH",
       amountSol: "0.20",
     },
   ]);
+  const [merkleErrors, setMerkleErrors] = useState<string[]>([]);
   const [merkleResult, setMerkleResult] = useState<{
+    boundPoolPda: string;
     rootHex: string;
     totalLamports: bigint;
     proofs: Record<string, { leafHex: string; proof: string[]; verified: boolean }>;
@@ -245,23 +290,45 @@ export default function RevenueSplitsConsole() {
     };
   }, []);
 
-  // Exact u128 fixed-point O(1) calculation matching Rust `panorama-splitter`
+  // Exact u128 fixed-point O(1) calculation matching Rust `panorama-splitter` (BigInt, currency-aware decimals)
   const splitMath = useMemo(() => {
-    const totalShares = members.reduce((acc, m) => acc + Math.max(0, Math.floor(m.shares || 0)), 0);
-    const depositUnits = solToLamports(depositSol);
-    const totalSharesBig = BigInt(totalShares);
-    const rpsDelta = totalSharesBig > BigInt(0) ? (depositUnits * RPS_PRECISION) / totalSharesBig : BigInt(0);
+    const depositUnits = toBaseUnits(depositAmount, decimals) ?? BigInt(0);
+    const totalShares = members.reduce((acc, m) => acc + parseNonNegBigInt(m.shares), BigInt(0));
+    const sharesOverCap = totalShares > MAX_TOTAL_SHARES;
+    const rpsDelta =
+      totalShares > BigInt(0) ? (depositUnits * RPS_PRECISION) / totalShares : BigInt(0);
+
+    const seenWallets = new Set<string>();
+    const warnings: string[] = [];
+    if (sharesOverCap) {
+      warnings.push("Total shares exceeds on-chain MAX_TOTAL_SHARES (10^12).");
+    }
 
     const rows = members.map((m) => {
-      const shares = BigInt(Math.max(0, Math.floor(m.shares || 0)));
+      const shares = parseNonNegBigInt(m.shares);
       const payoutUnits = (shares * rpsDelta) / RPS_PRECISION;
-      const pct = totalShares > 0 ? ((Number(shares) / totalShares) * 100).toFixed(2) : "0.00";
+      const pctBps = totalShares > BigInt(0) ? Number((shares * BigInt(10000)) / totalShares) : 0;
+      const pct = (pctBps / 100).toFixed(2);
+      const w = m.wallet.trim();
+      const isExec = KNOWN_EXECUTABLE_PROGRAMS.has(w);
+      const validWallet = Boolean(decodeBase58Browser(w)) && !isExec;
+      if (!validWallet) {
+        warnings.push(
+          isExec
+            ? `${m.label}: executable program ID cannot sign claims.`
+            : `${m.label}: invalid Solana Base58 wallet address.`
+        );
+      } else if (seenWallets.has(w)) {
+        warnings.push(`Duplicate partner wallet: ${w.slice(0, 8)}…`);
+      } else {
+        seenWallets.add(w);
+      }
       return {
         ...m,
         pct,
         payoutUnits,
-        payoutDisplay: formatSolFromLamports(payoutUnits),
-        validWallet: Boolean(decodeBase58Browser(m.wallet)),
+        payoutDisplay: formatFromBaseUnits(payoutUnits, decimals),
+        validWallet,
       };
     });
 
@@ -275,40 +342,74 @@ export default function RevenueSplitsConsole() {
       rows,
       distributed,
       dustUnits,
+      warnings,
     };
-  }, [members, depositSol]);
+  }, [members, depositAmount, decimals]);
 
-  // Live in-browser SHA-256 Merkle Epoch builder (matches Rust `compute_merkle_leaf` + `compute_merkle_node`)
+  // Live in-browser SHA-256 Merkle Epoch builder strictly bound to `boundPoolPda` (NOT program ID)
   useEffect(() => {
     let cancelled = false;
     (async () => {
       if (typeof crypto === "undefined" || !crypto.subtle) return;
-      const poolBytes = decodeBase58Browser(SPLITTER_PROGRAM_ID);
-      if (!poolBytes) return;
+      const errors: string[] = [];
+      const cleanPoolPda = boundPoolPda.trim();
+      const poolBytes = decodeBase58Browser(cleanPoolPda);
+      if (!poolBytes || cleanPoolPda === SPLITTER_PROGRAM_ID) {
+        errors.push("Enter a valid SplitPool PDA (must not be the program ID).");
+      }
 
+      const safeEpoch = Math.max(0, Math.trunc(Number.isFinite(epochIndex) ? epochIndex : 0));
       const leafDomain = new TextEncoder().encode("panorama-splitter-leaf-v1");
       const nodeDomain = new TextEncoder().encode("panorama-splitter-node-v1");
 
       const validLeaves: Array<{ wallet: string; amount: bigint; leaf: Uint8Array }> = [];
       const seen = new Set<string>();
+      let runningTotal = BigInt(0);
+
       for (const entry of merkleEntries) {
         const w = entry.wallet.trim();
         const wBytes = decodeBase58Browser(w);
-        const amt = solToLamports(entry.amountSol);
-        if (!wBytes || amt <= BigInt(0) || seen.has(w)) continue;
+        if (!wBytes) {
+          errors.push(`${entry.label}: invalid Solana Base58 wallet.`);
+          continue;
+        }
+        if (KNOWN_EXECUTABLE_PROGRAMS.has(w)) {
+          errors.push(`${entry.label}: executable program ID cannot sign claim_merkle_epoch.`);
+          continue;
+        }
+        if (seen.has(w)) {
+          errors.push(`Duplicate claimant wallet detected: ${w.slice(0, 8)}…`);
+          continue;
+        }
         seen.add(w);
-        const leaf = await sha256Concat([
-          leafDomain,
-          poolBytes,
-          u64LeBytes(BigInt(Math.max(0, epochIndex))),
-          wBytes,
-          u64LeBytes(amt),
-        ]);
-        validLeaves.push({ wallet: w, amount: amt, leaf });
+
+        const amt = toBaseUnits(entry.amountSol, 9);
+        if (amt === null || amt <= BigInt(0)) {
+          errors.push(`${entry.label}: amount must be a positive SOL decimal within u64 bounds.`);
+          continue;
+        }
+        runningTotal += amt;
+        if (runningTotal > U64_MAX) {
+          errors.push("Total epoch allocation overflows u64.");
+          continue;
+        }
+        if (poolBytes && cleanPoolPda !== SPLITTER_PROGRAM_ID) {
+          const leaf = await sha256Concat([
+            leafDomain,
+            poolBytes,
+            u64LeBytes(BigInt(safeEpoch)),
+            wBytes,
+            u64LeBytes(amt),
+          ]);
+          validLeaves.push({ wallet: w, amount: amt, leaf });
+        }
       }
 
-      if (validLeaves.length === 0) {
-        if (!cancelled) setMerkleResult(null);
+      if (errors.length > 0 || validLeaves.length === 0) {
+        if (!cancelled) {
+          setMerkleErrors(errors);
+          setMerkleResult(null);
+        }
         return;
       }
 
@@ -351,15 +452,20 @@ export default function RevenueSplitsConsole() {
         };
       }
 
-      const totalLamports = validLeaves.reduce((acc, x) => acc + x.amount, BigInt(0));
       if (!cancelled) {
-        setMerkleResult({ rootHex, totalLamports, proofs });
+        setMerkleErrors([]);
+        setMerkleResult({
+          boundPoolPda: cleanPoolPda,
+          rootHex,
+          totalLamports: runningTotal,
+          proofs,
+        });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [merkleEntries, epochIndex]);
+  }, [merkleEntries, epochIndex, boundPoolPda]);
 
   const copyValue = async (key: string, text: string) => {
     try {
@@ -464,7 +570,7 @@ export default function RevenueSplitsConsole() {
                 <h2 className="text-lg font-bold text-white">Configure Publisher Syndicate Shares</h2>
                 <p className="text-xs text-violet-200/80">
                   Mirrors <code>panorama_splitter::set_member_shares</code> + <code>claim_member_share</code> with{" "}
-                  <code>u128</code> 10<sup>18</sup> fixed-point accounting.
+                  <code>u128</code> 10<sup>18</sup> fixed-point accounting ({decimals} decimals for {currency}).
                 </p>
               </div>
               <button
@@ -475,8 +581,8 @@ export default function RevenueSplitsConsole() {
                     {
                       id: `m_${Date.now()}`,
                       label: `Partner #${prev.length + 1}`,
-                      wallet: "2JAZcuTmGhGHBSLmHNgVfXWEQiM4VwsQk94txan9pEiD",
-                      shares: 1000,
+                      wallet: "H4yiPhdSsmSMJTznXzmZvdqWuhxDRzzkoQMEWXZ6agKH",
+                      shares: "1000",
                     },
                   ])
                 }
@@ -486,14 +592,24 @@ export default function RevenueSplitsConsole() {
               </button>
             </div>
 
+            {splitMath.warnings.length > 0 && (
+              <div className="rounded-xl border border-amber-400/40 bg-amber-950/30 p-3 text-xs text-amber-200 space-y-1">
+                {splitMath.warnings.map((w, i) => (
+                  <div key={i} className="flex items-center gap-1.5">
+                    <AlertTriangle size={13} className="shrink-0" /> {w}
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="block text-xs text-violet-200">
                 Simulated Campaign Settlement Deposit
                 <div className="mt-1 flex gap-2">
                   <input
                     type="text"
-                    value={depositSol}
-                    onChange={(e) => setDepositSol(e.target.value)}
+                    value={depositAmount}
+                    onChange={(e) => setDepositAmount(e.target.value)}
                     className="w-full rounded-lg border border-violet-400/30 bg-black/30 px-3 py-2 text-sm text-white"
                   />
                   <select
@@ -501,17 +617,18 @@ export default function RevenueSplitsConsole() {
                     onChange={(e) => setCurrency(e.target.value as "SOL" | "USDC")}
                     className="rounded-lg border border-violet-400/30 bg-black/40 px-3 py-2 text-sm text-white"
                   >
-                    <option value="SOL">SOL</option>
-                    <option value="USDC">USDC (SPL)</option>
+                    <option value="SOL">SOL (9 dec)</option>
+                    <option value="USDC">USDC (6 dec)</option>
                   </select>
                 </div>
               </label>
               <div className="rounded-lg border border-white/10 bg-black/25 p-3 font-mono text-[11px] text-violet-200 space-y-1">
-                <div>Total Shares: {splitMath.totalShares.toLocaleString()}</div>
-                <div className="truncate">
-                  acc_reward_per_share: {splitMath.rpsDelta.toString()}
+                <div>Total Shares: {splitMath.totalShares.toString()}</div>
+                <div className="truncate">acc_reward_per_share: {splitMath.rpsDelta.toString()}</div>
+                <div>
+                  Rounding dust carried forward: {splitMath.dustUnits.toString()}{" "}
+                  {currency === "USDC" ? "micro-USDC" : "lamports"}
                 </div>
-                <div>Rounding dust retained in vault: {splitMath.dustUnits.toString()} base units</div>
               </div>
             </div>
 
@@ -565,14 +682,15 @@ export default function RevenueSplitsConsole() {
                     <div className="flex items-center gap-1.5">
                       <span className="text-[11px] text-violet-300">Shares:</span>
                       <input
-                        type="number"
-                        min={0}
-                        step={100}
+                        type="text"
+                        inputMode="numeric"
                         value={row.shares}
                         onChange={(e) =>
                           setMembers((prev) =>
                             prev.map((m) =>
-                              m.id === row.id ? { ...m, shares: Math.max(0, Number(e.target.value) || 0) } : m
+                              m.id === row.id
+                                ? { ...m, shares: e.target.value.replace(/[^\d]/g, "") }
+                                : m
                             )
                           )
                         }
@@ -585,28 +703,27 @@ export default function RevenueSplitsConsole() {
             </div>
           </div>
 
-          {/* Settlement routing explainer + registered API pools */}
+          {/* Settlement routing explainer + registered devnet pools */}
           <div className="lg:col-span-2 space-y-4">
             <div className="rounded-2xl border border-emerald-400/25 bg-emerald-950/20 p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
-                <ShieldCheck size={15} /> How It Connects to panorama_market
+                <ShieldCheck size={15} /> Hardened On-Chain Guarantees
               </div>
               <ol className="list-decimal pl-4 space-y-2 text-xs text-violet-100/90 leading-relaxed">
                 <li>
-                  Create a <code>SplitPool</code> PDA + dedicated <code>split_vault</code> PDA (rent-exempt reserve
-                  locked at creation so partial claims never fail).
+                  Admin-bound PDA seeds (<code>[&quot;split_pool&quot;, admin, pool_id]</code>) prevent front-running
+                  public pool labels.
                 </li>
                 <li>
-                  Set the placement&apos;s settlement <code>recipient</code> (or Offer <code>beneficiary</code>) to{" "}
-                  <code>split_vault</code>.
+                  Dedicated <code>split_vault</code> PDA locks its 0-byte rent reserve (SOL) or pinned, delegate-free
+                  vault token account (SPL via <code>TransferChecked</code>).
                 </li>
                 <li>
-                  Every verified RISC Zero Proof-of-Impression batch settles in <strong>1 single transfer</strong>. All
-                  partners&apos; claimable balances update instantly in <strong>O(1)</strong> time.
+                  Shareholder liabilities and Data Union Merkle reserves are strictly isolated so neither bucket can
+                  ever under-back the other.
                 </li>
                 <li>
-                  Each partner calls <code>claim_member_share(0)</code> whenever they want to pull SOL or USDC to their
-                  own wallet.
+                  Partners call <code>claim_member_share(0)</code> anytime to self-custodially pull accrued SOL or USDC.
                 </li>
               </ol>
             </div>
@@ -623,6 +740,8 @@ export default function RevenueSplitsConsole() {
                       kind: "publisher_syndicate" as const,
                       programId: SPLITTER_PROGRAM_ID,
                       currency: "SOL",
+                      poolPda: DEFAULT_DEVNET_PUB_POOL_PDA,
+                      vaultPda: DEFAULT_DEVNET_PUB_VAULT_PDA,
                       linkedPlacementIds: [
                         "demo-page-crypto-display-ostium",
                         "catalog-topnews-network-display-300x250",
@@ -636,6 +755,8 @@ export default function RevenueSplitsConsole() {
                       kind: "data_union" as const,
                       programId: SPLITTER_PROGRAM_ID,
                       currency: "SOL",
+                      poolPda: DEFAULT_DEVNET_DU_POOL_PDA,
+                      vaultPda: DEFAULT_DEVNET_DU_VAULT_PDA,
                       linkedPlacementIds: ["demo-display-stars-leaderboard", "demo-dynamic-feed-card"],
                       totalShares: 0,
                     },
@@ -652,9 +773,14 @@ export default function RevenueSplitsConsole() {
                     </span>
                   </div>
                   <div className="font-mono text-[11px] text-violet-300">{pool.label}</div>
-                  {pool.linkedPlacementIds && pool.linkedPlacementIds.length > 0 && (
-                    <div className="text-[11px] text-violet-200/80">
-                      Placements: {pool.linkedPlacementIds.join(", ")}
+                  {pool.poolPda && (
+                    <div className="font-mono text-[10px] text-emerald-300/90 break-all">
+                      Pool PDA: {pool.poolPda}
+                    </div>
+                  )}
+                  {pool.vaultPda && (
+                    <div className="font-mono text-[10px] text-violet-200/80 break-all">
+                      Vault PDA: {pool.vaultPda}
                     </div>
                   )}
                 </div>
@@ -670,8 +796,9 @@ export default function RevenueSplitsConsole() {
               <div>
                 <h2 className="text-lg font-bold text-white">Zero-PII Data Union Merkle Epoch Builder</h2>
                 <p className="text-xs text-violet-200/80">
-                  Computes exact SHA-256 domain-separated leaves (<code>panorama-splitter-leaf-v1</code>) matching the
-                  on-chain Rust verifier. Contributors claim with fresh unlinkable wallets—zero cohort PII stored on-chain.
+                  Computes exact SHA-256 domain-separated leaves (<code>panorama-splitter-leaf-v1</code>) bound to the
+                  target <code>SplitPool</code> PDA. Contributors claim with fresh unlinkable wallets—zero cohort PII
+                  on-chain.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -679,12 +806,33 @@ export default function RevenueSplitsConsole() {
                 <input
                   type="number"
                   min={0}
+                  step={1}
                   value={epochIndex}
-                  onChange={(e) => setEpochIndex(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={(e) => setEpochIndex(Math.max(0, Math.trunc(Number(e.target.value) || 0)))}
                   className="w-20 rounded-lg border border-violet-400/30 bg-black/30 px-2.5 py-1 text-xs font-mono text-white"
                 />
               </div>
             </div>
+
+            <label className="block text-xs text-violet-200">
+              Bound SplitPool PDA (embedded in every Merkle leaf for cross-pool replay protection)
+              <input
+                type="text"
+                value={boundPoolPda}
+                onChange={(e) => setBoundPoolPda(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-violet-400/30 bg-black/30 px-3 py-2 font-mono text-xs text-emerald-200"
+              />
+            </label>
+
+            {merkleErrors.length > 0 && (
+              <div className="rounded-xl border border-rose-400/40 bg-rose-950/30 p-3 text-xs text-rose-200 space-y-1">
+                {merkleErrors.map((err, i) => (
+                  <div key={i} className="flex items-center gap-1.5">
+                    <AlertTriangle size={13} className="shrink-0" /> {err}
+                  </div>
+                ))}
+              </div>
+            )}
 
             <div className="space-y-2.5">
               {merkleEntries.map((entry) => (
@@ -749,10 +897,12 @@ export default function RevenueSplitsConsole() {
             {merkleResult ? (
               <div className="space-y-3 text-xs">
                 <div className="rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[11px] break-all space-y-1">
-                  <div className="text-violet-300">merkle_root (32 bytes):</div>
+                  <div className="text-violet-300">bound_pool_pda:</div>
+                  <div className="text-violet-100">{merkleResult.boundPoolPda}</div>
+                  <div className="text-violet-300 pt-1">merkle_root (32 bytes):</div>
                   <div className="text-emerald-200">{merkleResult.rootHex}</div>
                   <div className="text-violet-300 pt-1">
-                    total_allocated: {formatSolFromLamports(merkleResult.totalLamports)} SOL (
+                    total_allocated: {formatFromBaseUnits(merkleResult.totalLamports, 9)} SOL (
                     {merkleResult.totalLamports.toString()} lamports)
                   </div>
                 </div>
@@ -760,7 +910,11 @@ export default function RevenueSplitsConsole() {
                 <label className="block text-xs text-violet-200">
                   Inspect claimant proof:
                   <select
-                    value={selectedProofWallet}
+                    value={
+                      merkleResult.proofs[selectedProofWallet]
+                        ? selectedProofWallet
+                        : Object.keys(merkleResult.proofs)[0] || ""
+                    }
                     onChange={(e) => setSelectedProofWallet(e.target.value)}
                     className="mt-1 w-full rounded-lg border border-violet-400/30 bg-black/40 px-2.5 py-2 font-mono text-[11px] text-white"
                   >
@@ -772,29 +926,32 @@ export default function RevenueSplitsConsole() {
                   </select>
                 </label>
 
-                {merkleResult.proofs[selectedProofWallet] && (
-                  <div className="rounded-lg border border-emerald-400/30 bg-emerald-950/20 p-3 font-mono text-[11px] space-y-1.5">
-                    <div className="flex items-center gap-1.5 font-sans font-bold text-emerald-200">
-                      <CheckCircle2 size={14} />
-                      Proof verified against root (matches Rust verifier)
-                    </div>
-                    <div className="text-violet-200 break-all">
-                      leaf: {merkleResult.proofs[selectedProofWallet].leafHex}
-                    </div>
-                    <div className="text-violet-300">
-                      proof nodes ({merkleResult.proofs[selectedProofWallet].proof.length}):
-                    </div>
-                    {merkleResult.proofs[selectedProofWallet].proof.map((p, i) => (
-                      <div key={p + i} className="text-violet-100/90 break-all">
-                        [{i}] {p}
+                {(() => {
+                  const activeWallet = merkleResult.proofs[selectedProofWallet]
+                    ? selectedProofWallet
+                    : Object.keys(merkleResult.proofs)[0];
+                  const entry = activeWallet ? merkleResult.proofs[activeWallet] : null;
+                  if (!entry) return null;
+                  return (
+                    <div className="rounded-lg border border-emerald-400/30 bg-emerald-950/20 p-3 font-mono text-[11px] space-y-1.5">
+                      <div className="flex items-center gap-1.5 font-sans font-bold text-emerald-200">
+                        <CheckCircle2 size={14} />
+                        Proof verified against root (matches Rust verifier)
                       </div>
-                    ))}
-                  </div>
-                )}
+                      <div className="text-violet-200 break-all">leaf: {entry.leafHex}</div>
+                      <div className="text-violet-300">proof nodes ({entry.proof.length}):</div>
+                      {entry.proof.map((p, i) => (
+                        <div key={p + i} className="text-violet-100/90 break-all">
+                          [{i}] {p}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             ) : (
               <p className="text-xs text-violet-300">
-                Enter at least one valid Solana Base58 payout wallet with a positive amount to generate a Merkle root.
+                Resolve the validation items on the left to generate a verified on-chain Merkle root.
               </p>
             )}
           </div>

@@ -1,8 +1,8 @@
 /**
  * Typed Solana Anchor client for `panorama-splitter` (O(1) u128 fixed-point Revenue Splitter).
- * Supports native SOL & SPL/Token-2022 Publisher Syndicates + Zero-PII Data Union Merkle Epochs.
+ * Supports native SOL & standard SPL/Token-2022 Publisher Syndicates + Zero-PII Data Union Merkle Epochs.
  */
-import { PublicKey, SystemProgram, TransactionInstruction } from "@solana/web3.js";
+import { AccountMeta, PublicKey, SystemProgram, TransactionInstruction } from "@solana/web3.js";
 import { isValidSolanaAddress } from "@/lib/security";
 
 export const DEFAULT_PANORAMA_SPLITTER_PROGRAM_ID =
@@ -11,6 +11,23 @@ export const DEFAULT_PANORAMA_SPLITTER_PROGRAM_ID =
 export const POOL_KIND_PUBLISHER_SYNDICATE = 0;
 export const POOL_KIND_DATA_UNION = 1;
 export const RPS_PRECISION = BigInt("1000000000000000000");
+
+const U64_MAX = BigInt("18446744073709551615");
+const I64_MIN = BigInt("-9223372036854775808");
+const I64_MAX = BigInt("9223372036854775807");
+
+export type SplVaultAccounts = {
+  vaultTokenAccount: PublicKey;
+  tokenProgramId: PublicKey;
+};
+
+export type SplInitAccounts = SplVaultAccounts & {
+  mintAccount: PublicKey;
+};
+
+export type SplTransferAccounts = SplInitAccounts & {
+  counterpartyTokenAccount: PublicKey;
+};
 
 export function getPanoramaSplitterProgramId(): PublicKey {
   const raw = (
@@ -41,7 +58,7 @@ async function anchorDiscriminator(name: string): Promise<Uint8Array> {
 }
 
 function u64Le(value: bigint): Uint8Array {
-  if (value < BigInt(0) || value > BigInt("18446744073709551615")) {
+  if (value < BigInt(0) || value > U64_MAX) {
     throw new Error("Value out of u64 range");
   }
   const buf = new ArrayBuffer(8);
@@ -50,6 +67,9 @@ function u64Le(value: bigint): Uint8Array {
 }
 
 function i64Le(value: bigint): Uint8Array {
+  if (value < I64_MIN || value > I64_MAX) {
+    throw new Error("Value out of i64 range");
+  }
   const buf = new ArrayBuffer(8);
   new DataView(buf).setBigInt64(0, value, true);
   return new Uint8Array(buf);
@@ -68,12 +88,17 @@ export async function labelToPoolIdBytes32(label: string): Promise<Uint8Array> {
   return sha256Bytes([new TextEncoder().encode(trimmed)]);
 }
 
+/** Matches Rust `seeds = [b"split_pool", admin.key().as_ref(), pool_id.as_ref()]`. */
 export function findSplitPoolPda(
+  adminPubkey: PublicKey,
   poolIdBytes32: Uint8Array,
   programId: PublicKey = getPanoramaSplitterProgramId()
 ): [PublicKey, number] {
+  if (poolIdBytes32.length !== 32) {
+    throw new Error("poolIdBytes32 must be exactly 32 bytes");
+  }
   return PublicKey.findProgramAddressSync(
-    [new TextEncoder().encode("split_pool"), poolIdBytes32],
+    [new TextEncoder().encode("split_pool"), adminPubkey.toBytes(), poolIdBytes32],
     programId
   );
 }
@@ -121,16 +146,41 @@ export function findEpochClaimReceiptPda(
   );
 }
 
+function splReadKeys(spl?: SplVaultAccounts): AccountMeta[] {
+  if (!spl) return [];
+  return [
+    { pubkey: spl.vaultTokenAccount, isSigner: false, isWritable: false },
+    { pubkey: spl.tokenProgramId, isSigner: false, isWritable: false },
+  ];
+}
+
+function splTransferKeys(spl?: SplTransferAccounts): AccountMeta[] {
+  if (!spl) return [];
+  return [
+    { pubkey: spl.vaultTokenAccount, isSigner: false, isWritable: true },
+    { pubkey: spl.counterpartyTokenAccount, isSigner: false, isWritable: true },
+    { pubkey: spl.mintAccount, isSigner: false, isWritable: false },
+    { pubkey: spl.tokenProgramId, isSigner: false, isWritable: false },
+  ];
+}
+
 export async function buildInitializeSplitPoolIx(params: {
   admin: PublicKey;
   poolIdBytes32: Uint8Array;
   poolKind: 0 | 1;
   paymentMint?: PublicKey;
+  splInit?: SplInitAccounts;
   programId?: PublicKey;
 }): Promise<{ ix: TransactionInstruction; splitPoolPda: PublicKey; splitVaultPda: PublicKey }> {
+  if (params.poolIdBytes32.length !== 32) {
+    throw new Error("poolIdBytes32 must be exactly 32 bytes");
+  }
   const programId = params.programId ?? getPanoramaSplitterProgramId();
   const paymentMint = params.paymentMint ?? PublicKey.default;
-  const [splitPoolPda] = findSplitPoolPda(params.poolIdBytes32, programId);
+  if (!paymentMint.equals(PublicKey.default) && !params.splInit) {
+    throw new Error("splInit accounts are required for non-SOL SPL split pools");
+  }
+  const [splitPoolPda] = findSplitPoolPda(params.admin, params.poolIdBytes32, programId);
   const [splitVaultPda] = findSplitVaultPda(splitPoolPda, programId);
   const disc = await anchorDiscriminator("initialize_split_pool");
   const data = new Uint8Array(8 + 32 + 1 + 32);
@@ -139,6 +189,14 @@ export async function buildInitializeSplitPoolIx(params: {
   data[40] = params.poolKind;
   data.set(paymentMint.toBytes(), 41);
 
+  const extraKeys: AccountMeta[] = params.splInit
+    ? [
+        { pubkey: params.splInit.vaultTokenAccount, isSigner: false, isWritable: false },
+        { pubkey: params.splInit.mintAccount, isSigner: false, isWritable: false },
+        { pubkey: params.splInit.tokenProgramId, isSigner: false, isWritable: false },
+      ]
+    : [];
+
   const ix = new TransactionInstruction({
     programId,
     keys: [
@@ -146,6 +204,7 @@ export async function buildInitializeSplitPoolIx(params: {
       { pubkey: splitPoolPda, isSigner: false, isWritable: true },
       { pubkey: splitVaultPda, isSigner: false, isWritable: true },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      ...extraKeys,
     ],
     data: Buffer.from(data),
   });
@@ -157,6 +216,7 @@ export async function buildSetMemberSharesIx(params: {
   splitPoolPda: PublicKey;
   member: PublicKey;
   newShares: bigint;
+  splVault?: SplVaultAccounts;
   programId?: PublicKey;
 }): Promise<TransactionInstruction> {
   const programId = params.programId ?? getPanoramaSplitterProgramId();
@@ -176,6 +236,7 @@ export async function buildSetMemberSharesIx(params: {
       { pubkey: params.member, isSigner: false, isWritable: false },
       { pubkey: memberSharePda, isSigner: false, isWritable: true },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      ...splReadKeys(params.splVault),
     ],
     data: Buffer.from(data),
   });
@@ -185,6 +246,7 @@ export async function buildClaimMemberShareIx(params: {
   member: PublicKey;
   splitPoolPda: PublicKey;
   amountLamports?: bigint;
+  splTransfer?: SplTransferAccounts;
   programId?: PublicKey;
 }): Promise<TransactionInstruction> {
   const programId = params.programId ?? getPanoramaSplitterProgramId();
@@ -203,6 +265,7 @@ export async function buildClaimMemberShareIx(params: {
       { pubkey: splitVaultPda, isSigner: false, isWritable: true },
       { pubkey: memberSharePda, isSigner: false, isWritable: true },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      ...splTransferKeys(params.splTransfer),
     ],
     data: Buffer.from(data),
   });
@@ -214,6 +277,7 @@ export async function buildClaimMerkleEpochIx(params: {
   epochIndex: bigint;
   amountLamports: bigint;
   proof: Uint8Array[];
+  splTransfer?: SplTransferAccounts;
   programId?: PublicKey;
 }): Promise<TransactionInstruction> {
   const programId = params.programId ?? getPanoramaSplitterProgramId();
@@ -249,6 +313,7 @@ export async function buildClaimMerkleEpochIx(params: {
       { pubkey: merkleEpochPda, isSigner: false, isWritable: true },
       { pubkey: claimReceiptPda, isSigner: false, isWritable: true },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      ...splTransferKeys(params.splTransfer),
     ],
     data: Buffer.from(data),
   });
@@ -261,6 +326,8 @@ export async function buildCreateMerkleEpochIx(params: {
   merkleRoot: Uint8Array;
   totalAllocatedLamports: bigint;
   expiresAtUnix: bigint;
+  splVault?: SplVaultAccounts;
+  splTransfer?: SplTransferAccounts;
   programId?: PublicKey;
 }): Promise<TransactionInstruction> {
   if (params.merkleRoot.length !== 32) throw new Error("merkleRoot must be 32 bytes");
@@ -281,6 +348,10 @@ export async function buildCreateMerkleEpochIx(params: {
   offset += 8;
   data.set(i64Le(params.expiresAtUnix), offset);
 
+  const extraKeys = params.splTransfer
+    ? splTransferKeys(params.splTransfer)
+    : splReadKeys(params.splVault);
+
   return new TransactionInstruction({
     programId,
     keys: [
@@ -289,6 +360,7 @@ export async function buildCreateMerkleEpochIx(params: {
       { pubkey: splitVaultPda, isSigner: false, isWritable: true },
       { pubkey: merkleEpochPda, isSigner: false, isWritable: true },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      ...extraKeys,
     ],
     data: Buffer.from(data),
   });
