@@ -24,9 +24,14 @@ const capabilities = [
       "Verified outcomes record payout intents through the panorama-market Anchor program on Solana, cutting out slow, multi-hop intermediaries.",
   },
   {
+    title: "O(1) Solana Revenue Splitter",
+    detail:
+      "Verified payouts route into constant-time u128 Solana split vaults supporting SOL/USDC across UGC creative pools, publisher co-ops, comment threads, Streamy video chains, referrals, and Zero-PII Data Unions.",
+  },
+  {
     title: "Opt-in Data Unions",
     detail:
-      "Viewers and creators can pool privacy-safe cohort signals and share campaign revenue through programmable splits.",
+      "Viewers and creators pool privacy-safe cohort signals and claim campaign dividends via unlinkable Merkle epoch proofs.",
   },
 ];
 
@@ -80,8 +85,10 @@ export default function HomePage() {
         </p>
         <p>
           Advertisers stop paying for invisible slots and bot noise. Creators and publishers keep more of every dollar
-          with transparent payout trails. Viewers keep control of their data—and can opt into{" "}
-          <Link href="/data-unions">Data Unions</Link> to share in the value their attention generates.
+          with transparent payout trails—and can automatically split revenue across teams, UGC contributors, and{" "}
+          <Link href="/marketplace/splits">Solana Split Pools</Link> in constant O(1) compute. Viewers keep control of
+          their data and can opt into <Link href="/data-unions">Data Unions</Link> to share in the value their
+          attention generates.
         </p>
       </section>
 

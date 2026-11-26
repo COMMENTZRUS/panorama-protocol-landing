@@ -152,6 +152,34 @@ export default function AdNetworkPage() {
       </section>
 
       <section className="copy">
+        <h3>Automatic O(1) Solana revenue splitting for UGC, video &amp; publisher co-ops</h3>
+        <p>
+          Every Panorama placement can settle directly into a dedicated{" "}
+          <strong>
+            <Link href="/marketplace/splits">panorama-splitter</Link>
+          </strong>{" "}
+          vault PDA on Solana. Because our splitter uses constant-time O(1) <code>u128</code> fixed-point accounting,
+          splitting a campaign across 3 collaborators or 100,000 contributors costs the exact same fixed compute per
+          claim—with zero loops and zero rounding-dust burn.
+        </p>
+        <ul>
+          <li>
+            <strong>UGC Creative &amp; Meme Pools:</strong> Let community creators compete inside one campaign budget—
+            verified RISC Zero impressions and clicks automatically weight each creator&apos;s share.
+          </li>
+          <li>
+            <strong>Streamy Video &amp; Remix Chains:</strong> Route preroll and midroll quartile payouts
+            (<code>PLAYBACK_QUARTILES_V1</code>) across primary creator, editor, music licensor, and verified clippers.
+          </li>
+          <li>
+            <strong>Publisher Co-Op Networks &amp; Referrals:</strong> Bundle independent blogs into one unified buy,
+            chain parent Co-Op pools into child publisher vaults (<code>push_claim_to_child_pool</code>), and attach
+            time-bounded affiliate bounties that expire automatically while preserving prior earnings.
+          </li>
+        </ul>
+      </section>
+
+      <section className="copy">
         <h3>Where the proving actually runs</h3>
         <p>
           Your browser should never try to run a heavy zero-knowledge prover. In the sandbox below,{" "}

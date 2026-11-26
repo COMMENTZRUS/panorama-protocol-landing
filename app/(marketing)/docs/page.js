@@ -56,6 +56,21 @@ const apiEndpoints = [
     note: "Submit a click-through event bound to the same decisionToken and correlationId.",
   },
   {
+    method: "GET",
+    path: "/v1/splits",
+    note: "List registered Solana SplitPools (UGC, Comment Thread, Streamy Video, Publisher Co-Op, Data Union, Infra, Referral) and public Merkle epoch summaries.",
+  },
+  {
+    method: "POST",
+    path: "/v1/splits/:id/compute-epoch",
+    note: "Run any of the 7 BigInt allocation engines (dryRun preview or persisted SHA-256 Merkle Epoch matching panorama-splitter byte-for-byte).",
+  },
+  {
+    method: "GET",
+    path: "/v1/splits/:id/epochs/:epoch/proof/:wallet",
+    note: "Fetch a single claimant's verified SHA-256 inclusion proof for self-custodial on-chain claim_merkle_epoch.",
+  },
+  {
     method: "POST",
     path: "/ingestion/events",
     note: "HMAC-SHA256 signed server-to-server event ingestion for backend workers and SSAI emitters.",
@@ -268,8 +283,12 @@ market-api (marks verified & queues settlement intent)  ◄───────
                   </a>
                 </td>
                 <td>
-                  Solana Anchor programs—including <code>programs/panorama-market</code> (offers, grants, access
-                  control, and verified ad settlement PDAs) plus test suites and deployment configs.
+                  Solana Anchor programs—including <code>programs/panorama-market</code> (devnet{" "}
+                  <code>6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY</code>) and{" "}
+                  <code>programs/panorama-splitter</code> (devnet{" "}
+                  <code>E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf</code>: O(1) <code>u128</code> SOL/SPL revenue
+                  splitter with all 7 pool archetypes, chained <code>push_claim_to_child_pool</code>, time-bounded
+                  referrals, and Zero-PII Merkle epochs).
                 </td>
               </tr>
               <tr>

@@ -111,6 +111,34 @@ export default function CommentProtocolPanoramaPage() {
       </section>
 
       <section className="copy">
+        <h3>Comment Thread Revenue Pools (Comment-to-Earn without spam)</h3>
+        <p className="docs__prose">
+          Instead of treating comment sections as a moderation cost center, any Comment Protocol placement can route its
+          verified Panorama ad settlement straight into a{" "}
+          <strong>
+            <Link href="/marketplace/splits">Comment Thread SplitPool</Link>
+          </strong>{" "}
+          on Solana (<code>pool_kind = 3</code>):
+        </p>
+        <ul>
+          <li>
+            <strong>50% Host Website:</strong> Rewards the publisher hosting the page and ad slot (e.g., TopNews).
+          </li>
+          <li>
+            <strong>25% Original Author:</strong> Pays the writer or creator who sparked the discussion.
+          </li>
+          <li>
+            <strong>20% Top-Upvoted Verified Commenters:</strong> Distributed via weekly SHA-256 Merkle Epoch—unverified
+            bots and low-signal comments below <code>minUpvotes</code> earn 0, and per-commenter upvote caps prevent
+            brigading.
+          </li>
+          <li>
+            <strong>5% Protocol Treasury:</strong> Funds open verification and proving infrastructure.
+          </li>
+        </ul>
+      </section>
+
+      <section className="copy">
         <h3>Iframe embed snippet</h3>
         <p className="docs__prose">
           Paste this snippet into the Comment Protocol frontend and point <code>src</code> at your deployed Panorama
