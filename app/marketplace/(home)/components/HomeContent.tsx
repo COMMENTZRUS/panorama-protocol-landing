@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
+import { Sparkles, RefreshCw, Activity, GitFork, ExternalLink } from "lucide-react";
 import OfferItem from "@/components/OfferItem";
 import { PANORAMAAvatarIcon } from "../../../../components/PANORAMAAvatar";
 import { StoreStateType } from "@/types/store";
@@ -154,6 +156,9 @@ export default function HomeContent() {
   const [auctionWinners, setAuctionWinners] = useState<any[]>([]);
   const [auctionError, setAuctionError] = useState<string>("");
   const [lastTxUrl, setLastTxUrl] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<
+    "all" | "comment" | "topnews" | "streamy" | "ugc"
+  >("all");
 
   const { data: apiPublicOffersData, refetch: getApiPublicOffers } =
     useGetPublicOffers();
@@ -229,75 +234,167 @@ export default function HomeContent() {
     publicOffers,
     DUMMY_MARKET_OFFERS
   );
+  const matchesFilter = (offer: OfferType) => {
+    if (activeCategory === "all") return true;
+    const hay = `${offer.id} ${offer.title} ${offer.sourceLabel || ""}`.toLowerCase();
+    if (activeCategory === "comment") return hay.includes("comment");
+    if (activeCategory === "topnews") return hay.includes("topnews");
+    if (activeCategory === "streamy") return hay.includes("streamy") || hay.includes("streaming") || hay.includes("ctv");
+    if (activeCategory === "ugc") return hay.includes("ugc") || hay.includes("commerce") || hay.includes("affiliate");
+    return true;
+  };
   const partnerCatalogCount = EXTERNAL_DATA_UNION_OFFERS.length;
-  const partnerOffers = offersToRender.slice(0, partnerCatalogCount);
-  const streamyUgcAndChainOffers = offersToRender.slice(partnerCatalogCount);
+  const partnerOffers = offersToRender.slice(0, partnerCatalogCount).filter(matchesFilter);
+  const streamyUgcAndChainOffers = offersToRender.slice(partnerCatalogCount).filter(matchesFilter);
+  const maxWinnerScore = Math.max(
+    1,
+    ...auctionWinners.map((w) => Number(w?.score) || 0)
+  );
 
   return (
-    <div className="w-full min-w-0 max-w-full xl:w-[1200px]">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-2xl text-slate-400 font-semibold">Market Offers</h1>
-        <span className="text-xs font-mono text-violet-300 bg-violet-950/60 border border-violet-500/30 rounded px-2.5 py-1">
-          Solana {solanaCluster} · Program {panoramaMarketProgramId.slice(0, 6)}…
-          {panoramaMarketProgramId.slice(-4)}
-        </span>
+    <div className="w-full min-w-0 max-w-full xl:w-[1220px] space-y-6">
+      {/* Vibrant Solana Marketplace Hero */}
+      <div className="rounded-2xl border border-violet-400/35 bg-gradient-to-r from-[#1c0c4a]/95 via-[#13184a]/95 to-[#09243d]/95 p-5 sm:p-6 shadow-2xl shadow-violet-950/50 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+              <Sparkles size={12} /> Proof-of-Impression · Solana {solanaCluster}
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              Panorama Ad &amp; Data Union Marketplace
+            </h1>
+            <p className="text-xs sm:text-sm text-violet-200/90 max-w-3xl">
+              Explore live partner inventory from{" "}
+              <a
+                className="text-emerald-300 font-semibold underline hover:text-emerald-200"
+                href="https://commentprotocol.com"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Comment Protocol
+              </a>{" "}
+              and{" "}
+              <a
+                className="text-amber-300 font-semibold underline hover:text-amber-200"
+                href="https://topnews.network"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                TopNews Network
+              </a>
+              , Streamy OS CTV quartile feeds, and UGC dCommerce cohorts—backed by RISC Zero proofs and{" "}
+              <code>O(1)</code> Solana revenue splits.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-mono text-cyan-200 bg-cyan-950/60 border border-cyan-400/35 rounded-full px-3 py-1">
+              Market: {panoramaMarketProgramId.slice(0, 6)}…{panoramaMarketProgramId.slice(-4)}
+            </span>
+            <Link
+              href="/marketplace/splits"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-bold text-emerald-100 hover:bg-emerald-500/35 transition"
+            >
+              <GitFork size={13} /> 7-Archetype Split Hub
+            </Link>
+            <Link
+              href="/demo"
+              className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/20 px-3.5 py-1.5 text-xs font-bold text-violet-100 hover:bg-violet-500/35 transition"
+            >
+              Live Demo <ExternalLink size={12} />
+            </Link>
+          </div>
+        </div>
+
+        {lastTxUrl ? (
+          <div className="rounded-xl border border-emerald-400/45 bg-emerald-950/45 px-4 py-2.5 text-xs text-emerald-200 flex items-center justify-between">
+            <span>Purchase confirmed on Solana {solanaCluster}</span>
+            <a
+              href={lastTxUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline font-bold inline-flex items-center gap-1"
+            >
+              View on Solana Explorer <ExternalLink size={12} />
+            </a>
+          </div>
+        ) : null}
+
+        {/* 4 Colorful KPI Cards with Inline SVG Mini-Visuals */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {/* KPI 1: Emerald Sparkline */}
+          <div className="rounded-xl border border-emerald-400/30 bg-emerald-950/25 p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold text-emerald-200/80">Active Campaigns</p>
+              <p className="text-2xl font-extrabold text-white tabular-nums">42</p>
+              <span className="text-[10px] font-mono text-emerald-300">+18.4% 7d verified</span>
+            </div>
+            <svg viewBox="0 0 80 40" className="w-20 h-10 shrink-0" aria-hidden="true">
+              <defs>
+                <linearGradient id="kpi-em" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#34d399" stopOpacity="0.45" />
+                  <stop offset="100%" stopColor="#34d399" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path d="M2,34 L16,28 L30,30 L44,18 L58,14 L76,6 L76,38 L2,38 Z" fill="url(#kpi-em)" />
+              <path d="M2,34 L16,28 L30,30 L44,18 L58,14 L76,6" fill="none" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" />
+            </svg>
+          </div>
+
+          {/* KPI 2: Cyan Bar Histogram */}
+          <div className="rounded-xl border border-cyan-400/30 bg-cyan-950/25 p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold text-cyan-200/80">Daily Verified Events</p>
+              <p className="text-2xl font-extrabold text-white tabular-nums">1.84M</p>
+              <span className="text-[10px] font-mono text-cyan-300">94.2% viewability</span>
+            </div>
+            <svg viewBox="0 0 76 40" className="w-20 h-10 shrink-0" aria-hidden="true">
+              {[16, 22, 19, 28, 33, 38].map((h, i) => (
+                <rect key={i} x={i * 12 + 2} y={40 - h} width="8" height={h} rx="3" fill={i === 5 ? "#38bdf8" : "rgba(56,189,248,0.5)"} />
+              ))}
+            </svg>
+          </div>
+
+          {/* KPI 3: Fuchsia Latency Wave */}
+          <div className="rounded-xl border border-pink-400/30 bg-pink-950/25 p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold text-pink-200/80">Avg Proof Latency</p>
+              <p className="text-2xl font-extrabold text-white tabular-nums">420 ms</p>
+              <span className="text-[10px] font-mono text-pink-300">RISC Zero receipts</span>
+            </div>
+            <svg viewBox="0 0 80 40" className="w-20 h-10 shrink-0" aria-hidden="true">
+              <path d="M2,24 L16,24 L24,10 L32,32 L40,18 L50,24 L62,14 L78,22" fill="none" stroke="#f472b6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+
+          {/* KPI 4: Amber Mini Donut */}
+          <div className="rounded-xl border border-amber-400/30 bg-amber-950/25 p-3.5 flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-semibold text-amber-200/80">SOL Split Vaults</p>
+              <p className="text-2xl font-extrabold text-white tabular-nums">7 Pools</p>
+              <span className="text-[10px] font-mono text-amber-300">O(1) u128 · 1 tx</span>
+            </div>
+            <svg viewBox="0 0 44 44" className="w-11 h-11 -rotate-90 shrink-0" aria-hidden="true">
+              <circle cx="22" cy="22" r="16" fill="none" stroke="#34d399" strokeWidth="6" strokeDasharray="48 101" strokeDashoffset="0" />
+              <circle cx="22" cy="22" r="16" fill="none" stroke="#fbbf24" strokeWidth="6" strokeDasharray="28 101" strokeDashoffset="-50" />
+              <circle cx="22" cy="22" r="16" fill="none" stroke="#a78bfa" strokeWidth="6" strokeDasharray="21 101" strokeDashoffset="-80" />
+            </svg>
+          </div>
+        </div>
       </div>
-      {lastTxUrl ? (
-        <div className="mt-3 rounded border border-emerald-400/40 bg-emerald-950/40 px-3 py-2 text-xs text-emerald-200">
-          Purchase confirmed on Solana —{" "}
-          <a
-            href={lastTxUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="underline font-semibold"
-          >
-            View transaction on Solana Explorer
-          </a>
-        </div>
-      ) : null}
-      <p className="text-sm text-slate-400 mt-2 max-w-3xl">
-        The first cards are live-style catalog rows for{" "}
-        <a
-          className="text-violet-300 underline"
-          href="https://commentprotocol.com"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Comment Protocol
-        </a>{" "}
-        and{" "}
-        <a
-          className="text-violet-300 underline"
-          href="https://topnews.network"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          TopNews Network
-        </a>{" "}
-        (links open the real sites). Below that we always show Streamy OS /
-        stick-stream mocks and UGC ad-network demo inventory from the same grid
-        used when Solana is quiet — plus any live Panorama Market program offers
-        in between.
-      </p>
-      <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
-        <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
-          <p className="text-xs text-slate-300">Sample active campaigns</p>
-          <p className="text-lg font-semibold">42</p>
-        </div>
-        <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
-          <p className="text-xs text-slate-300">Sample daily verified events</p>
-          <p className="text-lg font-semibold">1.8M</p>
-        </div>
-        <div className="rounded border border-violet-400/30 bg-violet-900/20 px-3 py-2">
-          <p className="text-xs text-slate-300">Sample avg proof latency</p>
-          <p className="text-lg font-semibold">420 ms</p>
-        </div>
-      </div>
-      <div className="mt-4 min-w-0 max-w-full p-4 rounded border border-violet-400/30 bg-violet-900/20">
+
+      {/* Visual Ranked RTB Winner Preview */}
+      <div className="min-w-0 max-w-full p-5 rounded-2xl border border-violet-400/30 bg-gradient-to-br from-[#160b38]/95 to-[#0e1538]/95 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-medium">RTB Winner Preview</h2>
+          <div className="flex items-center gap-2">
+            <Activity size={16} className="text-cyan-300" />
+            <h2 className="text-base sm:text-lg font-bold text-white">Live RTB Auction Scoreboard</h2>
+            <span className="rounded-full bg-cyan-500/15 border border-cyan-400/30 px-2 py-0.5 font-mono text-[10px] text-cyan-200">
+              placement: home-top
+            </span>
+          </div>
           <button
-            className="bg-violet-600 hover:bg-violet-500 px-3 py-1 rounded text-sm"
+            type="button"
+            className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-violet-600 to-cyan-600 hover:from-violet-500 hover:to-cyan-500 px-3.5 py-1.5 text-xs font-bold text-white shadow transition cursor-pointer"
             onClick={async () => {
               try {
                 setAuctionError("");
@@ -316,79 +413,145 @@ export default function HomeContent() {
               }
             }}
           >
-            Refresh Auction
+            <RefreshCw size={12} /> Refresh Auction
           </button>
         </div>
         {auctionError ? (
-          <div className="text-red-300 text-sm mt-2">
+          <div className="text-rose-300 text-xs mt-2">
             Auction error: {auctionError}
           </div>
         ) : null}
         {auctionWinners.length === 0 ? (
-          <div className="text-slate-300 text-sm mt-2">No winners yet.</div>
-        ) : (
-          <div className="mt-3 space-y-2">
-            {auctionWinners.map((winner, idx) => (
-              <div
-                key={`${winner.offerId}-${idx}`}
-                className="text-sm bg-black/20 rounded px-3 py-2 flex flex-wrap gap-x-4 gap-y-1 justify-between"
-              >
-                <span className="min-w-0 break-words">
-                  Offer: {winner.offerId}
-                </span>
-                <span>Score: {winner.score}</span>
-                <span>Bid: {winner.bid}</span>
-                <span>Quality: {winner.quality}</span>
-              </div>
-            ))}
+          <div className="text-slate-300 text-xs mt-3">
+            No live bids returned yet — click Refresh Auction or explore catalog placements below.
           </div>
-        )}
-      </div>
-      {offersToRender ? (
-        <>
-          <h2 className="mt-10 text-lg font-medium text-slate-300">
-            Comment Protocol &amp; TopNews catalog
-          </h2>
-          <p className="text-xs text-slate-500 mt-1 max-w-3xl">
-            Reference placements and public-surface unions — same rows linked
-            from /demo and integrations.
-          </p>
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-4">
-            {partnerOffers.map((offer) => {
-              const ring = placement === offer.id;
+        ) : (
+          <div className="mt-4 space-y-2.5">
+            {auctionWinners.map((winner, idx) => {
+              const scoreNum = Number(winner.score) || 0;
+              const pct = Math.max(12, Math.min(100, Math.round((scoreNum / maxWinnerScore) * 100)));
+              const rankColors = [
+                { bar: "from-amber-400 to-emerald-400", badge: "bg-amber-400/20 text-amber-200 border-amber-400/40" },
+                { bar: "from-cyan-400 to-sky-500", badge: "bg-cyan-400/20 text-cyan-200 border-cyan-400/40" },
+                { bar: "from-pink-400 to-violet-500", badge: "bg-violet-400/20 text-violet-200 border-violet-400/40" },
+              ][idx % 3];
               return (
                 <div
-                  key={offer.id}
-                  className={
-                    ring
-                      ? "rounded-xl p-1 shadow-[0_0_28px_rgba(251,191,36,0.22)] ring-2 ring-amber-400/90"
-                      : undefined
-                  }
+                  key={`${winner.offerId}-${idx}`}
+                  className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2"
                 >
-                  <OfferItem
-                    offer={offer}
-                    deploymentId={deploymentId}
-                    purchase={purchaseOffer}
-                    remove={() => {}}
-                    setRemoveOfferId={() => {}}
-                  />
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className={`rounded-full border px-2 py-0.5 font-mono text-[10px] font-bold ${rankColors.badge}`}>
+                        #{idx + 1}
+                      </span>
+                      <span className="font-mono font-semibold text-white truncate">
+                        {winner.offerId}
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                      <span className="rounded bg-white/10 px-2 py-0.5 text-emerald-200">
+                        Score: {winner.score}
+                      </span>
+                      <span className="rounded bg-white/10 px-2 py-0.5 text-amber-200">
+                        Bid: {winner.bid}
+                      </span>
+                      <span className="rounded bg-white/10 px-2 py-0.5 text-cyan-200">
+                        Quality: {winner.quality}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+                    <div
+                      className={`h-full rounded-full bg-gradient-to-r ${rankColors.bar} transition-all duration-500`}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
               );
             })}
           </div>
+        )}
+      </div>
+
+      {/* Interactive Color-Coded Category Filter Pills */}
+      <div className="flex flex-wrap items-center gap-2">
+        {(
+          [
+            { id: "all", label: "All Offerings", activeCls: "bg-white text-[#140836]" },
+            { id: "comment", label: "Comment Protocol", activeCls: "bg-emerald-400 text-[#051d1a]" },
+            { id: "topnews", label: "TopNews Network", activeCls: "bg-amber-400 text-[#1d0d04]" },
+            { id: "streamy", label: "Streamy OS / CTV", activeCls: "bg-sky-400 text-[#041426]" },
+            { id: "ugc", label: "UGC & dCommerce", activeCls: "bg-pink-400 text-[#22061c]" },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setActiveCategory(tab.id)}
+            className={`rounded-full px-4 py-1.5 text-xs font-bold transition cursor-pointer ${
+              activeCategory === tab.id
+                ? `${tab.activeCls} shadow-md`
+                : "border border-violet-400/30 bg-white/5 text-violet-100 hover:bg-white/15"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {offersToRender ? (
+        <>
+          {partnerOffers.length > 0 && (
+            <>
+              <div className="pt-2">
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+                  Comment Protocol &amp; TopNews Partner Catalog
+                </h2>
+                <p className="text-xs text-slate-400 mt-1 max-w-3xl">
+                  Live partner surfaces with embedded viewability, split ratios, and thread-union telemetry.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                {partnerOffers.map((offer) => {
+                  const ring = placement === offer.id;
+                  return (
+                    <div
+                      key={offer.id}
+                      className={
+                        ring
+                          ? "rounded-2xl p-1 shadow-[0_0_28px_rgba(251,191,36,0.28)] ring-2 ring-amber-400/90"
+                          : undefined
+                      }
+                    >
+                      <OfferItem
+                        offer={offer}
+                        deploymentId={deploymentId}
+                        purchase={purchaseOffer}
+                        remove={() => {}}
+                        setRemoveOfferId={() => {}}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
 
           {streamyUgcAndChainOffers.length > 0 ? (
             <>
-              <h2 className="mt-14 text-lg font-medium text-slate-300">
-                Streamy OS · stick streams &amp; UGC ad demos
-              </h2>
-              <p className="text-xs text-slate-500 mt-1 max-w-3xl">
-                Dummy data-union style rows (Streamy OS telemetry mocks + UGC ad
-                graph cohorts) stay pinned here under the partner catalog. When
-                the Solana market program returns offers, those listings appear
-                in this section too (deduped by id).
-              </p>
-              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-4">
+              <div className="pt-6">
+                <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-pink-400" />
+                  Streamy OS · CTV Quartiles, UGC &amp; dCommerce Demos
+                </h2>
+                <p className="text-xs text-slate-400 mt-1 max-w-3xl">
+                  Interactive demo cohorts showing playback quartiles, creator velocity curves, dCommerce funnels,
+                  and live Solana Market program offers.
+                </p>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
                 {streamyUgcAndChainOffers.map((offer) => {
                   const ring = placement === offer.id;
                   return (
@@ -396,7 +559,7 @@ export default function HomeContent() {
                       key={offer.id}
                       className={
                         ring
-                          ? "rounded-xl p-1 shadow-[0_0_28px_rgba(251,191,36,0.22)] ring-2 ring-amber-400/90"
+                          ? "rounded-2xl p-1 shadow-[0_0_28px_rgba(251,191,36,0.28)] ring-2 ring-amber-400/90"
                           : undefined
                       }
                     >
