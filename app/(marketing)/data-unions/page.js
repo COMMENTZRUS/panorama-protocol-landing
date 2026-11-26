@@ -136,17 +136,34 @@ export default function DataUnionsPage() {
       </section>
 
       <section className="copy">
-        <h3>Automatic revenue splits on Solana</h3>
+        <h3>Automatic O(1) revenue splits &amp; Zero-PII Merkle epochs on Solana</h3>
         <p>
-          Paying multiple contributors on a single ad campaign is normally an accounting headache. On Panorama,{" "}
-          <strong>programmable payout splitters</strong> divide verified campaign proceeds as soon as proof checks
-          clear—no manual monthly invoices or spreadsheet reconciliations.
+          Paying thousands of contributors on a single ad campaign is normally an accounting and gas nightmare. On
+          Panorama, our audited{" "}
+          <strong>
+            <Link href="/marketplace/splits">panorama-splitter</Link>
+          </strong>{" "}
+          Solana program divides verified SOL or USDC campaign proceeds in constant O(1) compute—with strict isolation
+          between dynamic share pools and Data Union Merkle reserves.
         </p>
-        <p>
-          One verified settlement on Solana can simultaneously route the publisher&apos;s cut, the creator&apos;s
-          commission, and the Data Union pool share under rules everyone agreed to upfront. Track current Data Union API
-          and contract milestones on the <Link href="/roadmap">roadmap</Link>.
-        </p>
+        <ul>
+          <li>
+            <strong>Unlinkable Zero-PII Claims:</strong> Campaign revenue settles into the cohort&apos;s{" "}
+            <code>split_vault</code> PDA in a single transfer. At epoch close, a domain-separated SHA-256{" "}
+            <code>merkle_root</code> (bound to the pool PDA + epoch index) is posted on-chain so opt-in viewers claim
+            to fresh, unlinkable payout wallets via <code>claim_merkle_epoch</code>.
+          </li>
+          <li>
+            <strong>Sybil Caps &amp; One-Claim Receipts:</strong> Per-wallet contribution caps stop single-actor
+            farming, while on-chain <code>EpochClaimReceipt</code> PDAs guarantee each claimant can claim at most once
+            per epoch.
+          </li>
+          <li>
+            <strong>Composable Chained Splits:</strong> One verified settlement can simultaneously pay a publisher
+            host, a creator/editor chain, a time-bounded referrer, and a Data Union pool under rules everyone agreed to
+            upfront.
+          </li>
+        </ul>
       </section>
 
       <section className="cta">

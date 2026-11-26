@@ -83,10 +83,16 @@ export const roadmapLedger = [
       "The core verification loop: checking viewability and playback via RISC Zero, verifying receipts, and recording payouts on Solana.",
     rows: [
       {
+        status: "Live Now",
+        deliverable: "Solana O(1) Revenue Splitter (panorama-splitter) & 7-Archetype Split Hub",
+        detail:
+          "Anchor 0.31.1 program (E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf) live on Solana devnet splitting SOL & SPL tokens (USDC) across all 7 pool archetypes—Publisher Syndicates (with chained vaults), Zero-PII Data Unions, UGC Creative, Comment Threads, Streamy Video, Prover/Optimizer Infra, and Time-Bounded Referrals—interactive at /marketplace/splits.",
+      },
+      {
         status: "Implemented",
         deliverable: "Solana Anchor program (panorama-market)",
         detail:
-          "Anchor 0.31.1 program (6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY) managing six PDAs on Solana devnet: market_config, deployment, offer, grant, access_record, and settlement.",
+          "Anchor 0.31.1 program (6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY) live and initialized on Solana devnet managing six PDAs: market_config, deployment, offer, grant, access_record, and settlement.",
       },
       {
         status: "Implemented",
@@ -227,10 +233,16 @@ export const roadmapLedger = [
           "Publish a machine-readable OpenAPI schema so integrators can generate typed clients and validate requests in CI.",
       },
       {
-        status: "Research",
-        deliverable: "zkRTB blind bidding & Solana splitter contracts",
+        status: "Implemented",
+        deliverable: "Deterministic 7-archetype split engines & SHA-256 Merkle epochs",
         detail:
-          "Prove audience cohort eligibility in zero knowledge without leaking viewer identity, paired with automated multi-party Solana payout splits.",
+          "BigInt allocation engines in market-api (POST /v1/splits/:id/compute-epoch) with Sybil caps, bot-spam filtering, 25% referral ceilings, and unlinkable SplitPool-bound Merkle proofs for Data Unions and community pools.",
+      },
+      {
+        status: "Research",
+        deliverable: "zkRTB blind bidding",
+        detail:
+          "Prove audience cohort eligibility in zero knowledge without leaking viewer identity, settling directly into Panorama O(1) Solana splitter vaults.",
       },
     ],
   },
@@ -268,7 +280,7 @@ export const horizonLater = {
   bullets: [
     "Benchmark a constrained zkRTB prototype (proving latency, verifier cost, and auction clearing speed).",
     "Build passkey / fiat-friendly onboarding so traditional brands can buy inventory without managing Solana wallets directly.",
-    "Prototype Solana multi-party payout splitters for publishers, creators, and Data Union pools.",
+    "Connect panorama-market settlement payouts directly into panorama-splitter parent and child vaults on devnet and prepare mainnet-beta audits.",
     "Add jurisdictional placement policies (category blocklists, geo rules, and compliance windows) enforced at decision and verification time.",
   ],
 };

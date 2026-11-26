@@ -10,6 +10,12 @@ export const DEFAULT_PANORAMA_SPLITTER_PROGRAM_ID =
 
 export const POOL_KIND_PUBLISHER_SYNDICATE = 0;
 export const POOL_KIND_DATA_UNION = 1;
+export const POOL_KIND_UGC_CREATIVE = 2;
+export const POOL_KIND_COMMENT_THREAD = 3;
+export const POOL_KIND_STREAMY_VIDEO = 4;
+export const POOL_KIND_INFRA_PROVER = 5;
+export const POOL_KIND_REFERRAL_BOUNTY = 6;
+export type SplitPoolKind = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export const RPS_PRECISION = BigInt("1000000000000000000");
 
 const U64_MAX = BigInt("18446744073709551615");
@@ -167,7 +173,7 @@ function splTransferKeys(spl?: SplTransferAccounts): AccountMeta[] {
 export async function buildInitializeSplitPoolIx(params: {
   admin: PublicKey;
   poolIdBytes32: Uint8Array;
-  poolKind: 0 | 1;
+  poolKind: SplitPoolKind;
   paymentMint?: PublicKey;
   splInit?: SplInitAccounts;
   programId?: PublicKey;
@@ -216,6 +222,7 @@ export async function buildSetMemberSharesIx(params: {
   splitPoolPda: PublicKey;
   member: PublicKey;
   newShares: bigint;
+  expiresAtUnix?: bigint;
   splVault?: SplVaultAccounts;
   programId?: PublicKey;
 }): Promise<TransactionInstruction> {
@@ -223,9 +230,10 @@ export async function buildSetMemberSharesIx(params: {
   const [splitVaultPda] = findSplitVaultPda(params.splitPoolPda, programId);
   const [memberSharePda] = findMemberSharePda(params.splitPoolPda, params.member, programId);
   const disc = await anchorDiscriminator("set_member_shares");
-  const data = new Uint8Array(16);
+  const data = new Uint8Array(24);
   data.set(disc, 0);
   data.set(u64Le(params.newShares), 8);
+  data.set(i64Le(params.expiresAtUnix ?? BigInt(0)), 16);
 
   return new TransactionInstruction({
     programId,
@@ -239,6 +247,78 @@ export async function buildSetMemberSharesIx(params: {
       ...splReadKeys(params.splVault),
     ],
     data: Buffer.from(data),
+  });
+}
+
+export async function buildExpireMemberShareIx(params: {
+  splitPoolPda: PublicKey;
+  member: PublicKey;
+  splVault?: SplVaultAccounts;
+  programId?: PublicKey;
+}): Promise<TransactionInstruction> {
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const [splitVaultPda] = findSplitVaultPda(params.splitPoolPda, programId);
+  const [memberSharePda] = findMemberSharePda(params.splitPoolPda, params.member, programId);
+  const disc = await anchorDiscriminator("expire_member_share");
+
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.splitPoolPda, isSigner: false, isWritable: true },
+      { pubkey: splitVaultPda, isSigner: false, isWritable: false },
+      { pubkey: memberSharePda, isSigner: false, isWritable: true },
+      ...splReadKeys(params.splVault),
+    ],
+    data: Buffer.from(disc),
+  });
+}
+
+export async function buildMigrateMemberShareIx(params: {
+  payer: PublicKey;
+  splitPoolPda: PublicKey;
+  member: PublicKey;
+  programId?: PublicKey;
+}): Promise<TransactionInstruction> {
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const [memberSharePda] = findMemberSharePda(params.splitPoolPda, params.member, programId);
+  const disc = await anchorDiscriminator("migrate_member_share");
+
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.payer, isSigner: true, isWritable: true },
+      { pubkey: params.splitPoolPda, isSigner: false, isWritable: false },
+      { pubkey: memberSharePda, isSigner: false, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+    ],
+    data: Buffer.from(disc),
+  });
+}
+
+export async function buildPushClaimToChildPoolIx(params: {
+  parentPoolPda: PublicKey;
+  childPoolPda: PublicKey;
+  splTransfer?: SplTransferAccounts;
+  programId?: PublicKey;
+}): Promise<TransactionInstruction> {
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const [parentVaultPda] = findSplitVaultPda(params.parentPoolPda, programId);
+  const [childVaultPda] = findSplitVaultPda(params.childPoolPda, programId);
+  const [parentMemberSharePda] = findMemberSharePda(params.parentPoolPda, childVaultPda, programId);
+  const disc = await anchorDiscriminator("push_claim_to_child_pool");
+
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.parentPoolPda, isSigner: false, isWritable: true },
+      { pubkey: parentVaultPda, isSigner: false, isWritable: true },
+      { pubkey: params.childPoolPda, isSigner: false, isWritable: true },
+      { pubkey: childVaultPda, isSigner: false, isWritable: true },
+      { pubkey: parentMemberSharePda, isSigner: false, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      ...splTransferKeys(params.splTransfer),
+    ],
+    data: Buffer.from(disc),
   });
 }
 
