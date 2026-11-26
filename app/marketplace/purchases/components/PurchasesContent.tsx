@@ -1,15 +1,12 @@
 "use client";
-import MarketJson from "@/abi/Market.json";
-import AccessPermissionsJson from "@/abi/AccessPermissions.json";
-import { StoreStateType } from "@/types/store";
-import { useSelector } from "react-redux";
+
 import { useEffect, useState } from "react";
-import { Contract, EventLog, ethers } from "ethers";
 import { GrantType } from "@/types/grants";
 import { mergeGrantsWithCatalog } from "@/data/externalDataUnionOffers";
 import GrantItem from "@/components/GrantItem";
 import { PANORAMAAvatarIcon } from "../../../../components/PANORAMAAvatar";
-import { marketAddress, defaultRPC } from "@/web3/config";
+import { useSolanaWallet } from "@/hooks";
+import { fetchAccessGrantsForGrantee } from "@/lib/onchain/panoramaMarket";
 
 const DUMMY_GRANTS: GrantType[] = [
   {
@@ -28,75 +25,43 @@ const DUMMY_GRANTS: GrantType[] = [
   },
 ];
 
-export default function OffersContent() {
-  const [access, setAccessContract] = useState<Contract | null>(null);
+export default function PurchasesContent() {
+  const { publicKey, connection } = useSolanaWallet();
   const [grantList, setGrantList] = useState<GrantType[] | null>(null);
 
-  const { deploymentId } = useSelector(
-    (state: StoreStateType) => state.contract
-  );
-
-  const getMarketContract = async () => {
-    try {
-      const provider = new ethers.JsonRpcProvider(defaultRPC);
-      const marketplaceContract = new Contract(
-        marketAddress,
-        MarketJson.abi,
-        provider
-      );
-
-      const accessAddr = await marketplaceContract.accessPermissions();
-      if (!ethers.isAddress(accessAddr)) return;
-      const accessContract = new Contract(
-        accessAddr,
-        AccessPermissionsJson.abi,
-        provider
-      );
-      setAccessContract(accessContract);
-    } catch {
-      // ignore offline RPC failures; catalog & demo grants still render
-    }
-  };
-
-  const getGrants = async (targetDeploymentId: string, contract: Contract) => {
-    const filter = contract.filters.AccessSet(null, targetDeploymentId);
-    const events = await contract.queryFilter(filter);
-    const collected: GrantType[] = [];
-    const alreadySeen = new Set<string>();
-
-    for (const event of events) {
-      if (!(event instanceof EventLog) || event.args === undefined) continue;
-      const grantorDeploymentId = event.args[0];
-      const dataId = event.args[2];
-      const dedupKey = `${String(grantorDeploymentId)}:${String(targetDeploymentId)}:${String(dataId)}`;
-      if (alreadySeen.has(dedupKey)) continue;
-      alreadySeen.add(dedupKey);
-
-      const [requiredFlags, readRoles, expires] = await contract.getPermissions(
-        grantorDeploymentId,
-        targetDeploymentId,
-        dataId
-      );
-      collected.push({
-        dataId,
-        grantorDeploymentId,
-        requiredFlags: requiredFlags.toString(),
-        readRoles: readRoles.toString(),
-        expires: expires.toString(),
-      });
-    }
-    setGrantList(collected);
-  };
-
   useEffect(() => {
-    void getMarketContract();
-  }, []);
-
-  useEffect(() => {
-    if (deploymentId && access) {
-      void getGrants(deploymentId, access);
-    }
-  }, [deploymentId, access]);
+    let cancelled = false;
+    const loadGrants = async () => {
+      if (!publicKey) {
+        setGrantList([]);
+        return;
+      }
+      try {
+        const decoded = await fetchAccessGrantsForGrantee(connection, publicKey);
+        if (cancelled) return;
+        const mapped: GrantType[] = decoded
+          .filter((g) => g.active)
+          .map((g) => ({
+            dataId: g.offerId,
+            grantorDeploymentId: g.deploymentId,
+            requiredFlags: "solana-pda-grant",
+            readRoles: g.readRoles,
+            expires: g.expiresAt.toString(),
+            grantPda: g.address.toBase58(),
+          }));
+        setGrantList(mapped);
+      } catch {
+        if (!cancelled) {
+          // ignore offline RPC failures; catalog & demo grants still render
+          setGrantList([]);
+        }
+      }
+    };
+    void loadGrants();
+    return () => {
+      cancelled = true;
+    };
+  }, [publicKey, connection]);
 
   const grantsToRender = mergeGrantsWithCatalog(grantList, DUMMY_GRANTS);
 
@@ -108,8 +73,9 @@ export default function OffersContent() {
             Your Purchased Dataset Grants
           </h1>
           <p className="text-sm text-slate-300 mt-1 max-w-3xl">
-            Live catalog grants from Comment Protocol and TopNews Network appear first; demo grants fill in until
-            on-chain AccessRegistry events are indexed for your deployment.
+            Live catalog grants from Comment Protocol and TopNews Network appear
+            first; demo grants fill in until on-chain Solana AccessGrant PDAs
+            are indexed for your connected wallet.
           </p>
           <br />
           <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-2">

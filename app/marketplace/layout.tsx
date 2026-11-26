@@ -5,7 +5,7 @@ import "@fontsource/roboto/700.css";
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Header from "@/components/Header";
-import { ReduxProvider, WagmiProvider, QueryProvider } from "@/providers";
+import { ReduxProvider, SolanaProvider, QueryProvider } from "@/providers";
 import { MUIProvider } from "@/providers/MUIProvider";
 import { Alerts } from "@/components/Modals/Alerts";
 
@@ -28,11 +28,11 @@ export default function MarketplaceLayout({
       <ReduxProvider>
         <MUIProvider>
           <QueryProvider>
-            <WagmiProvider>
+            <SolanaProvider>
               <Header />
               <Alerts />
               {children}
-            </WagmiProvider>
+            </SolanaProvider>
           </QueryProvider>
         </MUIProvider>
       </ReduxProvider>

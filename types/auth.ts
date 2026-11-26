@@ -2,7 +2,7 @@ export interface AccountNoncePayload {
   data: {
     type: "market_accounts";
     attributes: {
-      account_address: `0x${string}`;
+      account_address: string;
     };
   };
 }
@@ -11,9 +11,9 @@ export interface AccountVerifyPayload {
   data: {
     type: "market_accounts";
     attributes: {
-      account_address: `0x${string}`;
+      account_address: string;
       message: string | null;
-      signature: `0x${string}`;
+      signature: string;
     };
   };
 }

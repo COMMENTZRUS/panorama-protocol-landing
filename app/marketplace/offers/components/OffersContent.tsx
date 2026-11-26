@@ -1,76 +1,79 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useEffect, useState } from "react";
 import OfferItem from "@/components/OfferItem";
 import { useSelector, useDispatch } from "react-redux";
 import { StoreStateType } from "@/types/store";
 import { PANORAMAAvatarIcon } from "@/components/PANORAMAAvatar";
-import MarketJson from "@/abi/Market.json";
-import { useContractWrite, useAccount } from "wagmi";
 import AddOfferDialog from "./AddOfferDialog";
-import { marketAddress, chainId } from "@/web3/config";
-import { Contract, Signer } from "ethers";
 import {
-  useEthersSigner,
+  useSolanaWallet,
   useGetPublicOffers,
   useDeleteOffer,
   useGetContractOffers,
 } from "@/hooks";
-import { setApiPublicOffers, setAccountOffers, setPublicOffers } from "@/store";
+import {
+  setApiPublicOffers,
+  setAccountOffers,
+  setPublicOffers,
+} from "@/store";
 import { OfferType } from "@/types/offers";
+import { buildRemoveOfferTransaction } from "@/lib/onchain/panoramaMarket";
+import { useAlertsService } from "@/components/services/useAlertsService";
 
 const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
   {
     id: "demo-owned-offer-1",
     deploymentId: "demo-deployment",
-    beneficiary: "0xYourWallet...Demo",
+    beneficiary: "YourSolanaWallet...Demo",
     title: "My UGC Channel — Ad Slot Inventory",
     description:
       "Demo listing: short-form UGC placements (pre-roll, mid-roll) with signed impression hooks for the Panorama ad network.",
     requiredFlags: "",
     term: "0",
-    price: "5",
+    price: "0.05",
   },
   {
     id: "demo-owned-offer-2",
     deploymentId: "demo-deployment",
-    beneficiary: "0xYourWallet...Demo",
+    beneficiary: "YourSolanaWallet...Demo",
     title: "dCommerce Drop — Wallet Checkout Cohort",
     description:
       "Demo owned grant: buyers who completed in-ad wallet purchases from your creator storefront campaigns.",
     requiredFlags: "",
     term: "259200",
-    price: "7",
+    price: "0.07",
   },
   {
     id: "demo-owned-offer-3",
     deploymentId: "demo-deployment",
-    beneficiary: "0xYourWallet...Demo",
+    beneficiary: "YourSolanaWallet...Demo",
     title: "UGC Proof-of-Impression Ready Feed",
     description:
       "Cohort tags aligned to PoI pipeline: correlation IDs, verified pod completes, and split-ready payout metadata.",
     requiredFlags: "",
     term: "0",
-    price: "6",
+    price: "0.06",
   },
   {
     id: "demo-owned-offer-4",
     deploymentId: "demo-deployment",
-    beneficiary: "0xYourWallet...Demo",
+    beneficiary: "YourSolanaWallet...Demo",
     title: "Streaming Stick Household UGC Graph",
     description:
       "Stick-app session graph for UGC ads + shoppable overlays — demo data for CTV-style retargeting without raw IDs.",
     requiredFlags: "",
     term: "86400",
-    price: "8",
+    price: "0.08",
   },
 ];
 
 export default function OffersContent() {
   const dispatch = useDispatch();
-  const ethersSigner = useEthersSigner({ chainId });
-  const { address } = useAccount();
+  const { address, publicKey, connection, cluster, sendTransaction } =
+    useSolanaWallet();
   const { getAccountOffers } = useGetContractOffers();
+  const { setSuccessAlert } = useAlertsService();
 
   const { deploymentId, accountOffers, publicOffers } = useSelector(
     (state: StoreStateType) => state.contract
@@ -79,37 +82,40 @@ export default function OffersContent() {
     (state: StoreStateType) => state.api_data
   );
 
-  const [marketContract, setMarketContract] = useState<Contract | null>(null);
   const [removeOfferId, setRemoveOfferId] = useState<string | null>(null);
-
   const { mutate: deleteOfferApiData } = useDeleteOffer(removeOfferId);
-
-  const {
-    isLoading, // to do - use this for processing notification
-    isSuccess: isRemoveSuccess,
-    write: remove,
-  } = useContractWrite({
-    address: marketAddress,
-    abi: MarketJson.abi,
-    functionName: "removeOffer",
-    chainId: chainId,
-  } as any);
-
-  const getMarketContract = async (signer: Signer) => {
-    const marketplaceContract = await new Contract(
-      marketAddress,
-      MarketJson.abi,
-      signer
-    );
-    setMarketContract(marketplaceContract);
-  };
-
   const { data: apiPublicOffersData, refetch: getApiPublicOffers } =
     useGetPublicOffers();
 
-  useEffect(() => {
-    ethersSigner && getMarketContract(ethersSigner);
-  }, [ethersSigner]);
+  const handleRemoveOffer = async (offerId: string) => {
+    if (!publicKey) {
+      throw new Error("Connect a Solana wallet before removing an offer.");
+    }
+    const transaction = await buildRemoveOfferTransaction({
+      connection,
+      authority: publicKey,
+      offerId,
+      cluster,
+    });
+    const signature = await sendTransaction(transaction);
+
+    deleteOfferApiData();
+    if (accountOffers) {
+      dispatch(
+        setAccountOffers(accountOffers.filter((item) => item.id !== offerId))
+      );
+    }
+    if (publicOffers) {
+      dispatch(
+        setPublicOffers(publicOffers.filter((item) => item.id !== offerId))
+      );
+    }
+    setRemoveOfferId(null);
+    setSuccessAlert(
+      "Offer Removed on Solana",
+      `Confirmed tx ${signature.slice(0, 12)}… on ${cluster}.`
+    );
+  };
 
   useEffect(() => {
     if (deploymentId) {
@@ -124,30 +130,10 @@ export default function OffersContent() {
   }, [apiPublicOffersData]);
 
   useEffect(() => {
-    if (apiPublicOffers && deploymentId && address && marketContract) {
-      getAccountOffers(marketContract, apiPublicOffers, deploymentId, address);
+    if (apiPublicOffers && address) {
+      void getAccountOffers(connection, apiPublicOffers, deploymentId, address);
     }
-  }, [apiPublicOffers, deploymentId, marketContract]);
-
-  useEffect(() => {
-    if (isRemoveSuccess && removeOfferId) {
-      deleteOfferApiData();
-      if (accountOffers) {
-        const filteredAccountOffers = accountOffers.filter(
-          (item) => item.id !== removeOfferId
-        );
-        dispatch(setAccountOffers(filteredAccountOffers));
-      }
-      if (publicOffers) {
-        const filteredPublicOffers = publicOffers.filter(
-          (item) => item.id !== removeOfferId
-        );
-
-        dispatch(setPublicOffers(filteredPublicOffers));
-      }
-      setRemoveOfferId(null);
-    }
-  }, [isRemoveSuccess]);
+  }, [apiPublicOffers, deploymentId, address, connection]);
 
   const offersToRender =
     Array.isArray(accountOffers) && accountOffers.length > 0
@@ -160,15 +146,13 @@ export default function OffersContent() {
         <h1 className="text-2xl text-slate-400 font-semibold">
           Your Market Offers
         </h1>
-        {marketContract && deploymentId && (
-          <AddOfferDialog
-            deploymentId={deploymentId}
-            contract={marketContract}
-          />
-        )}
+        {publicKey && deploymentId ? (
+          <AddOfferDialog deploymentId={deploymentId} />
+        ) : null}
       </div>
       <p className="text-sm text-slate-300 mt-2">
-        Showing demo inventory when connected account has no live offers yet.
+        Showing demo inventory when your connected Solana wallet has no live
+        offers yet.
       </p>
       {offersToRender ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-10">
@@ -179,7 +163,7 @@ export default function OffersContent() {
                 offer={offer}
                 deploymentId={deploymentId}
                 purchase={() => {}}
-                remove={remove}
+                remove={handleRemoveOffer}
                 setRemoveOfferId={setRemoveOfferId}
               />
             );

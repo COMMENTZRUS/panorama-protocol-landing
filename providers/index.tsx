@@ -1,3 +1,3 @@
 export * from "./ReduxProvider";
-export * from "./WagmiProvider";
+export * from "./SolanaProvider";
 export * from "./QueryProvider";

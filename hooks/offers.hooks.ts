@@ -29,8 +29,8 @@ export const useGetPublicOffers = (options?: {}) => {
 };
 
 export const useCreateOffer = (
-  offer_id: `0x${string}` | null,
-  account_address: `0x${string}` | undefined,
+  offer_id: string | null,
+  account_address: string | undefined,
   name: string,
   description: string,
   options?: {}

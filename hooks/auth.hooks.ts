@@ -11,7 +11,7 @@ import { setIsAuth, setNonce } from "@/store";
 const DEV_BYPASS_AUTH = isDevBypassAuthEnabled();
 
 export const useAccountNonce = (
-  account_address: `0x${string}` | undefined,
+  account_address: string | undefined,
   options?: {}
 ) => {
   const dispatch = useDispatch();
@@ -23,7 +23,7 @@ export const useAccountNonce = (
           data: {
             data: {
               attributes: {
-                nonce: "dev-nonce",
+                nonce: "dev-nonce-solana-1234",
               },
             },
           },
@@ -57,29 +57,39 @@ export const useAccountNonce = (
   );
 };
 
+export interface AccountVerifyOverrides {
+  account_address?: string;
+  message?: string | null;
+  signature?: string;
+}
+
 export const useAccountVerify = (
-  account_address: `0x${string}` | undefined,
+  account_address: string | undefined,
   message: string | null,
-  signature: `0x${string}` | undefined,
+  signature: string | undefined,
   options?: {}
 ) => {
   const dispatch = useDispatch();
   return useMutation(
     "AccountVerify",
-    () => {
+    (overrides?: AccountVerifyOverrides) => {
+      const targetAddress = overrides?.account_address ?? account_address;
+      const targetMessage = overrides?.message ?? message;
+      const targetSignature = overrides?.signature ?? signature;
+
       if (DEV_BYPASS_AUTH) {
         return Promise.resolve({
           data: {
             data: {
               attributes: {
                 access_token: "dev-access-token",
-                account_address,
+                account_address: targetAddress,
               },
             },
           },
         });
       }
-      if (!account_address || !message || !signature) {
+      if (!targetAddress || !targetMessage || !targetSignature) {
         return Promise.reject(
           "No account_address, message or signature provided!"
         );
@@ -88,9 +98,9 @@ export const useAccountVerify = (
         data: {
           type: "market_accounts",
           attributes: {
-            account_address,
-            message,
-            signature,
+            account_address: targetAddress,
+            message: targetMessage,
+            signature: targetSignature,
           },
         },
       };

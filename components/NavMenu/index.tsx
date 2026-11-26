@@ -14,11 +14,11 @@ import MenuIcon from "@mui/icons-material/Menu";
 import { CustomDivider } from "@/components/CustomDivider";
 import { cn } from "@/utils";
 import { usePathname } from "next/navigation";
-import { useDisconnect } from "wagmi";
+import { useSolanaWallet } from "@/hooks/web3.hooks";
 
 export function NavMenu() {
   const pathname = usePathname();
-  const { disconnect } = useDisconnect();
+  const { disconnect } = useSolanaWallet();
 
   return (
     <DropdownMenu>
@@ -50,7 +50,7 @@ export function NavMenu() {
         </Link>
         <CustomDivider />
         <DropdownMenuItem
-          onClick={() => disconnect()}
+          onClick={() => void disconnect()}
           className="focus:bg-main_gray cursor-pointer text-base rounded py-2 mx-1"
         >
           <LogoutIcon fontSize="small" className="mr-2" />
