@@ -445,3 +445,261 @@ export async function buildCreateMerkleEpochIx(params: {
     data: Buffer.from(data),
   });
 }
+
+export async function buildSyncPoolIx(params: {
+  splitPoolPda: PublicKey;
+  splVault?: SplVaultAccounts;
+  programId?: PublicKey;
+}): Promise<TransactionInstruction> {
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const [splitVaultPda] = findSplitVaultPda(params.splitPoolPda, programId);
+  const disc = await anchorDiscriminator("sync_pool");
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.splitPoolPda, isSigner: false, isWritable: true },
+      { pubkey: splitVaultPda, isSigner: false, isWritable: false },
+      ...splReadKeys(params.splVault),
+    ],
+    data: Buffer.from(disc),
+  });
+}
+
+export interface DecodedSplitPool {
+  admin: string;
+  pendingAdmin: string;
+  poolKind: number;
+  paymentMint: string;
+  vault: string;
+  vaultTokenAccount: string;
+  tokenDecimals: number;
+  totalShares: bigint;
+  memberCount: bigint;
+  accRewardPerShare: bigint;
+  totalAccountedReceived: bigint;
+  totalWithdrawn: bigint;
+  merkleReserved: bigint;
+  vaultRentReserve: bigint;
+  paused: boolean;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface DecodedMemberShare {
+  pool: string;
+  member: string;
+  shares: bigint;
+  accruedUnclaimed: bigint;
+  rewardDebtPerShare: bigint;
+  totalClaimed: bigint;
+  updatedAt: number;
+  bump: number;
+  expiresAt: number;
+  isLegacy: boolean;
+}
+
+const RPS_PRECISION_BIG = BigInt("1000000000000000000");
+
+/** Exact Anchor 8-byte account discriminators: sha256("account:<Name>")[0..8] */
+export const SPLIT_POOL_ACCOUNT_DISCRIMINATOR = new Uint8Array([108, 164, 157, 233, 93, 74, 144, 98]);
+export const MEMBER_SHARE_ACCOUNT_DISCRIMINATOR = new Uint8Array([147, 83, 53, 114, 23, 32, 6, 43]);
+export const MERKLE_EPOCH_ACCOUNT_DISCRIMINATOR = new Uint8Array([7, 239, 65, 4, 4, 49, 97, 159]);
+
+function hasDiscriminator(raw: Uint8Array, expected: Uint8Array): boolean {
+  if (raw.byteLength < 8) return false;
+  for (let i = 0; i < 8; i += 1) {
+    if (raw[i] !== expected[i]) return false;
+  }
+  return true;
+}
+
+export interface DecodedMerkleEpoch {
+  pool: string;
+  epochIndex: bigint;
+  merkleRoot: Uint8Array;
+  totalAllocated: bigint;
+  totalClaimed: bigint;
+  expiresAt: number;
+  closed: boolean;
+  createdAt: number;
+  bump: number;
+}
+
+function readU64LeView(view: DataView, offset: number): bigint {
+  const lo = BigInt(view.getUint32(offset, true));
+  const hi = BigInt(view.getUint32(offset + 4, true));
+  return lo + (hi << BigInt(32));
+}
+
+function readI64LeView(view: DataView, offset: number): bigint {
+  const u = readU64LeView(view, offset);
+  const signBit = BigInt(1) << BigInt(63);
+  return u >= signBit ? u - (BigInt(1) << BigInt(64)) : u;
+}
+
+function readU128LeView(view: DataView, offset: number): bigint {
+  const lo = readU64LeView(view, offset);
+  const hi = readU64LeView(view, offset + 8);
+  return lo + (hi << BigInt(64));
+}
+
+export function decodeSplitPoolAccount(raw: Uint8Array): DecodedSplitPool {
+  if (raw.byteLength < 285) {
+    throw new Error(`SplitPool account data too short (${raw.byteLength} < 285)`);
+  }
+  if (!hasDiscriminator(raw, SPLIT_POOL_ACCOUNT_DISCRIMINATOR)) {
+    throw new Error("Invalid SplitPool Anchor discriminator");
+  }
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  return {
+    admin: new PublicKey(raw.subarray(40, 72)).toBase58(),
+    pendingAdmin: new PublicKey(raw.subarray(72, 104)).toBase58(),
+    poolKind: raw[104],
+    paymentMint: new PublicKey(raw.subarray(105, 137)).toBase58(),
+    vault: new PublicKey(raw.subarray(137, 169)).toBase58(),
+    vaultTokenAccount: new PublicKey(raw.subarray(169, 201)).toBase58(),
+    tokenDecimals: raw[201],
+    totalShares: readU64LeView(view, 202),
+    memberCount: readU64LeView(view, 210),
+    accRewardPerShare: readU128LeView(view, 218),
+    totalAccountedReceived: readU64LeView(view, 234),
+    totalWithdrawn: readU64LeView(view, 242),
+    merkleReserved: readU64LeView(view, 250),
+    vaultRentReserve: readU64LeView(view, 258),
+    paused: raw[266] !== 0,
+    createdAt: Number(readI64LeView(view, 267)),
+    updatedAt: Number(readI64LeView(view, 275)),
+  };
+}
+
+export function decodeMemberShareAccount(raw: Uint8Array): DecodedMemberShare {
+  if (raw.byteLength !== 121 && raw.byteLength < 129) {
+    throw new Error(`Invalid MemberShare account length (${raw.byteLength}; expected 121 or >= 129)`);
+  }
+  if (!hasDiscriminator(raw, MEMBER_SHARE_ACCOUNT_DISCRIMINATOR)) {
+    throw new Error("Invalid MemberShare Anchor discriminator");
+  }
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  const isLegacy = raw.byteLength === 121;
+  return {
+    pool: new PublicKey(raw.subarray(8, 40)).toBase58(),
+    member: new PublicKey(raw.subarray(40, 72)).toBase58(),
+    shares: readU64LeView(view, 72),
+    accruedUnclaimed: readU64LeView(view, 80),
+    rewardDebtPerShare: readU128LeView(view, 88),
+    totalClaimed: readU64LeView(view, 104),
+    updatedAt: Number(readI64LeView(view, 112)),
+    bump: raw[120],
+    expiresAt: isLegacy ? 0 : Number(readI64LeView(view, 121)),
+    isLegacy,
+  };
+}
+
+export function decodeMerkleEpochAccount(raw: Uint8Array): DecodedMerkleEpoch {
+  if (raw.byteLength < 114) {
+    throw new Error(`MerkleEpoch account data too short (${raw.byteLength} < 114)`);
+  }
+  if (!hasDiscriminator(raw, MERKLE_EPOCH_ACCOUNT_DISCRIMINATOR)) {
+    throw new Error("Invalid MerkleEpoch Anchor discriminator");
+  }
+  const view = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
+  return {
+    pool: new PublicKey(raw.subarray(8, 40)).toBase58(),
+    epochIndex: readU64LeView(view, 40),
+    merkleRoot: new Uint8Array(raw.subarray(48, 80)),
+    totalAllocated: readU64LeView(view, 80),
+    totalClaimed: readU64LeView(view, 88),
+    expiresAt: Number(readI64LeView(view, 96)),
+    closed: raw[104] !== 0,
+    createdAt: Number(readI64LeView(view, 105)),
+    bump: raw[113],
+  };
+}
+
+function compareBytes32(a: Uint8Array, b: Uint8Array): number {
+  const len = Math.min(a.length, b.length);
+  for (let i = 0; i < len; i += 1) {
+    if (a[i] !== b[i]) return a[i] - b[i];
+  }
+  return a.length - b.length;
+}
+
+/** Locally verifies a SHA-256 Merkle proof against an on-chain `MerkleEpoch.merkle_root`. */
+export async function verifyMerkleProofAgainstRoot(params: {
+  splitPoolPda: PublicKey;
+  epochIndex: bigint;
+  claimant: PublicKey;
+  amountLamports: bigint;
+  proof: Uint8Array[];
+  expectedRoot: Uint8Array;
+}): Promise<boolean> {
+  if (params.proof.length > 32 || params.expectedRoot.length !== 32) return false;
+  const leafDomain = new TextEncoder().encode("panorama-splitter-leaf-v1");
+  const nodeDomain = new TextEncoder().encode("panorama-splitter-node-v1");
+  const leafInput = new Uint8Array(leafDomain.length + 32 + 8 + 32 + 8);
+  let off = 0;
+  leafInput.set(leafDomain, off);
+  off += leafDomain.length;
+  leafInput.set(params.splitPoolPda.toBytes(), off);
+  off += 32;
+  leafInput.set(u64Le(params.epochIndex), off);
+  off += 8;
+  leafInput.set(params.claimant.toBytes(), off);
+  off += 32;
+  leafInput.set(u64Le(params.amountLamports), off);
+
+  let cur = new Uint8Array(await crypto.subtle.digest("SHA-256", leafInput));
+  for (const sib of params.proof) {
+    if (sib.length !== 32) return false;
+    const [left, right] = compareBytes32(cur, sib) <= 0 ? [cur, sib] : [sib, cur];
+    const nodeInput = new Uint8Array(nodeDomain.length + 64);
+    nodeInput.set(nodeDomain, 0);
+    nodeInput.set(left, nodeDomain.length);
+    nodeInput.set(right, nodeDomain.length + 32);
+    cur = new Uint8Array(await crypto.subtle.digest("SHA-256", nodeInput));
+  }
+  return compareBytes32(cur, params.expectedRoot) === 0;
+}
+
+export function computeLiveMemberClaimable(
+  pool: DecodedSplitPool,
+  member: DecodedMemberShare,
+  liveVaultLamports?: bigint,
+  nowUnixSec?: number
+): bigint {
+  const now = nowUnixSec ?? Math.floor(Date.now() / 1000);
+  const isExpired = member.shares > BigInt(0) && member.expiresAt > 0 && now > member.expiresAt;
+  let effectiveRps = pool.accRewardPerShare;
+
+  // Include unsynced vault deposits ONLY if the member is not already past expires_at
+  if (
+    !isExpired &&
+    liveVaultLamports !== undefined &&
+    pool.totalShares > BigInt(0) &&
+    pool.paymentMint === PublicKey.default.toBase58()
+  ) {
+    const spendable =
+      liveVaultLamports > pool.vaultRentReserve
+        ? liveVaultLamports - pool.vaultRentReserve
+        : BigInt(0);
+    const unreserved =
+      spendable > pool.merkleReserved ? spendable - pool.merkleReserved : BigInt(0);
+    const cumulative = unreserved + pool.totalWithdrawn;
+    if (cumulative > pool.totalAccountedReceived) {
+      const delta = cumulative - pool.totalAccountedReceived;
+      const rpsDelta = (delta * RPS_PRECISION_BIG) / pool.totalShares;
+      const exactDistributed = (rpsDelta * pool.totalShares) / RPS_PRECISION_BIG;
+      if (exactDistributed > BigInt(0)) {
+        effectiveRps += rpsDelta;
+      }
+    }
+  }
+
+  const rpsDiff =
+    effectiveRps >= member.rewardDebtPerShare
+      ? effectiveRps - member.rewardDebtPerShare
+      : BigInt(0);
+  const earned =
+    member.shares > BigInt(0) ? (member.shares * rpsDiff) / RPS_PRECISION_BIG : BigInt(0);
+  return member.accruedUnclaimed + earned;
+}

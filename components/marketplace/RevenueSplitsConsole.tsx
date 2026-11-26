@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { getApiBaseUrl } from "@/lib/security";
 import SplitterLiveVisualizer from "./SplitterLiveVisualizer";
+import SplitterWalletPortal from "./SplitterWalletPortal";
 
 const SPLITTER_PROGRAM_ID =
   process.env.NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID ||
@@ -761,6 +762,9 @@ export default function RevenueSplitsConsole() {
           )
         }
       />
+
+      {/* Real On-Chain Solana Wallet Claim Portal */}
+      <SplitterWalletPortal />
 
       {activeSpec.mode === "shares" ? (
         <div className="grid gap-6 lg:grid-cols-5">

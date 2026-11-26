@@ -242,6 +242,21 @@ export default function SplitterLiveVisualizer(props: SplitterLiveVisualizerProp
   const [events, setEvents] = useState<ActivityEvent[]>([]);
   const eventSeqRef = useRef(1);
   const prevSharesRef = useRef<Record<string, bigint>>({});
+  const claimTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const flashClaimHighlight = useCallback((id: string) => {
+    setClaimingId(id);
+    if (claimTimerRef.current) clearTimeout(claimTimerRef.current);
+    claimTimerRef.current = setTimeout(() => {
+      setClaimingId((c) => (c === id ? null : c));
+    }, 700);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (claimTimerRef.current) clearTimeout(claimTimerRef.current);
+    };
+  }, []);
 
   const pushEvent = useCallback((ix: string, detail: string, tone: ActivityEvent["tone"]) => {
     const id = eventSeqRef.current++;
@@ -320,8 +335,7 @@ export default function SplitterLiveVisualizer(props: SplitterLiveVisualizerProp
         );
       } else {
         const nextClaimant = unclaimed[0];
-        setClaimingId(nextClaimant.id);
-        setTimeout(() => setClaimingId((c) => (c === nextClaimant.id ? null : c)), 700);
+        flashClaimHighlight(nextClaimant.id);
         setMerkleClaimedIds((prev) => ({ ...prev, [nextClaimant.id]: true }));
         pushEvent(
           "claim_merkle_epoch",
@@ -460,8 +474,7 @@ export default function SplitterLiveVisualizer(props: SplitterLiveVisualizerProp
   const handleClaimMember = (memberId: string) => {
     const row = shareSummary.rows.find((r) => r.id === memberId);
     if (!row || row.unclaimed <= BigInt(0)) return;
-    setClaimingId(memberId);
-    setTimeout(() => setClaimingId((c) => (c === memberId ? null : c)), 700);
+    flashClaimHighlight(memberId);
 
     const claimAmt = row.unclaimed;
     setLedger((prev) => {
@@ -504,29 +517,28 @@ export default function SplitterLiveVisualizer(props: SplitterLiveVisualizerProp
       return;
     }
 
-    let claimedSum = BigInt(0);
+    // Compute claimedSum purely BEFORE calling setLedger (React 18 StrictMode-safe)
+    const claimableRows = shareSummary.rows.filter((r) => r.unclaimed > BigInt(0));
+    const claimedSum = claimableRows.reduce((acc, r) => acc + r.unclaimed, BigInt(0));
+    if (claimedSum <= BigInt(0)) return;
+
     setLedger((prev) => {
       const next = { ...prev };
-      for (const row of shareSummary.rows) {
-        if (row.unclaimed > BigInt(0)) {
-          claimedSum += row.unclaimed;
-          next[row.id] = {
-            accruedUnclaimed: BigInt(0),
-            totalClaimed: row.claimed + row.unclaimed,
-            rewardDebt: accRps,
-          };
-        }
+      for (const row of claimableRows) {
+        next[row.id] = {
+          accruedUnclaimed: BigInt(0),
+          totalClaimed: row.claimed + row.unclaimed,
+          rewardDebt: accRps,
+        };
       }
       return next;
     });
-    if (claimedSum > BigInt(0)) {
-      setTotalWithdrawn((prev) => prev + claimedSum);
-      pushEvent(
-        isChainedMode ? "push_claim_to_child_pool" : "claim_member_share",
-        `Settled ${formatUnitsCompact(claimedSum, decimals)} ${effectiveCurrency} across all recipients`,
-        "cyan"
-      );
-    }
+    setTotalWithdrawn((prev) => prev + claimedSum);
+    pushEvent(
+      isChainedMode ? "push_claim_to_child_pool" : "claim_member_share",
+      `Settled ${formatUnitsCompact(claimedSum, decimals)} ${effectiveCurrency} across all recipients`,
+      "cyan"
+    );
   };
 
   const handleToggleExpiry = (memberId: string, label: string, currentlyExpired: boolean) => {
@@ -1033,8 +1045,7 @@ export default function SplitterLiveVisualizer(props: SplitterLiveVisualizerProp
                           <button
                             type="button"
                             onClick={() => {
-                              setClaimingId(row.id);
-                              setTimeout(() => setClaimingId((c) => (c === row.id ? null : c)), 700);
+                              flashClaimHighlight(row.id);
                               setMerkleClaimedIds((prev) => ({ ...prev, [row.id]: true }));
                               pushEvent(
                                 "claim_merkle_epoch",
