@@ -35,6 +35,7 @@ import {
 import type { ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
 import { getApiBaseUrl, sanitizeExternalUrl } from "@/lib/security";
+import SplitterLiveVisualizer from "@/components/marketplace/SplitterLiveVisualizer";
 
 /** Same landing URL as market-api seed for this demo placement (`cr_demo_adexample_topnews_crypto`). */
 const DEMO_DISPLAY_CLICK_URL = "https://topnews.network/crypto";
@@ -878,10 +879,31 @@ export default function DemoLivePage() {
         </div>
       </section>
 
+      <section
+        id="splitter-demo"
+        className="mx-auto mt-12 max-w-5xl px-4"
+        aria-label="Real-time Solana revenue splitter visual demo"
+      >
+        <div className="mb-4 text-center space-y-1.5">
+          <p className="text-xs font-bold uppercase tracking-widest text-emerald-300">
+            Live Settlement &amp; Payout Demo
+          </p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-[#f2e8ff]">
+            Watch verified ad revenue split in real time on Solana
+          </h2>
+          <p className="mx-auto max-w-2xl text-sm text-violet-200/85">
+            Switch across all 7 Panorama splitter archetypes below—drop live SOL/USDC settlement batches, watch the{" "}
+            <code>O(1)</code> fixed-point accumulator update the pie chart and revenue pipes, test referral expiry, or
+            claim Zero-PII Merkle proofs.
+          </p>
+        </div>
+        <SplitterLiveVisualizer showStandaloneCta />
+      </section>
+
       <section className="cta">
         <Link href="/marketplace">Book a Placement in Marketplace →</Link>
-        <Link className="cta__secondary" href="/#pilot">
-          Run a Devnet / Mainnet Pilot
+        <Link className="cta__secondary" href="/marketplace/splits">
+          Open 7-Archetype Split Hub
         </Link>
         <Link className="cta__secondary" href="/ad-network">
           Get Your Embed Snippet

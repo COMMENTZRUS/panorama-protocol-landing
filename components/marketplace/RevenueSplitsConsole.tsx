@@ -20,6 +20,7 @@ import {
   Users,
 } from "lucide-react";
 import { getApiBaseUrl } from "@/lib/security";
+import SplitterLiveVisualizer from "./SplitterLiveVisualizer";
 
 const SPLITTER_PROGRAM_ID =
   process.env.NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID ||
@@ -745,6 +746,21 @@ export default function RevenueSplitsConsole() {
           {activeSpec.howItWorks}
         </div>
       </div>
+
+      {/* Real-Time Animated Pie Chart & Revenue Flow Visualizer */}
+      <SplitterLiveVisualizer
+        archetypeKey={activeKey}
+        archetypeTitle={activeSpec.title}
+        mode={activeSpec.mode}
+        currency={currency}
+        members={members}
+        merkleEntries={merkleEntries}
+        onToggleExpiry={(memberId) =>
+          setMembers((prev) =>
+            prev.map((m) => (m.id === memberId ? { ...m, expired: !m.expired } : m))
+          )
+        }
+      />
 
       {activeSpec.mode === "shares" ? (
         <div className="grid gap-6 lg:grid-cols-5">
