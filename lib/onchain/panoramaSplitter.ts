@@ -1,0 +1,295 @@
+/**
+ * Typed Solana Anchor client for `panorama-splitter` (O(1) u128 fixed-point Revenue Splitter).
+ * Supports native SOL & SPL/Token-2022 Publisher Syndicates + Zero-PII Data Union Merkle Epochs.
+ */
+import { PublicKey, SystemProgram, TransactionInstruction } from "@solana/web3.js";
+import { isValidSolanaAddress } from "@/lib/security";
+
+export const DEFAULT_PANORAMA_SPLITTER_PROGRAM_ID =
+  "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf";
+
+export const POOL_KIND_PUBLISHER_SYNDICATE = 0;
+export const POOL_KIND_DATA_UNION = 1;
+export const RPS_PRECISION = BigInt("1000000000000000000");
+
+export function getPanoramaSplitterProgramId(): PublicKey {
+  const raw = (
+    process.env.NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID ||
+    DEFAULT_PANORAMA_SPLITTER_PROGRAM_ID
+  ).trim();
+  if (!isValidSolanaAddress(raw)) {
+    throw new Error("Invalid NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID");
+  }
+  return new PublicKey(raw);
+}
+
+async function sha256Bytes(parts: Uint8Array[]): Promise<Uint8Array> {
+  const totalLen = parts.reduce((acc, p) => acc + p.length, 0);
+  const merged = new Uint8Array(totalLen);
+  let offset = 0;
+  for (const part of parts) {
+    merged.set(part, offset);
+    offset += part.length;
+  }
+  const digest = await crypto.subtle.digest("SHA-256", merged);
+  return new Uint8Array(digest);
+}
+
+async function anchorDiscriminator(name: string): Promise<Uint8Array> {
+  const hash = await sha256Bytes([new TextEncoder().encode(`global:${name}`)]);
+  return hash.slice(0, 8);
+}
+
+function u64Le(value: bigint): Uint8Array {
+  if (value < BigInt(0) || value > BigInt("18446744073709551615")) {
+    throw new Error("Value out of u64 range");
+  }
+  const buf = new ArrayBuffer(8);
+  new DataView(buf).setBigUint64(0, value, true);
+  return new Uint8Array(buf);
+}
+
+function i64Le(value: bigint): Uint8Array {
+  const buf = new ArrayBuffer(8);
+  new DataView(buf).setBigInt64(0, value, true);
+  return new Uint8Array(buf);
+}
+
+export async function labelToPoolIdBytes32(label: string): Promise<Uint8Array> {
+  const trimmed = label.trim();
+  if (!trimmed) throw new Error("Pool label cannot be empty");
+  if (/^0x[0-9a-fA-F]{64}$/.test(trimmed)) {
+    const out = new Uint8Array(32);
+    for (let i = 0; i < 32; i += 1) {
+      out[i] = parseInt(trimmed.slice(2 + i * 2, 4 + i * 2), 16);
+    }
+    return out;
+  }
+  return sha256Bytes([new TextEncoder().encode(trimmed)]);
+}
+
+export function findSplitPoolPda(
+  poolIdBytes32: Uint8Array,
+  programId: PublicKey = getPanoramaSplitterProgramId()
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [new TextEncoder().encode("split_pool"), poolIdBytes32],
+    programId
+  );
+}
+
+export function findSplitVaultPda(
+  splitPoolPda: PublicKey,
+  programId: PublicKey = getPanoramaSplitterProgramId()
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [new TextEncoder().encode("split_vault"), splitPoolPda.toBytes()],
+    programId
+  );
+}
+
+export function findMemberSharePda(
+  splitPoolPda: PublicKey,
+  memberPubkey: PublicKey,
+  programId: PublicKey = getPanoramaSplitterProgramId()
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [new TextEncoder().encode("member_share"), splitPoolPda.toBytes(), memberPubkey.toBytes()],
+    programId
+  );
+}
+
+export function findMerkleEpochPda(
+  splitPoolPda: PublicKey,
+  epochIndex: bigint,
+  programId: PublicKey = getPanoramaSplitterProgramId()
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [new TextEncoder().encode("merkle_epoch"), splitPoolPda.toBytes(), u64Le(epochIndex)],
+    programId
+  );
+}
+
+export function findEpochClaimReceiptPda(
+  merkleEpochPda: PublicKey,
+  claimantPubkey: PublicKey,
+  programId: PublicKey = getPanoramaSplitterProgramId()
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [new TextEncoder().encode("epoch_claim"), merkleEpochPda.toBytes(), claimantPubkey.toBytes()],
+    programId
+  );
+}
+
+export async function buildInitializeSplitPoolIx(params: {
+  admin: PublicKey;
+  poolIdBytes32: Uint8Array;
+  poolKind: 0 | 1;
+  paymentMint?: PublicKey;
+  programId?: PublicKey;
+}): Promise<{ ix: TransactionInstruction; splitPoolPda: PublicKey; splitVaultPda: PublicKey }> {
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const paymentMint = params.paymentMint ?? PublicKey.default;
+  const [splitPoolPda] = findSplitPoolPda(params.poolIdBytes32, programId);
+  const [splitVaultPda] = findSplitVaultPda(splitPoolPda, programId);
+  const disc = await anchorDiscriminator("initialize_split_pool");
+  const data = new Uint8Array(8 + 32 + 1 + 32);
+  data.set(disc, 0);
+  data.set(params.poolIdBytes32, 8);
+  data[40] = params.poolKind;
+  data.set(paymentMint.toBytes(), 41);
+
+  const ix = new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.admin, isSigner: true, isWritable: true },
+      { pubkey: splitPoolPda, isSigner: false, isWritable: true },
+      { pubkey: splitVaultPda, isSigner: false, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+    ],
+    data: Buffer.from(data),
+  });
+  return { ix, splitPoolPda, splitVaultPda };
+}
+
+export async function buildSetMemberSharesIx(params: {
+  admin: PublicKey;
+  splitPoolPda: PublicKey;
+  member: PublicKey;
+  newShares: bigint;
+  programId?: PublicKey;
+}): Promise<TransactionInstruction> {
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const [splitVaultPda] = findSplitVaultPda(params.splitPoolPda, programId);
+  const [memberSharePda] = findMemberSharePda(params.splitPoolPda, params.member, programId);
+  const disc = await anchorDiscriminator("set_member_shares");
+  const data = new Uint8Array(16);
+  data.set(disc, 0);
+  data.set(u64Le(params.newShares), 8);
+
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.admin, isSigner: true, isWritable: true },
+      { pubkey: params.splitPoolPda, isSigner: false, isWritable: true },
+      { pubkey: splitVaultPda, isSigner: false, isWritable: false },
+      { pubkey: params.member, isSigner: false, isWritable: false },
+      { pubkey: memberSharePda, isSigner: false, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+    ],
+    data: Buffer.from(data),
+  });
+}
+
+export async function buildClaimMemberShareIx(params: {
+  member: PublicKey;
+  splitPoolPda: PublicKey;
+  amountLamports?: bigint;
+  programId?: PublicKey;
+}): Promise<TransactionInstruction> {
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const [splitVaultPda] = findSplitVaultPda(params.splitPoolPda, programId);
+  const [memberSharePda] = findMemberSharePda(params.splitPoolPda, params.member, programId);
+  const disc = await anchorDiscriminator("claim_member_share");
+  const data = new Uint8Array(16);
+  data.set(disc, 0);
+  data.set(u64Le(params.amountLamports ?? BigInt(0)), 8);
+
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.member, isSigner: true, isWritable: true },
+      { pubkey: params.splitPoolPda, isSigner: false, isWritable: true },
+      { pubkey: splitVaultPda, isSigner: false, isWritable: true },
+      { pubkey: memberSharePda, isSigner: false, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+    ],
+    data: Buffer.from(data),
+  });
+}
+
+export async function buildClaimMerkleEpochIx(params: {
+  claimant: PublicKey;
+  splitPoolPda: PublicKey;
+  epochIndex: bigint;
+  amountLamports: bigint;
+  proof: Uint8Array[];
+  programId?: PublicKey;
+}): Promise<TransactionInstruction> {
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const [splitVaultPda] = findSplitVaultPda(params.splitPoolPda, programId);
+  const [merkleEpochPda] = findMerkleEpochPda(params.splitPoolPda, params.epochIndex, programId);
+  const [claimReceiptPda] = findEpochClaimReceiptPda(merkleEpochPda, params.claimant, programId);
+  const disc = await anchorDiscriminator("claim_merkle_epoch");
+
+  const vecLen = new Uint8Array(4);
+  new DataView(vecLen.buffer).setUint32(0, params.proof.length, true);
+  const data = new Uint8Array(8 + 8 + 8 + 4 + params.proof.length * 32);
+  let offset = 0;
+  data.set(disc, offset);
+  offset += 8;
+  data.set(u64Le(params.epochIndex), offset);
+  offset += 8;
+  data.set(u64Le(params.amountLamports), offset);
+  offset += 8;
+  data.set(vecLen, offset);
+  offset += 4;
+  for (const node of params.proof) {
+    if (node.length !== 32) throw new Error("Each Merkle proof node must be 32 bytes");
+    data.set(node, offset);
+    offset += 32;
+  }
+
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.claimant, isSigner: true, isWritable: true },
+      { pubkey: params.splitPoolPda, isSigner: false, isWritable: true },
+      { pubkey: splitVaultPda, isSigner: false, isWritable: true },
+      { pubkey: merkleEpochPda, isSigner: false, isWritable: true },
+      { pubkey: claimReceiptPda, isSigner: false, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+    ],
+    data: Buffer.from(data),
+  });
+}
+
+export async function buildCreateMerkleEpochIx(params: {
+  admin: PublicKey;
+  splitPoolPda: PublicKey;
+  epochIndex: bigint;
+  merkleRoot: Uint8Array;
+  totalAllocatedLamports: bigint;
+  expiresAtUnix: bigint;
+  programId?: PublicKey;
+}): Promise<TransactionInstruction> {
+  if (params.merkleRoot.length !== 32) throw new Error("merkleRoot must be 32 bytes");
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const [splitVaultPda] = findSplitVaultPda(params.splitPoolPda, programId);
+  const [merkleEpochPda] = findMerkleEpochPda(params.splitPoolPda, params.epochIndex, programId);
+  const disc = await anchorDiscriminator("create_merkle_epoch");
+
+  const data = new Uint8Array(8 + 8 + 32 + 8 + 8);
+  let offset = 0;
+  data.set(disc, offset);
+  offset += 8;
+  data.set(u64Le(params.epochIndex), offset);
+  offset += 8;
+  data.set(params.merkleRoot, offset);
+  offset += 32;
+  data.set(u64Le(params.totalAllocatedLamports), offset);
+  offset += 8;
+  data.set(i64Le(params.expiresAtUnix), offset);
+
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.admin, isSigner: true, isWritable: true },
+      { pubkey: params.splitPoolPda, isSigner: false, isWritable: true },
+      { pubkey: splitVaultPda, isSigner: false, isWritable: true },
+      { pubkey: merkleEpochPda, isSigner: false, isWritable: true },
+      { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+    ],
+    data: Buffer.from(data),
+  });
+}
