@@ -18,6 +18,8 @@ import {
   isValidPositiveSolAmount,
   sanitizeNavHref,
 } from "@/lib/security";
+import { ExternalLink, ShieldCheck, GitFork, Clock } from "lucide-react";
+import OfferDataGraphic, { resolveOfferTheme } from "./OfferDataGraphic";
 
 type OfferItemProps = {
   offer: OfferType;
@@ -135,69 +137,93 @@ export default function OfferItem({
     }
   };
 
+  const theme = resolveOfferTheme(offer);
+  const priceLabel =
+    Number(offer.price) === 0
+      ? "Free / Open Union"
+      : `${offer.price} ${MARKETPLACE_LISTING_SYMBOL}`;
+
   return (
     <div
       id={`offer-${offer.id}`}
-      className="w-full min-w-0 max-w-[380px] group flex flex-col items-center rounded-md overflow-hidden gap-x-8 bg-main_color cursor-pointer transition py-4 px-4 sm:px-8 shadow-[rgba(0,0,0,0.14)_0_0.125rem_0.125rem_0,rgba(0,0,0,0.2)_0_0.1875rem_0.0625rem_-0.125rem,rgba(0,0,0,0.12)_0_0.0625rem_0.3125rem_0]"
+      className={`w-full min-w-0 h-full group flex flex-col justify-between rounded-2xl border bg-gradient-to-br ${theme.cardBg} ${theme.cardBorder} p-4 sm:p-5 shadow-xl shadow-black/30 transition-all duration-200 hover:-translate-y-1 hover:shadow-2xl`}
     >
-      <div className="flex flex-col items-start w-full pt-4 gap-y-1">
-        {offer.sourceLabel ? (
-          <p className="text-xs font-semibold uppercase tracking-wide text-violet-300 pb-1">
-            {offer.sourceLabel}
-          </p>
-        ) : null}
-        {offer.title ? (
-          <p className="truncate w-full pb-4">{offer.title}</p>
-        ) : (
-          <p className="text-slate-500 text-sm pb-4 w-full">No Title</p>
-        )}
-        {offer.description ? (
-          <p className="text-slate-300 text-sm pb-4 w-full min-w-0 break-words">
-            {offer.description}
-          </p>
-        ) : (
-          <p className="text-slate-500 text-sm pb-4 w-full">No Description</p>
-        )}
-        <p className="text-slate-300 text-sm pb-4 w-full truncate">
-          Beneficiary:{" "}
-          {beneficiaryExplorerUrl ? (
-            <a
-              href={beneficiaryExplorerUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-violet-300 underline"
+      <div className="flex flex-col items-start w-full gap-3">
+        {/* Vibrant Category Header + Bespoke SVG Data Graphic */}
+        <OfferDataGraphic offer={offer} theme={theme} />
+
+        {/* Title & Price Pill */}
+        <div className="w-full space-y-1.5 pt-0.5">
+          <div className="flex items-start justify-between gap-2">
+            <h3 className="text-base font-bold text-white leading-snug line-clamp-2">
+              {offer.title || "Untitled Listing"}
+            </h3>
+            <span
+              className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-xs font-bold ${theme.priceBadgeClass}`}
             >
-              {offer.beneficiary}
-            </a>
-          ) : (
-            offer.beneficiary
-          )}
-        </p>
-        <p className="text-slate-300 text-sm pb-4 w-full truncate">
-          Private, Anon, Meta
-        </p>
-        <p className="truncate w-full pb-4">Offer ID: {offer.id}</p>
-        <p className="truncate w-full pb-4">
-          Deployment ID: {offer.deploymentId}
-        </p>
-        <p className="text-slate-300 text-sm pb-4 w-full truncate">
-          {offer.term === "0"
-            ? "Unlimited Duration Access"
-            : `Term: ${offer.term}s Access`}
-        </p>
-        <p className="truncate w-full pb-4">{`${
-          offer.term === "0" ? "Access Price" : "Term Access Price"
-        }: ${offer.price} ${MARKETPLACE_LISTING_SYMBOL}`}</p>
+              {priceLabel}
+            </span>
+          </div>
+          <p className="text-xs text-slate-300/90 leading-relaxed line-clamp-3 break-words">
+            {offer.description || "No description provided."}
+          </p>
+        </div>
+
+        {/* Structured Compact Metadata Strip */}
+        <div className="w-full rounded-xl border border-white/10 bg-black/25 p-2.5 space-y-1.5 text-[11px] text-slate-300">
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 text-slate-400">
+              <ShieldCheck size={12} className="text-emerald-300" /> Privacy
+            </span>
+            <span className="font-medium text-emerald-200">Zero-PII · Private / Anon</span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1 text-slate-400">
+              <Clock size={12} className="text-violet-300" /> Access Term
+            </span>
+            <span className="font-mono text-white">
+              {offer.term === "0" ? "Unlimited" : `${offer.term}s`}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-slate-400 shrink-0">Beneficiary</span>
+            <span className="truncate font-mono text-right text-violet-200">
+              {beneficiaryExplorerUrl ? (
+                <a
+                  href={beneficiaryExplorerUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-cyan-300 underline hover:text-cyan-200"
+                >
+                  {offer.beneficiary}
+                </a>
+              ) : (
+                offer.beneficiary
+              )}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-1 border-t border-white/5 text-[10px] font-mono text-slate-400">
+            <span className="truncate">ID: {offer.id}</span>
+            <Link
+              href="/marketplace/splits"
+              className="shrink-0 inline-flex items-center gap-1 text-emerald-300 hover:text-emerald-200"
+            >
+              <GitFork size={10} /> Split
+            </Link>
+          </div>
+        </div>
       </div>
-      <div className="flex justify-center w-full">
+
+      {/* Action Buttons */}
+      <div className="flex justify-center w-full pt-4 mt-auto">
         {pathname === "/marketplace/offers" && (
           <Button
-            className="hover:bg-main_gray"
+            className="w-full rounded-full border-rose-400/40 text-rose-200 hover:bg-rose-500/20"
             variant={"outline"}
             disabled={busy}
             onClick={() => void removeOffer(offer)}
           >
-            {busy ? "Removing…" : "Remove"}
+            {busy ? "Removing…" : "Remove Offer"}
           </Button>
         )}
         {pathname === "/marketplace" &&
@@ -205,7 +231,7 @@ export default function OfferItem({
             <div className="flex w-full flex-col gap-2 items-stretch">
               {safeReserveHref ? (
                 <Button
-                  className="bg-violet-600 text-white hover:bg-violet-500"
+                  className={`rounded-full border-0 shadow-md ${theme.ctaClass}`}
                   variant="default"
                   asChild
                 >
@@ -215,36 +241,48 @@ export default function OfferItem({
                 </Button>
               ) : null}
               {safeSourceHref ? (
-                <Button className="hover:bg-main_gray" variant="outline" asChild>
+                <Button
+                  className={`rounded-full ${
+                    safeReserveHref
+                      ? "border-white/20 bg-white/5 text-slate-100 hover:bg-white/15"
+                      : `border-0 shadow-md ${theme.ctaClass}`
+                  }`}
+                  variant={safeReserveHref ? "outline" : "default"}
+                  asChild
+                >
                   {isExternalSource ? (
                     <a
                       href={safeSourceHref}
                       target="_blank"
                       rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5"
                     >
-                      Open {offer.sourceLabel ?? "partner site"}
+                      Open {offer.sourceLabel ?? "Partner Site"} <ExternalLink size={12} />
                     </a>
                   ) : (
-                    <Link href={safeSourceHref}>
-                      Open {offer.sourceLabel ?? "partner site"}
+                    <Link
+                      href={safeSourceHref}
+                      className="inline-flex items-center justify-center gap-1.5"
+                    >
+                      Explore {offer.sourceLabel ?? "Demo"} <ExternalLink size={12} />
                     </Link>
                   )}
                 </Button>
               ) : null}
               {!safeReserveHref && !safeSourceHref ? (
-                <Button className="hover:bg-main_gray" variant="outline" disabled>
+                <Button className="rounded-full border-white/15" variant="outline" disabled>
                   Catalog listing
                 </Button>
               ) : null}
             </div>
           ) : (
             <Button
-              className="hover:bg-main_gray"
-              variant={"outline"}
+              className={`w-full rounded-full border-0 shadow-md ${theme.ctaClass}`}
+              variant="default"
               disabled={busy}
               onClick={() => void buyOffer(offer)}
             >
-              {busy ? "Submitting…" : "Buy with SOL"}
+              {busy ? "Submitting…" : `Buy with ${offer.price} ${MARKETPLACE_LISTING_SYMBOL}`}
             </Button>
           ))}
       </div>
