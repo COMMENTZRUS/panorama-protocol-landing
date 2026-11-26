@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import Link from "next/link";
+import RoadmapGraphic from "@/components/marketing/RoadmapGraphic";
 import {
   deliveryLabels,
   horizonLater,
@@ -12,25 +13,53 @@ import {
 export const metadata = {
   title: "Roadmap — Panorama Protocol",
   description:
-    "Live status of Panorama Protocol on Solana: what is shipped today, what is in progress, and what comes next across ad serving, RISC Zero proofs, Data Unions, and settlement.",
+    "Live status of Panorama Protocol on Solana: what is shipped today, where we are on the path to Mainnet-Beta, and what comes next across ad serving, RISC Zero proofs, Data Unions, and O(1) revenue splits.",
 };
 
+function statusBadgeClass(status) {
+  switch (status) {
+    case "Live Now":
+      return "inline-block rounded-full border border-emerald-400/45 bg-emerald-500/20 px-2.5 py-0.5 text-xs font-bold text-emerald-200 whitespace-nowrap";
+    case "Implemented":
+      return "inline-block rounded-full border border-cyan-400/45 bg-cyan-500/20 px-2.5 py-0.5 text-xs font-bold text-cyan-200 whitespace-nowrap";
+    case "In progress":
+      return "inline-block rounded-full border border-amber-400/50 bg-amber-500/20 px-2.5 py-0.5 text-xs font-bold text-amber-200 whitespace-nowrap";
+    case "Upcoming":
+      return "inline-block rounded-full border border-violet-400/45 bg-violet-500/20 px-2.5 py-0.5 text-xs font-bold text-violet-200 whitespace-nowrap";
+    default:
+      return "inline-block rounded-full border border-pink-400/45 bg-pink-500/20 px-2.5 py-0.5 text-xs font-bold text-pink-200 whitespace-nowrap";
+  }
+}
+
 export default function RoadmapPage() {
+  const allRows = roadmapLedger.flatMap((g) => g.rows);
+  const counts = {
+    liveNow: allRows.filter((r) => r.status === "Live Now").length,
+    implemented: allRows.filter((r) => r.status === "Implemented").length,
+    inProgress: allRows.filter((r) => r.status === "In progress").length,
+    upcoming: allRows.filter((r) => r.status === "Upcoming").length,
+    research: allRows.filter((r) => r.status === "Research").length,
+  };
+
   return (
     <main className="page roadmap">
       <section className="hero">
-        <p className="eyebrow">Delivery Tracker</p>
+        <p className="eyebrow">Delivery Tracker · Solana Mainnet-Beta Prep</p>
         <h1>Panorama Roadmap</h1>
-        <h2>An honest, item-by-item look at what is live today, what is built on devnet, and what comes next.</h2>
+        <h2>
+          An honest, visual look at what is live today on Solana, where we are right now, and what gates Mainnet-Beta.
+        </h2>
       </section>
+
+      <RoadmapGraphic counts={counts} />
 
       <section className="copy">
         <p className="docs__prose roadmap__intro">
           Every feature below is tagged with its real maturity level so you can tell the difference between something
-          running in production today, something working on Solana devnet and local stacks, and early research. To test
-          the live ad units yourself, visit <Link href="/demo">the demo</Link> or{" "}
-          <Link href="/ad-network">the ad network sandbox</Link>. For endpoints and architecture, see{" "}
-          <Link href="/docs">API &amp; docs</Link>.
+          running live on <code>panoramaprotocol.com</code> today, something built and audited for Mainnet-Beta rollout,
+          and longer-term research. Try the live <Link href="/demo">ad + splitter demo</Link>, explore the{" "}
+          <Link href="/marketplace">Solana marketplace</Link>, or inspect the{" "}
+          <Link href="/marketplace/splits">7-Archetype Split Hub</Link>.
         </p>
       </section>
 
@@ -48,7 +77,7 @@ export default function RoadmapPage() {
               {deliveryLabels.map((row) => (
                 <tr key={row.status}>
                   <td>
-                    <strong>{row.status}</strong>
+                    <span className={statusBadgeClass(row.status)}>{row.status}</span>
                   </td>
                   <td>{row.meaning}</td>
                 </tr>
@@ -61,8 +90,8 @@ export default function RoadmapPage() {
       <section className="copy">
         <h3>Delivery ledger by workstream</h3>
         <p className="docs__prose">
-          Grouped by layer of the stack, starting with publisher-facing surfaces and moving down into Solana settlement,
-          proof verification, and zkRTB research.
+          Grouped by layer of the stack, starting with publisher-facing ad units and moving through Solana settlement,
+          O(1) revenue splitting, security hardening, and zkRTB research.
         </p>
         <div className="docs__table-scroll">
           <table className="docs__table roadmap__ledger" aria-label="Panorama delivery ledger">
@@ -85,7 +114,7 @@ export default function RoadmapPage() {
                   {group.rows.map((row, idx) => (
                     <tr key={`${group.id}-${idx}-${row.deliverable}`}>
                       <td className="roadmap__ledger-status">
-                        <strong>{row.status}</strong>
+                        <span className={statusBadgeClass(row.status)}>{row.status}</span>
                       </td>
                       <td>{row.deliverable}</td>
                       <td>{row.detail}</td>
@@ -139,14 +168,14 @@ export default function RoadmapPage() {
 
       <section className="cta">
         <Link href="/demo">Try the live demo</Link>
-        <Link className="cta__secondary" href="/ad-network">
-          Ad network sandbox
+        <Link className="cta__secondary" href="/marketplace/splits">
+          Open 7-Archetype Split Hub
+        </Link>
+        <Link className="cta__secondary" href="/marketplace">
+          Explore Marketplace
         </Link>
         <Link className="cta__secondary" href="/docs">
           API &amp; docs
-        </Link>
-        <Link className="cta__secondary" href="/">
-          Back to home
         </Link>
       </section>
     </main>

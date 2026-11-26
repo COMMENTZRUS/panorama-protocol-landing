@@ -7,27 +7,27 @@ export const deliveryLabels = [
   {
     status: "Live Now",
     meaning:
-      "Running publicly on panoramaprotocol.com today with no special flags required.",
+      "Running publicly on panoramaprotocol.com (and Solana devnet) today with no special flags required.",
   },
   {
     status: "Implemented",
     meaning:
-      "Built and tested in the Solana codebase (devnet / local stack); ready for staging or operator rollout.",
+      "Built, audited, and tested across the Solana contracts and services; ready for staging or mainnet rollout.",
   },
   {
     status: "In progress",
     meaning:
-      "Actively being built or hardened in the current cycle with committed APIs and UX.",
+      "Actively being finalized or soak-tested in the current cycle ahead of guarded Mainnet-Beta.",
   },
   {
     status: "Upcoming",
     meaning:
-      "Planned and sequenced next; scope may refine as earlier milestones finish.",
+      "Planned and sequenced next after Mainnet-Beta launch; scope refines as earlier milestones complete.",
   },
   {
     status: "Research",
     meaning:
-      "Early prototyping, benchmarking, or protocol design before committing to a release window.",
+      "Early cryptographic prototyping, benchmarking, or protocol design before committing to a release window.",
   },
 ];
 
@@ -36,7 +36,7 @@ export const roadmapLedger = [
     id: "ad-network",
     title: "Publisher ad units & ad serving",
     blurb:
-      "The drop-in React components, iframe embeds, and decision APIs that turn web pages and creator videos into verifiable ad slots.",
+      "Drop-in React components, iframe embeds, and signed decision APIs that turn web pages and creator videos into verifiable ad slots.",
     rows: [
       {
         status: "Live Now",
@@ -45,10 +45,10 @@ export const roadmapLedger = [
           "PanoramaAdProvider, PanoramaDisplayAd, PanoramaVideoAd, PanoramaDynamicAd, PanoramaCreatorVideoPlayer, and AdNetworkProofStrip run live on /demo and /ad-network.",
       },
       {
-        status: "Implemented",
+        status: "Live Now",
         deliverable: "Signed ad decision API (GET /v1/display/ads + decisionToken)",
         detail:
-          "Resolves placementId and publisherId to an active campaign and creative, returning a signed decisionToken bound into every impression and click.",
+          "Resolves placementId and publisherId to an active campaign and creative on live market-api, returning a signed decisionToken bound into every impression and click.",
       },
       {
         status: "Live Now",
@@ -58,7 +58,7 @@ export const roadmapLedger = [
       },
       {
         status: "In progress",
-        deliverable: "Standalone npm publisher SDK",
+        deliverable: "Standalone npm publisher SDK (@panorama-protocol/ad-sdk)",
         detail:
           "Extract the React helpers, consent gate, viewability checks, and correlation ID utilities into one versioned npm package for external sites.",
       },
@@ -72,95 +72,101 @@ export const roadmapLedger = [
         status: "Upcoming",
         deliverable: "Connected TV (CTV) & SSAI reference emitters",
         detail:
-          "Big-screen player and server-side ad stitching examples that sign playback quartiles onto the same event schema as web placements.",
+          "Big-screen player and server-side ad stitching examples that sign PLAYBACK_QUARTILES_V1 receipts onto the same event schema as web placements.",
       },
     ],
   },
   {
     id: "proof-settlement",
-    title: "Solana settlement & Proof of Impression",
+    title: "Solana settlement, O(1) Revenue Splitter & Proof of Impression",
     blurb:
-      "The core verification loop: checking viewability and playback via RISC Zero, verifying receipts, and recording payouts on Solana.",
+      "Three live Solana Anchor programs, the 7-archetype O(1) SOL/USDC revenue splitter, RISC Zero verification, and automated keeper settlement.",
     rows: [
       {
         status: "Live Now",
-        deliverable: "Solana O(1) Revenue Splitter (panorama-splitter) & 7-Archetype Split Hub",
+        deliverable: "Solana O(1) Revenue Splitter (panorama-splitter), 7-Archetype Split Hub & Animated Visualizer",
         detail:
-          "Anchor 0.31.1 program (E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf) live on Solana devnet splitting SOL & SPL tokens (USDC) across all 7 pool archetypes—Publisher Syndicates (with chained vaults), Zero-PII Data Unions, UGC Creative, Comment Threads, Streamy Video, Prover/Optimizer Infra, and Time-Bounded Referrals—interactive at /marketplace/splits.",
+          "Anchor 0.31.1 program (E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf) live on Solana devnet splitting SOL & SPL tokens across all 7 archetypes—with real-time animated pie chart & flow pipes on /marketplace/splits and /demo#splitter-demo.",
+      },
+      {
+        status: "Live Now",
+        deliverable: "Real On-Chain Solana Wallet Claim Portal (MemberShare + Verified Merkle Proofs)",
+        detail:
+          "Connect Phantom, Solflare, or Backpack on /marketplace/splits to scan on-chain MemberShare PDAs, verify SHA-256 Merkle proofs locally against on-chain merkle_root, and sign 1-click self-custodial claims.",
+      },
+      {
+        status: "Live Now",
+        deliverable: "Solana Anchor programs (panorama-market & comment-protocol) on Devnet",
+        detail:
+          "panorama-market (6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY) and comment-protocol (6T9t151KH4VKSVhPkmDmPp8vbqBe7Wyd8YEXnNkFZXGA) live and initialized on Solana devnet.",
       },
       {
         status: "Implemented",
-        deliverable: "Solana Anchor program (panorama-market)",
+        deliverable: "Atomic settlement → splitter routing & permissionless Splitter Keeper",
         detail:
-          "Anchor 0.31.1 program (6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY) live and initialized on Solana devnet managing six PDAs: market_config, deployment, offer, grant, access_record, and settlement.",
+          "SVM settlement driver atomically bundles record_settlement + sync_pool (with non-blocking chained child-vault pushes) alongside a chunked, priority-fee-capped Keeper crank (splitter-keeper.js).",
       },
       {
-        status: "Implemented",
-        deliverable: "Pluggable Solana settlement worker (svm, svmSim, dryRun)",
-        detail:
-          "Records verified settlement intents on Solana via Anchor record_settlement or SPL Memo in svm mode, with svmSim and dryRun for fast local development.",
-      },
-      {
-        status: "Implemented",
+        status: "Live Now",
         deliverable: "Sanitized public status API (GET /v1/status/summary)",
         detail:
           "Powers /marketplace/protocol-status with live pipeline counts while keeping internal debug endpoints disabled in production.",
       },
       {
         status: "In progress",
-        deliverable: "Production RISC Zero exec batches (risc0-prover → verifier-api)",
+        deliverable: "Devnet v2 on-chain soak test & production RISC Zero exec batches",
         detail:
-          "Browser previews VIEWABILITY_V1 and PLAYBACK_QUARTILES_V1 digests in sim mode; wiring proof-worker to attach full Rust prover receipts for production exec batches.",
+          "Automated validator-backed E2E suite (e2e-devnet-splitter.mjs) ready for v2 devnet soak; connecting full Rust risc0-prover exec receipts into proof-worker and verifier-api.",
       },
       {
         status: "In progress",
-        deliverable: "Proof worker idempotency & dead-letter replay",
+        deliverable: "Configurable verifier policy packs & dead-letter replay",
         detail:
-          "Guarantee exactly-once settlement intent creation per verified batch, with replay tooling for transient RPC or network hiccups.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Configurable verifier policy packs",
-        detail:
-          "Strict rules for clock skew, duplicate eventIds, missing decisionTokens, and mismatched placement/campaign pairs.",
+          "Strict clock-skew, duplicate eventId, decisionToken, and placement/campaign verification policies with replayable settlement queues.",
       },
     ],
   },
   {
     id: "identity-security",
-    title: "Solana wallet auth & security hardening",
+    title: "Pure Solana wallet auth, Postgres durability & security hardening",
     blurb:
-      "Sign-In With Solana (SIWS), server-side session hygiene, HMAC server ingestion, and automated security checks.",
+      "Zero-EVM Solana authentication, 3 completed adversarial security audits (42/42 fixes), durable Postgres storage, and Squads v4 governance.",
     rows: [
       {
-        status: "Implemented",
-        deliverable: "Sign-In With Solana (SIWS) Ed25519 authentication",
+        status: "Live Now",
+        deliverable: "100% pure Solana wallet stack & Sign-In With Solana (SIWS) Ed25519 auth",
         detail:
-          "Single-use 5-minute nonces bound to domain and Solana cluster (/market_public/accounts/nonce & /verify), issuing short-lived bearer JWTs.",
+          "Removed all legacy non-Solana wallet dependencies from panoramaprotocol.com (cutting /marketplace JS bundle roughly in half) with native Phantom, Solflare & Backpack support.",
+      },
+      {
+        status: "Live Now",
+        deliverable: "Strict CSP/HSTS headers, HMAC server ingestion & hardened browser embeds",
+        detail:
+          "Explicit connect-src allowlist (zero bare wildcards), DOM-safe embed loader (zero innerHTML), signed server events on /ingestion/events, and SHA-pinned CI workflows.",
       },
       {
         status: "Implemented",
-        deliverable: "HMAC-SHA256 server ingestion & hardened browser embeds",
+        deliverable: "Three internal adversarial security audits (42 / 42 findings remediated)",
         detail:
-          "Signed server-to-server events on /ingestion/events, DOM-safe embed loader (zero innerHTML), strict CSP/HSTS headers, and SHA-pinned CI security workflows.",
+          "Comprehensive audits across panorama-splitter Rust contracts, all 7 market-api engines, Postgres adapter, Keeper, Squads handover script, and browser claim portal—all regression-tested.",
+      },
+      {
+        status: "Implemented",
+        deliverable: "Durable PostgreSQL persistence (REQUIRE_POSTGRES=1) & Squads v4 handover tool",
+        detail:
+          "Row-locked JSONB Postgres persistence with enforced production TLS plus dry-run-by-default Squads v4 Vault PDA verification (mainnet-governance-handover.mjs) preventing upgrade bricking.",
       },
       {
         status: "In progress",
-        deliverable: "Token rotation & wallet revocation hooks",
+        deliverable: "External third-party Solana smart-contract audit & guarded Mainnet-Beta launch",
         detail:
-          "Shorten access token lifetimes with refresh rotation and immediate server-side revocation for compromised keys.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Per-tenant rate limiting on ingest routes",
-        detail:
-          "Tiered burst controls protecting market-api from runaway scripts or abusive traffic.",
+          "Prepare capped-TVL Mainnet-Beta rollout with Squads v4 hardware multisig signers, managed Postgres + Helius RPC, and independent external audit review.",
       },
       {
         status: "Research",
-        deliverable: "Passkey & custodial onboarding for non-crypto buyers",
+        deliverable: "Passkey & custodial fiat onboarding for non-crypto media buyers",
         detail:
-          "Let traditional media buyers fund campaigns with familiar login and billing flows while keeping Solana settlement auditable.",
+          "Let traditional brands fund campaigns with familiar login and billing flows while keeping Solana settlement and split vaults auditable.",
       },
     ],
   },
@@ -168,19 +174,19 @@ export const roadmapLedger = [
     id: "marketplace-saas",
     title: "Marketplace, operator dashboard & SaaS portal",
     blurb:
-      "Interfaces for listing placements, buying campaigns, monitoring Solana settlements, and managing multi-tenant teams.",
+      "Interactive data-rich marketplace cards, live RTB scoreboard, protocol status monitoring, and multi-tenant SaaS operator portal.",
     rows: [
       {
         status: "Live Now",
-        deliverable: "Unified navigation across marketing, marketplace, and docs",
+        deliverable: "Redesigned Solana Marketplace with bespoke SVG data graphics & RTB scoreboard",
         detail:
-          "One consistent header across product pages, live demos, API docs, and marketplace routes.",
+          "Color-coded partner and demo offerings on /marketplace with split donuts, CTV quartile bars, dCommerce funnels, KPI sparklines, and interactive category filters.",
       },
       {
-        status: "Implemented",
-        deliverable: "Solana marketplace offers & graceful demo fallbacks",
+        status: "Live Now",
+        deliverable: "Unified navigation across marketing, marketplace, Split Hub, and docs",
         detail:
-          "Browse partner placements (Comment Protocol, TopNews Network) and sample offers with direct placement deep links and Solana Explorer links.",
+          "Consistent navigation linking /demo, /ad-network, /marketplace, /marketplace/splits, /marketplace/protocol-status, /data-unions, and /docs.",
       },
       {
         status: "Implemented",
@@ -190,15 +196,15 @@ export const roadmapLedger = [
       },
       {
         status: "In progress",
-        deliverable: "Offer creation UX & API key settings",
+        deliverable: "Offer creation UX & tenant API key settings",
         detail:
           "Clearer API validation errors, draft persistence, correlation ID readouts on mutations, and tenant webhook/API key management.",
       },
       {
         status: "Upcoming",
-        deliverable: "Campaign flight dashboard & finance exports",
+        deliverable: "Campaign flight dashboard & CSV/Parquet finance exports",
         detail:
-          "Impressions delivered, spend pacing against caps, Solana settlement links, and CSV/Parquet exports for accounting.",
+          "Impressions delivered, spend pacing against caps, Solana Explorer settlement links, and downloadable accounting statements.",
       },
     ],
   },
@@ -206,8 +212,14 @@ export const roadmapLedger = [
     id: "optimization-zkrtb",
     title: "Campaign automation, Data Unions & zkRTB",
     blurb:
-      "Privacy-safe cohort bidding, automated budget pacing with hard guardrails, and zero-knowledge real-time auctions.",
+      "Deterministic 7-archetype split engines, privacy-safe cohort dividends, bounded optimizer agents, and zero-knowledge auctions.",
     rows: [
+      {
+        status: "Implemented",
+        deliverable: "Deterministic 7-archetype split engines & SHA-256 Merkle epochs",
+        detail:
+          "BigInt allocation engines in market-api (POST /v1/splits/:id/compute-epoch) with per-wallet Sybil caps, fail-closed human verification, 25% referral ceilings, and unlinkable SplitPool-bound Merkle proofs.",
+      },
       {
         status: "Implemented",
         deliverable: "Rule-based optimizer agent",
@@ -222,21 +234,9 @@ export const roadmapLedger = [
       },
       {
         status: "Upcoming",
-        deliverable: "OpenRTB server-side translation shim",
+        deliverable: "OpenRTB server-side translation shim & CI-verified OpenAPI spec",
         detail:
-          "Bridge standard programmatic bid requests into Panorama decision objects while keeping Proof of Impression as the billing source of truth.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "OpenAPI spec & CI-verified API examples",
-        detail:
-          "Publish a machine-readable OpenAPI schema so integrators can generate typed clients and validate requests in CI.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "Deterministic 7-archetype split engines & SHA-256 Merkle epochs",
-        detail:
-          "BigInt allocation engines in market-api (POST /v1/splits/:id/compute-epoch) with Sybil caps, bot-spam filtering, 25% referral ceilings, and unlinkable SplitPool-bound Merkle proofs for Data Unions and community pools.",
+          "Bridge standard programmatic bid requests into Panorama decision objects and publish a generated OpenAPI client schema.",
       },
       {
         status: "Research",
@@ -249,45 +249,44 @@ export const roadmapLedger = [
 ];
 
 export const horizonNear = {
-  title: "Near term (0–90 days)",
+  title: "Next Up — Mainnet-Beta Launch Gate (0–60 days)",
   intro:
-    "Harden the core Solana ad loop so outside publishers can go from zero to their first verified, settled impression in minutes.",
+    "Close the final operational gates between our audited Devnet stack and a guarded, capped-TVL Solana Mainnet-Beta launch.",
   bullets: [
-    "Connect full RISC Zero exec-mode proof bundles from risc0-prover into proof-worker and verifier-api (keeping sim mode for fast local dev and CI).",
-    "Publish npm publisher SDK v0 bundling consent gating, viewability checks, and correlation ID helpers.",
-    "Deploy and soak-test panorama-market on Solana devnet with real svm settlement runs and replayable dead-letter queues.",
-    "Finish offer creation error handling and add per-tenant rate limiting on ingest endpoints.",
-    "Automate end-to-end CI smoke tests across health, SIWS auth, ad decisions, ingestion, verification, and /v1/status/summary.",
+    "Upgrade panorama-splitter v2 on Solana devnet and complete the live validator-backed E2E soak test (e2e-devnet-splitter.mjs).",
+    "Provision managed PostgreSQL (REQUIRE_POSTGRES=1) and dedicated Mainnet RPC (Helius / Triton) for market-api, settlement worker, and the Splitter Keeper.",
+    "Deploy all 3 programs to Mainnet-Beta and transfer SplitPool admins & BPF upgrade authority to a Squads v4 hardware multisig via mainnet-governance-handover.mjs.",
+    "Connect full RISC Zero exec-mode proof bundles from risc0-prover into proof-worker and verifier-api.",
+    "Complete external third-party Solana smart-contract audit and publish standalone @panorama-protocol/ad-sdk v0.",
   ],
 };
 
 export const horizonMid = {
-  title: "Mid term (90–180 days)",
+  title: "Mid term (60–180 days)",
   intro:
-    "Expand into video/CTV inventory and give advertisers and finance teams self-serve reporting.",
+    "Expand into video/CTV inventory and give advertisers, publishers, and finance teams self-serve reporting.",
   bullets: [
-    "Ship a CTV reference player and server-side SSAI emitter signing the exact same impression schema as web.",
-    "Launch Campaign Flight Dashboard v1 with spend pacing, verified delivery timelines, Solana transaction links, and CSV exports.",
-    "Add tenant API keys, signed webhooks, and multi-creative rotation with frequency caps.",
-    "Publish an OpenAPI specification generated from SERVICES_API.md with automated checks against /docs examples.",
+    "Ship a CTV reference player and server-side SSAI emitter signing PLAYBACK_QUARTILES_V1 receipts on the same schema as web.",
+    "Launch Campaign Flight Dashboard v1 with spend pacing, verified delivery timelines, Solana Explorer transaction links, and CSV/Parquet finance exports.",
+    "Add tenant API keys, signed webhooks, multi-creative rotation, and per-viewer frequency caps.",
+    "Publish a machine-readable OpenAPI specification and OpenRTB server-side translation shim.",
   ],
 };
 
 export const horizonLater = {
   title: "Later & research",
   intro:
-    "Deeper cryptographic auctions, non-wallet buyer onboarding, and programmable Data Union splits.",
+    "Deeper cryptographic auctions, non-wallet buyer onboarding, and programmable cross-network Data Unions.",
   bullets: [
-    "Benchmark a constrained zkRTB prototype (proving latency, verifier cost, and auction clearing speed).",
-    "Build passkey / fiat-friendly onboarding so traditional brands can buy inventory without managing Solana wallets directly.",
-    "Connect panorama-market settlement payouts directly into panorama-splitter parent and child vaults on devnet and prepare mainnet-beta audits.",
+    "Benchmark a constrained zkRTB blind-bidding prototype (proving latency, verifier cost, and auction clearing speed) settling directly into O(1) SplitPools.",
+    "Build passkey / fiat-friendly onboarding so traditional media buyers can fund campaigns without managing Solana wallets directly.",
     "Add jurisdictional placement policies (category blocklists, geo rules, and compliance windows) enforced at decision and verification time.",
   ],
 };
 
 export const risksAndDependencies = [
-  "Solana RPC reliability and fee spikes directly affect settlement latency; retries, idempotency keys, and priority fee caps are required before mainnet-beta.",
+  "External third-party smart-contract audit scheduling and capped initial TVL limits govern Mainnet-Beta ramp speed.",
+  "Solana RPC reliability and fee spikes directly affect settlement latency; dedicated RPC endpoints, chunked keeper batches, and hard-capped priority fees mitigate congestion.",
   "RISC Zero proving time and hardware cost determine batching sizes for exec mode—batching multiple impressions per proof keeps unit costs low.",
-  "Ingest schema updates must ship with clear versioning and backward-compatibility windows so external publisher embeds never silently break.",
   "CTV and SSAI partner timelines move independently; clean reference implementations keep Panorama decoupled from any single hardware vendor.",
 ];
