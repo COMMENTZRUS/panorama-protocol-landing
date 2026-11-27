@@ -293,7 +293,7 @@ export function PilotRequestCard() {
       <h3>Run a pilot or list your inventory</h3>
       <p className="mb-4 text-sm text-violet-200/85">
         Whether you want to embed a verified 300×250 slot on your site, monetize creator video, or run a test campaign
-        on Solana devnet/mainnet—pick your role and send us a 20-second brief.
+        on Solana Mainnet-Beta—pick your role and send us a 20-second brief.
       </p>
 
       <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Select your role">

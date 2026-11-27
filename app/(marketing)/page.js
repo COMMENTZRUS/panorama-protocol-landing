@@ -54,7 +54,7 @@ export default function HomePage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">Verifiable Advertising on Solana</p>
+        <p className="eyebrow">Verifiable Advertising · Live on Solana Mainnet-Beta</p>
         <h1>PANORAMA PROTOCOL</h1>
         <h2>An open ad network where every view is checked before anyone gets paid</h2>
         <div className="cta">

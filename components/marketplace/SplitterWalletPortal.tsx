@@ -38,6 +38,21 @@ const RECEIPT_RENT_WARNING_LAMPORTS = BigInt(1_500_000); // ~0.0015 SOL EpochCla
 const MAX_API_CANDIDATE_POOLS = 25;
 const MAX_API_EPOCHS_PER_POOL = 10;
 
+const MAINNET_KNOWN_POOLS = [
+  {
+    id: "split_pub_panorama_demo",
+    label: "pub-split:panorama-demo-network",
+    displayName: "Panorama Publisher Syndicate (Mainnet-Beta)",
+    poolPda: "4xcqsiz6G6kRbAwLfhKLg9kKV5wTYifpA6Zhubw7mETK",
+  },
+  {
+    id: "split_du_verified_viewers",
+    label: "data-union:verified-viewers-v1",
+    displayName: "Verified Viewers Data Union (Mainnet-Beta)",
+    poolPda: "3ehRRV7T4eRG9ssy4AGZRatPeFYfop9sPqqaaZJvfvB2",
+  },
+];
+
 const DEVNET_KNOWN_POOLS = [
   {
     id: "split_pub_panorama_demo",
@@ -152,15 +167,19 @@ export default function SplitterWalletPortal() {
         if (requestIdRef.current !== reqId) return;
         setWalletSolBalance(BigInt(bal));
 
-        // Only include hardcoded Devnet PDAs when cluster === "devnet" (never pollute Mainnet-Beta!)
+        // Include cluster-matched canonical SplitPool PDAs (never cross-contaminate Devnet & Mainnet-Beta!)
         const candidates = new Map<
           string,
           { id: string; label: string; epochs: Array<{ epochIndex: number }> }
         >();
-        if (cluster === "devnet") {
-          for (const p of DEVNET_KNOWN_POOLS) {
-            candidates.set(p.poolPda, { id: p.id, label: p.displayName, epochs: [] });
-          }
+        const knownPools =
+          cluster === "mainnet-beta"
+            ? MAINNET_KNOWN_POOLS
+            : cluster === "devnet"
+              ? DEVNET_KNOWN_POOLS
+              : [];
+        for (const p of knownPools) {
+          candidates.set(p.poolPda, { id: p.id, label: p.displayName, epochs: [] });
         }
 
         const apiUrl = getApiBaseUrl();

@@ -7,22 +7,22 @@ export const deliveryLabels = [
   {
     status: "Live Now",
     meaning:
-      "Running publicly on panoramaprotocol.com (and Solana devnet) today with no special flags required.",
+      "Running publicly on panoramaprotocol.com and Solana Mainnet-Beta today with no special flags required.",
   },
   {
     status: "Implemented",
     meaning:
-      "Built, audited, and tested across the Solana contracts and services; ready for staging or mainnet rollout.",
+      "Built, audited, and tested across the Solana contracts and services; ready for production operator rollout.",
   },
   {
     status: "In progress",
     meaning:
-      "Actively being finalized or soak-tested in the current cycle ahead of guarded Mainnet-Beta.",
+      "Actively underway during our Guarded Mainnet-Beta cycle (multisig handover, external audit, and SDK packaging).",
   },
   {
     status: "Upcoming",
     meaning:
-      "Planned and sequenced next after Mainnet-Beta launch; scope refines as earlier milestones complete.",
+      "Planned and sequenced next as Guarded Mainnet-Beta ramps into full general availability.",
   },
   {
     status: "Research",
@@ -84,21 +84,27 @@ export const roadmapLedger = [
     rows: [
       {
         status: "Live Now",
-        deliverable: "Solana O(1) Revenue Splitter (panorama-splitter), 7-Archetype Split Hub & Animated Visualizer",
+        deliverable: "Solana O(1) Revenue Splitter (panorama-splitter v2), 7-Archetype Split Hub & Animated Visualizer",
         detail:
-          "Anchor 0.31.1 program (E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf) live on Solana devnet splitting SOL & SPL tokens across all 7 archetypes—with real-time animated pie chart & flow pipes on /marketplace/splits and /demo#splitter-demo.",
+          "Anchor 0.31.1 program (BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ) live on Solana Mainnet-Beta splitting SOL & SPL tokens across all 7 archetypes—with real-time animated donut & flow pipes on /marketplace/splits and /demo#splitter-demo.",
       },
       {
         status: "Live Now",
         deliverable: "Real On-Chain Solana Wallet Claim Portal (MemberShare + Verified Merkle Proofs)",
         detail:
-          "Connect Phantom, Solflare, or Backpack on /marketplace/splits to scan on-chain MemberShare PDAs, verify SHA-256 Merkle proofs locally against on-chain merkle_root, and sign 1-click self-custodial claims.",
+          "Connect Phantom, Solflare, or Backpack on /marketplace/splits to scan live Mainnet-Beta MemberShare PDAs, verify SHA-256 Merkle proofs locally against on-chain merkle_root, and sign 1-click self-custodial claims.",
       },
       {
         status: "Live Now",
-        deliverable: "Solana Anchor programs (panorama-market & comment-protocol) on Devnet",
+        deliverable: "Solana Anchor programs (panorama-market & comment-protocol) on Mainnet-Beta",
         detail:
-          "panorama-market (6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY) and comment-protocol (6T9t151KH4VKSVhPkmDmPp8vbqBe7Wyd8YEXnNkFZXGA) live and initialized on Solana devnet.",
+          "panorama-market (ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA) and comment-protocol (3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY) live and initialized on Solana Mainnet-Beta with a dedicated Treasury.",
+      },
+      {
+        status: "Live Now",
+        deliverable: "Live Devnet v2 validator E2E soak test (5/5 on-chain assertions passed)",
+        detail:
+          "Automated validator-backed E2E suite (e2e-devnet-splitter.mjs) verified chained parent-to-child pushes, temporal share expiry, Merkle claims with replay protection, pause guards, and 2-step admin handover before Mainnet launch.",
       },
       {
         status: "Implemented",
@@ -114,15 +120,9 @@ export const roadmapLedger = [
       },
       {
         status: "In progress",
-        deliverable: "Devnet v2 on-chain soak test & production RISC Zero exec batches",
+        deliverable: "Production RISC Zero exec batches & configurable verifier policy packs",
         detail:
-          "Automated validator-backed E2E suite (e2e-devnet-splitter.mjs) ready for v2 devnet soak; connecting full Rust risc0-prover exec receipts into proof-worker and verifier-api.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Configurable verifier policy packs & dead-letter replay",
-        detail:
-          "Strict clock-skew, duplicate eventId, decisionToken, and placement/campaign verification policies with replayable settlement queues.",
+          "Connecting full self-hosted Rust risc0-prover exec receipts into proof-worker and verifier-api with strict clock-skew, duplicate eventId, decisionToken, and replayable settlement queues.",
       },
     ],
   },
@@ -151,16 +151,16 @@ export const roadmapLedger = [
           "Comprehensive audits across panorama-splitter Rust contracts, all 7 market-api engines, Postgres adapter, Keeper, Squads handover script, and browser claim portal—all regression-tested.",
       },
       {
-        status: "Implemented",
-        deliverable: "Durable PostgreSQL persistence (REQUIRE_POSTGRES=1) & Squads v4 handover tool",
+        status: "Live Now",
+        deliverable: "Durable Neon PostgreSQL 18 persistence (REQUIRE_POSTGRES=1) on Railway",
         detail:
-          "Row-locked JSONB Postgres persistence with enforced production TLS plus dry-run-by-default Squads v4 Vault PDA verification (mainnet-governance-handover.mjs) preventing upgrade bricking.",
+          "Production market-api runs on managed Neon Postgres 18 with row-locked JSONB transactions, enforced TLS, Helius Mainnet RPC, and verified production safety guards.",
       },
       {
         status: "In progress",
-        deliverable: "External third-party Solana smart-contract audit & guarded Mainnet-Beta launch",
+        deliverable: "External third-party Solana smart-contract audit & Squads v4 multisig handover",
         detail:
-          "Prepare capped-TVL Mainnet-Beta rollout with Squads v4 hardware multisig signers, managed Postgres + Helius RPC, and independent external audit review.",
+          "Handing over SplitPool admins & BPF upgrade authority to a hardware-backed Squads v4 Vault PDA via mainnet-governance-handover.mjs alongside an independent third-party audit while TVL remains capped in Guarded Mainnet-Beta.",
       },
       {
         status: "Research",
@@ -249,15 +249,14 @@ export const roadmapLedger = [
 ];
 
 export const horizonNear = {
-  title: "Next Up — Mainnet-Beta Launch Gate (0–60 days)",
+  title: "Next Up — Guarded Mainnet-Beta Hardening (0–60 days)",
   intro:
-    "Close the final operational gates between our audited Devnet stack and a guarded, capped-TVL Solana Mainnet-Beta launch.",
+    "All 3 Solana programs and our Neon Postgres 18 API are live on Mainnet-Beta. Next we lock down hardware-multisig governance, external audit review, and self-serve publisher tooling.",
   bullets: [
-    "Upgrade panorama-splitter v2 on Solana devnet and complete the live validator-backed E2E soak test (e2e-devnet-splitter.mjs).",
-    "Provision managed PostgreSQL (REQUIRE_POSTGRES=1) and dedicated Mainnet RPC (Helius / Triton) for market-api, settlement worker, and the Splitter Keeper.",
-    "Deploy all 3 programs to Mainnet-Beta and transfer SplitPool admins & BPF upgrade authority to a Squads v4 hardware multisig via mainnet-governance-handover.mjs.",
-    "Connect full RISC Zero exec-mode proof bundles from risc0-prover into proof-worker and verifier-api.",
-    "Complete external third-party Solana smart-contract audit and publish standalone @panorama-protocol/ad-sdk v0.",
+    "Transfer SplitPool admins, protocol treasury, and BPF upgrade authorities to a hardware-backed Squads v4 Multisig Vault PDA via mainnet-governance-handover.mjs.",
+    "Complete independent third-party Solana smart-contract audit (external auditor handoff brief & deterministic SHA-256 build artifacts prepared).",
+    "Deploy the background settlement & Splitter Keeper worker on Railway and connect full self-hosted Rust RISC Zero exec-mode proof batches.",
+    "Publish standalone @panorama-protocol/ad-sdk v0 npm package with tenant API keys and signed webhooks.",
   ],
 };
 

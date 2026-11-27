@@ -13,7 +13,7 @@ import {
 export const metadata = {
   title: "Roadmap — Panorama Protocol",
   description:
-    "Live status of Panorama Protocol on Solana: what is shipped today, where we are on the path to Mainnet-Beta, and what comes next across ad serving, RISC Zero proofs, Data Unions, and O(1) revenue splits.",
+    "Live status of Panorama Protocol on Solana Mainnet-Beta: what is live today across our 3 Anchor programs, O(1) Revenue Splitter, Neon Postgres API, and what comes next.",
 };
 
 function statusBadgeClass(status) {
@@ -44,10 +44,10 @@ export default function RoadmapPage() {
   return (
     <main className="page roadmap">
       <section className="hero">
-        <p className="eyebrow">Delivery Tracker · Solana Mainnet-Beta Prep</p>
+        <p className="eyebrow">Delivery Tracker · Solana Mainnet-Beta Live</p>
         <h1>Panorama Roadmap</h1>
         <h2>
-          An honest, visual look at what is live today on Solana, where we are right now, and what gates Mainnet-Beta.
+          An honest, visual look at what is live today on Solana Mainnet-Beta, what is underway in Guarded Beta, and what comes next.
         </h2>
       </section>
 
@@ -56,8 +56,9 @@ export default function RoadmapPage() {
       <section className="copy">
         <p className="docs__prose roadmap__intro">
           Every feature below is tagged with its real maturity level so you can tell the difference between something
-          running live on <code>panoramaprotocol.com</code> today, something built and audited for Mainnet-Beta rollout,
-          and longer-term research. Try the live <Link href="/demo">ad + splitter demo</Link>, explore the{" "}
+          running live on <code>panoramaprotocol.com</code> and Solana Mainnet-Beta today, something built and ready for
+          production operator rollout, and longer-term research. Try the live{" "}
+          <Link href="/demo">ad + splitter demo</Link>, explore the{" "}
           <Link href="/marketplace">Solana marketplace</Link>, or inspect the{" "}
           <Link href="/marketplace/splits">7-Archetype Split Hub</Link>.
         </p>

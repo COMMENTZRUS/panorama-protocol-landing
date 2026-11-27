@@ -65,11 +65,11 @@ const PHASES: RoadmapPhase[] = [
     ringClass: "border-cyan-400/50 bg-cyan-950/30",
     badgeClass: "border-cyan-400/45 bg-cyan-500/20 text-cyan-200",
     summary:
-      "Full zero-EVM Solana stack live across the marketplace, 3 Anchor programs on Devnet, 7-archetype O(1) Revenue Splitter, animated visualizer, and Wallet Claim Portal.",
+      "Full pure-Solana stack shipped across the marketplace, 3 Anchor programs, 7-archetype O(1) Revenue Splitter, animated visualizer, and Wallet Claim Portal.",
     highlights: [
       "100% pure Solana frontend (Phantom / Solflare / Backpack + SIWS Ed25519)",
-      "comment_protocol, panorama_market & panorama_splitter deployed on Devnet",
       "7-Archetype Split Hub, Animated Donut/Pipe Visualizer & On-Chain Claim Portal",
+      "Redesigned Solana Marketplace with bespoke SVG data charts & RTB scoreboard",
     ],
     ctaHref: "/marketplace/splits",
     ctaLabel: "Open 7-Archetype Split Hub",
@@ -77,20 +77,20 @@ const PHASES: RoadmapPhase[] = [
   {
     id: "phase-3",
     phaseNum: "PHASE 3",
-    label: "You Are Here",
-    title: "Mainnet Hardening & Soak",
-    state: "current",
-    pct: 88,
-    accentHex: "#fbbf24",
-    secondaryHex: "#f59e0b",
-    ringClass: "border-amber-400/75 bg-amber-950/30 shadow-lg shadow-amber-500/20",
-    badgeClass: "border-amber-400/60 bg-amber-500/25 text-amber-100",
+    label: "Completed",
+    title: "Hardening & Devnet E2E",
+    state: "done",
+    pct: 100,
+    accentHex: "#34d399",
+    secondaryHex: "#10b981",
+    ringClass: "border-emerald-400/50 bg-emerald-950/30",
+    badgeClass: "border-emerald-400/45 bg-emerald-500/20 text-emerald-200",
     summary:
-      "Production durability, keeper automation, Squads v4 multisig handover tooling, and 3 adversarial security audits completed ahead of Mainnet-Beta.",
+      "Three internal adversarial security audits completed (42/42 fixed), 5/5 live Devnet validator E2E assertions passed, and durable Neon Postgres 18 deployed.",
     highlights: [
       "42 / 42 internal audit findings remediated across contracts, API & UI",
-      "Durable PostgreSQL store (REQUIRE_POSTGRES=1), atomic sync_pool routing & Keeper",
-      "Final gate: Devnet v2 E2E soak test + production RISC Zero exec batches",
+      "5 / 5 live validator-confirmed Devnet E2E assertions passed on v2 splitter",
+      "Durable Neon Postgres 18 (REQUIRE_POSTGRES=1) + Railway market-api live",
     ],
     ctaHref: "/marketplace/protocol-status",
     ctaLabel: "View Protocol Status",
@@ -98,35 +98,35 @@ const PHASES: RoadmapPhase[] = [
   {
     id: "phase-4",
     phaseNum: "PHASE 4",
-    label: "Next Up",
-    title: "Guarded Mainnet-Beta",
-    state: "next",
-    pct: 25,
-    accentHex: "#a78bfa",
-    secondaryHex: "#8b5cf6",
-    ringClass: "border-violet-400/40 bg-violet-950/25",
-    badgeClass: "border-violet-400/45 bg-violet-500/20 text-violet-200",
+    label: "You Are Here",
+    title: "Guarded Mainnet-Beta Live",
+    state: "current",
+    pct: 75,
+    accentHex: "#fbbf24",
+    secondaryHex: "#f59e0b",
+    ringClass: "border-amber-400/75 bg-amber-950/30 shadow-lg shadow-amber-500/20",
+    badgeClass: "border-amber-400/60 bg-amber-500/25 text-amber-100",
     summary:
-      "Capped-TVL Mainnet-Beta launch with Squads v4 hardware multisig governance, managed Postgres + Helius RPC, external audit, and npm publisher SDK.",
+      "All 3 Solana Anchor programs (panorama-splitter, panorama-market, comment-protocol) are live on Solana Mainnet-Beta with Helius RPC, Neon Postgres 18, and dedicated Treasury.",
     highlights: [
-      "Transfer BPF upgrade authority & SplitPool admins to Squads v4 Vault PDA",
-      "External third-party Solana smart-contract audit (OtterSec / Sec3 / Neodyme)",
-      "Publish standalone @panorama-protocol/ad-sdk npm package & API keys",
+      "All 3 Anchor programs live & initialized on Solana Mainnet-Beta (BraVN2… / ANaRsx… / 3ft8KQ…)",
+      "Active next: Squads v4 hardware multisig handover & independent external audit",
+      "Active next: Standalone @panorama-protocol/ad-sdk npm package & RISC Zero exec batches",
     ],
-    ctaHref: "/marketplace",
-    ctaLabel: "Explore Marketplace",
+    ctaHref: "/marketplace/splits",
+    ctaLabel: "Explore Mainnet Split Hub",
   },
   {
     id: "phase-5",
     phaseNum: "PHASE 5",
-    label: "Horizon",
+    label: "Next Horizon",
     title: "CTV, Flight Ops & zkRTB",
-    state: "future",
-    pct: 10,
-    accentHex: "#f472b6",
-    secondaryHex: "#ec4899",
-    ringClass: "border-pink-400/35 bg-pink-950/20",
-    badgeClass: "border-pink-400/40 bg-pink-500/15 text-pink-200",
+    state: "next",
+    pct: 15,
+    accentHex: "#a78bfa",
+    secondaryHex: "#8b5cf6",
+    ringClass: "border-violet-400/40 bg-violet-950/25",
+    badgeClass: "border-violet-400/45 bg-violet-500/20 text-violet-200",
     summary:
       "Big-screen Connected TV / SSAI quartile verification, advertiser flight finance dashboards, passkey fiat onboarding, and blind zkRTB auctions.",
     highlights: [
@@ -163,8 +163,8 @@ export interface RoadmapStatusCounts {
 }
 
 export default function RoadmapGraphic({ counts }: { counts: RoadmapStatusCounts }) {
-  const [selectedId, setSelectedId] = useState<string>("phase-3");
-  const activePhase = PHASES.find((p) => p.id === selectedId) ?? PHASES[2];
+  const [selectedId, setSelectedId] = useState<string>("phase-4");
+  const activePhase = PHASES.find((p) => p.id === selectedId) ?? PHASES[3];
 
   const totalItems = Math.max(
     1,
@@ -194,7 +194,7 @@ export default function RoadmapGraphic({ counts }: { counts: RoadmapStatusCounts
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-amber-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-amber-400" />
               </span>
-              Current Position · Phase 3 → Guarded Solana Mainnet-Beta
+              Current Position · Phase 4 — Guarded Solana Mainnet-Beta LIVE
             </div>
             <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
               Visual Protocol Trajectory
@@ -266,10 +266,10 @@ export default function RoadmapGraphic({ counts }: { counts: RoadmapStatusCounts
             </defs>
             {/* Background track */}
             <line x1="60" y1="22" x2="940" y2="22" stroke="rgba(255,255,255,0.12)" strokeWidth="4" strokeLinecap="round" />
-            {/* Completed / active gradient track up to Phase 3 */}
-            <line x1="60" y1="22" x2="545" y2="22" stroke="url(#roadmap-spine-grad)" strokeWidth="5" strokeLinecap="round" />
+            {/* Completed / active gradient track up to Phase 4 */}
+            <line x1="60" y1="22" x2="735" y2="22" stroke="url(#roadmap-spine-grad)" strokeWidth="5" strokeLinecap="round" />
             {/* Dashed future path */}
-            <line x1="545" y1="22" x2="940" y2="22" stroke="url(#roadmap-spine-grad)" strokeWidth="3" strokeDasharray="7 7" strokeOpacity="0.6" />
+            <line x1="735" y1="22" x2="940" y2="22" stroke="url(#roadmap-spine-grad)" strokeWidth="3" strokeDasharray="7 7" strokeOpacity="0.6" />
 
             {/* 5 Milestone Nodes */}
             {PHASES.map((phase, idx) => {
