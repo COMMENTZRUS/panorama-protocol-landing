@@ -306,7 +306,7 @@ export function Tier2PublishCard({ file, creativeSha256, title, clickUrl, placem
       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2 font-semibold text-sm text-violet-100">
           <Rocket size={15} className="text-violet-300" aria-hidden />
-          Tier 2: Publish this ad to live Solana devnet inventory
+          Tier 2: Publish this ad to live Solana inventory
         </div>
         <span className="inline-flex items-center gap-1 rounded-full border border-violet-400/35 bg-violet-500/15 px-2.5 py-0.5 text-[10px] font-semibold text-violet-200">
           <Lock size={10} aria-hidden />

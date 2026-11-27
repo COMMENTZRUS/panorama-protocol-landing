@@ -20,21 +20,43 @@ import {
   Users,
 } from "lucide-react";
 import { getApiBaseUrl } from "@/lib/security";
+import { buildSolanaExplorerAddressUrl, solanaCluster, solanaRpcUrl } from "@/web3/config";
 import SplitterLiveVisualizer from "./SplitterLiveVisualizer";
 import SplitterWalletPortal from "./SplitterWalletPortal";
 
+const IS_MAINNET = solanaCluster === "mainnet-beta";
+const CLUSTER_LABEL = IS_MAINNET ? "Mainnet-Beta" : solanaCluster === "devnet" ? "Devnet" : solanaCluster;
+
 const SPLITTER_PROGRAM_ID =
   process.env.NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID ||
-  "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf";
+  (IS_MAINNET
+    ? "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ"
+    : "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf");
 
 const MARKET_PROGRAM_ID =
   process.env.NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID ||
-  "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
+  (IS_MAINNET
+    ? "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA"
+    : "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY");
 
-const DEFAULT_DEVNET_DU_POOL_PDA = "DKNJ1f3BSZGvJAN1okvbtQV6AdjW7hT8ThFeb6zr97fi";
-const DEFAULT_DEVNET_PUB_POOL_PDA = "J2ZKJ3GNyDJWnPFqAzgZv7kGUHWAxcZCNtRLcH2AnZ33";
-const DEFAULT_DEVNET_PUB_VAULT_PDA = "3nC1jT1tRH9cr2WFRSp4h9ku9htc2CcDqv3ssN6of7Jb";
-const DEFAULT_DEVNET_DU_VAULT_PDA = "4UvHYu97eGvUbzaiA4zkGasEssXhPiiFPKk7h77es76E";
+const COMMENT_PROGRAM_ID =
+  process.env.NEXT_PUBLIC_COMMENT_PROTOCOL_PROGRAM_ID ||
+  (IS_MAINNET
+    ? "3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY"
+    : "6T9t151KH4VKSVhPkmDmPp8vbqBe7Wyd8YEXnNkFZXGA");
+
+const DEFAULT_PUB_POOL_PDA = IS_MAINNET
+  ? "4xcqsiz6G6kRbAwLfhKLg9kKV5wTYifpA6Zhubw7mETK"
+  : "J2ZKJ3GNyDJWnPFqAzgZv7kGUHWAxcZCNtRLcH2AnZ33";
+const DEFAULT_PUB_VAULT_PDA = IS_MAINNET
+  ? "3qGLYEk9shnDX1zjYiBeZBLrysQ49o3k4zuTq6KZYAXE"
+  : "3nC1jT1tRH9cr2WFRSp4h9ku9htc2CcDqv3ssN6of7Jb";
+const DEFAULT_DU_POOL_PDA = IS_MAINNET
+  ? "3ehRRV7T4eRG9ssy4AGZRatPeFYfop9sPqqaaZJvfvB2"
+  : "DKNJ1f3BSZGvJAN1okvbtQV6AdjW7hT8ThFeb6zr97fi";
+const DEFAULT_DU_VAULT_PDA = IS_MAINNET
+  ? "24Yy2XnfVFnG9GvX61L6LA6YFehB4txyXcNRND9AnoVw"
+  : "4UvHYu97eGvUbzaiA4zkGasEssXhPiiFPKk7h77es76E";
 
 const W1 = "2JAZcuTmGhGHBSLmHNgVfXWEQiM4VwsQk94txan9pEiD";
 const W2 = "6ZcvTkx4n2VKr24ce2AnKpo55iXKNudRdyLYwkZEVDEh";
@@ -47,10 +69,13 @@ const KNOWN_EXECUTABLE_PROGRAMS = new Set([
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb",
   SPLITTER_PROGRAM_ID,
   MARKET_PROGRAM_ID,
+  COMMENT_PROGRAM_ID,
+  "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf",
+  "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY",
   "6T9t151KH4VKSVhPkmDmPp8vbqBe7Wyd8YEXnNkFZXGA",
 ]);
 
-const DEVNET_RPC = "https://api.devnet.solana.com";
+const ACTIVE_RPC = solanaRpcUrl;
 const RPS_PRECISION = BigInt("1000000000000000000");
 const U64_MAX = BigInt("18446744073709551615");
 const MAX_TOTAL_SHARES = BigInt("1000000000000");
@@ -172,7 +197,7 @@ const ARCHETYPES: Record<
     mode: "shares",
     defaultDeposit: "50",
     defaultMembers: [
-      { id: "p1", label: "TopNews Network (Child Thread Pool Vault)", wallet: DEFAULT_DEVNET_PUB_VAULT_PDA, shares: "5500" },
+      { id: "p1", label: "TopNews Network (Child Thread Pool Vault)", wallet: DEFAULT_PUB_VAULT_PDA, shares: "5500" },
       { id: "p2", label: "Comment Protocol Stars Embed", wallet: W2, shares: "3000" },
       { id: "p3", label: "Independent Partner Blogs Co-Op", wallet: W3, shares: "1500" },
     ],
@@ -366,7 +391,7 @@ function ArchetypeIcon({ k }: { k: ArchetypeKey }) {
 
 export default function RevenueSplitsConsole() {
   const [activeKey, setActiveKey] = useState<ArchetypeKey>("ugc_creative");
-  const [devnetProgramStatus, setDevnetProgramStatus] = useState<"checking" | "live" | "pending">("checking");
+  const [programStatus, setProgramStatus] = useState<"checking" | "live" | "pending">("checking");
   const [apiPools, setApiPools] = useState<ApiSplitPool[]>([]);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -377,7 +402,7 @@ export default function RevenueSplitsConsole() {
   const [members, setMembers] = useState<SplitMember[]>(ARCHETYPES.ugc_creative.defaultMembers);
 
   // Zero-PII Data Union Merkle Epoch builder state — bound to SplitPool PDA!
-  const [boundPoolPda, setBoundPoolPda] = useState(DEFAULT_DEVNET_DU_POOL_PDA);
+  const [boundPoolPda, setBoundPoolPda] = useState(DEFAULT_DU_POOL_PDA);
   const [epochIndexInput, setEpochIndexInput] = useState("1");
   const [merkleEntries, setMerkleEntries] = useState<MerkleEntry[]>(
     ARCHETYPES.data_union.defaultMerkle || []
@@ -406,7 +431,7 @@ export default function RevenueSplitsConsole() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch(DEVNET_RPC, {
+        const res = await fetch(ACTIVE_RPC, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -418,9 +443,9 @@ export default function RevenueSplitsConsole() {
         });
         const json = await res.json();
         const executable = Boolean(json?.result?.value?.executable);
-        if (!cancelled) setDevnetProgramStatus(executable ? "live" : "pending");
+        if (!cancelled) setProgramStatus(executable ? "live" : "pending");
       } catch {
-        if (!cancelled) setDevnetProgramStatus("pending");
+        if (!cancelled) setProgramStatus("pending");
       }
     })();
     return () => {
@@ -674,21 +699,21 @@ export default function RevenueSplitsConsole() {
           <div className="flex flex-col items-end gap-2">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
-                devnetProgramStatus === "live"
+                programStatus === "live"
                   ? "border border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
                   : "border border-amber-400/40 bg-amber-500/15 text-amber-200"
               }`}
             >
               <CheckCircle2 size={13} aria-hidden />
-              {devnetProgramStatus === "live"
-                ? "LIVE & EXECUTABLE ON DEVNET"
-                : devnetProgramStatus === "checking"
-                  ? "Checking Solana Devnet…"
-                  : "Devnet Deployment Syncing"}
+              {programStatus === "live"
+                ? `LIVE & EXECUTABLE ON ${CLUSTER_LABEL.toUpperCase()}`
+                : programStatus === "checking"
+                  ? `Checking Solana ${CLUSTER_LABEL}…`
+                  : `${CLUSTER_LABEL} Deployment Syncing`}
             </span>
             <div className="flex flex-wrap gap-2 text-xs">
               <a
-                href={`https://explorer.solana.com/address/${SPLITTER_PROGRAM_ID}?cluster=devnet`}
+                href={buildSolanaExplorerAddressUrl(SPLITTER_PROGRAM_ID, solanaCluster) || "#"}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-1 rounded-lg border border-violet-400/30 bg-white/5 px-2.5 py-1 text-violet-200 hover:bg-white/10"
@@ -696,7 +721,7 @@ export default function RevenueSplitsConsole() {
                 Splitter: {SPLITTER_PROGRAM_ID.slice(0, 8)}… <ExternalLink size={11} />
               </a>
               <a
-                href={`https://explorer.solana.com/address/${MARKET_PROGRAM_ID}?cluster=devnet`}
+                href={buildSolanaExplorerAddressUrl(MARKET_PROGRAM_ID, solanaCluster) || "#"}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-1 rounded-lg border border-violet-400/30 bg-white/5 px-2.5 py-1 text-violet-200 hover:bg-white/10"
@@ -959,7 +984,7 @@ export default function RevenueSplitsConsole() {
             </div>
 
             <div className="rounded-2xl border border-violet-400/25 bg-[#150a35]/90 p-5 space-y-3">
-              <h3 className="text-sm font-bold text-white">Active Devnet Split Pools</h3>
+              <h3 className="text-sm font-bold text-white">Active {CLUSTER_LABEL} Split Pools</h3>
               {(apiPools.length > 0
                 ? apiPools
                 : [
@@ -970,8 +995,8 @@ export default function RevenueSplitsConsole() {
                       kind: "publisher_syndicate",
                       programId: SPLITTER_PROGRAM_ID,
                       currency: "SOL",
-                      poolPda: DEFAULT_DEVNET_PUB_POOL_PDA,
-                      vaultPda: DEFAULT_DEVNET_PUB_VAULT_PDA,
+                      poolPda: DEFAULT_PUB_POOL_PDA,
+                      vaultPda: DEFAULT_PUB_VAULT_PDA,
                       totalShares: 10000,
                     },
                     {
@@ -981,8 +1006,8 @@ export default function RevenueSplitsConsole() {
                       kind: "data_union",
                       programId: SPLITTER_PROGRAM_ID,
                       currency: "SOL",
-                      poolPda: DEFAULT_DEVNET_DU_POOL_PDA,
-                      vaultPda: DEFAULT_DEVNET_DU_VAULT_PDA,
+                      poolPda: DEFAULT_DU_POOL_PDA,
+                      vaultPda: DEFAULT_DU_VAULT_PDA,
                       totalShares: 0,
                     },
                   ]

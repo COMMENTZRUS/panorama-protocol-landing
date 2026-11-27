@@ -150,7 +150,7 @@ curl http://localhost:4010/v1/status/summary`}</div>
         <p className="docs__prose">Request a SIWS login nonce for a Solana wallet:</p>
         <div className="docs__flow">{`curl -X POST http://localhost:4010/market_public/accounts/nonce \\
   -H "Content-Type: application/json" \\
-  -d '{"walletAddress":"6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"}'`}</div>
+  -d '{"walletAddress":"ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA"}'`}</div>
 
         <p className="docs__prose">Fetch an ad decision, then log a viewability-checked impression:</p>
         <div className="docs__flow">{`# 1. Request creative + signed decisionToken
@@ -179,7 +179,7 @@ curl -X POST http://localhost:4010/ingest/impression \\
         │ GET /v1/display/ads  ──►  returns creative + signed decisionToken
         │ POST /ingest/impression (after consent + viewability/quartile check)
         ▼
-market-api :4010  ──►  SQLite data.sqlite (offers, events, proof jobs, settlements, campaigns)
+market-api :4010  ──►  Neon PostgreSQL 18 in prod / SQLite locally (offers, events, proofs, splits, settlements)
         │
         │ proof-worker polls pending jobs
         ▼
@@ -190,20 +190,29 @@ proof-worker  ──►  risc0-prover :4020 (VIEWABILITY_V1 / PLAYBACK_QUARTILES
 market-api (marks verified & queues settlement intent)  ◄──────────────────────────────────┘
         │
         ├──► settlement worker (CHAIN_ADAPTER_MODE=svm | svmSim | dryRun)
-        │         └──► Solana Anchor program: panorama-market (6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY)
+        │         ├──► panorama-market (Mainnet-Beta: ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA)
+        │         └──► panorama-splitter (Mainnet-Beta: BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ)
         │
         └──► optimizer-agent (pacing & budget adjustments within guardrails)`}
         </div>
 
-        <h3>Solana on-chain layer</h3>
+        <h3>Solana on-chain layer (Mainnet-Beta Live)</h3>
         <p className="docs__prose">
-          Settlement and marketplace access control run on Solana through the{" "}
+          Settlement, marketplace access control, and O(1) revenue splitting are live on{" "}
+          <strong>Solana Mainnet-Beta</strong> across three Anchor 0.31.1 programs:{" "}
+          <strong>
+            <code>panorama-splitter</code>
+          </strong>{" "}
+          (<code>BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ</code>),{" "}
           <strong>
             <code>panorama-market</code>
           </strong>{" "}
-          Anchor program (<code>6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY</code>, defaulting to{" "}
-          <code>devnet</code>). The program manages six Program Derived Accounts (PDAs):{" "}
-          <code>market_config</code>, <code>deployment</code>, <code>offer</code>, <code>grant</code>,{" "}
+          (<code>ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA</code>), and{" "}
+          <strong>
+            <code>comment-protocol</code>
+          </strong>{" "}
+          (<code>3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY</code>). The market program manages six Program Derived
+          Accounts (PDAs): <code>market_config</code>, <code>deployment</code>, <code>offer</code>, <code>grant</code>,{" "}
           <code>access_record</code>, and <code>settlement</code>.
         </p>
       </section>
@@ -283,12 +292,13 @@ market-api (marks verified & queues settlement intent)  ◄───────
                   </a>
                 </td>
                 <td>
-                  Solana Anchor programs—including <code>programs/panorama-market</code> (devnet{" "}
-                  <code>6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY</code>) and{" "}
-                  <code>programs/panorama-splitter</code> (devnet{" "}
-                  <code>E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf</code>: O(1) <code>u128</code> SOL/SPL revenue
-                  splitter with all 7 pool archetypes, chained <code>push_claim_to_child_pool</code>, time-bounded
-                  referrals, and Zero-PII Merkle epochs).
+                  Solana Anchor programs—live on <strong>Solana Mainnet-Beta</strong>:{" "}
+                  <code>programs/panorama-splitter</code> (<code>BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ</code>:
+                  O(1) <code>u128</code> SOL/SPL revenue splitter with all 7 pool archetypes, chained{" "}
+                  <code>push_claim_to_child_pool</code>, time-bounded referrals, and Zero-PII Merkle epochs),{" "}
+                  <code>programs/panorama-market</code> (<code>ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA</code>), and{" "}
+                  <code>programs/comment-protocol</code> (<code>3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY</code>).
+                  Staging devnet replicas remain live for sandbox testing.
                 </td>
               </tr>
               <tr>
