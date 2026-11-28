@@ -56,6 +56,25 @@ const embedHeaders = [
   },
 ];
 
+const staticEmbedHeaders = [
+  ...commonSecurityHeaders,
+  {
+    key: "Content-Security-Policy",
+    value: [
+      "default-src 'none'",
+      "script-src 'none'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: https:",
+      "font-src 'self' data:",
+      "object-src 'none'",
+      "base-uri 'none'",
+      "form-action 'none'",
+      "upgrade-insecure-requests",
+      "frame-ancestors 'self' https://commentprotocol.com https://topnews.network https://panoramaprotocol.com",
+    ].join("; "),
+  },
+];
+
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
@@ -84,6 +103,10 @@ const nextConfig = {
       {
         source: "/embed/:path*",
         headers: embedHeaders,
+      },
+      {
+        source: "/embed/commentprotocol-stars-panorama.html",
+        headers: staticEmbedHeaders,
       },
     ];
   },

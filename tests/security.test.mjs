@@ -1,13 +1,57 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { createRequire } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
 const require = createRequire(import.meta.url);
+const ts = require("typescript");
+
+function loadTsModule(relPath, cache = new Map()) {
+  const absPath = path.resolve(repoRoot, relPath);
+  if (cache.has(absPath)) return cache.get(absPath).exports;
+  const src = fs.readFileSync(absPath, "utf8");
+  const { outputText } = ts.transpileModule(src, {
+    fileName: absPath,
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2020,
+      esModuleInterop: true,
+    },
+  });
+  const mod = { exports: {} };
+  cache.set(absPath, mod);
+  const localRequire = (spec) => {
+    if (spec.startsWith("@/")) {
+      const base = path.resolve(repoRoot, spec.slice(2));
+      for (const candidate of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")]) {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return loadTsModule(path.relative(repoRoot, candidate), cache);
+        }
+      }
+    }
+    if (spec.startsWith(".")) {
+      const base = path.resolve(path.dirname(absPath), spec);
+      for (const candidate of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")]) {
+        if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+          return loadTsModule(path.relative(repoRoot, candidate), cache);
+        }
+      }
+    }
+    return require(spec);
+  };
+  const fn = vm.runInThisContext(
+    `(function(exports, require, module, __filename, __dirname) { ${outputText}\n})`,
+    { filename: absPath }
+  );
+  fn(mod.exports, localRequire, mod, absPath, path.dirname(absPath));
+  return mod.exports;
+}
 
 test("PL-05/07/12 runtime: lib/security.ts URL sanitizers, Solana Base58 validation, lamports math, and prod bypass guard", async () => {
   const sec = await import(pathToFileURL(path.join(repoRoot, "lib", "security.ts")).href);
@@ -142,7 +186,19 @@ test("PL-01: panorama-display-loader.js eliminates innerHTML and sanitizes URLs 
   assert.equal(loader.sanitizeHttpUrl("data:text/html,<svg/onload=alert(1)>"), "");
   assert.equal(loader.sanitizeHttpUrl("http://evil.example/ad"), "");
   assert.equal(loader.sanitizeHttpUrl("https://topnews.network/crypto"), "https://topnews.network/crypto");
-  assert.equal(loader.sanitizeHttpUrl("http://localhost:4010/v1/display/ads"), "http://localhost:4010/v1/display/ads");
+  // FE-07: loopback HTTP is rejected outside localhost page context
+  assert.equal(loader.sanitizeHttpUrl("http://localhost:4010/v1/display/ads"), "");
+  const prevLocation = globalThis.location;
+  try {
+    globalThis.location = { hostname: "localhost" };
+    assert.equal(
+      loader.sanitizeHttpUrl("http://localhost:4010/v1/display/ads"),
+      "http://localhost:4010/v1/display/ads"
+    );
+  } finally {
+    if (prevLocation === undefined) delete globalThis.location;
+    else globalThis.location = prevLocation;
+  }
 
   assert.equal(loader.sanitizeDimension('300" onerror="alert(1)', 300), 300);
   assert.equal(loader.sanitizeDimension(-50, 250), 250);
@@ -249,4 +305,303 @@ test("PL-14: security workflow exists, is valid, SHA-pinned, and blocks on HIGH/
   for (const line of usesLines) {
     assert.match(line, /uses:\s+[^@]+@[0-9a-f]{40}$/, `Action must be pinned to 40-char SHA: ${line}`);
   }
+});
+
+test("FE-01: cluster-aware Mainnet-Beta vs Devnet Program ID defaults and Mainnet Devnet-ID guard", () => {
+  const cfg = loadTsModule("web3/config.ts");
+  const splitter = loadTsModule("lib/onchain/panoramaSplitter.ts");
+
+  assert.equal(
+    cfg.resolvePanoramaMarketProgramId("mainnet-beta", ""),
+    "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA"
+  );
+  assert.equal(
+    cfg.resolvePanoramaMarketProgramId("devnet", ""),
+    "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"
+  );
+  assert.equal(
+    cfg.resolvePanoramaMarketProgramId("testnet", ""),
+    "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"
+  );
+
+  assert.equal(
+    splitter.getPanoramaSplitterProgramId("mainnet-beta", "").toBase58(),
+    "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ"
+  );
+  assert.equal(
+    splitter.getPanoramaSplitterProgramId("devnet", "").toBase58(),
+    "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf"
+  );
+  assert.equal(
+    splitter.getPanoramaSplitterProgramId("testnet", "").toBase58(),
+    "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf"
+  );
+
+  // Mainnet-Beta must reject known Devnet program IDs
+  assert.throws(
+    () => cfg.resolvePanoramaMarketProgramId("mainnet-beta", "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"),
+    /Devnet program ID/i
+  );
+  assert.throws(
+    () => cfg.resolvePanoramaMarketProgramId("mainnet-beta", "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf"),
+    /Devnet program ID/i
+  );
+  assert.throws(
+    () => splitter.getPanoramaSplitterProgramId("mainnet-beta", "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf"),
+    /Devnet program ID/i
+  );
+  assert.throws(
+    () => splitter.getPanoramaSplitterProgramId("mainnet-beta", "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"),
+    /Devnet program ID/i
+  );
+});
+
+test("FE-02 & FE-04: SolanaProvider confirmation err + cluster guard, strict prod genesis hash, and market_config/owner/discriminator checks", async () => {
+  const solanaProviderSrc = fs.readFileSync(path.join(repoRoot, "providers", "SolanaProvider.tsx"), "utf8");
+  assert.ok(solanaProviderSrc.includes("assertSolanaCluster(connection, solanaCluster)"));
+  assert.ok(solanaProviderSrc.includes("confirmation?.value?.err"));
+  assert.ok(solanaProviderSrc.includes("Transaction failed on-chain:"));
+
+  const market = loadTsModule("lib/onchain/panoramaMarket.ts");
+  const { PublicKey, SystemProgram } = require("@solana/web3.js");
+
+  // FE-02: assertSolanaCluster rejects unrecognized genesis hash in production even on devnet/testnet
+  const prevNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = "production";
+    await assert.rejects(
+      () => market.assertSolanaCluster({ getGenesisHash: async () => "UnknownGenesisHash111111111111111111111111" }, "devnet"),
+      /genesis hash does not match/i
+    );
+    await assert.doesNotReject(() =>
+      market.assertSolanaCluster({ getGenesisHash: async () => "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG" }, "devnet")
+    );
+  } finally {
+    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevNodeEnv;
+  }
+
+  // FE-04: fetchMarketConfig asserts owner and Anchor account:MarketConfig discriminator
+  const programId = market.getPanoramaMarketProgramId();
+  const fakeData = new Uint8Array(156);
+  await assert.rejects(
+    () =>
+      market.fetchMarketConfig({
+        getAccountInfo: async () => ({ owner: SystemProgram.programId, data: fakeData }),
+      }),
+    /not owned by the configured panorama-market program/i
+  );
+  await assert.rejects(
+    () =>
+      market.fetchMarketConfig({
+        getAccountInfo: async () => ({ owner: programId, data: fakeData }),
+      }),
+    /Invalid MarketConfig Anchor account discriminator/i
+  );
+
+  // FE-04: fetchAllOffers includes offset-8 marketConfig memcmp filter and rejects non-SOL paymentMint
+  const marketConfigPda = await market.getDefaultMarketConfigPda();
+  let capturedFilters = null;
+  const offerDisc = await market.anchorDiscriminator("account", "Offer");
+  const buildOfferBuf = (paymentMint) => {
+    const buf = new Uint8Array(250);
+    buf.set(offerDisc, 0);
+    buf.set(marketConfigPda.toBytes(), 8);
+    buf.set(paymentMint.toBytes(), 144);
+    buf[232] = 1; // active
+    return buf;
+  };
+  const fakeOffersConn = {
+    getProgramAccounts: async (_pid, opts) => {
+      capturedFilters = opts.filters;
+      return [
+        { pubkey: PublicKey.unique(), account: { data: buildOfferBuf(PublicKey.default) } },
+        { pubkey: PublicKey.unique(), account: { data: buildOfferBuf(PublicKey.unique()) } },
+      ];
+    },
+  };
+  const offers = await market.fetchAllOffers(fakeOffersConn);
+  assert.ok(
+    capturedFilters.some((f) => f.memcmp?.offset === 8 && f.memcmp?.bytes === marketConfigPda.toBase58()),
+    "fetchAllOffers must filter by market_config at offset 8"
+  );
+  assert.equal(offers.length, 1, "fetchAllOffers must filter out non-SOL paymentMint offers");
+  assert.equal(offers[0].paymentMint, PublicKey.default.toBase58());
+
+  const marketSrc = fs.readFileSync(path.join(repoRoot, "lib", "onchain", "panoramaMarket.ts"), "utf8");
+  const offset8Matches = marketSrc.match(/offset:\s*8,\s*bytes:\s*marketConfigPda\.toBase58\(\)/g) || [];
+  assert.equal(offset8Matches.length, 3, "fetchDeploymentsForOwner, fetchAllOffers, fetchAccessGrantsForGrantee must all filter offset 8");
+});
+
+test("FE-03: U64_MAX upper bound enforced in writeU64LE, parseLamportsFromSol, isValidPositiveSolAmount, isValidNonNegativeInt", async () => {
+  const sec = await import(pathToFileURL(path.join(repoRoot, "lib", "security.ts")).href);
+  const market = loadTsModule("lib/onchain/panoramaMarket.ts");
+  const U64_MAX = BigInt("18446744073709551615");
+
+  assert.equal(sec.U64_MAX, U64_MAX);
+  assert.equal(sec.parseLamportsFromSol("18446744073.709551615"), U64_MAX);
+  assert.equal(sec.isValidPositiveSolAmount("18446744073.709551615"), true);
+  assert.throws(() => sec.parseLamportsFromSol("18446744073.709551616"), /u64/i);
+  assert.equal(sec.isValidPositiveSolAmount("18446744073.709551616"), false);
+  assert.equal(sec.isValidPositiveSolAmount("18446744073.709551617"), false);
+
+  assert.equal(sec.isValidNonNegativeInt("18446744073709551615"), true);
+  assert.equal(sec.isValidNonNegativeInt("18446744073709551616"), false);
+  assert.equal(sec.isValidNonNegativeInt("99999999999999999999999"), false);
+
+  const buf = new Uint8Array(8);
+  assert.doesNotThrow(() => market.writeU64LE(buf, 0, U64_MAX));
+  assert.throws(() => market.writeU64LE(buf, 0, U64_MAX + BigInt(1)), /u64/i);
+  assert.throws(() => market.writeU64LE(buf, 0, BigInt(-1)), /u64/i);
+});
+
+test("FE-05: sanitizeNavHref and sanitizeMediaUrl reject backslash and control-char open redirects", async () => {
+  const sec = await import(pathToFileURL(path.join(repoRoot, "lib", "security.ts")).href);
+
+  for (const payload of [
+    "/\\evil.example",
+    "/\\evil.example/path",
+    "/\t/evil.example",
+    "/\n/evil.example",
+    "/\r/evil.example",
+    "/safe\\path",
+    "/\x00/evil.example",
+    "/\x7f/evil.example",
+    "//evil.example",
+  ]) {
+    assert.equal(sec.sanitizeNavHref(payload), null, `sanitizeNavHref must reject ${JSON.stringify(payload)}`);
+    assert.equal(sec.sanitizeMediaUrl(payload), null, `sanitizeMediaUrl must reject ${JSON.stringify(payload)}`);
+  }
+
+  assert.equal(sec.sanitizeNavHref("/marketplace?placement=demo#top"), "/marketplace?placement=demo#top");
+  assert.equal(sec.sanitizeMediaUrl("/demo/adexample.png?v=1"), "/demo/adexample.png?v=1");
+});
+
+test("FE-06: static stars embed serves script-src 'none' CSP and integration guide iframe has sandbox attribute", async () => {
+  const mod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const headerRules = await mod.default.headers();
+  const embedIdx = headerRules.findIndex((r) => r.source === "/embed/:path*");
+  const staticIdx = headerRules.findIndex((r) => r.source === "/embed/commentprotocol-stars-panorama.html");
+  assert.ok(embedIdx >= 0 && staticIdx > embedIdx, "static embed CSP rule must appear after /embed/:path*");
+
+  const cspHeader = headerRules[staticIdx].headers.find((h) => h.key === "Content-Security-Policy");
+  assert.ok(cspHeader, "static embed rule must set Content-Security-Policy");
+  assert.ok(cspHeader.value.includes("script-src 'none'"), "static embed CSP must set script-src 'none'");
+  assert.equal(/script-src[^;]*'unsafe-inline'/.test(cspHeader.value), false);
+
+  const integrationPage = fs.readFileSync(
+    path.join(repoRoot, "app", "(marketing)", "integrations", "comment-protocol", "page.js"),
+    "utf8"
+  );
+  assert.ok(
+    integrationPage.includes('sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"'),
+    "comment-protocol integration guide iframe snippet must include sandbox attribute"
+  );
+});
+
+test("FE-07: embed loader gates loopback HTTP on local context, pins creative asset origins, and sets no-referrer on ad images", () => {
+  const loaderPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.js");
+  const loader = require(loaderPath);
+
+  const prevLocation = globalThis.location;
+  try {
+    // Production publisher origin must reject loopback HTTP
+    globalThis.location = { hostname: "publisher.example" };
+    assert.equal(loader.isSafeHttpUrl("http://localhost:4010/ad.png"), false);
+    assert.equal(loader.isSafeHttpUrl("http://127.0.0.1:8080/internal"), false);
+    assert.equal(loader.isSafeHttpUrl("http://[::1]:3000/secret"), false);
+    assert.equal(loader.isSafeHttpUrl("https://panoramaprotocol.com/ad.png"), true);
+
+    // Localhost page context allows loopback HTTP
+    globalThis.location = { hostname: "localhost" };
+    assert.equal(loader.isSafeHttpUrl("http://localhost:4010/v1/display/ads"), true);
+
+    // Pin absolute assetUrl origins to assetOrigin or apiOrigin
+    globalThis.location = { hostname: "publisher.example" };
+    assert.equal(
+      loader.resolveAssetUrl("https://evil.example/tracker.png", "https://panoramaprotocol.com", "https://api.panorama.example"),
+      ""
+    );
+    assert.equal(
+      loader.resolveAssetUrl("https://panoramaprotocol.com/creatives/1.png", "https://panoramaprotocol.com", "https://api.panorama.example"),
+      "https://panoramaprotocol.com/creatives/1.png"
+    );
+    assert.equal(
+      loader.resolveAssetUrl("https://api.panorama.example/creatives/2.png", "https://panoramaprotocol.com", "https://api.panorama.example"),
+      "https://api.panorama.example/creatives/2.png"
+    );
+    assert.equal(
+      loader.resolveAssetUrl("/\\evil.example/a.png", "https://panoramaprotocol.com"),
+      ""
+    );
+  } finally {
+    if (prevLocation === undefined) delete globalThis.location;
+    else globalThis.location = prevLocation;
+  }
+
+  const loaderSrc = fs.readFileSync(loaderPath, "utf8");
+  assert.ok(loaderSrc.includes('img.setAttribute("referrerpolicy", "no-referrer")'));
+
+  const displayAdSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "ad-network", "PanoramaDisplayAd.tsx"),
+    "utf8"
+  );
+  assert.equal((displayAdSrc.match(/referrerPolicy="no-referrer"/g) || []).length, 2);
+
+  const dynamicAdSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "ad-network", "PanoramaDynamicAd.tsx"),
+    "utf8"
+  );
+  assert.ok(dynamicAdSrc.includes('referrerPolicy="no-referrer"'));
+});
+
+test("FE-08: EpochClaimReceipt PDA pre-funding griefing rejected by owner, length >= 89, and Anchor discriminator checks", () => {
+  const splitter = loadTsModule("lib/onchain/panoramaSplitter.ts");
+  const { SystemProgram } = require("@solana/web3.js");
+  const programId = splitter.getPanoramaSplitterProgramId("devnet", "");
+
+  const expectedDisc = crypto
+    .createHash("sha256")
+    .update("account:EpochClaimReceipt")
+    .digest()
+    .subarray(0, 8);
+  assert.deepEqual(Array.from(splitter.EPOCH_CLAIM_RECEIPT_ACCOUNT_DISCRIMINATOR), Array.from(expectedDisc));
+
+  // 0-byte SystemProgram pre-funded account (griefing attack) must NOT count as claimed
+  assert.equal(
+    splitter.isValidEpochClaimReceiptAccount({ owner: SystemProgram.programId, data: new Uint8Array(0) }, programId),
+    false
+  );
+  // Program-owned but too short (< 89 bytes) must NOT count
+  const shortData = new Uint8Array(88);
+  shortData.set(expectedDisc, 0);
+  assert.equal(
+    splitter.isValidEpochClaimReceiptAccount({ owner: programId, data: shortData }, programId),
+    false
+  );
+  // Program-owned >= 89 bytes but wrong discriminator must NOT count
+  const wrongDiscData = new Uint8Array(89);
+  assert.equal(
+    splitter.isValidEpochClaimReceiptAccount({ owner: programId, data: wrongDiscData }, programId),
+    false
+  );
+  // Valid 89-byte program-owned EpochClaimReceipt MUST count as claimed
+  const validData = new Uint8Array(89);
+  validData.set(expectedDisc, 0);
+  assert.equal(
+    splitter.isValidEpochClaimReceiptAccount({ owner: programId, data: validData }, programId),
+    true
+  );
+
+  const portalSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "marketplace", "SplitterWalletPortal.tsx"),
+    "utf8"
+  );
+  assert.ok(portalSrc.includes("isValidEpochClaimReceiptAccount(receiptInfo, programId)"));
+  assert.equal(portalSrc.includes("alreadyClaimedOnChain: Boolean(receiptInfo)"), false);
+});
+
+test("FE-09: package.json overrides pins nested axios to direct dependency (^1.16.1)", () => {
+  const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
+  assert.equal(pkg.overrides?.axios, "$axios");
 });
