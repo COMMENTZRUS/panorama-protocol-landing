@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 const ROUTES = [
   "",
   "/demo",
+  "/user-journey",
   "/ad-network",
   "/about",
   "/proof-of-impression",

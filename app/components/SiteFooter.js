@@ -61,6 +61,11 @@ export default function SiteFooter() {
               </Link>
             </li>
             <li>
+              <Link href="/user-journey" className="text-[#cfc3e8] no-underline hover:text-white">
+                Example User Journey
+              </Link>
+            </li>
+            <li>
               <Link href="/proof-of-impression" className="text-[#cfc3e8] no-underline hover:text-white">
                 Proof of Impression (RISC Zero)
               </Link>
