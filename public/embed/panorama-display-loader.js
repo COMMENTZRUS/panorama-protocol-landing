@@ -8,12 +8,25 @@
 
   var LOCAL_HOSTS = { localhost: true, "127.0.0.1": true, "::1": true, "[::1]": true };
 
+  function isLocalHostContext() {
+    return (
+      typeof location !== "undefined" &&
+      Boolean(location) &&
+      typeof location.hostname === "string" &&
+      Boolean(LOCAL_HOSTS[location.hostname.toLowerCase()])
+    );
+  }
+
   function isSafeHttpUrl(raw) {
     if (!raw || typeof raw !== "string") return false;
     try {
       var parsed = new URL(raw);
       if (parsed.protocol === "https:") return true;
-      if (parsed.protocol === "http:" && LOCAL_HOSTS[parsed.hostname.toLowerCase()]) {
+      if (
+        parsed.protocol === "http:" &&
+        isLocalHostContext() &&
+        LOCAL_HOSTS[parsed.hostname.toLowerCase()]
+      ) {
         return true;
       }
     } catch (_e) {
@@ -80,21 +93,61 @@
     });
   }
 
-  function resolveAssetUrl(assetUrl, assetOrigin) {
+  function extractSafeOrigin(raw) {
+    var safe = sanitizeHttpUrl(raw);
+    if (!safe) return "";
+    try {
+      return new URL(safe).origin;
+    } catch (_e) {
+      return "";
+    }
+  }
+
+  function resolveAssetUrl(assetUrl, assetOrigin, apiOrigin) {
     if (!assetUrl || typeof assetUrl !== "string") return "";
     var trimmed = assetUrl.trim();
     if (!trimmed) return "";
-    if (/^https?:\/\//i.test(trimmed)) {
-      return sanitizeHttpUrl(trimmed);
+
+    var pinnedOrigins = [];
+    var hasAssetOrigin = typeof assetOrigin === "string" && assetOrigin.trim() !== "";
+    if (hasAssetOrigin) {
+      var parsedAssetOrigin = extractSafeOrigin(assetOrigin);
+      if (!parsedAssetOrigin) return "";
+      pinnedOrigins.push(parsedAssetOrigin);
     }
-    // Reject any other explicit URI scheme (javascript:, data:, vbscript:, etc.) or protocol-relative //
-    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || trimmed.startsWith("//")) {
+    if (typeof apiOrigin === "string" && apiOrigin.trim() !== "") {
+      var parsedApiOrigin = extractSafeOrigin(apiOrigin);
+      if (parsedApiOrigin && pinnedOrigins.indexOf(parsedApiOrigin) === -1) {
+        pinnedOrigins.push(parsedApiOrigin);
+      }
+    }
+
+    if (/^https?:\/\//i.test(trimmed)) {
+      var safeAbs = sanitizeHttpUrl(trimmed);
+      if (!safeAbs) return "";
+      if (pinnedOrigins.length > 0) {
+        var candidateOrigin = new URL(safeAbs).origin;
+        if (pinnedOrigins.indexOf(candidateOrigin) === -1) {
+          return "";
+        }
+      }
+      return safeAbs;
+    }
+    // Reject any other explicit URI scheme (javascript:, data:, vbscript:, etc.), protocol-relative //, backslashes, or control chars
+    if (
+      /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) ||
+      trimmed.startsWith("//") ||
+      /[\u0000-\u001f\u007f\\]/.test(trimmed)
+    ) {
       return "";
     }
     var safeOrigin = sanitizeHttpUrl(assetOrigin || "https://panoramaprotocol.com").replace(/\/$/, "");
     if (!safeOrigin) return "";
+    var baseOrigin = new URL(safeOrigin).origin;
     var path = trimmed.startsWith("/") ? trimmed : "/" + trimmed;
-    return sanitizeHttpUrl(safeOrigin + path);
+    var resolved = sanitizeHttpUrl(safeOrigin + path);
+    if (!resolved || new URL(resolved).origin !== baseOrigin) return "";
+    return resolved;
   }
 
   function randomHex(bytesLen) {
@@ -180,6 +233,7 @@
     img.style.borderRadius = "8px";
     img.setAttribute("loading", "eager");
     img.setAttribute("decoding", "async");
+    img.setAttribute("referrerpolicy", "no-referrer");
 
     var safeClick = sanitizeHttpUrl(clickUrl);
     if (safeClick) {
@@ -204,6 +258,7 @@
     }
     var api = sanitizeHttpUrl(String(cfg.apiUrl)).replace(/\/$/, "");
     if (!api) return;
+    var apiOrigin = new URL(api).origin;
 
     var mount =
       (cfg.mountId && document.getElementById(cfg.mountId)) ||
@@ -242,7 +297,7 @@
       .then(function (json) {
         var d = json && json.data;
         if (!d || !d.creative || !d.creative.assetUrl) throw new Error("bad_decision");
-        var imgUrl = resolveAssetUrl(d.creative.assetUrl, assetOrigin);
+        var imgUrl = resolveAssetUrl(d.creative.assetUrl, assetOrigin, apiOrigin);
         if (!imgUrl) throw new Error("unsafe_asset_url");
 
         renderCreative(

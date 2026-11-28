@@ -295,6 +295,7 @@ export function PanoramaDisplayAd({
                 className="mx-auto block h-auto max-h-[min(80vh,520px)] w-full rounded-lg object-contain bg-white/5"
                 loading="eager"
                 decoding="async"
+                referrerPolicy="no-referrer"
                 onError={() => setServerImgBroken(true)}
               />
             </a>
@@ -307,6 +308,7 @@ export function PanoramaDisplayAd({
               className="mx-auto block h-auto max-h-[min(80vh,520px)] w-full rounded-lg object-contain bg-white/5"
               loading="eager"
               decoding="async"
+              referrerPolicy="no-referrer"
               onError={() => setServerImgBroken(true)}
             />
           )

@@ -11,6 +11,7 @@ import React, {
 } from "react";
 import { Connection, PublicKey, Transaction } from "@solana/web3.js";
 import { clearApiAuthSession } from "@/lib/apiClient";
+import { assertSolanaCluster } from "@/lib/onchain/panoramaMarket";
 import { SolanaCluster, solanaCluster, solanaRpcUrl } from "@/web3/config";
 
 export type SolanaWalletId = "phantom" | "solflare" | "backpack" | "solana";
@@ -285,6 +286,7 @@ export function SolanaProvider({ children }: { children: React.ReactNode }) {
       if (!activeWallet?.provider || !publicKey) {
         throw new Error("Connect a Solana wallet before submitting a transaction.");
       }
+      await assertSolanaCluster(connection, solanaCluster);
       const latest = await connection.getLatestBlockhash("confirmed");
       transaction.feePayer = transaction.feePayer ?? publicKey;
       transaction.recentBlockhash = transaction.recentBlockhash ?? latest.blockhash;
@@ -308,7 +310,7 @@ export function SolanaProvider({ children }: { children: React.ReactNode }) {
         throw new Error("Wallet did not return a transaction signature.");
       }
 
-      await connection.confirmTransaction(
+      const confirmation = await connection.confirmTransaction(
         {
           signature,
           blockhash: latest.blockhash,
@@ -316,6 +318,11 @@ export function SolanaProvider({ children }: { children: React.ReactNode }) {
         },
         "confirmed"
       );
+      if (confirmation?.value?.err) {
+        throw new Error(
+          `Transaction failed on-chain: ${JSON.stringify(confirmation.value.err)}`
+        );
+      }
       return signature;
     },
     [activeWallet, publicKey, connection]

@@ -7,7 +7,17 @@ import {
 
 export type SolanaCluster = "devnet" | "testnet" | "mainnet-beta";
 
-export const PANORAMA_MARKET_PROGRAM_ID = "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
+export const DEVNET_PANORAMA_MARKET_PROGRAM_ID = "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
+export const MAINNET_PANORAMA_MARKET_PROGRAM_ID = "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA";
+export const DEVNET_PANORAMA_SPLITTER_PROGRAM_ID = "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf";
+export const MAINNET_PANORAMA_SPLITTER_PROGRAM_ID = "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ";
+
+export const KNOWN_DEVNET_PROGRAM_IDS = new Set<string>([
+  DEVNET_PANORAMA_MARKET_PROGRAM_ID,
+  DEVNET_PANORAMA_SPLITTER_PROGRAM_ID,
+]);
+
+export const PANORAMA_MARKET_PROGRAM_ID = DEVNET_PANORAMA_MARKET_PROGRAM_ID;
 export const DEFAULT_SOLANA_CLUSTER: SolanaCluster = "devnet";
 export const DEFAULT_SOLANA_RPC_URL = "https://api.devnet.solana.com";
 export const SOLANA_EXPLORER_URL = "https://explorer.solana.com";
@@ -21,7 +31,7 @@ const CLUSTER_DEFAULT_RPCS: Record<SolanaCluster, string> = {
   "mainnet-beta": "https://api.mainnet-beta.solana.com",
 };
 
-function resolveSolanaCluster(): SolanaCluster {
+export function resolveSolanaCluster(): SolanaCluster {
   const raw = (process.env.NEXT_PUBLIC_SOLANA_CLUSTER || "").trim().toLowerCase();
   if (raw === "mainnet-beta" || raw === "devnet" || raw === "testnet") {
     return raw;
@@ -49,17 +59,31 @@ function resolveSolanaRpcUrl(cluster: SolanaCluster): string {
   return CLUSTER_DEFAULT_RPCS[cluster] || DEFAULT_SOLANA_RPC_URL;
 }
 
-function resolvePanoramaMarketProgramId(): string {
-  const configured = (process.env.NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID || "").trim();
-  if (configured && isNonZeroSolanaAddress(configured)) {
-    return configured;
+export function resolvePanoramaMarketProgramId(
+  cluster: SolanaCluster = resolveSolanaCluster(),
+  configuredOverride?: string
+): string {
+  const configured = (
+    configuredOverride ??
+    process.env.NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID ??
+    ""
+  ).trim();
+  const defaultId =
+    cluster === "mainnet-beta"
+      ? MAINNET_PANORAMA_MARKET_PROGRAM_ID
+      : DEVNET_PANORAMA_MARKET_PROGRAM_ID;
+  const resolved = configured && isNonZeroSolanaAddress(configured) ? configured : defaultId;
+  if (cluster === "mainnet-beta" && KNOWN_DEVNET_PROGRAM_IDS.has(resolved)) {
+    throw new Error(
+      `Refusing to use Devnet program ID (${resolved}) on Solana mainnet-beta.`
+    );
   }
-  return PANORAMA_MARKET_PROGRAM_ID;
+  return resolved;
 }
 
 export const solanaCluster: SolanaCluster = resolveSolanaCluster();
 export const solanaRpcUrl: string = resolveSolanaRpcUrl(solanaCluster);
-export const panoramaMarketProgramId: string = resolvePanoramaMarketProgramId();
+export const panoramaMarketProgramId: string = resolvePanoramaMarketProgramId(solanaCluster);
 export const marketConfigIdLabel: string =
   (process.env.NEXT_PUBLIC_PANORAMA_MARKET_CONFIG_ID || "").trim() || "panorama-market-v1";
 
