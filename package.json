@@ -51,6 +51,7 @@
     "typescript": "^5.5.4"
   },
   "overrides": {
+    "axios": "$axios",
     "ws": ">=8.18.0"
   }
 }

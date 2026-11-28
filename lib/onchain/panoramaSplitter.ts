@@ -4,9 +4,16 @@
  */
 import { AccountMeta, PublicKey, SystemProgram, TransactionInstruction } from "@solana/web3.js";
 import { isValidSolanaAddress } from "@/lib/security";
+import {
+  DEVNET_PANORAMA_SPLITTER_PROGRAM_ID,
+  KNOWN_DEVNET_PROGRAM_IDS,
+  MAINNET_PANORAMA_SPLITTER_PROGRAM_ID,
+  SolanaCluster,
+  resolveSolanaCluster,
+} from "@/web3/config";
 
-export const DEFAULT_PANORAMA_SPLITTER_PROGRAM_ID =
-  "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf";
+export const DEFAULT_PANORAMA_SPLITTER_PROGRAM_ID = DEVNET_PANORAMA_SPLITTER_PROGRAM_ID;
+export { MAINNET_PANORAMA_SPLITTER_PROGRAM_ID };
 
 export const POOL_KIND_PUBLISHER_SYNDICATE = 0;
 export const POOL_KIND_DATA_UNION = 1;
@@ -35,13 +42,27 @@ export type SplTransferAccounts = SplInitAccounts & {
   counterpartyTokenAccount: PublicKey;
 };
 
-export function getPanoramaSplitterProgramId(): PublicKey {
-  const raw = (
-    process.env.NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID ||
-    DEFAULT_PANORAMA_SPLITTER_PROGRAM_ID
+export function getPanoramaSplitterProgramId(
+  cluster: SolanaCluster = resolveSolanaCluster(),
+  configuredOverride?: string
+): PublicKey {
+  const defaultId =
+    cluster === "mainnet-beta"
+      ? MAINNET_PANORAMA_SPLITTER_PROGRAM_ID
+      : DEVNET_PANORAMA_SPLITTER_PROGRAM_ID;
+  const configured = (
+    configuredOverride ??
+    process.env.NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID ??
+    ""
   ).trim();
+  const raw = configured || defaultId;
   if (!isValidSolanaAddress(raw)) {
     throw new Error("Invalid NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID");
+  }
+  if (cluster === "mainnet-beta" && KNOWN_DEVNET_PROGRAM_IDS.has(raw)) {
+    throw new Error(
+      `Refusing to use Devnet program ID (${raw}) on Solana mainnet-beta.`
+    );
   }
   return new PublicKey(raw);
 }
@@ -504,6 +525,8 @@ const RPS_PRECISION_BIG = BigInt("1000000000000000000");
 export const SPLIT_POOL_ACCOUNT_DISCRIMINATOR = new Uint8Array([108, 164, 157, 233, 93, 74, 144, 98]);
 export const MEMBER_SHARE_ACCOUNT_DISCRIMINATOR = new Uint8Array([147, 83, 53, 114, 23, 32, 6, 43]);
 export const MERKLE_EPOCH_ACCOUNT_DISCRIMINATOR = new Uint8Array([7, 239, 65, 4, 4, 49, 97, 159]);
+export const EPOCH_CLAIM_RECEIPT_ACCOUNT_DISCRIMINATOR = new Uint8Array([94, 184, 8, 13, 84, 22, 145, 146]);
+export const EPOCH_CLAIM_RECEIPT_MIN_LEN = 89;
 
 function hasDiscriminator(raw: Uint8Array, expected: Uint8Array): boolean {
   if (raw.byteLength < 8) return false;
@@ -511,6 +534,16 @@ function hasDiscriminator(raw: Uint8Array, expected: Uint8Array): boolean {
     if (raw[i] !== expected[i]) return false;
   }
   return true;
+}
+
+export function isValidEpochClaimReceiptAccount(
+  info: { owner: PublicKey; data: Uint8Array } | null | undefined,
+  programId: PublicKey = getPanoramaSplitterProgramId()
+): boolean {
+  if (!info || !info.data) return false;
+  if (!info.owner.equals(programId)) return false;
+  if (info.data.byteLength < EPOCH_CLAIM_RECEIPT_MIN_LEN) return false;
+  return hasDiscriminator(info.data, EPOCH_CLAIM_RECEIPT_ACCOUNT_DISCRIMINATOR);
 }
 
 export interface DecodedMerkleEpoch {

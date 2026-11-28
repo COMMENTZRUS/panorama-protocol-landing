@@ -135,6 +135,7 @@ export function PanoramaDynamicAd({
             className="mx-auto block max-h-56 w-full rounded-lg object-contain bg-white/5"
             loading="lazy"
             decoding="async"
+            referrerPolicy="no-referrer"
           />
         ) : null}
         <p className="mt-3 text-xs text-emerald-100/90">

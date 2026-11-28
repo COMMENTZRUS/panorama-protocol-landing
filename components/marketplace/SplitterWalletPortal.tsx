@@ -28,6 +28,7 @@ import {
   findMerkleEpochPda,
   findSplitVaultPda,
   getPanoramaSplitterProgramId,
+  isValidEpochClaimReceiptAccount,
   verifyMerkleProofAgainstRoot,
   type DecodedMemberShare,
   type DecodedSplitPool,
@@ -333,7 +334,7 @@ export default function SplitterWalletPortal() {
                     epochIndex: epIdx,
                     amountLamports: amtLamports,
                     proofHex: d.proof.map(String),
-                    alreadyClaimedOnChain: Boolean(receiptInfo),
+                    alreadyClaimedOnChain: isValidEpochClaimReceiptAccount(receiptInfo, programId),
                     belowReceiptRent: amtLamports < RECEIPT_RENT_WARNING_LAMPORTS,
                   });
                 } catch {

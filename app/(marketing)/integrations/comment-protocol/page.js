@@ -149,6 +149,7 @@ export default function CommentProtocolPanoramaPage() {
   src="https://panoramaprotocol.com/embed/commentprotocol-stars-panorama.html"
   width="300"
   height="420"
+  sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
   style="border:0;border-radius:12px;max-width:100%;"
   loading="lazy"
 ></iframe>`}</pre>

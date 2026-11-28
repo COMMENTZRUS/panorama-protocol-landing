@@ -7,6 +7,8 @@ for (let i = 0; i < BASE58_ALPHABET.length; i += 1) {
 
 export const SOLANA_SYSTEM_PROGRAM_ID = "11111111111111111111111111111111";
 export const LAMPORTS_PER_SOL_BIGINT = BigInt(1_000_000_000);
+export const U64_MAX = BigInt("18446744073709551615");
+const RELATIVE_HREF_FORBIDDEN_RE = /[\u0000-\u001f\u007f\\]/;
 
 export function isDevelopmentRuntime(): boolean {
   return process.env.NODE_ENV === "development";
@@ -77,8 +79,19 @@ export function sanitizeNavHref(raw: string | null | undefined): string | null {
   if (!raw || typeof raw !== "string") return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) {
-    return trimmed;
+  if (trimmed.startsWith("/")) {
+    if (trimmed.startsWith("//") || RELATIVE_HREF_FORBIDDEN_RE.test(trimmed)) {
+      return null;
+    }
+    try {
+      const parsed = new URL(trimmed, "https://panorama.invalid");
+      if (parsed.origin !== "https://panorama.invalid") {
+        return null;
+      }
+      return parsed.pathname + parsed.search + parsed.hash;
+    } catch {
+      return null;
+    }
   }
   return sanitizeExternalUrl(trimmed);
 }
@@ -198,6 +211,9 @@ export function parseLamportsFromSol(val: string): bigint {
   if (lamports <= BigInt(0)) {
     throw new Error("SOL amount must be greater than zero");
   }
+  if (lamports > U64_MAX) {
+    throw new Error("SOL amount exceeds u64 lamport maximum");
+  }
   return lamports;
 }
 
@@ -219,7 +235,15 @@ export function formatSolFromLamports(lamports: bigint | number | string): strin
 }
 
 export function isValidNonNegativeInt(val: string | null | undefined): boolean {
-  return typeof val === "string" && /^\d+$/.test(val.trim());
+  if (typeof val !== "string") return false;
+  const trimmed = val.trim();
+  if (!/^\d+$/.test(trimmed)) return false;
+  try {
+    const parsed = BigInt(trimmed);
+    return parsed >= BigInt(0) && parsed <= U64_MAX;
+  } catch {
+    return false;
+  }
 }
 
 export function isValidOfferIdPathSegment(id: string | null | undefined): boolean {

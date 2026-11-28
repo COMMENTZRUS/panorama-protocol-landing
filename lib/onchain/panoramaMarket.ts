@@ -9,6 +9,7 @@ import {
   TransactionInstruction,
 } from "@solana/web3.js";
 import {
+  U64_MAX,
   formatSolFromLamports,
   isNonZeroSolanaAddress,
   isValidBytes32,
@@ -162,9 +163,9 @@ export function randomBytes32(): Uint8Array {
   return out;
 }
 
-function writeU64LE(buf: Uint8Array, offset: number, value: bigint): void {
-  if (value < BigInt(0)) {
-    throw new Error("u64 value cannot be negative.");
+export function writeU64LE(buf: Uint8Array, offset: number, value: bigint): void {
+  if (value < BigInt(0) || value > U64_MAX) {
+    throw new Error("u64 value out of range (must be between 0 and 2^64 - 1).");
   }
   let v = value;
   const mask = BigInt(0xff);
@@ -281,6 +282,11 @@ export async function assertSolanaCluster(
       `Wrong Solana cluster connected (${detectedCluster}). Expected ${expectedCluster}.`
     );
   }
+  if (process.env.NODE_ENV === "production" && genesisHash !== expectedGenesis) {
+    throw new Error(
+      `Connected RPC genesis hash does not match Solana ${expectedCluster}.`
+    );
+  }
   if (!detectedCluster && expectedCluster === "mainnet-beta" && genesisHash !== expectedGenesis) {
     throw new Error(
       "Connected RPC genesis hash does not match Solana mainnet-beta."
@@ -292,10 +298,20 @@ export async function fetchMarketConfig(
   connection: Connection,
   marketConfigAddress?: PublicKey
 ): Promise<DecodedMarketConfig | null> {
+  const programId = getPanoramaMarketProgramId();
   const pda = marketConfigAddress ?? (await getDefaultMarketConfigPda());
   const info = await connection.getAccountInfo(pda, "confirmed");
   if (!info || info.data.length < 156) return null;
+  if (!info.owner.equals(programId)) {
+    throw new Error("MarketConfig account is not owned by the configured panorama-market program.");
+  }
   const data = new Uint8Array(info.data);
+  const expectedDisc = await anchorDiscriminator("account", "MarketConfig");
+  for (let i = 0; i < 8; i += 1) {
+    if (data[i] !== expectedDisc[i]) {
+      throw new Error("Invalid MarketConfig Anchor account discriminator.");
+    }
+  }
   return {
     address: pda,
     configId: data.slice(8, 40),
@@ -315,10 +331,12 @@ export async function fetchDeploymentsForOwner(
   owner: PublicKey
 ): Promise<DecodedDeployment[]> {
   const disc = await anchorDiscriminator("account", "Deployment");
+  const marketConfigPda = await getDefaultMarketConfigPda();
   const accounts = await connection.getProgramAccounts(getPanoramaMarketProgramId(), {
     commitment: "confirmed",
     filters: [
       { memcmp: { offset: 0, bytes: bs58.encode(disc) } },
+      { memcmp: { offset: 8, bytes: marketConfigPda.toBase58() } },
       { memcmp: { offset: 72, bytes: owner.toBase58() } },
     ],
   });
@@ -341,17 +359,25 @@ export async function fetchDeploymentsForOwner(
 
 export async function fetchAllOffers(connection: Connection): Promise<DecodedOffer[]> {
   const disc = await anchorDiscriminator("account", "Offer");
+  const marketConfigPda = await getDefaultMarketConfigPda();
   const accounts = await connection.getProgramAccounts(getPanoramaMarketProgramId(), {
     commitment: "confirmed",
-    filters: [{ memcmp: { offset: 0, bytes: bs58.encode(disc) } }],
+    filters: [
+      { memcmp: { offset: 0, bytes: bs58.encode(disc) } },
+      { memcmp: { offset: 8, bytes: marketConfigPda.toBase58() } },
+    ],
   });
 
+  const nativeSolMint = PublicKey.default.toBase58();
   const offers: DecodedOffer[] = [];
   for (const { pubkey, account } of accounts) {
     if (account.data.length < 250) continue;
     const data = new Uint8Array(account.data);
     const active = data[232] === 1;
     if (!active) continue;
+
+    const paymentMint = new PublicKey(data.slice(144, 176)).toBase58();
+    if (paymentMint !== nativeSolMint) continue;
 
     const priceLamports = readU64LE(data, 136);
     offers.push({
@@ -362,7 +388,7 @@ export async function fetchAllOffers(connection: Connection): Promise<DecodedOff
       beneficiary: new PublicKey(data.slice(104, 136)).toBase58(),
       priceLamports,
       priceSol: formatSolFromLamports(priceLamports),
-      paymentMint: new PublicKey(data.slice(144, 176)).toBase58(),
+      paymentMint,
       requiredFlags: readU64LE(data, 176).toString(),
       readRoles: readU64LE(data, 184).toString(),
       termSeconds: readU64LE(data, 192).toString(),
@@ -378,10 +404,12 @@ export async function fetchAccessGrantsForGrantee(
   grantee: PublicKey
 ): Promise<DecodedAccessGrant[]> {
   const disc = await anchorDiscriminator("account", "AccessGrant");
+  const marketConfigPda = await getDefaultMarketConfigPda();
   const accounts = await connection.getProgramAccounts(getPanoramaMarketProgramId(), {
     commitment: "confirmed",
     filters: [
       { memcmp: { offset: 0, bytes: bs58.encode(disc) } },
+      { memcmp: { offset: 8, bytes: marketConfigPda.toBase58() } },
       { memcmp: { offset: 104, bytes: grantee.toBase58() } },
     ],
   });
