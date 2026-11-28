@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const LEARN_ROUTES = [
   { href: "/about", label: "How It Works" },
+  { href: "/user-journey", label: "User Journey" },
   { href: "/proof-of-impression", label: "Proof of Impression" },
   { href: "/data-unions", label: "Data Unions" },
   { href: "/dcommerce", label: "dCommerce" },

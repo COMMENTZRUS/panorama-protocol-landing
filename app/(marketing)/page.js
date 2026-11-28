@@ -136,6 +136,9 @@ export default function HomePage() {
 
       <section className="cta">
         <Link href="/demo">Test your own ad on /demo</Link>
+        <Link className="cta__secondary" href="/user-journey">
+          Example User Journey
+        </Link>
         <Link className="cta__secondary" href="/docs">
           API &amp; docs
         </Link>
