@@ -53,7 +53,7 @@ export default function SiteNav() {
             Login
           </Link>
           <Link href="/marketplace/self-serve" className="site-nav__cta">
-            Launch Self-Serve →
+            Start Today →
           </Link>
         </div>
       </nav>

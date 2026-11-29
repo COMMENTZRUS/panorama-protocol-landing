@@ -116,7 +116,7 @@ export default function UserJourneyPage() {
           </li>
         </ul>
         <div className="cta">
-          <Link href="/marketplace/self-serve">Start Self-Serve Now →</Link>
+          <Link href="/marketplace/self-serve">Start Today →</Link>
           <Link className="cta__secondary" href="/marketplace/splits">
             Open Split Pool Portal
           </Link>
