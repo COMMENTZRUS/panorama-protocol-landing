@@ -26,6 +26,17 @@ export function NavMenu() {
         <MenuIcon fontSize="medium" className="text-slate-300" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="border-none w-[230px] py-4 px-2 mr-4 mt-4 bg-main_color shadow-[0_5px_5px_-3px_rgba(0,0,0,0.2),0_8px_10px_1px_rgba(0,0,0,0.14),0_3px_14px_2px_rgba(0,0,0,0.12)]">
+        <Link href="/marketplace/self-serve">
+          <DropdownMenuItem
+            className={cn(
+              "focus:bg-main_gray cursor-pointer text-base rounded py-2 mx-1",
+              pathname === "/marketplace/self-serve" ? "text-sky-400" : "text-slate-200"
+            )}
+          >
+            <LocalOfferIcon fontSize="small" className="mr-2" />
+            Self-Serve Portal
+          </DropdownMenuItem>
+        </Link>
         <Link href="/marketplace/offers">
           <DropdownMenuItem
             className={cn(

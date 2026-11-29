@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import { Check, Code2, Copy } from "lucide-react";
 
 type EmbedFormat = "display-300x250" | "display-728x90" | "video-preroll" | "dynamic-card";
@@ -149,9 +150,15 @@ export function MyBannerSlot() {
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
-            <Code2 size={13} aria-hidden /> 30-second publisher setup
+            <Code2 size={13} aria-hidden /> 30-second self-serve publisher setup
           </p>
           <h3 className="mt-0.5">Generate your embed snippet</h3>
+          <p className="mt-1 text-xs text-violet-200/80">
+            Want a live Mainnet-Beta Publisher ID &amp; active ad slot immediately?{" "}
+            <Link href="/marketplace/self-serve" className="underline text-emerald-300 font-semibold">
+              Self-register with your Solana wallet →
+            </Link>
+          </p>
         </div>
         <div className="flex gap-1.5" role="group" aria-label="Snippet language">
           <button

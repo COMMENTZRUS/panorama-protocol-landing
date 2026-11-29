@@ -10,13 +10,14 @@ export interface BuildSiwsMessageParams {
   uri: string;
   cluster?: SolanaCluster;
   nonce: string;
+  role?: string;
   statement?: string;
   issuedAt?: string;
   expirationTime?: string;
 }
 
 /**
- * Build a deterministic Sign-In With Solana (SIWS) message bound to domain, cluster, nonce, and TTL.
+ * Build a deterministic Sign-In With Solana (SIWS) message bound to domain, cluster, nonce, role, and TTL.
  */
 export function buildSiwsMessage({
   domain,
@@ -24,6 +25,7 @@ export function buildSiwsMessage({
   uri,
   cluster = solanaCluster,
   nonce,
+  role = "self_serve",
   statement = "Sign in to Panorama Protocol Marketplace",
   issuedAt,
   expirationTime,
@@ -32,6 +34,7 @@ export function buildSiwsMessage({
   const cleanAddress = address.trim();
   const cleanUri = uri.trim();
   const cleanNonce = nonce.trim();
+  const cleanRole = role.trim().toLowerCase() || "self_serve";
 
   if (!cleanDomain) {
     throw new Error("SIWS domain is required.");
@@ -60,6 +63,7 @@ export function buildSiwsMessage({
     "Version: 1",
     `Chain ID: solana:${cluster}`,
     `Nonce: ${cleanNonce}`,
+    `Role: ${cleanRole}`,
     `Issued At: ${issued}`,
     `Expiration Time: ${expires}`,
   ].join("\n");
@@ -68,6 +72,7 @@ export function buildSiwsMessage({
 export interface WalletSigninResult {
   message: string;
   signature: string;
+  role: string;
 }
 
 /**
@@ -77,7 +82,8 @@ export const walletSignin = async (
   nonce: string,
   address: string | undefined,
   signMessage: (message: Uint8Array) => Promise<Uint8Array>,
-  cluster: SolanaCluster = solanaCluster
+  cluster: SolanaCluster = solanaCluster,
+  role: string = "self_serve"
 ): Promise<WalletSigninResult> => {
   if (!address || !isNonZeroSolanaAddress(address)) {
     throw new Error("A valid connected Solana wallet address is required to sign in.");
@@ -86,12 +92,14 @@ export const walletSignin = async (
     throw new Error("A valid server nonce is required before signing.");
   }
 
+  const cleanRole = role.trim().toLowerCase() || "self_serve";
   const message = buildSiwsMessage({
     domain: window.location.host,
     address,
     uri: window.location.origin,
     cluster,
     nonce: nonce.trim(),
+    role: cleanRole,
   });
 
   const encodedMessage = new TextEncoder().encode(message);
@@ -102,5 +110,5 @@ export const walletSignin = async (
     throw new Error("Wallet returned a malformed Ed25519 signature.");
   }
 
-  return { message, signature };
+  return { message, signature, role: cleanRole };
 };

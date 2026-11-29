@@ -61,6 +61,7 @@ export interface AccountVerifyOverrides {
   account_address?: string;
   message?: string | null;
   signature?: string;
+  requested_role?: string;
 }
 
 export const useAccountVerify = (
@@ -76,6 +77,7 @@ export const useAccountVerify = (
       const targetAddress = overrides?.account_address ?? account_address;
       const targetMessage = overrides?.message ?? message;
       const targetSignature = overrides?.signature ?? signature;
+      const requestedRole = overrides?.requested_role ?? "self_serve";
 
       if (DEV_BYPASS_AUTH) {
         return Promise.resolve({
@@ -84,6 +86,7 @@ export const useAccountVerify = (
               attributes: {
                 access_token: "dev-access-token",
                 account_address: targetAddress,
+                role: requestedRole,
               },
             },
           },
@@ -101,6 +104,7 @@ export const useAccountVerify = (
             account_address: targetAddress,
             message: targetMessage,
             signature: targetSignature,
+            requested_role: requestedRole,
           },
         },
       };

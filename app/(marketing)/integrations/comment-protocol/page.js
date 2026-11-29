@@ -31,6 +31,33 @@ export default function CommentProtocolPanoramaPage() {
       </section>
 
       <section className="copy">
+        <h3>Permissionless Solana Mainnet-Beta Comment Registry</h3>
+        <p className="docs__prose">
+          <strong>No approval is needed to comment on-chain.</strong> The live Mainnet-Beta{" "}
+          <code>comment-protocol</code> program has an open public <code>AppRegistry</code> already provisioned so any
+          Solana wallet can immediately call <code>create_user_profile</code>, <code>post_comment_direct</code>,{" "}
+          <code>vote_comment</code>, and <code>delete_comment</code>:
+        </p>
+        <ul>
+          <li>
+            <strong>Program ID:</strong> <code>3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY</code>
+          </li>
+          <li>
+            <strong>Mainnet Config PDA (<code>commentzrus-mainnet</code>):</strong>{" "}
+            <code>FJ1YaWtKidE3Y7JTmMkyaYVnSrZUP13B6LKPBN7gdG4R</code>
+          </li>
+          <li>
+            <strong>Public Open AppRegistry (<code>panorama-public</code>):</strong>{" "}
+            <code>DQQSVhyd1B12Via1UKnyYe2HDa1EkVehBTZDMLzJCvcg</code>
+          </li>
+          <li>
+            <strong>TopNews AppRegistry (<code>topnews</code>):</strong>{" "}
+            <code>6jB5PZknyVmU3rAjJDQSvEtxo5hcPoVBRYcFkwdDxnEW</code>
+          </li>
+        </ul>
+      </section>
+
+      <section className="copy">
         <h3>Three steps to go live</h3>
         <ul>
           <li>

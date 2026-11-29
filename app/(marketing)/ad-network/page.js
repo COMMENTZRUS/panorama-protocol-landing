@@ -41,11 +41,12 @@ const formats = [
 ];
 
 const whereWeAre = [
+  "100% self-serve onboarding is live on Solana Mainnet-Beta: connect any Solana wallet at /marketplace/self-serve to register your publisher site (POST /v1/publishers/self-register), activate display slots, and launch wallet-owned campaigns with zero manual approval.",
   "All four React ad units (display, video preroll, dynamic feed card, creator video) plus AdNetworkProofStrip are live and runnable right below.",
   "GET /v1/display/ads resolves active campaigns and returns a signed decisionToken that binds every impression and click back to the server decision.",
   "Consent is enforced in code: turn measurement off below and the components stop all ingest network calls immediately.",
   "In-browser simulation previews the exact VIEWABILITY_V1 and PLAYBACK_QUARTILES_V1 journal digests; real zkVM proving runs server-side in risc0-prover.",
-  "Settlement drivers support local simulation (svmSim / dryRun) and live Solana recording via the panorama-market Anchor program.",
+  "Settlement drivers support local simulation (svmSim / dryRun) and live Solana Mainnet-Beta recording via the panorama-market and panorama-splitter Anchor programs.",
 ];
 
 const whatsNext = [

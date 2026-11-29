@@ -23,7 +23,22 @@ const apiEndpoints = [
   {
     method: "POST",
     path: "/market_public/accounts/verify",
-    note: "Verify the Ed25519 Base58 signature against the issued nonce and return a bearer JWT.",
+    note: "Verify the Ed25519 Base58 signature against the issued nonce and return a bearer JWT (supports viewer, self_serve, advertiser, publisher, creator, and operator roles).",
+  },
+  {
+    method: "POST",
+    path: "/v1/publishers/self-register",
+    note: "100% self-serve publisher onboarding: any SIWS wallet registers a site/app, mints a deterministic wallet-isolated publisherId, activates a starter display slot, and receives a live embed snippet.",
+  },
+  {
+    method: "GET",
+    path: "/v1/publishers/mine",
+    note: "Inspect the authenticated Solana wallet's self-registered publisher profile, active placements, and embed code.",
+  },
+  {
+    method: "POST / PATCH",
+    path: "/campaigns, /placements, /market/:addr/offers",
+    note: "Tenant-isolated self-serve CRUD: any wallet signed in with Role: self_serve can create and manage its own campaigns, placements, and offers without operator approval.",
   },
   {
     method: "GET",
@@ -147,10 +162,10 @@ export default function DocsPage() {
         <div className="docs__flow">{`curl http://localhost:4010/health
 curl http://localhost:4010/v1/status/summary`}</div>
 
-        <p className="docs__prose">Request a SIWS login nonce for a Solana wallet:</p>
-        <div className="docs__flow">{`curl -X POST http://localhost:4010/market_public/accounts/nonce \\
+        <p className="docs__prose">Request a SIWS login nonce for a Solana wallet (Mainnet-Beta production API):</p>
+        <div className="docs__flow">{`curl -X POST https://panorama-market-api-production.up.railway.app/market_public/accounts/nonce \\
   -H "Content-Type: application/json" \\
-  -d '{"walletAddress":"ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA"}'`}</div>
+  -d '{"data":{"type":"market_accounts","attributes":{"account_address":"<YOUR_SOLANA_WALLET>"}}}'`}</div>
 
         <p className="docs__prose">Fetch an ad decision, then log a viewability-checked impression:</p>
         <div className="docs__flow">{`# 1. Request creative + signed decisionToken
@@ -211,9 +226,12 @@ market-api (marks verified & queues settlement intent)  ◄───────
           <strong>
             <code>comment-protocol</code>
           </strong>{" "}
-          (<code>3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY</code>). The market program manages six Program Derived
-          Accounts (PDAs): <code>market_config</code>, <code>deployment</code>, <code>offer</code>, <code>grant</code>,{" "}
-          <code>access_record</code>, and <code>settlement</code>.
+          (<code>3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY</code> · Config PDA{" "}
+          <code>FJ1YaWtKidE3Y7JTmMkyaYVnSrZUP13B6LKPBN7gdG4R</code> · Public Self-Serve AppRegistry{" "}
+          <code>panorama-public</code> = <code>DQQSVhyd1B12Via1UKnyYe2HDa1EkVehBTZDMLzJCvcg</code>). Anyone can
+          permissionlessly deploy <code>panorama-splitter</code> vaults, list/purchase <code>panorama-market</code>{" "}
+          offers, create profiles and comment under <code>panorama-public</code>, or onboard via the{" "}
+          <Link href="/marketplace/self-serve">Self-Serve Portal</Link>.
         </p>
       </section>
 
