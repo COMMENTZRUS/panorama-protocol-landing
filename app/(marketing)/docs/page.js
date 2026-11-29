@@ -36,6 +36,21 @@ const apiEndpoints = [
     note: "Inspect the authenticated Solana wallet's self-registered publisher profile, active placements, and embed code.",
   },
   {
+    method: "GET",
+    path: "/v1/self-serve/placements",
+    note: "List all active open self-serve publisher placements plus '*' (network-wide targeting) for instant advertiser delivery.",
+  },
+  {
+    method: "POST",
+    path: "/v1/self-serve/ads",
+    note: "Atomic self-serve ad launcher: upload a magic-byte-verified banner image (PNG/JPEG/WebP/GIF), bind a wallet-owned campaign, and go live immediately on '*' or any self-serve publisher slot.",
+  },
+  {
+    method: "GET / PATCH",
+    path: "/v1/self-serve/ads/mine, /v1/self-serve/ads/:lineItemId",
+    note: "Inspect and pause/resume or adjust bids on your own wallet's live self-serve ads.",
+  },
+  {
     method: "POST / PATCH",
     path: "/campaigns, /placements, /market/:addr/offers",
     note: "Tenant-isolated self-serve CRUD: any wallet signed in with Role: self_serve can create and manage its own campaigns, placements, and offers without operator approval.",
