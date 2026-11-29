@@ -289,11 +289,16 @@ export function PilotRequestCard() {
   };
 
   return (
-    <section className="copy" id="pilot" aria-label="Run a pilot or list inventory">
-      <h3>Run a pilot or list your inventory</h3>
+    <section className="copy" id="pilot" aria-label="Self-serve launch or enterprise pilot">
+      <h3>Start self-serve right now — or request an enterprise pilot</h3>
       <p className="mb-4 text-sm text-violet-200/85">
-        Whether you want to embed a verified 300×250 slot on your site, monetize creator video, or run a test campaign
-        on Solana Mainnet-Beta—pick your role and send us a 20-second brief.
+        <strong>Anyone can onboard permissionlessly today</strong> — connect any Solana wallet on the{" "}
+        <Link href="/marketplace/self-serve" className="underline text-violet-100 font-semibold">
+          Self-Serve Portal
+        </Link>{" "}
+        to register a publisher site, launch wallet-owned campaigns, or deploy an O(1) revenue split pool on Solana
+        Mainnet-Beta with zero approval wait. Need custom enterprise SLAs or CTV/SSAI integration? Send a 20-second
+        brief below.
       </p>
 
       <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Select your role">

@@ -13,6 +13,8 @@ const ROUTES = [
   "/roadmap",
   "/integrations/comment-protocol",
   "/marketplace",
+  "/marketplace/self-serve",
+  "/marketplace/splits",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

@@ -29,6 +29,11 @@ const comparisonRows = [
     panorama: "Constant-time O(1) u128 SplitPools + chained parent-to-child thread vaults",
   },
   {
+    dimension: "Onboarding & Access",
+    legacy: "Sales calls, minimum ad spend gates, opaque publisher rejections & account bans",
+    panorama: "100% self-service on Solana Mainnet-Beta — connect any wallet to publish, advertise, split, or comment",
+  },
+  {
     dimension: "Viewer Privacy",
     legacy: "Third-party tracking cookies, cross-site profiling & data-broker resale",
     panorama: "Zero-PII telemetry + opt-in Data Union dividends claimed via SHA-256 Merkle proofs",
@@ -105,16 +110,18 @@ export default function UserJourneyPage() {
           <li>
             <strong>Monetized Threads (<code>comment-protocol</code>):</strong>{" "}
             <code>3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY</code> — anchors publisher apps, verified community
-            comments, upvotes, and moderation state.
+            comments, upvotes, and moderation state (Config: <code>FJ1YaWtKidE3Y7JTmMkyaYVnSrZUP13B6LKPBN7gdG4R</code> ·
+            Open Public AppRegistry <code>panorama-public</code>:{" "}
+            <code>DQQSVhyd1B12Via1UKnyYe2HDa1EkVehBTZDMLzJCvcg</code>).
           </li>
         </ul>
         <div className="cta">
-          <Link href="/marketplace">Book a Placement →</Link>
+          <Link href="/marketplace/self-serve">Start Self-Serve Now →</Link>
+          <Link className="cta__secondary" href="/marketplace/splits">
+            Open Split Pool Portal
+          </Link>
           <Link className="cta__secondary" href="/docs">
             Read Developer Docs
-          </Link>
-          <Link className="cta__secondary" href="/roadmap">
-            View Live Roadmap
           </Link>
         </div>
       </section>

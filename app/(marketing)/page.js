@@ -54,16 +54,16 @@ export default function HomePage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">Verifiable Advertising · Live on Solana Mainnet-Beta</p>
+        <p className="eyebrow">100% Self-Service &amp; Permissionless · Live on Solana Mainnet-Beta</p>
         <h1>PANORAMA PROTOCOL</h1>
         <h2>An open ad network where every view is checked before anyone gets paid</h2>
         <div className="cta">
-          <Link href="/demo">Test Your Own Ad Live →</Link>
-          <Link className="cta__secondary" href="/marketplace">
-            Browse Placements
+          <Link href="/marketplace/self-serve">Launch Self-Serve (No Approval) →</Link>
+          <Link className="cta__secondary" href="/demo">
+            Test Your Own Ad Live
           </Link>
-          <Link className="cta__secondary" href="/#pilot">
-            Run a Pilot
+          <Link className="cta__secondary" href="/marketplace/splits">
+            Deploy Split Pool
           </Link>
         </div>
       </section>

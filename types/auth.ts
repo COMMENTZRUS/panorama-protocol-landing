@@ -14,6 +14,7 @@ export interface AccountVerifyPayload {
       account_address: string;
       message: string | null;
       signature: string;
+      requested_role?: string;
     };
   };
 }
