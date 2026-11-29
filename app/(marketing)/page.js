@@ -58,7 +58,7 @@ export default function HomePage() {
         <h1>PANORAMA PROTOCOL</h1>
         <h2>An open ad network where every view is checked before anyone gets paid</h2>
         <div className="cta">
-          <Link href="/marketplace/self-serve">Launch Self-Serve (No Approval) →</Link>
+          <Link href="/marketplace/self-serve">Start Today →</Link>
           <Link className="cta__secondary" href="/demo">
             Test Your Own Ad Live
           </Link>
