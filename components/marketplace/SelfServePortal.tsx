@@ -8,6 +8,7 @@ import {
   Code2,
   Copy,
   ExternalLink,
+  ImagePlus,
   Megaphone,
   MessageSquare,
   Plus,
@@ -41,18 +42,42 @@ interface PlacementRecord {
   publisherId: string | null;
   format: string;
   lifecycleStatus: string;
+  allowNetworkBackfill?: boolean;
 }
 
-interface CampaignRecord {
+interface OpenPlacementOption {
   id: string;
   name: string;
-  budget: number;
-  spend: number;
-  targetCpa: number;
-  status: string;
-  ownerWallet?: string;
-  createdAt?: string;
+  publisherName: string;
+  domain: string;
+  floorOverride: number;
 }
+
+interface LiveAdRecord {
+  lineItem: {
+    id: string;
+    placementId: string;
+    openNetwork?: boolean;
+    bid: number;
+    status: string;
+  };
+  creative: {
+    id: string;
+    title: string;
+    assetUrl: string;
+    clickUrl: string;
+  } | null;
+  campaign: {
+    id: string;
+    name: string;
+    budget: number;
+    spend: number;
+    status: string;
+  } | null;
+}
+
+const MAX_BANNER_BYTES = 512 * 1024;
+const ALLOWED_BANNER_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
 
 const MAINNET_PUBLIC_CONTRACTS = [
   {
@@ -106,30 +131,65 @@ export default function SelfServePortal() {
   // Extra placement creation state
   const [newSlotSlug, setNewSlotSlug] = useState("");
   const [newSlotName, setNewSlotName] = useState("");
-  const [newSlotFormat, setNewSlotFormat] = useState("display");
   const [slotBusy, setSlotBusy] = useState(false);
 
-  // Advertiser campaign state
-  const [campName, setCampName] = useState("");
-  const [campBudget, setCampBudget] = useState("250");
-  const [campCpa, setCampCpa] = useState("2.5");
-  const [campBusy, setCampBusy] = useState(false);
-  const [myCampaigns, setMyCampaigns] = useState<CampaignRecord[]>([]);
+  // Advertiser live ad launcher state
+  const [openPlacements, setOpenPlacements] = useState<OpenPlacementOption[]>([
+    {
+      id: "*",
+      name: "All Open Self-Serve Publisher Slots (Network-Wide)",
+      publisherName: "Panorama Open Network",
+      domain: "",
+      floorOverride: 0,
+    },
+  ]);
+  const [adTitle, setAdTitle] = useState("");
+  const [adClickUrl, setAdClickUrl] = useState("https://");
+  const [adPlacementId, setAdPlacementId] = useState("*");
+  const [adBudget, setAdBudget] = useState("250");
+  const [adBid, setAdBid] = useState("2.5");
+  const [bannerFileName, setBannerFileName] = useState<string | null>(null);
+  const [bannerMime, setBannerMime] = useState<string>("");
+  const [bannerBase64, setBannerBase64] = useState<string>("");
+  const [bannerPreview, setBannerPreview] = useState<string | null>(null);
+  const [adBusy, setAdBusy] = useState(false);
+  const [myAds, setMyAds] = useState<LiveAdRecord[]>([]);
 
   const apiBase = getApiBaseUrl();
+
+  const loadOpenPlacements = useCallback(async () => {
+    if (!apiBase) return;
+    try {
+      const res = await apiClient.get(`${apiBase}/v1/self-serve/placements`);
+      if (Array.isArray(res.data?.data) && res.data.data.length > 0) {
+        setOpenPlacements(res.data.data);
+      }
+    } catch {
+      // keep default "*" option
+    }
+  }, [apiBase]);
 
   const loadSelfServeState = useCallback(async () => {
     if (!apiBase || !address) return;
     const { accessToken } = getApiAuthSession();
     if (!accessToken) return;
     try {
-      const [mineRes, campRes] = await Promise.all([
+      const [mineRes, adsRes] = await Promise.all([
         apiClient.get(`${apiBase}/v1/publishers/mine`),
-        apiClient.get(`${apiBase}/campaigns?limit=100`),
+        apiClient.get(`${apiBase}/v1/self-serve/ads/mine`),
       ]);
       const mine = mineRes.data?.data;
       if (mine?.bound) {
-        setPublisher(mine.publisher || { id: mine.publisherId, name: mine.publisherId, domain: "", category: "web3", payoutWallet: address, status: "active" });
+        setPublisher(
+          mine.publisher || {
+            id: mine.publisherId,
+            name: mine.publisherId,
+            domain: "",
+            category: "web3",
+            payoutWallet: address,
+            status: "active",
+          }
+        );
         setPlacements(Array.isArray(mine.placements) ? mine.placements : []);
         setEmbedSnippet(mine.embedSnippet || null);
       } else {
@@ -137,12 +197,15 @@ export default function SelfServePortal() {
         setPlacements([]);
         setEmbedSnippet(null);
       }
-      const allCamps: CampaignRecord[] = Array.isArray(campRes.data?.data) ? campRes.data.data : [];
-      setMyCampaigns(allCamps.filter((c) => c.ownerWallet === address));
+      setMyAds(Array.isArray(adsRes.data?.data) ? adsRes.data.data : []);
     } catch {
-      // ignore initial load error until user signs in
+      // ignore until signed in
     }
   }, [address, apiBase]);
+
+  useEffect(() => {
+    void loadOpenPlacements();
+  }, [loadOpenPlacements]);
 
   useEffect(() => {
     if (isAuth && address) {
@@ -151,7 +214,7 @@ export default function SelfServePortal() {
       setPublisher(null);
       setPlacements([]);
       setEmbedSnippet(null);
-      setMyCampaigns([]);
+      setMyAds([]);
     }
   }, [isAuth, address, loadSelfServeState]);
 
@@ -225,9 +288,18 @@ export default function SelfServePortal() {
         dispatch(setIsAuth(true));
       }
       setPublisher(payload?.publisher || null);
-      setPlacements(Array.isArray(payload?.placements) ? payload.placements : payload?.placement ? [payload.placement] : []);
+      setPlacements(
+        Array.isArray(payload?.placements)
+          ? payload.placements
+          : payload?.placement
+          ? [payload.placement]
+          : []
+      );
       setEmbedSnippet(payload?.embedSnippet || null);
-      setStatusMsg(`Live publisher provisioned: ${payload?.publisherId}. Your embed slot is active now.`);
+      setStatusMsg(
+        `Live publisher provisioned: ${payload?.publisherId}. Paste the snippet on your site — network backfill is already active.`
+      );
+      await loadOpenPlacements();
     } catch (err: any) {
       setErrorMsg(err?.response?.data?.error || err?.message || "Publisher self-registration failed.");
     } finally {
@@ -248,8 +320,9 @@ export default function SelfServePortal() {
       const res = await apiClient.post(`${apiBase}/placements`, {
         id: newSlotSlug.trim() || undefined,
         name: newSlotName.trim() || "Custom Ad Slot",
-        format: newSlotFormat,
+        format: "display",
         lifecycleStatus: "active",
+        allowNetworkBackfill: true,
       });
       const created: PlacementRecord | undefined = res.data?.data;
       if (created) {
@@ -257,6 +330,7 @@ export default function SelfServePortal() {
         setNewSlotSlug("");
         setNewSlotName("");
         setStatusMsg(`Created live placement ${created.id}.`);
+        await loadOpenPlacements();
       }
     } catch (err: any) {
       setErrorMsg(err?.response?.data?.error || err?.message || "Could not create placement.");
@@ -265,7 +339,32 @@ export default function SelfServePortal() {
     }
   };
 
-  const handleCreateCampaign = async (e: React.FormEvent) => {
+  const handleBannerSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setErrorMsg(null);
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!ALLOWED_BANNER_TYPES.has(file.type)) {
+      setErrorMsg("Banner must be PNG, JPEG, WebP, or GIF.");
+      return;
+    }
+    if (file.size > MAX_BANNER_BYTES) {
+      setErrorMsg("Banner image must be 512 KB or smaller.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      const commaIdx = dataUrl.indexOf(",");
+      if (commaIdx === -1) return;
+      setBannerFileName(file.name);
+      setBannerMime(file.type);
+      setBannerBase64(dataUrl.slice(commaIdx + 1));
+      setBannerPreview(dataUrl);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleLaunchSelfServeAd = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
     setStatusMsg(null);
@@ -273,52 +372,70 @@ export default function SelfServePortal() {
       setErrorMsg("Sign in with your Solana wallet first.");
       return;
     }
-    const budgetNum = Number(campBudget);
-    const cpaNum = Number(campCpa);
-    if (!campName.trim()) {
-      setErrorMsg("Enter a campaign name.");
+    if (adTitle.trim().length < 2) {
+      setErrorMsg("Enter an ad title (at least 2 characters).");
       return;
     }
+    if (!adClickUrl.trim().startsWith("https://")) {
+      setErrorMsg("Enter a valid https:// destination URL.");
+      return;
+    }
+    const budgetNum = Number(adBudget);
+    const bidNum = Number(adBid);
     if (!Number.isFinite(budgetNum) || budgetNum <= 0) {
       setErrorMsg("Budget must be a positive number.");
       return;
     }
-    if (!Number.isFinite(cpaNum) || cpaNum <= 0) {
-      setErrorMsg("Target CPA must be a positive number.");
+    if (!Number.isFinite(bidNum) || bidNum <= 0) {
+      setErrorMsg("Bid must be a positive number.");
       return;
     }
     try {
-      setCampBusy(true);
-      const res = await apiClient.post(`${apiBase}/campaigns`, {
-        name: campName.trim(),
+      setAdBusy(true);
+      const res = await apiClient.post(`${apiBase}/v1/self-serve/ads`, {
+        title: adTitle.trim(),
+        clickUrl: adClickUrl.trim(),
+        placementId: adPlacementId,
         budget: budgetNum,
-        targetCpa: cpaNum,
-        status: "active",
+        bid: bidNum,
+        ...(bannerBase64 ? { dataBase64: bannerBase64, mimeType: bannerMime } : {}),
       });
-      const created: CampaignRecord | undefined = res.data?.data;
-      if (created) {
-        setMyCampaigns((prev) => [created, ...prev]);
-        setCampName("");
-        setStatusMsg(`Campaign "${created.name}" is live on Mainnet-Beta market-api.`);
+      const created: LiveAdRecord | undefined = res.data?.data;
+      if (created?.lineItem) {
+        setMyAds((prev) => [created, ...prev]);
+        setAdTitle("");
+        setBannerFileName(null);
+        setBannerBase64("");
+        setBannerMime("");
+        setBannerPreview(null);
+        setStatusMsg(
+          `Ad "${created.creative?.title || "Live Ad"}" is now LIVE on ${
+            created.lineItem.placementId === "*" ? "all open self-serve publisher slots" : created.lineItem.placementId
+          }!`
+        );
       }
     } catch (err: any) {
-      setErrorMsg(err?.response?.data?.error || err?.message || "Could not create campaign.");
+      setErrorMsg(err?.response?.data?.error || err?.message || "Could not publish live ad.");
     } finally {
-      setCampBusy(false);
+      setAdBusy(false);
     }
   };
 
-  const handleToggleCampaign = async (camp: CampaignRecord) => {
+  const handleToggleAd = async (item: LiveAdRecord) => {
     setErrorMsg(null);
-    const nextStatus = camp.status === "active" ? "paused" : "active";
+    const nextStatus = item.lineItem.status === "active" ? "paused" : "active";
     try {
-      const res = await apiClient.patch(`${apiBase}/campaigns/${camp.id}`, { status: nextStatus });
-      const updated: CampaignRecord | undefined = res.data?.data;
+      const res = await apiClient.patch(`${apiBase}/v1/self-serve/ads/${item.lineItem.id}`, {
+        status: nextStatus,
+      });
+      const updated = res.data?.data;
       if (updated) {
-        setMyCampaigns((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+        setMyAds((prev) =>
+          prev.map((row) => (row.lineItem.id === updated.id ? { ...row, lineItem: updated } : row))
+        );
       }
     } catch (err: any) {
-      setErrorMsg(err?.response?.data?.error || err?.message || "Could not update campaign.");
+      setErrorMsg(err?.response?.data?.error || err?.message || "Could not update ad status.");
     }
   };
 
@@ -338,16 +455,39 @@ export default function SelfServePortal() {
       {/* Header */}
       <div className="rounded-2xl border border-violet-400/25 bg-[#12092b]/90 p-6 sm:p-8 shadow-xl">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300 mb-2">
-          <Sparkles size={14} /> 100% Self-Service · Solana Mainnet-Beta Live
+          <Sparkles size={14} /> 100% Permissionless Self-Service · Solana Mainnet-Beta Live
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold text-[#f4ecd8]">
           Self-Serve Onboarding Portal
         </h1>
         <p className="mt-2 text-sm text-violet-200/85 max-w-3xl leading-relaxed">
-          No sales calls, no manual allowlists, and no waiting. Connect any Solana wallet (Phantom, Solflare, or
-          Backpack) to register your publisher site, launch wallet-owned ad campaigns, deploy O(1) SOL/USDC revenue
-          split pools, or post on-chain comments immediately.
+          Install verified ads on your site or launch a live display banner across the open network in under 2 minutes —
+          no sales calls, no manual allowlists, and no waiting.
         </p>
+
+        {/* Clear 3-Step Setup Instructions Strip */}
+        <div className="mt-5 grid gap-3 md:grid-cols-2 text-xs">
+          <div className="rounded-xl border border-violet-400/25 bg-black/25 p-4 space-y-1.5">
+            <div className="font-bold text-emerald-300 uppercase tracking-wide text-[11px]">
+              For Publishers — Install in 3 Steps
+            </div>
+            <ol className="list-decimal list-inside space-y-1 text-violet-100/90 leading-relaxed">
+              <li>Connect your Solana wallet (top-right) and click <strong>Sign In (Self-Serve)</strong>.</li>
+              <li>Register your site name below to mint your isolated <code>pub_...</code> ID &amp; live slot.</li>
+              <li>Paste the generated <code>panorama-display-loader.js</code> snippet into your HTML — ads fill immediately via network backfill + live advertiser bids.</li>
+            </ol>
+          </div>
+          <div className="rounded-xl border border-violet-400/25 bg-black/25 p-4 space-y-1.5">
+            <div className="font-bold text-violet-300 uppercase tracking-wide text-[11px]">
+              For Advertisers — Run Live Ads in 3 Steps
+            </div>
+            <ol className="list-decimal list-inside space-y-1 text-violet-100/90 leading-relaxed">
+              <li>Connect your Solana wallet (top-right) and click <strong>Sign In (Self-Serve)</strong>.</li>
+              <li>Open the <strong>Advertiser Live Ad Launcher</strong> tab, upload a banner (PNG/JPEG/WebP/GIF), set your <code>https://</code> link, budget, and bid.</li>
+              <li>Target <strong>All Open Self-Serve Slots (*)</strong> or a specific publisher slot and click <strong>Publish Live Ad</strong> — your banner starts serving immediately.</li>
+            </ol>
+          </div>
+        </div>
 
         {/* Auth Session Strip */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-violet-400/25 bg-black/30 px-4 py-3">
@@ -402,7 +542,7 @@ export default function SelfServePortal() {
               : "border border-violet-400/30 bg-[#12092b]/80 text-violet-200 hover:bg-violet-500/20"
           }`}
         >
-          <Code2 size={15} /> Publisher / Creator Setup
+          <Code2 size={15} /> Publisher Install &amp; Embed
         </button>
         <button
           type="button"
@@ -415,7 +555,7 @@ export default function SelfServePortal() {
               : "border border-violet-400/30 bg-[#12092b]/80 text-violet-200 hover:bg-violet-500/20"
           }`}
         >
-          <Megaphone size={15} /> Advertiser Campaigns
+          <Megaphone size={15} /> Advertiser Live Ad Launcher
         </button>
         <button
           type="button"
@@ -444,8 +584,8 @@ export default function SelfServePortal() {
                 {publisher ? "Update Publisher Profile" : "Register Your Site or App"}
               </h2>
               <p className="text-xs text-violet-200/80 mt-1">
-                Calls <code>POST /v1/publishers/self-register</code> to bind your Solana wallet to your own isolated
-                Publisher ID and activate your first display slot immediately.
+                Calls <code>POST /v1/publishers/self-register</code> to bind your Solana wallet to an isolated
+                Publisher ID and activate your starter slot with immediate network backfill.
               </p>
             </div>
             <label className="block text-xs">
@@ -515,14 +655,16 @@ export default function SelfServePortal() {
                 {embedSnippet ? (
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-medium text-violet-200">Ready-to-paste embed snippet</span>
+                      <span className="text-xs font-medium text-violet-200">
+                        Paste this into your HTML (works immediately)
+                      </span>
                       <button
                         type="button"
                         onClick={() => void copyEmbed()}
                         className="inline-flex items-center gap-1 rounded-md border border-violet-400/35 px-2.5 py-1 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/20 cursor-pointer"
                       >
                         {copiedSnippet ? <Check size={12} /> : <Copy size={12} />}
-                        {copiedSnippet ? "Copied" : "Copy"}
+                        {copiedSnippet ? "Copied" : "Copy Snippet"}
                       </button>
                     </div>
                     <pre className="rounded-xl bg-black/50 border border-violet-400/20 p-3 text-[11px] text-violet-100 overflow-x-auto whitespace-pre-wrap">
@@ -544,7 +686,7 @@ export default function SelfServePortal() {
                         <div>
                           <div className="font-mono text-violet-100">{pl.id}</div>
                           <div className="text-[11px] text-violet-300/75">
-                            {pl.name} · {pl.format}
+                            {pl.name} · {pl.format} · backfill {pl.allowNetworkBackfill !== false ? "on" : "off"}
                           </div>
                         </div>
                         <span className="rounded-full bg-emerald-400/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
@@ -580,120 +722,186 @@ export default function SelfServePortal() {
               </>
             ) : (
               <p className="text-xs text-violet-200/75 leading-relaxed">
-                Sign in with your Solana wallet and register your site on the left. Panorama immediately mints a
-                wallet-isolated Publisher ID, activates your first display slot on Neon Postgres, and generates your
-                live embed snippet.
+                Sign in with your Solana wallet and register your site on the left. Panorama immediately mints your
+                Publisher ID, enables network backfill so your banner renders right away, and outputs the live{" "}
+                <code>panorama-display-loader.js</code> HTML snippet.
               </p>
             )}
           </div>
         </div>
       ) : null}
 
-      {/* Tab 2: Advertiser Self-Serve Campaigns */}
+      {/* Tab 2: Advertiser Live Ad Launcher */}
       {tab === "advertiser" ? (
         <div className="grid gap-6 lg:grid-cols-2">
           <form
-            onSubmit={(e) => void handleCreateCampaign(e)}
+            onSubmit={(e) => void handleLaunchSelfServeAd(e)}
             className="rounded-2xl border border-violet-400/25 bg-[#12092b]/85 p-6 space-y-4"
           >
             <div>
-              <h2 className="text-lg font-bold text-[#f4ecd8]">Launch a Wallet-Owned Campaign</h2>
+              <h2 className="text-lg font-bold text-[#f4ecd8]">Publish a Live Self-Serve Display Ad</h2>
               <p className="text-xs text-violet-200/80 mt-1">
-                Calls <code>POST /campaigns</code> pinned strictly to your connected Solana wallet. Only your wallet
-                can edit, pause, or adjust your campaign budget.
+                Calls <code>POST /v1/self-serve/ads</code> to verify your banner image (PNG/JPEG/WebP/GIF), create your
+                wallet-owned campaign, and activate live delivery immediately.
               </p>
             </div>
             <label className="block text-xs">
-              <span className="block text-violet-200 mb-1 font-medium">Campaign Name</span>
+              <span className="block text-violet-200 mb-1 font-medium">Ad Title</span>
               <input
                 type="text"
-                value={campName}
-                onChange={(e) => setCampName(e.target.value)}
-                placeholder="Solana DeFi Launch — Q4"
-                maxLength={160}
+                value={adTitle}
+                onChange={(e) => setAdTitle(e.target.value)}
+                placeholder="Swap Fast on Solana — 0% Fees"
+                maxLength={120}
                 className="w-full rounded-lg border border-violet-400/35 bg-black/35 px-3 py-2 text-white"
               />
             </label>
+            <label className="block text-xs">
+              <span className="block text-violet-200 mb-1 font-medium">Destination Click URL (HTTPS)</span>
+              <input
+                type="url"
+                value={adClickUrl}
+                onChange={(e) => setAdClickUrl(e.target.value)}
+                placeholder="https://yourproject.com"
+                className="w-full rounded-lg border border-violet-400/35 bg-black/35 px-3 py-2 text-white"
+              />
+            </label>
+            <label className="block text-xs">
+              <span className="block text-violet-200 mb-1 font-medium">Target Publisher Placement</span>
+              <select
+                value={adPlacementId}
+                onChange={(e) => setAdPlacementId(e.target.value)}
+                className="w-full rounded-lg border border-violet-400/35 bg-[#120733] px-3 py-2 text-white"
+              >
+                {openPlacements.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.id === "*"
+                      ? p.name
+                      : `${p.publisherName} — ${p.name} (${p.id})`}
+                  </option>
+                ))}
+              </select>
+            </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-xs">
-                <span className="block text-violet-200 mb-1 font-medium">Budget (USD / USDC equiv.)</span>
+                <span className="block text-violet-200 mb-1 font-medium">Campaign Budget</span>
                 <input
                   type="number"
                   step="0.01"
                   min="1"
-                  value={campBudget}
-                  onChange={(e) => setCampBudget(e.target.value)}
+                  value={adBudget}
+                  onChange={(e) => setAdBudget(e.target.value)}
                   className="w-full rounded-lg border border-violet-400/35 bg-black/35 px-3 py-2 text-white"
                 />
               </label>
               <label className="block text-xs">
-                <span className="block text-violet-200 mb-1 font-medium">Target CPA</span>
+                <span className="block text-violet-200 mb-1 font-medium">Bid (higher wins slot)</span>
                 <input
                   type="number"
-                  step="0.01"
-                  min="0.01"
-                  value={campCpa}
-                  onChange={(e) => setCampCpa(e.target.value)}
+                  step="0.05"
+                  min="0.05"
+                  value={adBid}
+                  onChange={(e) => setAdBid(e.target.value)}
                   className="w-full rounded-lg border border-violet-400/35 bg-black/35 px-3 py-2 text-white"
                 />
               </label>
             </div>
+            <div className="text-xs space-y-2">
+              <span className="block text-violet-200 font-medium">
+                Banner Image (300×250 recommended · PNG/JPEG/WebP/GIF ≤ 512 KB, optional)
+              </span>
+              <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-violet-400/45 bg-black/30 px-4 py-3 text-violet-200 hover:bg-violet-500/15 cursor-pointer transition">
+                <ImagePlus size={16} />
+                <span>{bannerFileName ? `Selected: ${bannerFileName}` : "Choose banner image (or leave blank for sample creative)"}</span>
+                <input
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  onChange={handleBannerSelect}
+                  className="hidden"
+                />
+              </label>
+              {bannerPreview ? (
+                <div className="rounded-lg border border-violet-400/25 bg-black/40 p-2 flex justify-center">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={bannerPreview}
+                    alt="Banner preview"
+                    className="max-h-36 rounded object-contain"
+                  />
+                </div>
+              ) : null}
+            </div>
             <button
               type="submit"
-              disabled={!isAuth || campBusy}
+              disabled={!isAuth || adBusy}
               className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-400 px-4 py-2.5 text-xs font-bold text-[#0c1d15] hover:bg-emerald-300 disabled:opacity-50 cursor-pointer transition"
             >
               <Megaphone size={14} />
-              {campBusy ? "Creating…" : "Create Live Campaign →"}
+              {adBusy ? "Publishing Live Ad…" : "Publish Live Ad Now →"}
             </button>
           </form>
 
           <div className="rounded-2xl border border-violet-400/25 bg-[#12092b]/85 p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#f4ecd8]">Your Wallet&apos;s Campaigns ({myCampaigns.length})</h2>
-              <Link
-                href="/marketplace/offers"
-                className="text-xs text-violet-300 hover:text-white underline"
-              >
-                List On-Chain Offer →
+              <h2 className="text-lg font-bold text-[#f4ecd8]">Your Live Self-Serve Ads ({myAds.length})</h2>
+              <Link href="/marketplace/offers" className="text-xs text-violet-300 hover:text-white underline">
+                On-Chain Offers →
               </Link>
             </div>
-            {myCampaigns.length === 0 ? (
+            {myAds.length === 0 ? (
               <p className="text-xs text-violet-200/75 leading-relaxed">
-                No wallet-owned campaigns yet. Sign in above and create your first self-serve campaign — you can also
-                submit ad creatives directly on <Link href="/demo" className="underline text-violet-200">/demo</Link>.
+                No live self-serve ads yet. Sign in above and publish your first banner on the left — it starts serving
+                immediately across open self-serve publisher placements via <code>GET /v1/display/ads</code>.
               </p>
             ) : (
-              <div className="space-y-2.5">
-                {myCampaigns.map((c) => (
+              <div className="space-y-3">
+                {myAds.map((row) => (
                   <div
-                    key={c.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-violet-400/20 bg-black/30 px-4 py-3 text-xs"
+                    key={row.lineItem.id}
+                    className="rounded-xl border border-violet-400/20 bg-black/30 p-3.5 text-xs space-y-2"
                   >
-                    <div>
-                      <div className="font-semibold text-white">{c.name}</div>
-                      <div className="text-[11px] text-violet-300/80 font-mono">
-                        Budget: {c.budget} · Spend: {c.spend} · Target CPA: {c.targetCpa}
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <div className="font-semibold text-white">
+                          {row.creative?.title || row.campaign?.name || row.lineItem.id}
+                        </div>
+                        <div className="text-[11px] text-violet-300/80 font-mono mt-0.5">
+                          Target: {row.lineItem.placementId === "*" ? "Open Network (*)" : row.lineItem.placementId} · Bid:{" "}
+                          {row.lineItem.bid}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
+                            row.lineItem.status === "active"
+                              ? "bg-emerald-400/20 text-emerald-200"
+                              : "bg-amber-400/20 text-amber-200"
+                          }`}
+                        >
+                          {row.lineItem.status}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => void handleToggleAd(row)}
+                          className="rounded-md border border-violet-400/35 px-2.5 py-1 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/20 cursor-pointer"
+                        >
+                          {row.lineItem.status === "active" ? "Pause" : "Resume"}
+                        </button>
                       </div>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${
-                          c.status === "active"
-                            ? "bg-emerald-400/20 text-emerald-200"
-                            : "bg-amber-400/20 text-amber-200"
-                        }`}
-                      >
-                        {c.status}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void handleToggleCampaign(c)}
-                        className="rounded-md border border-violet-400/35 px-2.5 py-1 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/20 cursor-pointer"
-                      >
-                        {c.status === "active" ? "Pause" : "Resume"}
-                      </button>
-                    </div>
+                    {row.creative?.assetUrl ? (
+                      <div className="flex items-center gap-3 pt-1">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={row.creative.assetUrl}
+                          alt={row.creative.title}
+                          className="h-12 w-16 rounded border border-violet-400/20 object-cover bg-black/40"
+                        />
+                        <div className="truncate text-[11px] text-violet-200/75">
+                          Link: <span className="font-mono">{row.creative.clickUrl}</span>
+                        </div>
+                      </div>
+                    ) : null}
                   </div>
                 ))}
               </div>

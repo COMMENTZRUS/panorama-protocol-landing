@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Check, Code2, Copy } from "lucide-react";
 
 type EmbedFormat = "display-300x250" | "display-728x90" | "video-preroll" | "dynamic-card";
-type EmbedMode = "iframe" | "react";
+type EmbedMode = "loader" | "iframe" | "react";
 
 function sanitizeSlug(raw: string, fallback: string): string {
   const cleaned = raw
@@ -27,16 +27,32 @@ const FORMAT_META: Record<EmbedFormat, { label: string; w: number; h: number; co
 /** 30-second self-serve snippet generator for publishers. */
 export function PublisherEmbedBuilder() {
   const [format, setFormat] = useState<EmbedFormat>("display-300x250");
-  const [mode, setMode] = useState<EmbedMode>("iframe");
-  const [placementInput, setPlacementInput] = useState("my-site-sidebar-300x250");
+  const [mode, setMode] = useState<EmbedMode>("loader");
+  const [placementInput, setPlacementInput] = useState("pub_my_site-banner-1");
   const [publisherInput, setPublisherInput] = useState("pub_my_site");
   const [copied, setCopied] = useState(false);
 
-  const placementId = sanitizeSlug(placementInput, "my-site-sidebar-300x250");
+  const placementId = sanitizeSlug(placementInput, "pub_my_site-banner-1");
   const publisherId = sanitizeSlug(publisherInput, "pub_my_site");
   const meta = FORMAT_META[format];
 
   const snippet = useMemo(() => {
+    if (mode === "loader") {
+      const mountId = `panorama-slot-${placementId}`;
+      return `<!-- Panorama Protocol Verified Ad Slot (${publisherId}) -->
+<div id="${mountId}"></div>
+<script>
+  window.__PANORAMA_AD__ = {
+    apiUrl: "https://panorama-market-api-production.up.railway.app",
+    assetOrigin: "https://panoramaprotocol.com",
+    publisherId: "${publisherId}",
+    placementId: "${placementId}",
+    mountId: "${mountId}"
+  };
+</script>
+<script async src="https://panoramaprotocol.com/embed/panorama-display-loader.js"></script>`;
+    }
+
     if (mode === "iframe") {
       return `<iframe
   title="Panorama verified ad — ${placementId}"
@@ -161,6 +177,17 @@ export function MyBannerSlot() {
           </p>
         </div>
         <div className="flex gap-1.5" role="group" aria-label="Snippet language">
+          <button
+            type="button"
+            onClick={() => setMode("loader")}
+            className={`rounded-lg px-3 py-1 text-xs font-semibold cursor-pointer transition ${
+              mode === "loader"
+                ? "bg-violet-400 text-[#14072c]"
+                : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
+            }`}
+          >
+            Live JS Loader
+          </button>
           <button
             type="button"
             onClick={() => setMode("iframe")}
