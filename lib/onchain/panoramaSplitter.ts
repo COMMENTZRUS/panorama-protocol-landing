@@ -238,6 +238,16 @@ export async function buildInitializeSplitPoolIx(params: {
   return { ix, splitPoolPda, splitVaultPda };
 }
 
+export function findPoolUnallocatedPda(
+  splitPoolPda: PublicKey,
+  programId: PublicKey = getPanoramaSplitterProgramId()
+): [PublicKey, number] {
+  return PublicKey.findProgramAddressSync(
+    [Buffer.from("pool_unallocated"), splitPoolPda.toBuffer()],
+    programId
+  );
+}
+
 export async function buildSetMemberSharesIx(params: {
   admin: PublicKey;
   splitPoolPda: PublicKey;
@@ -250,6 +260,7 @@ export async function buildSetMemberSharesIx(params: {
   const programId = params.programId ?? getPanoramaSplitterProgramId();
   const [splitVaultPda] = findSplitVaultPda(params.splitPoolPda, programId);
   const [memberSharePda] = findMemberSharePda(params.splitPoolPda, params.member, programId);
+  const [poolUnallocatedPda] = findPoolUnallocatedPda(params.splitPoolPda, programId);
   const disc = await anchorDiscriminator("set_member_shares");
   const data = new Uint8Array(24);
   data.set(disc, 0);
@@ -264,10 +275,35 @@ export async function buildSetMemberSharesIx(params: {
       { pubkey: splitVaultPda, isSigner: false, isWritable: false },
       { pubkey: params.member, isSigner: false, isWritable: false },
       { pubkey: memberSharePda, isSigner: false, isWritable: true },
+      { pubkey: poolUnallocatedPda, isSigner: false, isWritable: true },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
       ...splReadKeys(params.splVault),
     ],
     data: Buffer.from(data),
+  });
+}
+
+export async function buildReleaseUnallocatedIx(params: {
+  admin: PublicKey;
+  splitPoolPda: PublicKey;
+  splVault?: SplVaultAccounts;
+  programId?: PublicKey;
+}): Promise<TransactionInstruction> {
+  const programId = params.programId ?? getPanoramaSplitterProgramId();
+  const [splitVaultPda] = findSplitVaultPda(params.splitPoolPda, programId);
+  const [poolUnallocatedPda] = findPoolUnallocatedPda(params.splitPoolPda, programId);
+  const disc = await anchorDiscriminator("release_unallocated");
+
+  return new TransactionInstruction({
+    programId,
+    keys: [
+      { pubkey: params.admin, isSigner: true, isWritable: false },
+      { pubkey: params.splitPoolPda, isSigner: false, isWritable: true },
+      { pubkey: splitVaultPda, isSigner: false, isWritable: false },
+      { pubkey: poolUnallocatedPda, isSigner: false, isWritable: true },
+      ...splReadKeys(params.splVault),
+    ],
+    data: Buffer.from(disc),
   });
 }
 
