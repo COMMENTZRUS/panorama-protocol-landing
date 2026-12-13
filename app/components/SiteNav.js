@@ -52,7 +52,7 @@ export default function SiteNav() {
           <Link href="/saas/login" className={isActive("/saas/login") ? "site-nav__link--active" : undefined}>
             Login
           </Link>
-          <Link href="/marketplace/self-serve" className="site-nav__cta">
+          <Link href="/saas/signup" className="site-nav__cta">
             Start Today →
           </Link>
         </div>

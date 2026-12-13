@@ -7,7 +7,7 @@ export default function SaasSignupPage() {
     <main
       style={{
         padding: 0,
-        maxWidth: 980,
+        maxWidth: 1180,
         width: "100%",
         minWidth: 0,
         margin: "0 auto",
