@@ -63,6 +63,7 @@ interface DisplayAnalyticsPayload {
   };
   placements?: PlacementAnalyticsRow[];
   daily?: DailyMetricPoint[];
+  timeseries?: DailyMetricPoint[];
 }
 
 const DEFAULT_CPM_USD = 8.0;
@@ -160,7 +161,10 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   }, [loadAnalytics]);
 
   const placements = useMemo(() => analytics?.placements || [], [analytics]);
-  const daily = useMemo(() => (analytics?.daily || []).slice(-14), [analytics]);
+  const daily = useMemo(
+    () => (analytics?.timeseries || analytics?.daily || []).slice(-14),
+    [analytics]
+  );
   const totals = analytics?.totals || { impressions: 0, clicks: 0, proofsPending: 0, proofsVerified: 0 };
 
   const activeSlotsCount = useMemo(

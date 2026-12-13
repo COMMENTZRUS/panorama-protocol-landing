@@ -127,7 +127,12 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         const anJson = await anRes.json();
         setTotals(anJson?.data?.totals || { impressions: 0, clicks: 0, proofsPending: 0, proofsVerified: 0 });
         setPlacementsAnalytics(Array.isArray(anJson?.data?.placements) ? anJson.data.placements : []);
-        setDaily(Array.isArray(anJson?.data?.daily) ? anJson.data.daily.slice(-14) : []);
+        const rawSeries = Array.isArray(anJson?.data?.timeseries)
+          ? anJson.data.timeseries
+          : Array.isArray(anJson?.data?.daily)
+            ? anJson.data.daily
+            : [];
+        setDaily(rawSeries.slice(-14));
       }
       if (plRes.ok) {
         const plJson = await plRes.json();
