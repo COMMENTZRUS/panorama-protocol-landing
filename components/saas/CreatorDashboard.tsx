@@ -3,17 +3,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  Activity,
+  Calculator,
   CheckCircle2,
   Clock,
   DollarSign,
   ExternalLink,
   Film,
+  RefreshCw,
   Search,
   Send,
   Sparkles,
+  Split,
   Video,
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
+import {
+  AspectRatioFrameBadge,
+  DonutBreakdownChart,
+  KpiGlowCard,
+} from "@/components/saas/DashboardCharts";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
 import { sanitizeExternalUrl } from "@/lib/security";
 
@@ -62,17 +71,20 @@ const CATEGORIES = [
   "Ecommerce & Brand",
 ];
 
-function statusStyle(status: string): { bg: string; color: string; label: string } {
+const FORMAT_FILTERS = ["All", "9:16 Vertical", "16:9 Landscape", "1:1 Square"];
+const DONUT_COLORS = ["#f472b6", "#34d399", "#60a5fa", "#fbbf24", "#a78bfa"];
+
+function statusMeta(status: string): { bg: string; color: string; label: string; step: number } {
   if (status === "approved") {
-    return { bg: "rgba(16, 185, 129, 0.18)", color: "#6ee7b7", label: "Approved · Payout Queued" };
+    return { bg: "rgba(16, 185, 129, 0.18)", color: "#6ee7b7", label: "Approved · Payout Queued", step: 3 };
   }
   if (status === "revision_requested") {
-    return { bg: "rgba(245, 158, 11, 0.18)", color: "#fcd34d", label: "Revision Requested" };
+    return { bg: "rgba(245, 158, 11, 0.18)", color: "#fcd34d", label: "Revision Requested", step: 2 };
   }
   if (status === "rejected") {
-    return { bg: "rgba(239, 68, 68, 0.18)", color: "#fca5a5", label: "Not Selected" };
+    return { bg: "rgba(239, 68, 68, 0.18)", color: "#fca5a5", label: "Not Selected", step: 2 };
   }
-  return { bg: "rgba(96, 165, 250, 0.18)", color: "#93c5fd", label: "Pending Brand Review" };
+  return { bg: "rgba(96, 165, 250, 0.18)", color: "#93c5fd", label: "Pending Brand Review", step: 1 };
 }
 
 function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
@@ -84,6 +96,12 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("All");
+  const [formatFilter, setFormatFilter] = useState("All");
+
+  // Interactive Creator Earnings + Rev-Share Calculator
+  const [calcBounty, setCalcBounty] = useState(350);
+  const [calcRevPct, setCalcRevPct] = useState(6);
+  const [calcViewsK, setCalcViewsK] = useState(50); // in thousands (50k views)
 
   // Active submission drawer state
   const [selectedRfv, setSelectedRfv] = useState<RfvRequestItem | null>(null);
@@ -132,6 +150,9 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       if (category !== "All" && !item.category.toLowerCase().includes(category.toLowerCase())) {
         return false;
       }
+      if (formatFilter !== "All" && !item.format.toLowerCase().includes(formatFilter.toLowerCase())) {
+        return false;
+      }
       if (!q) return true;
       return (
         item.brandName.toLowerCase().includes(q) ||
@@ -140,7 +161,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         item.format.toLowerCase().includes(q)
       );
     });
-  }, [rfvs, search, category]);
+  }, [rfvs, search, category, formatFilter]);
 
   const totalOpenBounty = useMemo(
     () => rfvs.filter((r) => r.status === "open").reduce((acc, r) => acc + Number(r.bountyUsd || 0), 0),
@@ -153,6 +174,25 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         .reduce((acc, s) => acc + Number(s.bountyUsd || 0), 0),
     [submissions]
   );
+
+  const categoryDonutSlices = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const r of rfvs) {
+      map.set(r.category, (map.get(r.category) || 0) + Number(r.bountyUsd || 0));
+    }
+    return Array.from(map.entries()).map(([cat, amount], idx) => ({
+      id: cat,
+      label: cat,
+      value: amount,
+      color: DONUT_COLORS[idx % DONUT_COLORS.length],
+      detail: `$${amount.toLocaleString()}`,
+    }));
+  }, [rfvs]);
+
+  // Creator calculator math: assumes $10 network eCPM on verified video ad impressions
+  const projectedSplitUsd = Math.round(calcViewsK * 10 * (calcRevPct / 100));
+  const projectedTotalUsd = calcBounty + projectedSplitUsd;
+  const bountyShareBar = projectedTotalUsd > 0 ? Math.round((calcBounty / projectedTotalUsd) * 100) : 100;
 
   const handleSubmitPitch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -176,10 +216,8 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         }
       );
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(json?.error || `Submission failed (${res.status})`);
-      }
-      setSubmitSuccess(`Submitted to ${selectedRfv.brandName}! Track status under "My Submissions".`);
+      if (!res.ok) throw new Error(json?.error || `Submission failed (${res.status})`);
+      setSubmitSuccess(`Submitted to ${selectedRfv.brandName}! Track review progress under "My Submissions".`);
       setVideoUrl("");
       setPitchNote("");
       setSelectedRfv(null);
@@ -194,62 +232,135 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
-      {/* KPI Summary Strip */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
-          gap: 12,
-        }}
-      >
-        <div style={{ border: "1px solid #4f3b84", borderRadius: 14, background: "rgba(31,14,78,0.9)", padding: 16 }}>
-          <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", alignItems: "center", gap: 6 }}>
-            <Film className="w-4 h-4 text-pink-400" /> Open Brand RFVs
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#ffffff", marginTop: 4 }}>
-            {rfvs.filter((r) => r.status === "open").length}
-          </div>
-          <div style={{ fontSize: 12, color: "#c9bce9" }}>Active paid briefs from advertisers</div>
-        </div>
-
-        <div style={{ border: "1px solid #4f3b84", borderRadius: 14, background: "rgba(31,14,78,0.9)", padding: 16 }}>
-          <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", alignItems: "center", gap: 6 }}>
-            <DollarSign className="w-4 h-4 text-emerald-400" /> Available Bounties
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#6ee7b7", marginTop: 4 }}>
-            ${totalOpenBounty.toLocaleString()}
-          </div>
-          <div style={{ fontSize: 12, color: "#c9bce9" }}>Plus ongoing creator revenue splits</div>
-        </div>
-
-        <div style={{ border: "1px solid #4f3b84", borderRadius: 14, background: "rgba(31,14,78,0.9)", padding: 16 }}>
-          <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", alignItems: "center", gap: 6 }}>
-            <Video className="w-4 h-4 text-sky-400" /> My Submitted Videos
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#ffffff", marginTop: 4 }}>{submissions.length}</div>
-          <div style={{ fontSize: 12, color: "#c9bce9" }}>
-            {submissions.filter((s) => s.status === "submitted").length} awaiting brand review
-          </div>
-        </div>
-
-        <div style={{ border: "1px solid #4f3b84", borderRadius: 14, background: "rgba(31,14,78,0.9)", padding: 16 }}>
-          <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", alignItems: "center", gap: 6 }}>
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" /> Approved Payouts
-          </div>
-          <div style={{ fontSize: 28, fontWeight: 800, color: "#6ee7b7", marginTop: 4 }}>
-            ${approvedEarnings.toLocaleString()}
-          </div>
-          <div style={{ fontSize: 12, color: "#c9bce9" }}>
+      {/* KPI Glow Strip */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+        <KpiGlowCard
+          icon={<Film className="w-4 h-4" />}
+          label="Open Brand RFVs"
+          value={`${rfvs.filter((r) => r.status === "open").length}`}
+          subtext="Active paid video briefs posted by advertisers"
+          accent="#f472b6"
+          pill="Live Briefs"
+        />
+        <KpiGlowCard
+          icon={<DollarSign className="w-4 h-4" />}
+          label="Open Bounty Pool"
+          value={`$${totalOpenBounty.toLocaleString()}`}
+          subtext="Upfront bounties + ongoing Solana revenue splits"
+          accent="#34d399"
+          pill="USDC / SOL"
+        />
+        <KpiGlowCard
+          icon={<Video className="w-4 h-4" />}
+          label="My Submitted Videos"
+          value={`${submissions.length}`}
+          subtext={`${submissions.filter((s) => s.status === "submitted").length} currently in brand review`}
+          accent="#60a5fa"
+          pill="Pipeline"
+        />
+        <KpiGlowCard
+          icon={<CheckCircle2 className="w-4 h-4" />}
+          label="Approved Payouts"
+          value={`$${approvedEarnings.toLocaleString()}`}
+          subtext={
             <Link href="/marketplace/splits" style={{ color: "#93c5fd", textDecoration: "underline" }}>
-              Claim on-chain splits →
+              Claim on-chain creator splits →
             </Link>
+          }
+          accent="#fbbf24"
+          pill="Instant Split"
+        />
+      </div>
+
+      {/* Visual Row: Bounty Pool Breakdown + Interactive Earnings Estimator */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
+        <div
+          style={{
+            border: "1px solid rgba(139, 114, 214, 0.35)",
+            borderRadius: 16,
+            background: "rgba(25, 12, 66, 0.92)",
+            padding: 18,
+            display: "grid",
+            gap: 12,
+            alignContent: "start",
+          }}
+        >
+          <div>
+            <h2 style={{ margin: 0, fontSize: 16.5, color: "#ffffff" }}>Brand Bounty Pool by Category</h2>
+            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
+              Hover any slice to see where advertisers are offering the highest creator payouts
+            </p>
+          </div>
+          <DonutBreakdownChart
+            slices={categoryDonutSlices}
+            centerValue={`$${totalOpenBounty.toLocaleString()}`}
+            centerLabel="Open Pool"
+          />
+        </div>
+
+        <div
+          style={{
+            border: "1px solid rgba(244, 114, 182, 0.38)",
+            borderRadius: 16,
+            background: "linear-gradient(155deg, rgba(46, 16, 86, 0.94), rgba(18, 8, 46, 0.96))",
+            padding: 18,
+            display: "grid",
+            gap: 11,
+            alignContent: "space-between",
+          }}
+        >
+          <div>
+            <h2 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", display: "flex", alignItems: "center", gap: 7 }}>
+              <Calculator className="w-4 h-4 text-pink-400" /> Creator Payout &amp; Rev-Share Estimator
+            </h2>
+            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
+              Estimate your upfront bounty plus ongoing Solana split royalties
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gap: 8, fontSize: 12.5, color: "#e5dcf5" }}>
+            <label style={{ display: "grid", gap: 3 }}>
+              <span style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Upfront Video Bounty</span>
+                <strong style={{ color: "#f9a8d4" }}>${calcBounty}</strong>
+              </span>
+              <input type="range" min={100} max={2000} step={25} value={calcBounty} onChange={(e) => setCalcBounty(Number(e.target.value))} />
+            </label>
+
+            <label style={{ display: "grid", gap: 3 }}>
+              <span style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Creator Revenue Share</span>
+                <strong style={{ color: "#6ee7b7" }}>{calcRevPct}%</strong>
+              </span>
+              <input type="range" min={0} max={25} step={1} value={calcRevPct} onChange={(e) => setCalcRevPct(Number(e.target.value))} />
+            </label>
+
+            <label style={{ display: "grid", gap: 3 }}>
+              <span style={{ display: "flex", justifyContent: "space-between" }}>
+                <span>Verified Ad Views</span>
+                <strong style={{ color: "#93c5fd" }}>{calcViewsK.toLocaleString()}k views</strong>
+              </span>
+              <input type="range" min={10} max={500} step={10} value={calcViewsK} onChange={(e) => setCalcViewsK(Number(e.target.value))} />
+            </label>
+          </div>
+
+          <div style={{ display: "grid", gap: 6 }}>
+            <div style={{ height: 10, borderRadius: 999, overflow: "hidden", display: "flex", background: "rgba(255,255,255,0.1)" }}>
+              <div style={{ width: `${bountyShareBar}%`, background: "#f472b6" }} />
+              <div style={{ flex: 1, background: "#34d399" }} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+              <span style={{ color: "#fbcfe8" }}>Upfront: <strong>${calcBounty}</strong></span>
+              <span style={{ color: "#a7f3d0" }}>Solana Split: <strong>+${projectedSplitUsd}</strong></span>
+              <span style={{ color: "#ffffff", fontWeight: 800 }}>Total: ${projectedTotalUsd.toLocaleString()}</span>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Tabs */}
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           <button
             type="button"
             onClick={() => setTab("rfv")}
@@ -257,7 +368,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               borderRadius: 10,
               border: tab === "rfv" ? "1px solid #f472b6" : "1px solid #4f3b84",
               padding: "9px 16px",
-              background: tab === "rfv" ? "rgba(236, 72, 153, 0.22)" : "rgba(31,14,78,0.7)",
+              background: tab === "rfv" ? "rgba(236, 72, 153, 0.24)" : "rgba(31,14,78,0.7)",
               color: "#ffffff",
               fontWeight: 700,
               cursor: "pointer",
@@ -273,14 +384,14 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               borderRadius: 10,
               border: tab === "submissions" ? "1px solid #f472b6" : "1px solid #4f3b84",
               padding: "9px 16px",
-              background: tab === "submissions" ? "rgba(236, 72, 153, 0.22)" : "rgba(31,14,78,0.7)",
+              background: tab === "submissions" ? "rgba(236, 72, 153, 0.24)" : "rgba(31,14,78,0.7)",
               color: "#ffffff",
               fontWeight: 700,
               cursor: "pointer",
               fontSize: 14,
             }}
           >
-            My Submissions ({submissions.length})
+            My Submissions &amp; Pipeline ({submissions.length})
           </button>
         </div>
 
@@ -288,73 +399,78 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           type="button"
           onClick={() => void loadData()}
           style={{
-            borderRadius: 8,
+            borderRadius: 9,
             border: "1px solid #5e499c",
-            padding: "7px 12px",
+            padding: "8px 12px",
             background: "transparent",
             color: "#d8ccec",
             cursor: "pointer",
             fontSize: 12.5,
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
           }}
         >
-          Refresh Board
+          <RefreshCw className="w-3.5 h-3.5" /> Refresh Board
         </button>
       </div>
 
       {submitSuccess ? (
-        <div
-          style={{
-            borderRadius: 10,
-            border: "1px solid #34d399",
-            background: "rgba(16, 185, 129, 0.14)",
-            padding: "11px 14px",
-            color: "#a7f3d0",
-            fontSize: 13.5,
-          }}
-        >
+        <div style={{ borderRadius: 10, border: "1px solid #34d399", background: "rgba(16,185,129,0.15)", padding: "11px 14px", color: "#a7f3d0", fontSize: 13.5 }}>
           {submitSuccess}
         </div>
       ) : null}
-
       {error ? (
-        <div
-          style={{
-            borderRadius: 10,
-            border: "1px solid #f87171",
-            background: "rgba(239, 68, 68, 0.14)",
-            padding: "11px 14px",
-            color: "#fecaca",
-            fontSize: 13.5,
-          }}
-        >
+        <div style={{ borderRadius: 10, border: "1px solid #f87171", background: "rgba(239,68,68,0.14)", padding: "11px 14px", color: "#fecaca", fontSize: 13.5 }}>
           {error}
         </div>
       ) : null}
 
       {tab === "rfv" ? (
         <div style={{ display: "grid", gap: 14 }}>
-          {/* Search & Category Filter */}
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
-            <div style={{ position: "relative", flex: "1 1 240px", maxWidth: 380 }}>
-              <Search
-                className="w-4 h-4"
-                style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#b8a8e8" }}
-              />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search brands, topics, or video formats…"
-                style={{
-                  width: "100%",
-                  padding: "9px 12px 9px 34px",
-                  borderRadius: 9,
-                  border: "1px solid #594496",
-                  background: "rgba(18, 8, 46, 0.85)",
-                  color: "#ffffff",
-                  fontSize: 13.5,
-                }}
-              />
+          {/* Search + Category + Format Filters */}
+          <div style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+              <div style={{ position: "relative", flex: "1 1 240px", maxWidth: 380 }}>
+                <Search className="w-4 h-4" style={{ position: "absolute", left: 11, top: "50%", transform: "translateY(-50%)", color: "#b8a8e8" }} />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search brands, products, or keywords…"
+                  style={{
+                    width: "100%",
+                    padding: "9px 12px 9px 34px",
+                    borderRadius: 9,
+                    border: "1px solid #594496",
+                    background: "rgba(18, 8, 46, 0.85)",
+                    color: "#ffffff",
+                    fontSize: 13.5,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {FORMAT_FILTERS.map((fmt) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => setFormatFilter(fmt)}
+                    style={{
+                      borderRadius: 8,
+                      border: formatFilter === fmt ? "1px solid #60a5fa" : "1px solid #4f3b84",
+                      padding: "6px 11px",
+                      background: formatFilter === fmt ? "rgba(59,130,246,0.22)" : "rgba(24,11,60,0.8)",
+                      color: formatFilter === fmt ? "#bfdbfe" : "#d8ccec",
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: "pointer",
+                    }}
+                  >
+                    {fmt}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -366,8 +482,8 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   style={{
                     borderRadius: 999,
                     border: category === cat ? "1px solid #f472b6" : "1px solid #4f3b84",
-                    padding: "6px 12px",
-                    background: category === cat ? "rgba(236, 72, 153, 0.2)" : "rgba(24, 11, 60, 0.8)",
+                    padding: "5px 12px",
+                    background: category === cat ? "rgba(236, 72, 153, 0.22)" : "rgba(24, 11, 60, 0.8)",
                     color: category === cat ? "#fbcfe8" : "#d8ccec",
                     fontSize: 12,
                     fontWeight: 600,
@@ -380,13 +496,13 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </div>
           </div>
 
-          {/* Inline Submission Composer when an RFV is selected */}
+          {/* Inline Submission Drawer */}
           {selectedRfv ? (
             <form
               onSubmit={handleSubmitPitch}
               style={{
                 border: "2px solid #f472b6",
-                borderRadius: 14,
+                borderRadius: 16,
                 background: "rgba(38, 16, 94, 0.96)",
                 padding: 20,
                 display: "grid",
@@ -406,15 +522,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     setSelectedRfv(null);
                     setSubmitError(null);
                   }}
-                  style={{
-                    borderRadius: 8,
-                    border: "1px solid #6d58a8",
-                    padding: "5px 10px",
-                    background: "transparent",
-                    color: "#d8ccec",
-                    cursor: "pointer",
-                    fontSize: 12.5,
-                  }}
+                  style={{ borderRadius: 8, border: "1px solid #6d58a8", padding: "5px 10px", background: "transparent", color: "#d8ccec", cursor: "pointer", fontSize: 12.5 }}
                 >
                   Cancel
                 </button>
@@ -422,70 +530,25 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
                 <label style={{ display: "grid", gap: 5, fontSize: 12.5, color: "#e8dff7" }}>
-                  Your Creator Handle or Name *
-                  <input
-                    required
-                    type="text"
-                    value={creatorHandle}
-                    onChange={(e) => setCreatorHandle(e.target.value)}
-                    placeholder="@yourhandle"
-                    style={{
-                      padding: "9px 11px",
-                      borderRadius: 8,
-                      border: "1px solid #5e499c",
-                      background: "#150936",
-                      color: "#ffffff",
-                      fontSize: 13.5,
-                    }}
-                  />
+                  Your Creator Handle *
+                  <input required type="text" value={creatorHandle} onChange={(e) => setCreatorHandle(e.target.value)} placeholder="@yourhandle" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
                 </label>
-
                 <label style={{ display: "grid", gap: 5, fontSize: 12.5, color: "#e8dff7" }}>
                   Video Draft or Portfolio Link (https://) *
-                  <input
-                    required
-                    type="url"
-                    value={videoUrl}
-                    onChange={(e) => setVideoUrl(e.target.value)}
-                    placeholder="https://vimeo.com/... or https://drive.google.com/..."
-                    style={{
-                      padding: "9px 11px",
-                      borderRadius: 8,
-                      border: "1px solid #5e499c",
-                      background: "#150936",
-                      color: "#ffffff",
-                      fontSize: 13.5,
-                    }}
-                  />
+                  <input required type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://vimeo.com/... or https://drive.google.com/..." style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
                 </label>
               </div>
 
               <label style={{ display: "grid", gap: 5, fontSize: 12.5, color: "#e8dff7" }}>
-                Quick Pitch / Delivery Notes
-                <textarea
-                  rows={3}
-                  value={pitchNote}
-                  onChange={(e) => setPitchNote(e.target.value)}
-                  placeholder="Share your hook idea, filming setup, or turnaround time…"
-                  style={{
-                    padding: "9px 11px",
-                    borderRadius: 8,
-                    border: "1px solid #5e499c",
-                    background: "#150936",
-                    color: "#ffffff",
-                    fontSize: 13.5,
-                    resize: "vertical",
-                  }}
-                />
+                Quick Pitch / Filming Notes
+                <textarea rows={3} value={pitchNote} onChange={(e) => setPitchNote(e.target.value)} placeholder="Share your hook idea, lighting/audio setup, or delivery timeline…" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff", resize: "vertical" }} />
               </label>
 
-              {submitError ? (
-                <div style={{ color: "#fca5a5", fontSize: 13 }}>{submitError}</div>
-              ) : null}
+              {submitError ? <div style={{ color: "#fca5a5", fontSize: 13 }}>{submitError}</div> : null}
 
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
                 <span style={{ fontSize: 12, color: "#c9bce9" }}>
-                  Payout wallet: <code>{ctx.solanaWallet || "Privy embedded wallet"}</code>
+                  Solana Payout Wallet: <code>{ctx.solanaWallet || "Privy embedded wallet"}</code>
                 </span>
                 <button
                   type="submit"
@@ -515,25 +578,11 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           {loading ? (
             <div style={{ color: "#d8ccec", padding: 18 }}>Loading open brand video requests…</div>
           ) : filteredRfvs.length === 0 ? (
-            <div
-              style={{
-                border: "1px solid #4f3b84",
-                borderRadius: 14,
-                padding: 24,
-                textAlign: "center",
-                color: "#d8ccec",
-              }}
-            >
-              No brand RFVs match your filter right now. Try clearing your search.
+            <div style={{ border: "1px solid #4f3b84", borderRadius: 14, padding: 24, textAlign: "center", color: "#d8ccec" }}>
+              No brand RFVs match your filters right now. Try selecting &quot;All&quot; categories or formats.
             </div>
           ) : (
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-                gap: 14,
-              }}
-            >
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
               {filteredRfvs.map((rfv) => {
                 const safeRef = sanitizeExternalUrl(rfv.referenceUrl);
                 const revSharePct = (Number(rfv.revShareBps || 0) / 100).toFixed(1).replace(/\.0$/, "");
@@ -541,9 +590,9 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   <article
                     key={rfv.id}
                     style={{
-                      border: "1px solid #4f3b84",
-                      borderRadius: 14,
-                      background: "rgba(31, 14, 78, 0.9)",
+                      border: "1px solid rgba(139, 114, 214, 0.38)",
+                      borderRadius: 16,
+                      background: "linear-gradient(160deg, rgba(35, 16, 88, 0.92), rgba(18, 8, 48, 0.96))",
                       padding: 18,
                       display: "grid",
                       gap: 10,
@@ -553,35 +602,22 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     <div style={{ display: "grid", gap: 8 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                         <div>
-                          <span
-                            style={{
-                              display: "inline-block",
-                              fontSize: 11,
-                              fontWeight: 700,
-                              padding: "2px 8px",
-                              borderRadius: 999,
-                              background: "rgba(236, 72, 153, 0.18)",
-                              color: "#f9a8d4",
-                              marginBottom: 4,
-                            }}
-                          >
+                          <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "rgba(236, 72, 153, 0.18)", color: "#f9a8d4", marginBottom: 5 }}>
                             {rfv.brandName} · {rfv.category}
                           </span>
-                          <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", lineHeight: 1.3 }}>
-                            {rfv.title}
-                          </h3>
+                          <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", lineHeight: 1.3 }}>{rfv.title}</h3>
                         </div>
                         <div style={{ textAlign: "right", flexShrink: 0 }}>
-                          <div style={{ fontSize: 20, fontWeight: 800, color: "#6ee7b7" }}>${rfv.bountyUsd}</div>
+                          <div style={{ fontSize: 22, fontWeight: 800, color: "#6ee7b7", lineHeight: 1.1 }}>${rfv.bountyUsd}</div>
                           {rfv.revShareBps > 0 ? (
-                            <div style={{ fontSize: 11, color: "#a7f3d0" }}>+ {revSharePct}% rev share</div>
+                            <div style={{ fontSize: 11, color: "#a7f3d0", fontWeight: 600 }}>+ {revSharePct}% split</div>
                           ) : null}
                         </div>
                       </div>
 
-                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, fontSize: 12, color: "#c9bce9" }}>
-                        <span>🎬 {rfv.format}</span>
-                        <span>⏱ ~{rfv.durationSec}s</span>
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 12, color: "#c9bce9" }}>
+                        <AspectRatioFrameBadge format={rfv.format} />
+                        <span>~{rfv.durationSec}s</span>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
                           <Clock className="w-3.5 h-3.5" /> Due {rfv.deadline}
                         </span>
@@ -590,15 +626,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                       <p style={{ margin: 0, fontSize: 13.2, lineHeight: 1.5, color: "#e5dcf5" }}>{rfv.brief}</p>
 
                       {rfv.deliverables?.length ? (
-                        <div
-                          style={{
-                            borderRadius: 9,
-                            background: "rgba(15, 6, 40, 0.65)",
-                            padding: "9px 11px",
-                            fontSize: 12,
-                            color: "#d8ccec",
-                          }}
-                        >
+                        <div style={{ borderRadius: 10, background: "rgba(12, 5, 34, 0.72)", padding: "9px 11px", fontSize: 12, color: "#d8ccec" }}>
                           <div style={{ fontWeight: 700, color: "#f4ecd8", marginBottom: 4 }}>Deliverables:</div>
                           <ul style={{ margin: 0, paddingLeft: 16, display: "grid", gap: 3 }}>
                             {rfv.deliverables.map((d) => (
@@ -609,28 +637,11 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                       ) : null}
                     </div>
 
-                    <div
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        flexWrap: "wrap",
-                        gap: 8,
-                        paddingTop: 8,
-                        borderTop: "1px solid rgba(255,255,255,0.08)",
-                      }}
-                    >
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, paddingTop: 8, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
                       <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", alignItems: "center", gap: 10 }}>
-                        <span>
-                          {rfv.slotsAvailable} slots · {rfv.submissionCount} pitches
-                        </span>
+                        <span>{rfv.slotsAvailable} slots · {rfv.submissionCount} pitches</span>
                         {safeRef ? (
-                          <a
-                            href={safeRef}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 3 }}
-                          >
+                          <a href={safeRef} target="_blank" rel="noopener noreferrer" style={{ color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 3 }}>
                             Brief <ExternalLink className="w-3 h-3" />
                           </a>
                         ) : null}
@@ -640,11 +651,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                         type="button"
                         onClick={() => {
                           setSelectedRfv(rfv);
+                          setCalcBounty(rfv.bountyUsd);
+                          setCalcRevPct(Math.round((rfv.revShareBps || 0) / 100));
                           setSubmitError(null);
                           setSubmitSuccess(null);
-                          if (typeof window !== "undefined") {
-                            window.scrollTo({ top: 180, behavior: "smooth" });
-                          }
                         }}
                         style={{
                           borderRadius: 9,
@@ -671,76 +681,73 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           )}
         </div>
       ) : (
-        /* My Submissions Tab */
+        /* My Submissions Pipeline Tab */
         <div
           style={{
-            border: "1px solid #4f3b84",
-            borderRadius: 14,
-            background: "rgba(31, 14, 78, 0.9)",
+            border: "1px solid rgba(139, 114, 214, 0.35)",
+            borderRadius: 16,
+            background: "rgba(25, 12, 66, 0.92)",
             padding: 18,
             display: "grid",
             gap: 12,
           }}
         >
-          <h2 style={{ margin: 0, fontSize: 18, color: "#ffffff" }}>Your Submitted Brand Videos</h2>
+          <h2 style={{ margin: 0, fontSize: 18, color: "#ffffff" }}>Your Video Submission Pipeline</h2>
           {submissions.length === 0 ? (
             <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
               You haven&apos;t submitted a video yet. Pick any open brand brief on the RFV Board to get started!
             </p>
           ) : (
-            <div style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "grid", gap: 12 }}>
               {submissions.map((sub) => {
-                const badge = statusStyle(sub.status);
+                const badge = statusMeta(sub.status);
                 const safeVideo = sanitizeExternalUrl(sub.videoUrl);
                 return (
                   <div
                     key={sub.id}
                     style={{
                       border: "1px solid rgba(255,255,255,0.1)",
-                      borderRadius: 10,
-                      padding: 14,
-                      background: "rgba(15, 6, 40, 0.65)",
-                      display: "flex",
-                      flexWrap: "wrap",
-                      justifyContent: "space-between",
-                      alignItems: "center",
+                      borderRadius: 12,
+                      padding: 16,
+                      background: "rgba(12, 5, 34, 0.72)",
+                      display: "grid",
                       gap: 10,
                     }}
                   >
-                    <div style={{ display: "grid", gap: 4 }}>
-                      <div style={{ fontSize: 12, color: "#f9a8d4", fontWeight: 700 }}>
-                        {sub.brandName} · ${sub.bountyUsd} Bounty
+                    <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
+                      <div style={{ display: "grid", gap: 3 }}>
+                        <div style={{ fontSize: 12, color: "#f9a8d4", fontWeight: 700 }}>
+                          {sub.brandName} · ${sub.bountyUsd} Bounty
+                        </div>
+                        <div style={{ fontSize: 15.5, fontWeight: 700, color: "#ffffff" }}>{sub.rfvTitle}</div>
+                        {sub.pitchNote ? <div style={{ fontSize: 12.5, color: "#d8ccec" }}>{sub.pitchNote}</div> : null}
                       </div>
-                      <div style={{ fontSize: 15, fontWeight: 700, color: "#ffffff" }}>{sub.rfvTitle}</div>
-                      {sub.pitchNote ? (
-                        <div style={{ fontSize: 12.5, color: "#d8ccec" }}>{sub.pitchNote}</div>
-                      ) : null}
-                      <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", gap: 12, flexWrap: "wrap" }}>
-                        <span>Handle: {sub.creatorHandle}</span>
-                        {safeVideo ? (
-                          <a
-                            href={safeVideo}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 4 }}
-                          >
-                            View submitted link <ExternalLink className="w-3 h-3" />
-                          </a>
-                        ) : null}
-                      </div>
+                      <span style={{ padding: "5px 12px", borderRadius: 999, background: badge.bg, color: badge.color, fontSize: 12, fontWeight: 700 }}>
+                        {badge.label}
+                      </span>
                     </div>
-                    <span
-                      style={{
-                        padding: "5px 12px",
-                        borderRadius: 999,
-                        background: badge.bg,
-                        color: badge.color,
-                        fontSize: 12,
-                        fontWeight: 700,
-                      }}
-                    >
-                      {badge.label}
-                    </span>
+
+                    {/* Visual 3-Step Pipeline Tracker */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, fontSize: 11.5 }}>
+                      {["1. Submitted", "2. Brand Review", "3. Approved & Paid"].map((stepLabel, idx) => {
+                        const active = badge.step >= idx + 1;
+                        return (
+                          <div key={stepLabel} style={{ display: "grid", gap: 4 }}>
+                            <div style={{ height: 5, borderRadius: 999, background: active ? "#f472b6" : "rgba(255,255,255,0.1)" }} />
+                            <span style={{ color: active ? "#fbcfe8" : "#8b7bb8", fontWeight: active ? 700 : 400 }}>{stepLabel}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", gap: 14, flexWrap: "wrap" }}>
+                      <span>Handle: {sub.creatorHandle}</span>
+                      {safeVideo ? (
+                        <a href={safeVideo} target="_blank" rel="noopener noreferrer" style={{ color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                          View submitted link <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : null}
+                    </div>
                   </div>
                 );
               })}
@@ -748,6 +755,35 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           )}
         </div>
       )}
+
+      {/* Original Platform Tools Strip — Zero Functionality Lost */}
+      <div
+        style={{
+          border: "1px solid rgba(139, 114, 214, 0.28)",
+          borderRadius: 14,
+          background: "rgba(17, 8, 46, 0.82)",
+          padding: "14px 16px",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 10,
+          fontSize: 12.5,
+        }}
+      >
+        <span style={{ color: "#b8a8e8", fontWeight: 600 }}>Full On-Chain &amp; Original Creator Tools:</span>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <Link href="/marketplace/splits" style={{ color: "#6ee7b7", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <Split className="w-3.5 h-3.5" /> Claim Creator Solana Splits
+          </Link>
+          <Link href="/ad-network" style={{ color: "#f9a8d4", textDecoration: "none" }}>
+            UGC Ad Network Overview
+          </Link>
+          <Link href="/demo" style={{ color: "#93c5fd", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
+            <Activity className="w-3.5 h-3.5" /> Live Video &amp; Display Demo
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }
@@ -757,7 +793,7 @@ export function CreatorDashboard() {
     <WorkspaceShell
       role="creator"
       title="UGC Creator RFV Board"
-      subtitle="Browse live brand Requests for Video (RFVs) from advertisers, submit your videos, and track payouts."
+      subtitle="Browse paid brand Requests for Video (RFVs), estimate your upfront bounty + Solana rev-share, and track video submissions."
     >
       {(ctx) => <CreatorWorkspaceBody ctx={ctx} />}
     </WorkspaceShell>
