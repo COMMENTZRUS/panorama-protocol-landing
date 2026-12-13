@@ -196,6 +196,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
   const handleSubmitPitch = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
     if (!selectedRfv) return;
     setSubmitting(true);
     setSubmitError(null);

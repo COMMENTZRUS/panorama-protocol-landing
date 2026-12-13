@@ -211,6 +211,10 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
   const handleCreateCustomSpace = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
     setCreatingSpace(true);
     setCreateError(null);
     try {

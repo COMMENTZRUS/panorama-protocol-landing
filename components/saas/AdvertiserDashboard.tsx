@@ -252,6 +252,10 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
   const handlePostRfv = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
     setPostingRfv(true);
     setRfvError(null);
     setRfvMessage(null);

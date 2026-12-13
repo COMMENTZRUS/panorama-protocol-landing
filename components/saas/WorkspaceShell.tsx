@@ -29,6 +29,8 @@ import {
 } from "@/lib/saasRoles";
 
 export interface WorkspaceUserContext {
+  isAuthenticated: boolean;
+  openLogin: () => void;
   displayLabel: string;
   email: string;
   solanaWallet: string;
@@ -91,86 +93,10 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
     );
   }
 
-  if (!authenticated) {
-    return (
-      <div
-        style={{
-          border: `1px solid ${roleMeta.accent}`,
-          borderRadius: 16,
-          background: "rgba(31, 14, 78, 0.92)",
-          padding: "28px 24px",
-          maxWidth: 640,
-          margin: "24px auto",
-          display: "grid",
-          gap: 14,
-        }}
-      >
-        <div
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            width: "fit-content",
-            padding: "4px 12px",
-            borderRadius: 999,
-            background: roleMeta.badgeBg,
-            color: roleMeta.badgeText,
-            fontSize: 12,
-            fontWeight: 700,
-          }}
-        >
-          <SmallRoleIcon role={role} />
-          {roleMeta.label} Workspace
-        </div>
-        <h1 style={{ margin: 0, fontSize: 26, color: "#f4ecd8" }}>{title}</h1>
-        <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.5, color: "#d8ccec" }}>{subtitle}</p>
-        <ul style={{ margin: "4px 0", paddingLeft: 18, color: "#e8dff7", fontSize: 13.5, display: "grid", gap: 4 }}>
-          {roleMeta.highlights.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 6 }}>
-          <button
-            type="button"
-            onClick={() => {
-              saveSaasRole(role);
-              login();
-            }}
-            style={{
-              borderRadius: 10,
-              border: "none",
-              padding: "12px 18px",
-              background: "#f4ecd8",
-              color: "#1b0d42",
-              fontWeight: 800,
-              fontSize: 14.5,
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-            }}
-          >
-            <Sparkles className="w-4 h-4" />
-            Sign in with Email or Wallet →
-          </button>
-          <Link
-            href="/saas/signup"
-            style={{
-              borderRadius: 10,
-              border: "1px solid #6d58a8",
-              padding: "12px 16px",
-              color: "#f4ecd8",
-              textDecoration: "none",
-              fontWeight: 600,
-              fontSize: 14,
-            }}
-          >
-            Pick a different account type
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const openLogin = () => {
+    saveSaasRole(role);
+    login();
+  };
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
@@ -208,7 +134,9 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
               <SmallRoleIcon role={role} />
               {roleMeta.label} Dashboard
             </span>
-            <span style={{ fontSize: 12.5, color: "#c9bce9" }}>Signed in as {displayLabel}</span>
+            <span style={{ fontSize: 12.5, color: "#c9bce9" }}>
+              {authenticated ? `Signed in as ${displayLabel}` : "Live Read-Only Preview"}
+            </span>
           </div>
           <h1 style={{ margin: 0, fontSize: "clamp(20px, 3vw, 26px)", color: "#ffffff" }}>{title}</h1>
           <p style={{ margin: 0, fontSize: 13.5, color: "#d8ccec" }}>{subtitle}</p>
@@ -259,55 +187,135 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
             })}
           </div>
 
-          {solanaWallet ? (
+          {authenticated ? (
+            <>
+              {solanaWallet ? (
+                <button
+                  type="button"
+                  onClick={handleCopyWallet}
+                  title="Copy your Solana payout wallet address"
+                  style={{
+                    borderRadius: 9,
+                    border: "1px solid #5e499c",
+                    padding: "7px 11px",
+                    background: "rgba(255,255,255,0.06)",
+                    color: "#f4ecd8",
+                    fontSize: 12,
+                    fontFamily: "monospace",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Wallet className="w-3.5 h-3.5" />
+                  {shortenAddress(solanaWallet)}
+                  {copiedWallet ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={() => void logout()}
+                style={{
+                  borderRadius: 9,
+                  border: "1px solid #6d58a8",
+                  padding: "7px 11px",
+                  background: "transparent",
+                  color: "#f4ecd8",
+                  cursor: "pointer",
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                }}
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                Log out
+              </button>
+            </>
+          ) : (
             <button
               type="button"
-              onClick={handleCopyWallet}
-              title="Copy your Solana payout wallet address"
+              onClick={openLogin}
               style={{
                 borderRadius: 9,
-                border: "1px solid #5e499c",
-                padding: "7px 11px",
-                background: "rgba(255,255,255,0.06)",
-                color: "#f4ecd8",
-                fontSize: 12,
-                fontFamily: "monospace",
+                border: "none",
+                padding: "8px 14px",
+                background: "#f4ecd8",
+                color: "#1b0d42",
                 cursor: "pointer",
+                fontSize: 13,
+                fontWeight: 800,
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
               }}
             >
-              <Wallet className="w-3.5 h-3.5" />
-              {shortenAddress(solanaWallet)}
-              {copiedWallet ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              <Sparkles className="w-3.5 h-3.5" />
+              Sign in with Privy →
             </button>
-          ) : null}
-
-          <button
-            type="button"
-            onClick={() => void logout()}
-            style={{
-              borderRadius: 9,
-              border: "1px solid #6d58a8",
-              padding: "7px 11px",
-              background: "transparent",
-              color: "#f4ecd8",
-              cursor: "pointer",
-              fontSize: 12.5,
-              fontWeight: 600,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
-            }}
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            Log out
-          </button>
+          )}
         </div>
       </div>
 
-      {children({ displayLabel, email, solanaWallet, ownerKey })}
+      {!authenticated ? (
+        <div
+          style={{
+            border: `1px solid ${roleMeta.accent}`,
+            borderRadius: 12,
+            background: "rgba(31, 14, 78, 0.85)",
+            padding: "11px 16px",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 10,
+            fontSize: 13,
+            color: "#e9e2fb",
+          }}
+        >
+          <span>
+            Exploring live Panorama network data as a guest. Sign in with your email or Solana wallet to save ad spaces,
+            place bids, or submit videos.
+          </span>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button
+              type="button"
+              onClick={openLogin}
+              style={{
+                borderRadius: 8,
+                border: "none",
+                padding: "6px 12px",
+                background: roleMeta.accent,
+                color: "#120829",
+                fontWeight: 800,
+                fontSize: 12.5,
+                cursor: "pointer",
+              }}
+            >
+              Sign in / Create Account
+            </button>
+            <Link
+              href="/saas/signup"
+              style={{
+                borderRadius: 8,
+                border: "1px solid #6d58a8",
+                padding: "6px 11px",
+                color: "#f4ecd8",
+                textDecoration: "none",
+                fontSize: 12.5,
+                fontWeight: 600,
+              }}
+            >
+              All 3 Roles
+            </Link>
+          </div>
+        </div>
+      ) : null}
+
+      {children({ isAuthenticated: authenticated, openLogin, displayLabel, email, solanaWallet, ownerKey })}
     </div>
   );
 }
