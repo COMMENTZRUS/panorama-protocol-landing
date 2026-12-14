@@ -208,14 +208,23 @@ export async function saasFetchJson<T = unknown>(url: string, options: SaasFetch
   return json as T;
 }
 
-export function buildOwnerQuery(ownerKey: string, solanaWallet?: string): string {
+export function buildOwnerQuery(ownerKey: string, solanaWallet?: string, email?: string): string {
   const params = new URLSearchParams({ ownerKey });
   if (solanaWallet) params.set("wallet", solanaWallet);
+  if (email && email.trim()) params.set("email", email.trim().toLowerCase());
   return `?${params.toString()}`;
 }
 
-export function buildOwnerBody(ownerKey: string, solanaWallet?: string): { ownerKey: string; wallet?: string } {
-  return solanaWallet ? { ownerKey, wallet: solanaWallet } : { ownerKey };
+export function buildOwnerBody(
+  ownerKey: string,
+  solanaWallet?: string,
+  email?: string
+): { ownerKey: string; wallet?: string; email?: string } {
+  return {
+    ownerKey,
+    ...(solanaWallet ? { wallet: solanaWallet } : {}),
+    ...(email && email.trim() ? { email: email.trim().toLowerCase() } : {}),
+  };
 }
 
 export function resolvePlacementDimensions(row: {
