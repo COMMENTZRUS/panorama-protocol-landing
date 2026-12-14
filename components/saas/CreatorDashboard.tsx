@@ -11,10 +11,13 @@ import {
   ExternalLink,
   Film,
   RefreshCw,
+  Save,
   Search,
   Send,
   Sparkles,
   Split,
+  Trash2,
+  UserCheck,
   Video,
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
@@ -89,7 +92,7 @@ function statusMeta(status: string): { bg: string; color: string; label: string;
 
 function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
-  const [tab, setTab] = useState<"rfv" | "submissions">("rfv");
+  const [tab, setTab] = useState<"rfv" | "submissions" | "profile">("rfv");
   const [rfvs, setRfvs] = useState<RfvRequestItem[]>([]);
   const [submissions, setSubmissions] = useState<RfvSubmissionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -101,44 +104,83 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   // Interactive Creator Earnings + Rev-Share Calculator
   const [calcBounty, setCalcBounty] = useState(350);
   const [calcRevPct, setCalcRevPct] = useState(6);
-  const [calcViewsK, setCalcViewsK] = useState(50); // in thousands (50k views)
+  const [calcViewsK, setCalcViewsK] = useState(50);
 
-  // Active submission drawer state
-  const [selectedRfv, setSelectedRfv] = useState<RfvRequestItem | null>(null);
+  // Saved Creator Profile & Payout Wallet
+  const [displayName, setDisplayName] = useState("");
   const [creatorHandle, setCreatorHandle] = useState(() =>
     ctx.email ? `@${ctx.email.split("@")[0]}` : ""
   );
+  const [niche, setNiche] = useState("Short-Form UGC & Product Demos");
+  const [portfolioUrl, setPortfolioUrl] = useState("");
+  const [bio, setBio] = useState("");
+  const [payoutWallet, setPayoutWallet] = useState(ctx.solanaWallet || "");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
+
+  // Active submission drawer state
+  const [selectedRfv, setSelectedRfv] = useState<RfvRequestItem | null>(null);
   const [videoUrl, setVideoUrl] = useState("");
   const [pitchNote, setPitchNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [busySubId, setBusySubId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (ctx.solanaWallet && !payoutWallet) {
+      setPayoutWallet(ctx.solanaWallet);
+    }
+  }, [ctx.solanaWallet, payoutWallet]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [rfvRes, subRes] = await Promise.all([
+      const hasOwner = ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon";
+      const [rfvRes, subRes, profRes] = await Promise.all([
         fetch(`${apiUrl}/v1/rfv/requests`, { cache: "no-store" }),
-        fetch(
-          `${apiUrl}/v1/rfv/submissions?creatorKey=${encodeURIComponent(ctx.ownerKey)}`,
-          { cache: "no-store" }
-        ),
+        hasOwner
+          ? fetch(`${apiUrl}/v1/rfv/submissions?creatorKey=${encodeURIComponent(ctx.ownerKey)}`, {
+              cache: "no-store",
+            })
+          : Promise.resolve(null),
+        hasOwner
+          ? fetch(`${apiUrl}/v1/account/profile?ownerKey=${encodeURIComponent(ctx.ownerKey)}`, {
+              cache: "no-store",
+            })
+          : Promise.resolve(null),
       ]);
       if (!rfvRes.ok) throw new Error(`Failed to load brand video requests (${rfvRes.status})`);
       const rfvJson = await rfvRes.json();
       setRfvs(Array.isArray(rfvJson?.data) ? rfvJson.data : []);
 
-      if (subRes.ok) {
+      if (subRes && subRes.ok) {
         const subJson = await subRes.json();
         setSubmissions(Array.isArray(subJson?.data) ? subJson.data : []);
+      } else if (!hasOwner) {
+        setSubmissions([]);
+      }
+
+      if (profRes && profRes.ok) {
+        const profJson = await profRes.json();
+        const p = profJson?.data;
+        if (p) {
+          if (p.displayName) setDisplayName(p.displayName);
+          if (p.handle) setCreatorHandle(p.handle);
+          if (p.niche) setNiche(p.niche);
+          if (p.portfolioUrl) setPortfolioUrl(p.portfolioUrl);
+          if (p.bio) setBio(p.bio);
+          if (p.payoutWallet) setPayoutWallet(p.payoutWallet);
+        }
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load RFV board");
     } finally {
       setLoading(false);
     }
-  }, [apiUrl, ctx.ownerKey]);
+  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey]);
 
   useEffect(() => {
     void loadData();
@@ -147,6 +189,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const filteredRfvs = useMemo(() => {
     const q = search.trim().toLowerCase();
     return rfvs.filter((item) => {
+      if (item.status !== "open") return false;
       if (category !== "All" && !item.category.toLowerCase().includes(category.toLowerCase())) {
         return false;
       }
@@ -163,9 +206,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     });
   }, [rfvs, search, category, formatFilter]);
 
+  const openRfvs = useMemo(() => rfvs.filter((r) => r.status === "open"), [rfvs]);
   const totalOpenBounty = useMemo(
-    () => rfvs.filter((r) => r.status === "open").reduce((acc, r) => acc + Number(r.bountyUsd || 0), 0),
-    [rfvs]
+    () => openRfvs.reduce((acc, r) => acc + Number(r.bountyUsd || 0), 0),
+    [openRfvs]
   );
   const approvedEarnings = useMemo(
     () =>
@@ -177,7 +221,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
   const categoryDonutSlices = useMemo(() => {
     const map = new Map<string, number>();
-    for (const r of rfvs) {
+    for (const r of openRfvs) {
       map.set(r.category, (map.get(r.category) || 0) + Number(r.bountyUsd || 0));
     }
     return Array.from(map.entries()).map(([cat, amount], idx) => ({
@@ -187,9 +231,8 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       color: DONUT_COLORS[idx % DONUT_COLORS.length],
       detail: `$${amount.toLocaleString()}`,
     }));
-  }, [rfvs]);
+  }, [openRfvs]);
 
-  // Creator calculator math: assumes $10 network eCPM on verified video ad impressions
   const projectedSplitUsd = Math.round(calcViewsK * 10 * (calcRevPct / 100));
   const projectedTotalUsd = calcBounty + projectedSplitUsd;
   const bountyShareBar = projectedTotalUsd > 0 ? Math.round((calcBounty / projectedTotalUsd) * 100) : 100;
@@ -214,14 +257,14 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             creatorHandle: creatorHandle.trim(),
             videoUrl: videoUrl.trim(),
             pitchNote: pitchNote.trim(),
-            payoutWallet: ctx.solanaWallet,
+            payoutWallet: payoutWallet.trim() || ctx.solanaWallet,
             creatorKey: ctx.ownerKey,
           }),
         }
       );
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.error || `Submission failed (${res.status})`);
-      setSubmitSuccess(`Submitted to ${selectedRfv.brandName}! Track review progress under "My Submissions".`);
+      setSubmitSuccess(`Submitted to ${selectedRfv.brandName}! Track review progress under "My Submissions & Pipeline".`);
       setVideoUrl("");
       setPitchNote("");
       setSelectedRfv(null);
@@ -234,6 +277,60 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     }
   };
 
+  const handleWithdrawSubmission = async (sub: RfvSubmissionItem) => {
+    if (typeof window !== "undefined" && !window.confirm(`Withdraw your video pitch for "${sub.rfvTitle}"?`)) {
+      return;
+    }
+    setBusySubId(sub.id);
+    setSubmitSuccess(null);
+    try {
+      const res = await fetch(
+        `${apiUrl}/v1/rfv/submissions/${encodeURIComponent(sub.id)}?creatorKey=${encodeURIComponent(ctx.ownerKey)}`,
+        { method: "DELETE" }
+      );
+      if (res.ok) {
+        setSubmitSuccess(`Withdrew pitch for "${sub.rfvTitle}".`);
+        await loadData();
+      }
+    } finally {
+      setBusySubId(null);
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    setSavingProfile(true);
+    setProfileNotice(null);
+    setProfileError(null);
+    try {
+      const res = await fetch(`${apiUrl}/v1/account/profile`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ownerKey: ctx.ownerKey,
+          role: "creator",
+          displayName: displayName.trim(),
+          handle: creatorHandle.trim(),
+          niche: niche.trim(),
+          bio: bio.trim(),
+          portfolioUrl: portfolioUrl.trim() || undefined,
+          payoutWallet: payoutWallet.trim() || undefined,
+        }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json?.error || `Failed to save profile (${res.status})`);
+      setProfileNotice("Saved creator profile! Your handle and Solana payout wallet will auto-fill on every RFV pitch.");
+    } catch (err) {
+      setProfileError(err instanceof Error ? err.message : "Could not save creator profile");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
   return (
     <div style={{ display: "grid", gap: 20 }}>
       {/* KPI Glow Strip */}
@@ -241,8 +338,8 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         <KpiGlowCard
           icon={<Film className="w-4 h-4" />}
           label="Open Brand RFVs"
-          value={`${rfvs.filter((r) => r.status === "open").length}`}
-          subtext="Active paid video briefs posted by advertisers"
+          value={`${openRfvs.length}`}
+          subtext="Active paid video briefs ready for pitches"
           accent="#f472b6"
           pill="Live Briefs"
         />
@@ -260,11 +357,11 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           value={`${submissions.length}`}
           subtext={`${submissions.filter((s) => s.status === "submitted").length} currently in brand review`}
           accent="#60a5fa"
-          pill="Pipeline"
+          pill="Your Pipeline"
         />
         <KpiGlowCard
           icon={<CheckCircle2 className="w-4 h-4" />}
-          label="Approved Payouts"
+          label="My Approved Payouts"
           value={`$${approvedEarnings.toLocaleString()}`}
           subtext={
             <Link href="/marketplace/splits" style={{ color: "#93c5fd", textDecoration: "underline" }}>
@@ -371,15 +468,15 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             style={{
               borderRadius: 10,
               border: tab === "rfv" ? "1px solid #f472b6" : "1px solid #4f3b84",
-              padding: "9px 16px",
+              padding: "9px 15px",
               background: tab === "rfv" ? "rgba(236, 72, 153, 0.24)" : "rgba(31,14,78,0.7)",
               color: "#ffffff",
               fontWeight: 700,
               cursor: "pointer",
-              fontSize: 14,
+              fontSize: 13.5,
             }}
           >
-            Request for Video (RFV) Board ({rfvs.length})
+            Request for Video (RFV) Board ({openRfvs.length})
           </button>
           <button
             type="button"
@@ -387,16 +484,38 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             style={{
               borderRadius: 10,
               border: tab === "submissions" ? "1px solid #f472b6" : "1px solid #4f3b84",
-              padding: "9px 16px",
+              padding: "9px 15px",
               background: tab === "submissions" ? "rgba(236, 72, 153, 0.24)" : "rgba(31,14,78,0.7)",
               color: "#ffffff",
               fontWeight: 700,
               cursor: "pointer",
-              fontSize: 14,
+              fontSize: 13.5,
             }}
           >
             My Submissions &amp; Pipeline ({submissions.length})
           </button>
+          {ctx.isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => setTab("profile")}
+              style={{
+                borderRadius: 10,
+                border: tab === "profile" ? "1px solid #f472b6" : "1px solid #4f3b84",
+                padding: "9px 15px",
+                background: tab === "profile" ? "rgba(236, 72, 153, 0.24)" : "rgba(31,14,78,0.7)",
+                color: "#ffffff",
+                fontWeight: 700,
+                cursor: "pointer",
+                fontSize: 13.5,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <UserCheck className="w-4 h-4" />
+              Creator Profile &amp; Payouts
+            </button>
+          ) : null}
         </div>
 
         <button
@@ -552,7 +671,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
                 <span style={{ fontSize: 12, color: "#c9bce9" }}>
-                  Solana Payout Wallet: <code>{ctx.solanaWallet || "Privy embedded wallet"}</code>
+                  Solana Payout Wallet: <code>{payoutWallet || ctx.solanaWallet || "Privy embedded wallet"}</code>
                 </span>
                 <button
                   type="submit"
@@ -572,7 +691,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   }}
                 >
                   <Send className="w-4 h-4" />
-                  {submitting ? "Submitting…" : "Submit Video to Brand"}
+                  {submitting ? "Submitting…" : ctx.isAuthenticated ? "Submit Video to Brand" : "Sign in to Submit Video"}
                 </button>
               </div>
             </form>
@@ -590,6 +709,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               {filteredRfvs.map((rfv) => {
                 const safeRef = sanitizeExternalUrl(rfv.referenceUrl);
                 const revSharePct = (Number(rfv.revShareBps || 0) / 100).toFixed(1).replace(/\.0$/, "");
+                const isStarter = String(rfv.ownerKey || "").startsWith("seed:");
                 return (
                   <article
                     key={rfv.id}
@@ -606,9 +726,24 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     <div style={{ display: "grid", gap: 8 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                         <div>
-                          <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "rgba(236, 72, 153, 0.18)", color: "#f9a8d4", marginBottom: 5 }}>
-                            {rfv.brandName} · {rfv.category}
-                          </span>
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 5 }}>
+                            <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "rgba(236, 72, 153, 0.18)", color: "#f9a8d4" }}>
+                              {rfv.brandName} · {rfv.category}
+                            </span>
+                            <span
+                              style={{
+                                display: "inline-block",
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                padding: "2px 7px",
+                                borderRadius: 999,
+                                background: isStarter ? "rgba(139,114,214,0.22)" : "rgba(16,185,129,0.2)",
+                                color: isStarter ? "#d8ccec" : "#6ee7b7",
+                              }}
+                            >
+                              {isStarter ? "Network Starter Brief" : "Live Advertiser Brief"}
+                            </span>
+                          </div>
                           <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", lineHeight: 1.3 }}>{rfv.title}</h3>
                         </div>
                         <div style={{ textAlign: "right", flexShrink: 0 }}>
@@ -684,7 +819,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </div>
           )}
         </div>
-      ) : (
+      ) : tab === "submissions" ? (
         /* My Submissions Pipeline Tab */
         <div
           style={{
@@ -699,7 +834,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           <h2 style={{ margin: 0, fontSize: 18, color: "#ffffff" }}>Your Video Submission Pipeline</h2>
           {submissions.length === 0 ? (
             <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
-              You haven&apos;t submitted a video yet. Pick any open brand brief on the RFV Board to get started!
+              You haven&apos;t submitted a video yet. Pick any open brand brief on the RFV Board to submit your first pitch!
             </p>
           ) : (
             <div style={{ display: "grid", gap: 12 }}>
@@ -744,12 +879,36 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                       })}
                     </div>
 
-                    <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", gap: 14, flexWrap: "wrap" }}>
-                      <span>Handle: {sub.creatorHandle}</span>
-                      {safeVideo ? (
-                        <a href={safeVideo} target="_blank" rel="noopener noreferrer" style={{ color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          View submitted link <ExternalLink className="w-3 h-3" />
-                        </a>
+                    <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+                      <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
+                        <span>Handle: {sub.creatorHandle}</span>
+                        {safeVideo ? (
+                          <a href={safeVideo} target="_blank" rel="noopener noreferrer" style={{ color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                            View submitted link <ExternalLink className="w-3 h-3" />
+                          </a>
+                        ) : null}
+                      </div>
+                      {sub.status !== "approved" ? (
+                        <button
+                          type="button"
+                          disabled={busySubId === sub.id}
+                          onClick={() => void handleWithdrawSubmission(sub)}
+                          style={{
+                            borderRadius: 7,
+                            border: "1px solid rgba(248,113,113,0.5)",
+                            padding: "5px 10px",
+                            background: "rgba(239,68,68,0.12)",
+                            color: "#fca5a5",
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 4,
+                          }}
+                        >
+                          <Trash2 className="w-3 h-3" /> Withdraw
+                        </button>
                       ) : null}
                     </div>
                   </div>
@@ -758,6 +917,85 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </div>
           )}
         </div>
+      ) : (
+        /* Creator Profile & Payout Wallet Tab */
+        <form
+          onSubmit={handleSaveProfile}
+          style={{
+            border: "1px solid rgba(139, 114, 214, 0.4)",
+            borderRadius: 16,
+            background: "rgba(25, 12, 66, 0.94)",
+            padding: 22,
+            display: "grid",
+            gap: 14,
+            maxWidth: 680,
+          }}
+        >
+          <div>
+            <h2 style={{ margin: "0 0 4px 0", fontSize: 18, color: "#ffffff" }}>UGC Creator Profile &amp; Payout Wallet</h2>
+            <p style={{ margin: 0, fontSize: 13, color: "#d8ccec" }}>
+              Save your creator handle, portfolio link, and Solana payout wallet. Your details automatically populate every time you pitch a brand brief.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+              Display Name
+              <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Maya Chen" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+            </label>
+            <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+              Creator Handle *
+              <input required type="text" value={creatorHandle} onChange={(e) => setCreatorHandle(e.target.value)} placeholder="@yourhandle" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+            </label>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+              Specialty / Niche
+              <input type="text" value={niche} onChange={(e) => setNiche(e.target.value)} placeholder="e.g. Ecommerce Unboxings & Fintech" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+            </label>
+            <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+              Portfolio / Reel URL (https://)
+              <input type="url" value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} placeholder="https://vimeo.com/yourreel" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+            </label>
+          </div>
+
+          <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+            Creator Bio &amp; Gear Notes
+            <textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell brands about your filming setup, turnaround time, and niche…" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+          </label>
+
+          <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+            Solana Payout Wallet Address
+            <input type="text" value={payoutWallet} onChange={(e) => setPayoutWallet(e.target.value)} placeholder={ctx.solanaWallet || "Your Solana wallet address"} style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff", fontFamily: "monospace" }} />
+          </label>
+
+          {profileNotice ? <div style={{ color: "#6ee7b7", fontSize: 13 }}>{profileNotice}</div> : null}
+          {profileError ? <div style={{ color: "#fca5a5", fontSize: 13 }}>{profileError}</div> : null}
+
+          <div>
+            <button
+              type="submit"
+              disabled={savingProfile}
+              style={{
+                borderRadius: 10,
+                border: "none",
+                padding: "10px 18px",
+                background: "#f472b6",
+                color: "#160830",
+                fontWeight: 800,
+                fontSize: 13.5,
+                cursor: savingProfile ? "not-allowed" : "pointer",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+              }}
+            >
+              <Save className="w-4 h-4" />
+              {savingProfile ? "Saving…" : "Save Creator Profile"}
+            </button>
+          </div>
+        </form>
       )}
 
       {/* Original Platform Tools Strip — Zero Functionality Lost */}
@@ -797,7 +1035,7 @@ export function CreatorDashboard() {
     <WorkspaceShell
       role="creator"
       title="UGC Creator RFV Board"
-      subtitle="Browse paid brand Requests for Video (RFVs), estimate your upfront bounty + Solana rev-share, and track video submissions."
+      subtitle="Browse paid brand Requests for Video (RFVs), estimate your upfront bounty + Solana rev-share, manage your creator profile, and track submissions."
     >
       {(ctx) => <CreatorWorkspaceBody ctx={ctx} />}
     </WorkspaceShell>

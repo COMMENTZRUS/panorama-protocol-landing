@@ -10,6 +10,7 @@ import {
   SAAS_ROLES,
   SAAS_ROLE_MAP,
   SaasRole,
+  clearSaasSessionUi,
   getPrivyDisplayLabel,
   getSavedSaasRole,
   isSaasRole,
@@ -42,7 +43,7 @@ function PrivyRoleAuthCard({ mode, selectedRole, onSelectRole }: {
   useEffect(() => {
     if (ready && authenticated) {
       saveSaasRole(selectedRole);
-      router.push(SAAS_ROLE_MAP[selectedRole].href);
+      router.replace(SAAS_ROLE_MAP[selectedRole].href);
     }
   }, [ready, authenticated, selectedRole, router]);
 
@@ -50,6 +51,70 @@ function PrivyRoleAuthCard({ mode, selectedRole, onSelectRole }: {
     saveSaasRole(selectedRole);
     login();
   };
+
+  if (ready && authenticated) {
+    return (
+      <div
+        style={{
+          display: "grid",
+          gap: 14,
+          border: `1px solid ${roleMeta.accent}`,
+          borderRadius: 16,
+          background: "rgba(26, 12, 66, 0.94)",
+          padding: 24,
+        }}
+      >
+        <div style={{ fontSize: 13, color: roleMeta.badgeText, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          Signed in with Privy
+        </div>
+        <h2 style={{ margin: 0, color: "#ffffff", fontSize: 22 }}>
+          Welcome back, {getPrivyDisplayLabel(user)}
+        </h2>
+        <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
+          Opening your <strong>{roleMeta.label} Dashboard</strong>… Or jump straight into any workspace below:
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          {SAAS_ROLES.map((item) => (
+            <Link
+              key={item.id}
+              href={item.href}
+              onClick={() => saveSaasRole(item.id)}
+              style={{
+                borderRadius: 9,
+                padding: "9px 15px",
+                background: item.id === selectedRole ? item.accent : "rgba(255,255,255,0.08)",
+                color: item.id === selectedRole ? "#120829" : "#f4ecd8",
+                fontWeight: 800,
+                fontSize: 13.5,
+                textDecoration: "none",
+              }}
+            >
+              Open {item.label} Dashboard →
+            </Link>
+          ))}
+          <button
+            type="button"
+            onClick={() => {
+              clearSaasSessionUi();
+              void logout();
+            }}
+            style={{
+              borderRadius: 9,
+              border: "1px solid #6a56a4",
+              padding: "9px 14px",
+              background: "transparent",
+              color: "#f4ecd8",
+              cursor: "pointer",
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            Log out
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div style={{ display: "grid", gap: 18 }}>

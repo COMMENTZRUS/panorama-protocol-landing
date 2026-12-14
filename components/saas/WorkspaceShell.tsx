@@ -21,6 +21,7 @@ import {
   SAAS_ROLES,
   SAAS_ROLE_MAP,
   SaasRole,
+  clearSaasSessionUi,
   getPrivyDisplayLabel,
   getPrivyOwnerKey,
   getPrivySolanaAddress,
@@ -216,7 +217,10 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
 
               <button
                 type="button"
-                onClick={() => void logout()}
+                onClick={() => {
+                  clearSaasSessionUi();
+                  void logout();
+                }}
                 style={{
                   borderRadius: 9,
                   border: "1px solid #6d58a8",
@@ -335,7 +339,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
         boxSizing: "border-box",
       }}
     >
-      <Header />
+      <Header activeRole={props.role} />
       <section style={{ padding: "clamp(16px, 3vw, 24px)" }}>
         {privyConfigured ? (
           <AuthenticatedWorkspace {...props} />

@@ -78,6 +78,14 @@ export const SAAS_ROLE_MAP: Record<SaasRole, SaasRoleMeta> = {
 };
 
 const ROLE_STORAGE_KEY = "panorama_saas_role_v1";
+const SESSION_UI_STORAGE_KEY = "panorama_saas_session_ui_v1";
+export const SAAS_AUTH_EVENT = "panorama-saas-auth-change";
+
+export interface SaasSessionUiState {
+  authenticated: boolean;
+  label: string;
+  role: SaasRole;
+}
 
 export function isSaasRole(value: unknown): value is SaasRole {
   return value === "publisher" || value === "advertiser" || value === "creator";
@@ -99,6 +107,45 @@ export function saveSaasRole(role: SaasRole): void {
     window.localStorage.setItem(ROLE_STORAGE_KEY, role);
   } catch {
     // ignore storage errors in private browsing
+  }
+}
+
+export function saveSaasSessionUi(state: SaasSessionUiState): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.setItem(SESSION_UI_STORAGE_KEY, JSON.stringify(state));
+    window.dispatchEvent(new Event(SAAS_AUTH_EVENT));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getSaasSessionUi(): SaasSessionUiState | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_UI_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.authenticated === true && isSaasRole(parsed.role)) {
+      return {
+        authenticated: true,
+        label: typeof parsed.label === "string" ? parsed.label : "Member",
+        role: parsed.role,
+      };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function clearSaasSessionUi(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(SESSION_UI_STORAGE_KEY);
+    window.dispatchEvent(new Event(SAAS_AUTH_EVENT));
+  } catch {
+    // ignore storage errors
   }
 }
 

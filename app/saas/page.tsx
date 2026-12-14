@@ -8,7 +8,7 @@ import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
 import { AuthForm } from "@/components/saas/AuthForm";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
-import { SAAS_ROLES, SAAS_ROLE_MAP, getSavedSaasRole, saveSaasRole } from "@/lib/saasRoles";
+import { SAAS_ROLES, SAAS_ROLE_MAP, clearSaasSessionUi, getSavedSaasRole, saveSaasRole } from "@/lib/saasRoles";
 
 function SaasRouterContent() {
   const router = useRouter();
@@ -73,7 +73,10 @@ function SaasRouterContent() {
       </div>
       <button
         type="button"
-        onClick={() => void logout()}
+        onClick={() => {
+          clearSaasSessionUi();
+          void logout();
+        }}
         style={{
           border: "1px solid #6d58a8",
           borderRadius: 8,
