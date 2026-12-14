@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
   Calculator,
@@ -172,6 +172,14 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [postingRfv, setPostingRfv] = useState(false);
   const [rfvMessage, setRfvMessage] = useState<string | null>(null);
   const [rfvError, setRfvError] = useState<string | null>(null);
+  const rfvFormRef = useRef<HTMLFormElement | null>(null);
+
+  const openRfvComposer = useCallback(() => {
+    setTab("rfv");
+    setTimeout(() => {
+      rfvFormRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 40);
+  }, []);
 
   // Reset signed-in state cleanly on logout
   useEffect(() => {
@@ -189,7 +197,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     setError(null);
     const hasOwner = ctx.isAuthenticated && Boolean(ctx.ownerKey && ctx.ownerKey !== "anon");
     const ownerQuery = hasOwner ? buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email) : "";
-    const rfvQuery = hasOwner ? `?ownerKey=${encodeURIComponent(ctx.ownerKey)}` : "";
+    const rfvQuery = ownerQuery;
 
     const [anRes, plRes, rfvRes, subRes, campRes] = await Promise.allSettled([
       saasFetchJson<{ data?: PublisherSpacesPayload }>(`${apiUrl}/v1/display/analytics`, {
@@ -715,6 +723,66 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         />
       </div>
 
+      {/* Prominent Green CTA Banner for Request for Video (RFV) Ads -> Creator Database */}
+      {tab !== "rfv" ? (
+        <div
+          style={{
+            border: "1px solid rgba(34, 197, 94, 0.55)",
+            borderRadius: 16,
+            background: "linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(20, 12, 58, 0.94) 65%)",
+            padding: "16px 20px",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 14,
+            boxShadow: "0 10px 28px rgba(16, 185, 129, 0.14)",
+          }}
+        >
+          <div style={{ display: "grid", gap: 4, maxWidth: 680 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.08em",
+                  color: "#6ee7b7",
+                  background: "rgba(16, 185, 129, 0.2)",
+                  border: "1px solid rgba(52, 211, 153, 0.45)",
+                  borderRadius: 999,
+                  padding: "2px 9px",
+                }}
+              >
+                UGC Creator Database
+              </span>
+              <span style={{ fontSize: 12, color: "#bbf7d0" }}>Direct brand brief → verified creators</span>
+            </div>
+            <h2 style={{ margin: 0, fontSize: 18, color: "#ffffff" }}>
+              Need custom UGC video ads? Send a Request for Video (RFV) straight to our Creator Database
+            </h2>
+            <p style={{ margin: 0, fontSize: 13.5, color: "#d8ccec", lineHeight: 1.45 }}>
+              Fill out a 60-second creative brief with your budget, video format, and deliverables — creators see it
+              immediately and submit ready-to-run video ads for your approval.
+            </p>
+          </div>
+          <SaasButton
+            variant="primary"
+            size="lg"
+            accentBg="#22c55e"
+            accentColor="#052e16"
+            onClick={openRfvComposer}
+            style={{
+              boxShadow: "0 6px 20px rgba(34, 197, 94, 0.35)",
+              whiteSpace: "nowrap",
+            }}
+          >
+            <Clapperboard className="w-4 h-4" />
+            Request Video Ads (RFV) →
+          </SaasButton>
+        </div>
+      ) : null}
+
       {/* Navigation Tabs */}
       <div style={SAAS_TAB_BAR_STYLE}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -731,8 +799,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             <SaasTabButton
               key={t.id}
               active={tab === t.id}
-              accent="#60a5fa"
-              activeBg="rgba(59, 130, 246, 0.24)"
+              accent={t.id === "rfv" ? "#22c55e" : "#60a5fa"}
+              activeBg={t.id === "rfv" ? "rgba(34, 197, 94, 0.22)" : "rgba(59, 130, 246, 0.24)"}
               onClick={() => setTab(t.id)}
             >
               {t.label}
@@ -743,6 +811,17 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           {ctx.isAuthenticated ? (
             <SaasBenchmarksToggle active={showBenchmarks} onClick={() => setShowBenchmarks((v) => !v)} />
+          ) : null}
+          {tab !== "rfv" ? (
+            <SaasButton
+              variant="primary"
+              size="md"
+              accentBg="#22c55e"
+              accentColor="#052e16"
+              onClick={openRfvComposer}
+            >
+              <Clapperboard className="w-4 h-4" /> Request Video Ads
+            </SaasButton>
           ) : null}
           <SaasButton
             variant="cream"
@@ -802,16 +881,13 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   <Sparkles className="w-4 h-4" /> Launch My First Ad Campaign →
                 </SaasButton>
                 <SaasButton
+                  variant="primary"
                   size="lg"
-                  onClick={() => setTab("rfv")}
-                  style={{
-                    border: "1px solid #f472b6",
-                    background: "rgba(236,72,153,0.14)",
-                    color: "#fbcfe8",
-                    fontWeight: 700,
-                  }}
+                  accentBg="#22c55e"
+                  accentColor="#052e16"
+                  onClick={openRfvComposer}
                 >
-                  <Clapperboard className="w-4 h-4" /> Post a Brand Video Request (RFV)
+                  <Clapperboard className="w-4 h-4" /> Request Video Ads (RFV) →
                 </SaasButton>
               </div>
             </div>
@@ -1399,11 +1475,37 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       ) : (
         /* Request UGC Videos (RFV) Tab — strictly scoped to logged-in advertiser's own RFVs */
         <div style={{ ...SAAS_TWO_COL_GRID_STYLE, gap: 16, alignItems: "start" }}>
-          <form onSubmit={handlePostRfv} style={{ ...SAAS_FORM_CARD_STYLE, padding: 18, gap: 11 }}>
+          <form
+            ref={rfvFormRef}
+            onSubmit={handlePostRfv}
+            style={{
+              ...SAAS_FORM_CARD_STYLE,
+              border: "1px solid rgba(34, 197, 94, 0.55)",
+              padding: 20,
+              gap: 11,
+            }}
+          >
             <div>
+              <span
+                style={{
+                  display: "inline-block",
+                  fontSize: 11,
+                  fontWeight: 800,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.07em",
+                  color: "#6ee7b7",
+                  background: "rgba(16, 185, 129, 0.18)",
+                  border: "1px solid rgba(52, 211, 153, 0.4)",
+                  borderRadius: 999,
+                  padding: "2px 9px",
+                  marginBottom: 6,
+                }}
+              >
+                Sends Directly to Creator Database
+              </span>
               <h2 style={{ margin: "0 0 4px 0", fontSize: 18, color: "#ffffff" }}>Post a Request for Video (RFV)</h2>
               <p style={{ margin: 0, fontSize: 13, color: "#d8ccec" }}>
-                Publish a paid brief directly to the UGC Creator RFV Board and approve creator submissions here.
+                Publish a paid brief directly to our UGC Creator Database so verified creators can pitch and submit videos for your review here.
               </p>
             </div>
 
@@ -1470,12 +1572,17 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               type="submit"
               variant="primary"
               size="lg"
-              accentBg="#f472b6"
-              accentColor="#160830"
+              accentBg="#22c55e"
+              accentColor="#052e16"
               disabled={postingRfv}
+              style={{ boxShadow: "0 6px 18px rgba(34, 197, 94, 0.3)" }}
             >
               <Send className="w-4 h-4" />
-              {postingRfv ? "Publishing…" : ctx.isAuthenticated ? "Publish RFV to Creator Board" : "Sign in to Publish RFV"}
+              {postingRfv
+                ? "Sending to Creator Database…"
+                : ctx.isAuthenticated
+                  ? "Send Request to Creator Database →"
+                  : "Sign in to Send Request to Creator Database"}
             </SaasButton>
           </form>
 
@@ -1492,7 +1599,12 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               ) : (
                 <div style={{ display: "grid", gap: 10 }}>
                   {myRfvs.map((rfv) => {
-                    const isOwned = ctx.isAuthenticated && rfv.ownerKey === ctx.ownerKey;
+                    const emailKey = ctx.email ? `email:${ctx.email.trim().toLowerCase()}` : "";
+                    const isOwned =
+                      ctx.isAuthenticated &&
+                      (rfv.ownerKey === ctx.ownerKey ||
+                        rfv.ownerKey === ctx.solanaWallet ||
+                        (Boolean(emailKey) && rfv.ownerKey === emailKey));
                     return (
                       <div key={rfv.id} style={SAAS_SUBCARD_STYLE}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
