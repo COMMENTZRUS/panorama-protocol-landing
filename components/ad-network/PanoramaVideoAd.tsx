@@ -31,10 +31,14 @@ export function PanoramaVideoAd({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const { emitVideoMilestone, config } = usePanoramaAd();
   const fired = useRef<Set<VideoMilestone>>(new Set());
+  const inFlight = useRef<Set<VideoMilestone>>(new Set());
+  const [firedMilestones, setFiredMilestones] = useState<VideoMilestone[]>([]);
   const [lastMilestone, setLastMilestone] = useState<string>("—");
 
   useEffect(() => {
     fired.current.clear();
+    inFlight.current.clear();
+    setFiredMilestones([]);
     setLastMilestone("—");
   }, [config.consentGranted]);
 
@@ -49,20 +53,27 @@ export function PanoramaVideoAd({
       { m: "complete", at: 0.995 },
     ];
     for (const { m, at } of milestones) {
-      if (p >= at && !fired.current.has(m)) {
-        const res = await emitVideoMilestone(m, {
-          currentTime: v.currentTime,
-          duration: v.duration,
-          paused: v.paused,
-          muted: v.muted,
-        });
-        if (res.ok) {
+      if (p >= at && !fired.current.has(m) && !inFlight.current.has(m)) {
+        inFlight.current.add(m);
+        try {
+          const res = await emitVideoMilestone(m, {
+            currentTime: v.currentTime,
+            duration: v.duration,
+            paused: v.paused,
+            muted: v.muted,
+          });
+          // Mark attempted so offline/blocked networks don't re-fire 4x/sec on every timeupdate.
           fired.current.add(m);
-          setLastMilestone(m);
+          if (res.ok || !config.apiUrl) {
+            setFiredMilestones((prev) => (prev.includes(m) ? prev : [...prev, m]));
+            setLastMilestone(m);
+          }
+        } finally {
+          inFlight.current.delete(m);
         }
       }
     }
-  }, [config.consentGranted, emitVideoMilestone]);
+  }, [config.apiUrl, config.consentGranted, emitVideoMilestone]);
 
   if (!config.consentGranted) {
     return (
@@ -98,7 +109,7 @@ export function PanoramaVideoAd({
       </video>
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-3 py-2 text-[11px] text-cyan-100/90">
         <span>
-          Milestones: {ORDER.map((m) => (fired.current.has(m) ? "●" : "○")).join(" ")}
+          Milestones: {ORDER.map((m) => (firedMilestones.includes(m) ? "●" : "○")).join(" ")}
         </span>
         <span>
           Last: <strong>{lastMilestone}</strong> · corr {config.correlationId.slice(0, 10)}…

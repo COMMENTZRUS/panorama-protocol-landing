@@ -16,7 +16,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { StoreStateType } from "@/types/store";
 import { walletSignin } from "@/utils";
 import { setSigninMessage } from "@/store";
-import { useAccountVerify, useCreateOffer, useSolanaWallet } from "@/hooks";
+import { useAccountNonce, useAccountVerify, useCreateOffer, useSolanaWallet } from "@/hooks";
 import { MARKETPLACE_LISTING_SYMBOL } from "@/lib/marketplaceDisplay";
 import { buildAddOfferTransaction } from "@/lib/onchain/panoramaMarket";
 import { buildSolanaExplorerTxUrl } from "@/web3/config";
@@ -50,6 +50,7 @@ export default function AddOfferDialog({ deploymentId }: AddOfferDialogProps) {
   const [lastExplorerUrl, setLastExplorerUrl] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const { mutateAsync: fetchNonceAsync } = useAccountNonce(address);
   const { mutateAsync: verifyAccountAsync } = useAccountVerify(
     address,
     null,
@@ -78,8 +79,16 @@ export default function AddOfferDialog({ deploymentId }: AddOfferDialogProps) {
       return;
     }
     try {
+      let activeNonce = nonce;
+      if (!activeNonce) {
+        const nonceResult: any = await fetchNonceAsync();
+        activeNonce = nonceResult?.data?.data?.attributes?.nonce || "";
+      }
+      if (!activeNonce) {
+        throw new Error("Could not fetch SIWS login nonce from market-api.");
+      }
       const { message, signature } = await walletSignin(
-        nonce,
+        activeNonce,
         address,
         signMessage,
         cluster
@@ -163,6 +172,7 @@ export default function AddOfferDialog({ deploymentId }: AddOfferDialogProps) {
   useEffect(() => {
     if (offerId) {
       createOfferApiCall();
+      setOfferId(null);
       clearState();
     }
   }, [offerId]);
@@ -319,6 +329,11 @@ export default function AddOfferDialog({ deploymentId }: AddOfferDialogProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {!open && submitError ? (
+        <p className="text-xs text-red-300" role="alert">
+          {submitError}
+        </p>
+      ) : null}
       {lastExplorerUrl ? (
         <a
           href={lastExplorerUrl}

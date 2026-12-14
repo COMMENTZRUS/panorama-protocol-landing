@@ -300,13 +300,18 @@
         var imgUrl = resolveAssetUrl(d.creative.assetUrl, assetOrigin, apiOrigin);
         if (!imgUrl) throw new Error("unsafe_asset_url");
 
+        var targetW = sanitizeDimension(cfg.width, sanitizeDimension(d.creative.width, 300));
+        var targetH = sanitizeDimension(cfg.height, sanitizeDimension(d.creative.height, 250));
+        if (slot && slot.style) {
+          slot.style.maxWidth = String(targetW + 24) + "px";
+        }
         renderCreative(
           body,
           imgUrl,
           d.creative.clickUrl || "",
           d.creative.title || "Advertisement",
-          d.creative.width,
-          d.creative.height
+          targetW,
+          targetH
         );
 
         var campaignId = d.campaignId;
@@ -357,6 +362,7 @@
 
         var io = new IntersectionObserver(
           function (entries) {
+            if (emitted) return;
             var hit = entries.some(function (e) {
               return e.isIntersecting && e.intersectionRatio >= 0.45;
             });
@@ -371,6 +377,7 @@
                       top: Math.round(rect.top),
                     }
                   : null;
+                io.disconnect();
                 emit(box).catch(function () {});
               }, 750);
             } else {

@@ -20,7 +20,8 @@ import {
 } from "lucide-react";
 import { useAccountNonce, useAccountVerify, useSolanaWallet } from "@/hooks";
 import { apiClient, getApiAuthSession, setApiAuthSession } from "@/lib/apiClient";
-import { getApiBaseUrl } from "@/lib/security";
+import { getApiBaseUrl, sanitizeExternalUrl, sanitizeMediaUrl } from "@/lib/security";
+import { shortenSolanaAddress } from "./splitFormat";
 import { setIsAuth, setSigninMessage } from "@/store";
 import { StoreStateType } from "@/types/store";
 import { walletSignin } from "@/utils";
@@ -376,7 +377,8 @@ export default function SelfServePortal() {
       setErrorMsg("Enter an ad title (at least 2 characters).");
       return;
     }
-    if (!adClickUrl.trim().startsWith("https://")) {
+    const safeClickUrl = sanitizeExternalUrl(adClickUrl);
+    if (!safeClickUrl) {
       setErrorMsg("Enter a valid https:// destination URL.");
       return;
     }
@@ -394,7 +396,7 @@ export default function SelfServePortal() {
       setAdBusy(true);
       const res = await apiClient.post(`${apiBase}/v1/self-serve/ads`, {
         title: adTitle.trim(),
-        clickUrl: adClickUrl.trim(),
+        clickUrl: safeClickUrl,
         placementId: adPlacementId,
         budget: budgetNum,
         bid: bidNum,
@@ -425,9 +427,12 @@ export default function SelfServePortal() {
     setErrorMsg(null);
     const nextStatus = item.lineItem.status === "active" ? "paused" : "active";
     try {
-      const res = await apiClient.patch(`${apiBase}/v1/self-serve/ads/${item.lineItem.id}`, {
-        status: nextStatus,
-      });
+      const res = await apiClient.patch(
+        `${apiBase}/v1/self-serve/ads/${encodeURIComponent(item.lineItem.id)}`,
+        {
+          status: nextStatus,
+        }
+      );
       const updated = res.data?.data;
       if (updated) {
         setMyAds((prev) =>
@@ -496,7 +501,7 @@ export default function SelfServePortal() {
             <div>
               <div className="font-semibold text-white">
                 {connected && address
-                  ? `Wallet: ${address.slice(0, 6)}…${address.slice(-6)}`
+                  ? `Wallet: ${shortenSolanaAddress(address, 6, 6)}`
                   : "Step 1: Connect a Solana wallet in the top-right header"}
               </div>
               <div className="text-xs text-violet-300/80">
@@ -889,19 +894,24 @@ export default function SelfServePortal() {
                         </button>
                       </div>
                     </div>
-                    {row.creative?.assetUrl ? (
-                      <div className="flex items-center gap-3 pt-1">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={row.creative.assetUrl}
-                          alt={row.creative.title}
-                          className="h-12 w-16 rounded border border-violet-400/20 object-cover bg-black/40"
-                        />
-                        <div className="truncate text-[11px] text-violet-200/75">
-                          Link: <span className="font-mono">{row.creative.clickUrl}</span>
+                    {row.creative?.assetUrl ? (() => {
+                      const safeAsset = sanitizeMediaUrl(row.creative.assetUrl);
+                      if (!safeAsset) return null;
+                      return (
+                        <div className="flex items-center gap-3 pt-1">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={safeAsset}
+                            alt={row.creative.title}
+                            referrerPolicy="no-referrer"
+                            className="h-12 w-16 rounded border border-violet-400/20 object-cover bg-black/40"
+                          />
+                          <div className="truncate text-[11px] text-violet-200/75">
+                            Link: <span className="font-mono">{row.creative.clickUrl}</span>
+                          </div>
                         </div>
-                      </div>
-                    ) : null}
+                      );
+                    })() : null}
                   </div>
                 ))}
               </div>

@@ -1,0 +1,1613 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  Activity,
+  Calculator,
+  CheckCircle2,
+  Clapperboard,
+  ExternalLink,
+  Gavel,
+  Image as ImageIcon,
+  MousePointerClick,
+  Pause,
+  Play,
+  Plus,
+  Send,
+  ShoppingBag,
+  SlidersHorizontal,
+  Sparkles,
+  Store,
+  Trash2,
+  TrendingUp,
+  Upload,
+} from "lucide-react";
+import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
+import {
+  AdDimensionBlueprint,
+  AreaTrendChart,
+  KpiGlowCard,
+  MiniDimensionThumb,
+} from "@/components/saas/DashboardCharts";
+import {
+  SAAS_FORM_CARD_STYLE,
+  SAAS_INPUT_STYLE,
+  SAAS_KPI_GRID_STYLE,
+  SAAS_LABEL_STYLE,
+  SAAS_SUBCARD_STYLE,
+  SAAS_TAB_BAR_STYLE,
+  SAAS_TABLE_STYLE,
+  SAAS_TD_STYLE,
+  SAAS_THEAD_ROW_STYLE,
+  SAAS_TH_STYLE,
+  SAAS_TR_STYLE,
+  SAAS_TWO_COL_GRID_STYLE,
+  SaasBanner,
+  SaasBenchmarksToggle,
+  SaasButton,
+  SaasCard,
+  SaasFilterPill,
+  SaasRangeControl,
+  SaasRefreshButton,
+  SaasStatusBadge,
+  SaasTabButton,
+  SaasToolsStrip,
+  saasDrawerStyle,
+} from "@/components/saas/saasUi";
+import {
+  AdvertiserCampaignItem,
+  AdvertiserCampaignsPayload,
+  DailyMetricPoint,
+  EMPTY_ADVERTISER_TOTALS,
+  EMPTY_PUBLISHER_TOTALS,
+  OpenPlacementItem,
+  PlacementAnalyticsRow,
+  PublisherSpacesPayload,
+  RfvRequestItem,
+  RfvSubmissionItem,
+  buildOwnerBody,
+  buildOwnerQuery,
+  clampDimension,
+  extractDailySeries,
+  formatCtrPct,
+  getErrorMessage,
+  resolvePlacementDimensions,
+  saasFetchJson,
+} from "@/lib/saasApi";
+import { resolveSaasApiUrl } from "@/lib/saasRoles";
+import { sanitizeExternalUrl } from "@/lib/security";
+
+const PRESET_BANNERS = [
+  { label: "Panorama Spotlight Card", path: "/demo/adexample.png" },
+  { label: "Crypto Display Banner", path: "/demo/crypto-display-ad-demo.png" },
+];
+
+const ADVERTISER_TOOL_LINKS = [
+  { href: "/marketplace/self-serve", label: "Direct Solana Self-Serve", color: "#f4ecd8", icon: <Store className="w-3.5 h-3.5" /> },
+  { href: "/marketplace/offers", label: "On-Chain Offers", color: "#93c5fd", icon: <ShoppingBag className="w-3.5 h-3.5" /> },
+  { href: "/marketplace/purchases", label: "Access Grants & Purchases", color: "#6ee7b7" },
+  { href: "/marketplace/protocol-status", label: "Protocol Status", color: "#c4b5fd", icon: <Activity className="w-3.5 h-3.5" /> },
+];
+
+const NETWORK_WIDE_TARGET = {
+  id: "*",
+  name: "All Open Self-Serve Publisher Slots (Network-Wide)",
+  floor: 1.5,
+  width: 300,
+  height: 250,
+};
+
+function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
+  const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
+  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv">("ctr");
+
+  // User-scoped campaigns (when signed in) + network placements directory
+  const [myCampaigns, setMyCampaigns] = useState<AdvertiserCampaignItem[]>([]);
+  const [myTotals, setMyTotals] = useState(EMPTY_ADVERTISER_TOTALS);
+  const [myDaily, setMyDaily] = useState<DailyMetricPoint[]>([]);
+
+  // Network analytics (for guest preview + optional benchmark toggle + space view counts)
+  const [placementsAnalytics, setPlacementsAnalytics] = useState<PlacementAnalyticsRow[]>([]);
+  const [networkDaily, setNetworkDaily] = useState<DailyMetricPoint[]>([]);
+  const [networkTotals, setNetworkTotals] = useState(EMPTY_PUBLISHER_TOTALS);
+  const [showBenchmarks, setShowBenchmarks] = useState(false);
+
+  const [openSpaces, setOpenSpaces] = useState<OpenPlacementItem[]>([]);
+  const [myRfvs, setMyRfvs] = useState<RfvRequestItem[]>([]);
+  const [incomingSubs, setIncomingSubs] = useState<RfvSubmissionItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<string | null>(null);
+
+  // Interactive Reach & CTR Simulator
+  const [simBudget, setSimBudget] = useState(250);
+  const [simCpm, setSimCpm] = useState(5.0);
+  const [simCtr, setSimCtr] = useState(1.8);
+
+  // Space Size Filter + REAL Campaign Launcher / Bid Drawer State
+  const [sizeFilter, setSizeFilter] = useState<"all" | "300x250" | "wide" | "custom">("all");
+  const [bidTarget, setBidTarget] = useState<{
+    id: string;
+    name: string;
+    floor: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [bidCpm, setBidCpm] = useState("4.50");
+  const [bidBudget, setBidBudget] = useState("100");
+  const [bidWidth, setBidWidth] = useState(300);
+  const [bidHeight, setBidHeight] = useState(250);
+  const [bidHeadline, setBidHeadline] = useState("");
+  const [bidUrl, setBidUrl] = useState("");
+  const [presetAssetPath, setPresetAssetPath] = useState(PRESET_BANNERS[0].path);
+  const [uploadedBanner, setUploadedBanner] = useState<{
+    filename: string;
+    mimeType: string;
+    dataBase64: string;
+    previewUrl: string;
+  } | null>(null);
+  const [launchingBid, setLaunchingBid] = useState(false);
+  const [bidError, setBidError] = useState<string | null>(null);
+
+  // Inline Edit Campaign State
+  const [editingCampaign, setEditingCampaign] = useState<{
+    lineItemId: string;
+    title: string;
+    bid: number;
+    budget: number;
+  } | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Post RFV Form State
+  const [brandName, setBrandName] = useState("");
+  const [rfvTitle, setRfvTitle] = useState("");
+  const [rfvCategory, setRfvCategory] = useState("Ecommerce & Brand");
+  const [rfvFormat, setRfvFormat] = useState("9:16 Vertical (Reels / TikTok / Shorts)");
+  const [rfvBounty, setRfvBounty] = useState("300");
+  const [rfvRevShare, setRfvRevShare] = useState("5");
+  const [rfvBrief, setRfvBrief] = useState("");
+  const [rfvDeliverables, setRfvDeliverables] = useState("1x 30-45s vertical video\nHook in first 3 seconds");
+  const [rfvRefUrl, setRfvRefUrl] = useState("");
+  const [postingRfv, setPostingRfv] = useState(false);
+  const [rfvMessage, setRfvMessage] = useState<string | null>(null);
+  const [rfvError, setRfvError] = useState<string | null>(null);
+
+  // Reset signed-in state cleanly on logout
+  useEffect(() => {
+    if (!ctx.isAuthenticated) {
+      setMyCampaigns([]);
+      setMyTotals(EMPTY_ADVERTISER_TOTALS);
+      setMyDaily([]);
+      setEditingCampaign(null);
+      setShowBenchmarks(false);
+    }
+  }, [ctx.isAuthenticated]);
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    const hasOwner = ctx.isAuthenticated && Boolean(ctx.ownerKey && ctx.ownerKey !== "anon");
+    const ownerQuery = hasOwner ? buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet) : "";
+    const rfvQuery = hasOwner ? `?ownerKey=${encodeURIComponent(ctx.ownerKey)}` : "";
+
+    const [anRes, plRes, rfvRes, subRes, campRes] = await Promise.allSettled([
+      saasFetchJson<{ data?: PublisherSpacesPayload }>(`${apiUrl}/v1/display/analytics`, {
+        fallbackError: "Failed to load network analytics",
+      }),
+      saasFetchJson<{ data?: OpenPlacementItem[] }>(`${apiUrl}/v1/self-serve/placements`, {
+        fallbackError: "Failed to load open ad spaces",
+      }),
+      saasFetchJson<{ data?: RfvRequestItem[] }>(`${apiUrl}/v1/rfv/requests${rfvQuery}`, {
+        fallbackError: "Failed to load brand RFVs",
+      }),
+      saasFetchJson<{ data?: RfvSubmissionItem[] }>(`${apiUrl}/v1/rfv/submissions${rfvQuery}`, {
+        fallbackError: "Failed to load creator submissions",
+      }),
+      hasOwner
+        ? saasFetchJson<{ data?: AdvertiserCampaignsPayload }>(`${apiUrl}/v1/advertiser/campaigns${ownerQuery}`, {
+            fallbackError: "Failed to load your campaigns",
+          })
+        : Promise.resolve(null),
+    ]);
+
+    const errors: string[] = [];
+
+    if (anRes.status === "fulfilled") {
+      const data = anRes.value?.data;
+      setNetworkTotals(data?.totals || EMPTY_PUBLISHER_TOTALS);
+      setPlacementsAnalytics(Array.isArray(data?.placements) ? data.placements : []);
+      setNetworkDaily(extractDailySeries(data));
+    } else if (!hasOwner) {
+      errors.push(getErrorMessage(anRes.reason, "Could not load network analytics"));
+    }
+
+    if (plRes.status === "fulfilled") {
+      setOpenSpaces(Array.isArray(plRes.value?.data) ? plRes.value.data : []);
+    } else {
+      errors.push(getErrorMessage(plRes.reason, "Could not load open ad spaces"));
+    }
+
+    if (rfvRes.status === "fulfilled") {
+      const list = Array.isArray(rfvRes.value?.data) ? rfvRes.value.data : [];
+      setMyRfvs(list.filter((r) => !String(r.ownerKey || "").startsWith("seed:")));
+    } else {
+      errors.push(getErrorMessage(rfvRes.reason, "Could not load RFV requests"));
+    }
+
+    if (subRes.status === "fulfilled") {
+      setIncomingSubs(Array.isArray(subRes.value?.data) ? subRes.value.data : []);
+    }
+
+    if (!hasOwner) {
+      setMyCampaigns([]);
+      setMyTotals(EMPTY_ADVERTISER_TOTALS);
+      setMyDaily([]);
+    } else if (campRes.status === "fulfilled") {
+      const data = campRes.value?.data;
+      setMyCampaigns(Array.isArray(data?.campaigns) ? data.campaigns : []);
+      setMyTotals(data?.totals || EMPTY_ADVERTISER_TOTALS);
+      setMyDaily(extractDailySeries(data));
+    } else {
+      errors.push(getErrorMessage(campRes.reason, "Could not load your campaigns"));
+    }
+
+    if (errors.length > 0) {
+      setError(errors[0]);
+    }
+    setLoading(false);
+  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet]);
+
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const allBiddableSpaces = useMemo(() => {
+    const byId = new Map<
+      string,
+      {
+        id: string;
+        name: string;
+        site: string;
+        format: string;
+        width: number;
+        height: number;
+        impressions: number;
+        floorCpm: number;
+        instant: boolean;
+      }
+    >();
+    for (const s of openSpaces) {
+      byId.set(s.id, {
+        id: s.id,
+        name: s.name,
+        site: s.domain || s.publisherName || "Open Network",
+        format: s.format || "display",
+        width: Number(s.width || 300),
+        height: Number(s.height || 250),
+        impressions: 0,
+        floorCpm: Number(s.floorOverride || 1.5),
+        instant: true,
+      });
+    }
+    for (const a of placementsAnalytics) {
+      if (String(a.placementId || "").startsWith("demo-")) continue;
+      const { width: w, height: h } = resolvePlacementDimensions(a);
+      const existing = byId.get(a.placementId);
+      if (existing) {
+        existing.impressions = a.impressions;
+        existing.width = w;
+        existing.height = h;
+      } else if (a.lifecycleStatus === "active") {
+        byId.set(a.placementId, {
+          id: a.placementId,
+          name: a.name,
+          site: a.partnerSiteUrl ? a.partnerSiteUrl.replace(/^https?:\/\//, "") : a.publisherId || "Partner Network",
+          format: `${w}×${h} Display`,
+          width: w,
+          height: h,
+          impressions: a.impressions,
+          floorCpm: Number(a.floorOverride || 2.5),
+          instant: false,
+        });
+      }
+    }
+    return Array.from(byId.values());
+  }, [openSpaces, placementsAnalytics]);
+
+  const filteredSpaces = useMemo(() => {
+    return allBiddableSpaces.filter((s) => {
+      if (sizeFilter === "300x250") return s.width === 300 && s.height === 250;
+      if (sizeFilter === "wide") return s.width >= 600;
+      if (sizeFilter === "custom") return !(s.width === 300 && s.height === 250) && !(s.width === 728 && s.height === 90);
+      return true;
+    });
+  }, [allBiddableSpaces, sizeFilter]);
+
+  const activeTotals = ctx.isAuthenticated ? myTotals : networkTotals;
+  const activeDaily = ctx.isAuthenticated ? myDaily : networkDaily;
+
+  const trendPoints = useMemo(
+    () =>
+      activeDaily.map((d) => ({
+        label: String(d.ts || "").slice(5, 10),
+        primary: Number(d.impressions || 0),
+        secondary: Number(d.clicks || 0),
+        subLabel: `${formatCtrPct(d.clicks, d.impressions)}% CTR`,
+      })),
+    [activeDaily]
+  );
+
+  const avgCtr = formatCtrPct(activeTotals.clicks, activeTotals.impressions);
+  const projectedImpressions = simCpm > 0 ? Math.round((simBudget / simCpm) * 1000) : 0;
+  const projectedClicks = Math.round(projectedImpressions * (simCtr / 100));
+  const projectedCpc = projectedClicks > 0 ? (simBudget / projectedClicks).toFixed(2) : "—";
+
+  const openBidDrawer = (space: { id: string; name: string; floor: number; width: number; height: number }) => {
+    setBidTarget(space);
+    setBidCpm(Math.max(space.floor + 0.5, 2.5).toFixed(2));
+    setBidWidth(space.width);
+    setBidHeight(space.height);
+    setBidError(null);
+  };
+
+  const handleBannerFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setUploadedBanner(null);
+      return;
+    }
+    if (!["image/png", "image/jpeg", "image/webp", "image/gif"].includes(file.type)) {
+      setBidError("Unsupported image format. Please upload PNG, JPEG, WebP, or GIF.");
+      return;
+    }
+    if (file.size > 512 * 1024) {
+      setBidError("Banner image must be 512 KB or smaller.");
+      return;
+    }
+    setBidError(null);
+    const reader = new FileReader();
+    reader.onerror = () => {
+      setBidError("Could not read the selected image file. Please try another file.");
+    };
+    reader.onload = () => {
+      const dataUrl = String(reader.result || "");
+      const commaIdx = dataUrl.indexOf(",");
+      if (commaIdx === -1) return;
+      setUploadedBanner({
+        filename: file.name,
+        mimeType: file.type,
+        dataBase64: dataUrl.slice(commaIdx + 1),
+        previewUrl: dataUrl,
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleLaunchCampaign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    if (!bidTarget) return;
+    const trimmedHeadline = bidHeadline.trim();
+    const trimmedUrl = bidUrl.trim();
+    const parsedBid = Number(bidCpm);
+    const parsedBudget = Number(bidBudget);
+    const safeW = clampDimension(bidWidth, 100, 1200);
+    const safeH = clampDimension(bidHeight, 50, 1200);
+
+    if (trimmedHeadline.length < 2) {
+      setBidError("Ad headline must be at least 2 characters.");
+      return;
+    }
+    if (!trimmedUrl.startsWith("https://")) {
+      setBidError("Destination link must be a valid https:// URL.");
+      return;
+    }
+    if (!Number.isFinite(parsedBid) || parsedBid < 0.1 || parsedBid > 10000) {
+      setBidError("CPM bid must be between $0.10 and $10,000.");
+      return;
+    }
+    if (!Number.isFinite(parsedBudget) || parsedBudget < 1 || parsedBudget > 1000000) {
+      setBidError("Campaign budget must be between $1 and $1,000,000.");
+      return;
+    }
+
+    setBidWidth(safeW);
+    setBidHeight(safeH);
+    setLaunchingBid(true);
+    setBidError(null);
+    setActionNotice(null);
+    try {
+      const json = await saasFetchJson<{ data?: { title?: string } }>(`${apiUrl}/v1/advertiser/campaigns`, {
+        method: "POST",
+        body: {
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+          title: trimmedHeadline,
+          clickUrl: trimmedUrl,
+          bid: parsedBid,
+          budget: parsedBudget,
+          width: safeW,
+          height: safeH,
+          placementId: bidTarget.id,
+          ...(uploadedBanner
+            ? { mimeType: uploadedBanner.mimeType, dataBase64: uploadedBanner.dataBase64 }
+            : { presetAssetPath }),
+        },
+        fallbackError: "Failed to launch campaign",
+      });
+      setActionNotice(
+        `Campaign "${json?.data?.title || trimmedHeadline}" is now LIVE at $${parsedBid.toFixed(2)} CPM (${safeW}×${safeH} px) on ${bidTarget.name}!`
+      );
+      setBidHeadline("");
+      setBidUrl("");
+      setUploadedBanner(null);
+      setBidTarget(null);
+      await loadData();
+      setTab("ctr");
+    } catch (err) {
+      setBidError(getErrorMessage(err, "Could not launch campaign"));
+    } finally {
+      setLaunchingBid(false);
+    }
+  };
+
+  const handleToggleCampaign = async (c: AdvertiserCampaignItem) => {
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    const nextStatus = c.status === "active" ? "paused" : "active";
+    setBusyId(c.lineItemId);
+    setActionNotice(null);
+    setError(null);
+    try {
+      await saasFetchJson(`${apiUrl}/v1/advertiser/campaigns/${encodeURIComponent(c.lineItemId)}`, {
+        method: "PATCH",
+        body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet), status: nextStatus },
+        fallbackError: "Failed to update campaign status",
+      });
+      setActionNotice(`Campaign "${c.title}" is now ${nextStatus}.`);
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not update campaign status"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSaveCampaignEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingCampaign) return;
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    const trimmedTitle = editingCampaign.title.trim();
+    if (trimmedTitle.length < 2) {
+      setError("Ad headline must be at least 2 characters.");
+      return;
+    }
+    setSavingEdit(true);
+    setActionNotice(null);
+    setError(null);
+    try {
+      await saasFetchJson(
+        `${apiUrl}/v1/advertiser/campaigns/${encodeURIComponent(editingCampaign.lineItemId)}`,
+        {
+          method: "PATCH",
+          body: {
+            ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+            title: trimmedTitle,
+            bid: editingCampaign.bid,
+            budget: editingCampaign.budget,
+          },
+          fallbackError: "Failed to update campaign",
+        }
+      );
+      setEditingCampaign(null);
+      setActionNotice("Updated campaign bid & budget.");
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not update campaign"));
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleDeleteCampaign = async (c: AdvertiserCampaignItem) => {
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    if (typeof window !== "undefined" && !window.confirm(`Delete campaign "${c.title}"?`)) return;
+    setBusyId(c.lineItemId);
+    setActionNotice(null);
+    setError(null);
+    try {
+      await saasFetchJson(
+        `${apiUrl}/v1/advertiser/campaigns/${encodeURIComponent(c.lineItemId)}${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`,
+        { method: "DELETE", fallbackError: "Failed to delete campaign" }
+      );
+      if (editingCampaign?.lineItemId === c.lineItemId) {
+        setEditingCampaign(null);
+      }
+      setActionNotice(`Deleted campaign "${c.title}".`);
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not delete campaign"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handlePostRfv = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    const trimmedBrand = brandName.trim();
+    const trimmedTitle = rfvTitle.trim();
+    const trimmedBrief = rfvBrief.trim();
+    if (trimmedBrand.length < 2) {
+      setRfvError("Brand name must be at least 2 characters.");
+      return;
+    }
+    if (trimmedTitle.length < 4) {
+      setRfvError("Video request title must be at least 4 characters.");
+      return;
+    }
+    if (trimmedBrief.length < 10) {
+      setRfvError("Creative brief must be at least 10 characters.");
+      return;
+    }
+
+    setPostingRfv(true);
+    setRfvError(null);
+    setRfvMessage(null);
+    try {
+      const json = await saasFetchJson<{ data?: { title?: string } }>(`${apiUrl}/v1/rfv/requests`, {
+        method: "POST",
+        body: {
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+          brandName: trimmedBrand,
+          title: trimmedTitle,
+          category: rfvCategory,
+          format: rfvFormat,
+          bountyUsd: Number(rfvBounty),
+          revShareBps: Math.round(Number(rfvRevShare || 0) * 100),
+          brief: trimmedBrief,
+          deliverables: rfvDeliverables,
+          referenceUrl: rfvRefUrl.trim() || undefined,
+        },
+        fallbackError: "Failed to publish RFV",
+      });
+      setRfvMessage(`Published "${json?.data?.title || trimmedTitle}"! UGC creators can now pitch and submit videos on the Creator RFV Board.`);
+      setRfvTitle("");
+      setRfvBrief("");
+      setRfvRefUrl("");
+      await loadData();
+    } catch (err) {
+      setRfvError(getErrorMessage(err, "Could not publish RFV"));
+    } finally {
+      setPostingRfv(false);
+    }
+  };
+
+  const handleToggleRfvStatus = async (rfv: RfvRequestItem) => {
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    const nextStatus = rfv.status === "open" ? "paused" : "open";
+    setBusyId(rfv.id);
+    setActionNotice(null);
+    setError(null);
+    try {
+      await saasFetchJson(`${apiUrl}/v1/rfv/requests/${encodeURIComponent(rfv.id)}`, {
+        method: "PATCH",
+        body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet), status: nextStatus },
+        fallbackError: "Failed to update RFV status",
+      });
+      setActionNotice(`RFV "${rfv.title}" is now ${nextStatus}.`);
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not update RFV status"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleDeleteRfv = async (rfv: RfvRequestItem) => {
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    if (typeof window !== "undefined" && !window.confirm(`Delete RFV "${rfv.title}"?`)) return;
+    setBusyId(rfv.id);
+    setActionNotice(null);
+    setError(null);
+    try {
+      await saasFetchJson(
+        `${apiUrl}/v1/rfv/requests/${encodeURIComponent(rfv.id)}${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`,
+        { method: "DELETE", fallbackError: "Failed to delete RFV" }
+      );
+      setActionNotice(`Deleted RFV "${rfv.title}".`);
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not delete RFV"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleReviewSubmission = async (subId: string, nextStatus: "approved" | "revision_requested") => {
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    setBusyId(subId);
+    setActionNotice(null);
+    setError(null);
+    try {
+      await saasFetchJson(`${apiUrl}/v1/rfv/submissions/${encodeURIComponent(subId)}`, {
+        method: "PATCH",
+        body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet), status: nextStatus },
+        fallbackError: "Failed to update submission review",
+      });
+      setActionNotice(
+        nextStatus === "approved"
+          ? "Approved creator video submission for payout."
+          : "Requested revisions on creator video submission."
+      );
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not update submission review"));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const isEmptyNewAdvertiser = ctx.isAuthenticated && !loading && myCampaigns.length === 0;
+  const previewBidW = clampDimension(bidWidth || 300, 100, 1200);
+  const previewBidH = clampDimension(bidHeight || 250, 50, 1200);
+
+  return (
+    <div style={{ display: "grid", gap: 20 }}>
+      {/* KPI Glow Strip — strictly scoped to user's campaigns when logged in */}
+      <div style={SAAS_KPI_GRID_STYLE}>
+        <KpiGlowCard
+          icon={<MousePointerClick className="w-4 h-4" />}
+          label={ctx.isAuthenticated ? "My Click-Through Rate" : "Network CTR Preview"}
+          value={`${avgCtr}%`}
+          subtext={`${activeTotals.clicks.toLocaleString()} verified clicks across ${
+            ctx.isAuthenticated ? `${myTotals.activeCampaigns} active campaigns` : "network placements"
+          }`}
+          accent="#60a5fa"
+          pill={ctx.isAuthenticated ? "Your Account" : "Network Preview"}
+        />
+        <KpiGlowCard
+          icon={<TrendingUp className="w-4 h-4" />}
+          label={ctx.isAuthenticated ? "My Impressions Delivered" : "Network Impressions"}
+          value={activeTotals.impressions.toLocaleString()}
+          subtext={`${activeTotals.proofsVerified} PoI verified · ${activeTotals.proofsPending} queued`}
+          accent="#34d399"
+          pill="PoI Tracked"
+        />
+        <KpiGlowCard
+          icon={<Gavel className="w-4 h-4" />}
+          label="Open Ad Spaces to Bid"
+          value={`${allBiddableSpaces.length}`}
+          subtext="Standard & custom publisher slots ready now"
+          accent="#fbbf24"
+          pill="Live Auction"
+        />
+        <KpiGlowCard
+          icon={<Clapperboard className="w-4 h-4" />}
+          label={ctx.isAuthenticated ? "My Creator RFVs" : "Active Brand RFVs"}
+          value={`${myRfvs.length}`}
+          subtext={`${incomingSubs.length} creator video pitches to review`}
+          accent="#f472b6"
+          pill="UGC Studio"
+        />
+      </div>
+
+      {/* Navigation Tabs */}
+      <div style={SAAS_TAB_BAR_STYLE}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {[
+            {
+              id: "ctr" as const,
+              label: ctx.isAuthenticated
+                ? `My Campaigns & CTR (${myCampaigns.length})`
+                : "Click-Through Data & Reach",
+            },
+            { id: "spaces" as const, label: `Bid on Available Space (${allBiddableSpaces.length})` },
+            { id: "rfv" as const, label: `Request UGC Videos / RFV (${myRfvs.length})` },
+          ].map((t) => (
+            <SaasTabButton
+              key={t.id}
+              active={tab === t.id}
+              accent="#60a5fa"
+              activeBg="rgba(59, 130, 246, 0.24)"
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </SaasTabButton>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          {ctx.isAuthenticated ? (
+            <SaasBenchmarksToggle active={showBenchmarks} onClick={() => setShowBenchmarks((v) => !v)} />
+          ) : null}
+          <SaasButton
+            variant="cream"
+            size="md"
+            onClick={() => {
+              openBidDrawer(NETWORK_WIDE_TARGET);
+              setTab("spaces");
+            }}
+          >
+            <Plus className="w-4 h-4" /> Launch New Ad Campaign
+          </SaasButton>
+          <SaasRefreshButton onClick={() => void loadData()} loading={loading} />
+        </div>
+      </div>
+
+      <SaasBanner variant="success" message={actionNotice} />
+      <SaasBanner variant="error" message={error} />
+
+      {tab === "ctr" ? (
+        <div style={{ display: "grid", gap: 18 }}>
+          {/* Brand-new signed-in Advertiser First-Run Empty State */}
+          {isEmptyNewAdvertiser ? (
+            <div
+              style={{
+                border: "2px solid #60a5fa",
+                borderRadius: 18,
+                background: "linear-gradient(145deg, rgba(22, 46, 102, 0.52), rgba(24, 12, 64, 0.96))",
+                padding: "26px 24px",
+                display: "grid",
+                gap: 16,
+              }}
+            >
+              <div style={{ display: "grid", gap: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.08em", color: "#93c5fd" }}>
+                  Welcome to your live Advertiser Workspace
+                </span>
+                <h2 style={{ margin: 0, fontSize: 22, color: "#ffffff" }}>
+                  You haven&apos;t launched an ad campaign yet — go live in under 60 seconds
+                </h2>
+                <p style={{ margin: 0, fontSize: 14, color: "#d8ccec", maxWidth: 740, lineHeight: 1.55 }}>
+                  Your campaign stats start clean at <strong>0 impressions</strong> and <strong>0.00% CTR</strong> — no
+                  demo numbers mixed in. Pick an open publisher ad space, upload your banner (PNG/JPEG/WebP/GIF) or choose
+                  a starter creative, set your CPM bid &amp; dimensions, and launch directly into the auction.
+                </p>
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+                <SaasButton
+                  variant="primary"
+                  size="lg"
+                  accentBg="#60a5fa"
+                  accentColor="#0b1936"
+                  onClick={() => {
+                    openBidDrawer(NETWORK_WIDE_TARGET);
+                    setTab("spaces");
+                  }}
+                >
+                  <Sparkles className="w-4 h-4" /> Launch My First Ad Campaign →
+                </SaasButton>
+                <SaasButton
+                  size="lg"
+                  onClick={() => setTab("rfv")}
+                  style={{
+                    border: "1px solid #f472b6",
+                    background: "rgba(236,72,153,0.14)",
+                    color: "#fbcfe8",
+                    fontWeight: 700,
+                  }}
+                >
+                  <Clapperboard className="w-4 h-4" /> Post a Brand Video Request (RFV)
+                </SaasButton>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Visual Analytics Row: Impressions/Clicks Chart + Interactive Reach Forecaster */}
+          <div style={SAAS_TWO_COL_GRID_STYLE}>
+            <SaasCard style={{ display: "grid", gap: 10 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 16.5, color: "#ffffff" }}>
+                  {ctx.isAuthenticated ? "My Daily Delivery & Click-Through Curve" : "Network Delivery & CTR Preview"}
+                </h2>
+                <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
+                  Hover any day to inspect verified impressions, clicks, and daily CTR
+                </p>
+              </div>
+              <AreaTrendChart
+                points={trendPoints}
+                primaryLabel="Impressions"
+                secondaryLabel="Clicks"
+                accent="#60a5fa"
+                secondaryColor="#34d399"
+              />
+            </SaasCard>
+
+            {/* Interactive Budget & Bid Reach Forecaster */}
+            <div
+              style={{
+                border: "1px solid rgba(96, 165, 250, 0.4)",
+                borderRadius: 16,
+                background: "linear-gradient(155deg, rgba(26, 20, 82, 0.94), rgba(14, 9, 44, 0.96))",
+                padding: 18,
+                display: "grid",
+                gap: 12,
+                alignContent: "space-between",
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", display: "flex", alignItems: "center", gap: 7 }}>
+                  <Calculator className="w-4 h-4 text-sky-400" /> Bid &amp; Click-Through Forecaster
+                </h2>
+                <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
+                  Dial in your budget and CPM bid to estimate verified reach and clicks
+                </p>
+              </div>
+
+              <div style={{ display: "grid", gap: 10, fontSize: 12.5, color: "#e5dcf5" }}>
+                <SaasRangeControl label="Campaign Budget" valueDisplay={`$${simBudget.toLocaleString()}`} valueColor="#93c5fd" min={25} max={5000} step={25} value={simBudget} onChange={setSimBudget} />
+                <SaasRangeControl label="Max Bid (CPM)" valueDisplay={`$${simCpm.toFixed(2)}`} valueColor="#93c5fd" min={1} max={25} step={0.5} value={simCpm} onChange={setSimCpm} />
+                <SaasRangeControl label="Target CTR" valueDisplay={`${simCtr.toFixed(1)}%`} valueColor="#6ee7b7" min={0.2} max={6} step={0.2} value={simCtr} onChange={setSimCtr} />
+              </div>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(3, 1fr)",
+                  gap: 8,
+                  padding: 12,
+                  borderRadius: 12,
+                  background: "rgba(9, 4, 28, 0.72)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  textAlign: "center",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, color: "#b8a8e8" }}>Est. Views</div>
+                  <div style={{ fontSize: 17, fontWeight: 800, color: "#ffffff" }}>{projectedImpressions.toLocaleString()}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: "#b8a8e8" }}>Est. Clicks</div>
+                  <div style={{ fontSize: 17, fontWeight: 800, color: "#93c5fd" }}>{projectedClicks.toLocaleString()}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 11, color: "#b8a8e8" }}>Est. CPC</div>
+                  <div style={{ fontSize: 17, fontWeight: 800, color: "#6ee7b7" }}>${projectedCpc}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Inline Edit Campaign Drawer */}
+          {editingCampaign ? (
+            <form onSubmit={handleSaveCampaignEdit} style={saasDrawerStyle("#60a5fa")}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong style={{ color: "#93c5fd", fontSize: 14 }}>Edit Campaign: {editingCampaign.title}</strong>
+                <SaasButton variant="ghost" onClick={() => setEditingCampaign(null)}>
+                  Cancel
+                </SaasButton>
+              </div>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
+                <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
+                  Ad Headline
+                  <input
+                    required
+                    type="text"
+                    value={editingCampaign.title}
+                    onChange={(e) => setEditingCampaign({ ...editingCampaign, title: e.target.value })}
+                    style={SAAS_INPUT_STYLE}
+                  />
+                </label>
+                <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
+                  CPM Bid ($)
+                  <input
+                    required
+                    type="number"
+                    min={0.1}
+                    max={10000}
+                    step="0.01"
+                    value={editingCampaign.bid}
+                    onChange={(e) => setEditingCampaign({ ...editingCampaign, bid: Number(e.target.value) })}
+                    style={SAAS_INPUT_STYLE}
+                  />
+                </label>
+                <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
+                  Total Budget ($)
+                  <input
+                    required
+                    type="number"
+                    min={1}
+                    max={1000000}
+                    step="0.01"
+                    value={editingCampaign.budget}
+                    onChange={(e) => setEditingCampaign({ ...editingCampaign, budget: Number(e.target.value) })}
+                    style={SAAS_INPUT_STYLE}
+                  />
+                </label>
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <SaasButton type="submit" variant="primary" size="md" accentBg="#60a5fa" accentColor="#0b1936" disabled={savingEdit}>
+                  {savingEdit ? "Saving…" : "Save Campaign"}
+                </SaasButton>
+              </div>
+            </form>
+          ) : null}
+
+          {/* Signed-in Advertiser's Own Live Campaigns Table */}
+          {ctx.isAuthenticated && myCampaigns.length > 0 ? (
+            <SaasCard overflowX>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: 17, color: "#ffffff" }}>My Active Campaigns &amp; Click-Through Performance</h2>
+                  <span style={{ fontSize: 12, color: "#b8a8e8" }}>
+                    Manage bids, pause/resume delivery, or delete campaigns in real time
+                  </span>
+                </div>
+              </div>
+              <table style={{ ...SAAS_TABLE_STYLE, minWidth: 820 }}>
+                <thead>
+                  <tr style={SAAS_THEAD_ROW_STYLE}>
+                    <th style={SAAS_TH_STYLE}>Campaign / Target</th>
+                    <th style={SAAS_TH_STYLE}>Size</th>
+                    <th style={SAAS_TH_STYLE}>Status / Bid</th>
+                    <th style={SAAS_TH_STYLE}>Impressions</th>
+                    <th style={SAAS_TH_STYLE}>Clicks / CTR</th>
+                    <th style={SAAS_TH_STYLE}>Budget</th>
+                    <th style={SAAS_TH_STYLE}>Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {myCampaigns.map((c) => {
+                    const ctrPct = formatCtrPct(c.clicks, c.impressions);
+                    const isActive = c.status === "active";
+                    const safeClick = sanitizeExternalUrl(c.clickUrl);
+                    return (
+                      <tr key={c.lineItemId} style={SAAS_TR_STYLE}>
+                        <td style={SAAS_TD_STYLE}>
+                          <div style={{ fontWeight: 700, color: "#ffffff" }}>{c.title}</div>
+                          <div style={{ fontSize: 11.5, color: "#b8a8e8" }}>
+                            Target: {c.placementName}
+                            {safeClick ? (
+                              <>
+                                {" · "}
+                                <a href={safeClick} target="_blank" rel="noopener noreferrer" style={{ color: "#93c5fd" }}>
+                                  Link
+                                </a>
+                              </>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td style={SAAS_TD_STYLE}>
+                          <MiniDimensionThumb width={c.width} height={c.height} accent="#60a5fa" />
+                        </td>
+                        <td style={SAAS_TD_STYLE}>
+                          <SaasStatusBadge tone={isActive ? "active" : "paused"}>
+                            {isActive ? "Active" : "Paused"}
+                          </SaasStatusBadge>
+                          <div style={{ fontSize: 11.5, color: "#93c5fd", marginTop: 3 }}>
+                            ${c.bid.toFixed(2)} CPM
+                          </div>
+                        </td>
+                        <td style={{ ...SAAS_TD_STYLE, fontWeight: 700, color: "#ffffff" }}>{c.impressions.toLocaleString()}</td>
+                        <td style={{ ...SAAS_TD_STYLE, color: "#93c5fd", fontWeight: 700 }}>
+                          {c.clicks.toLocaleString()} ({ctrPct}%)
+                        </td>
+                        <td style={{ ...SAAS_TD_STYLE, color: "#e5dcf5" }}>
+                          ${c.spend.toFixed(2)} / ${c.budget.toLocaleString()}
+                        </td>
+                        <td style={SAAS_TD_STYLE}>
+                          <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                            <SaasButton
+                              onClick={() =>
+                                setEditingCampaign({
+                                  lineItemId: c.lineItemId,
+                                  title: c.title,
+                                  bid: c.bid,
+                                  budget: c.budget,
+                                })
+                              }
+                              style={{
+                                border: "1px solid #60a5fa",
+                                background: "rgba(59,130,246,0.14)",
+                                color: "#bfdbfe",
+                              }}
+                            >
+                              <SlidersHorizontal className="w-3 h-3" /> Edit
+                            </SaasButton>
+                            <SaasButton
+                              variant="warning"
+                              disabled={busyId === c.lineItemId}
+                              onClick={() => void handleToggleCampaign(c)}
+                            >
+                              {isActive ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
+                              {isActive ? "Pause" : "Resume"}
+                            </SaasButton>
+                            <SaasButton
+                              variant="danger"
+                              disabled={busyId === c.lineItemId}
+                              onClick={() => void handleDeleteCampaign(c)}
+                              title="Delete campaign"
+                              aria-label={`Delete ${c.title}`}
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </SaasButton>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </SaasCard>
+          ) : null}
+
+          {/* Network Benchmarks Table (Always shown for guests; opt-in toggle for signed-in advertisers) */}
+          {!ctx.isAuthenticated || showBenchmarks ? (
+            <SaasCard overflowX dashedAccent={ctx.isAuthenticated ? "rgba(96, 165, 250, 0.55)" : undefined}>
+              <h2 style={{ margin: "0 0 12px 0", fontSize: 17, color: "#ffffff" }}>
+                {ctx.isAuthenticated
+                  ? "Panorama Network Placement Benchmarks (Not Your Account)"
+                  : "Live Network Click-Through Performance (Guest Preview)"}
+              </h2>
+              {loading ? (
+                <div style={{ color: "#d8ccec", padding: 12 }}>Loading live click-through analytics…</div>
+              ) : placementsAnalytics.length === 0 ? (
+                <div style={{ color: "#d8ccec", padding: 16, textAlign: "center", fontSize: 13.5 }}>
+                  No live network placements reported yet. Refresh to check again.
+                </div>
+              ) : (
+                <table style={{ ...SAAS_TABLE_STYLE, minWidth: 740 }}>
+                  <thead>
+                    <tr style={SAAS_THEAD_ROW_STYLE}>
+                      <th style={SAAS_TH_STYLE}>Placement / Site</th>
+                      <th style={SAAS_TH_STYLE}>Ad Size</th>
+                      <th style={SAAS_TH_STYLE}>Impressions</th>
+                      <th style={SAAS_TH_STYLE}>Clicks</th>
+                      <th style={SAAS_TH_STYLE}>Click-Through Rate</th>
+                      <th style={SAAS_TH_STYLE}>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {placementsAnalytics.map((row) => {
+                      const { width: w, height: h } = resolvePlacementDimensions(row);
+                      const ctrNum = row.impressions > 0 ? (row.clicks / row.impressions) * 100 : 0;
+                      return (
+                        <tr key={row.placementId} style={SAAS_TR_STYLE}>
+                          <td style={SAAS_TD_STYLE}>
+                            <div style={{ fontWeight: 700, color: "#ffffff" }}>{row.name}</div>
+                            <div style={{ fontSize: 11.5, color: "#b8a8e8" }}>
+                              {row.partnerSiteUrl ? row.partnerSiteUrl.replace(/^https?:\/\//, "") : row.placementId}
+                            </div>
+                          </td>
+                          <td style={SAAS_TD_STYLE}>
+                            <MiniDimensionThumb width={w} height={h} accent="#60a5fa" />
+                          </td>
+                          <td style={{ ...SAAS_TD_STYLE, fontWeight: 700, color: "#ffffff" }}>{row.impressions.toLocaleString()}</td>
+                          <td style={{ ...SAAS_TD_STYLE, fontWeight: 700, color: "#93c5fd" }}>{row.clicks.toLocaleString()}</td>
+                          <td style={{ ...SAAS_TD_STYLE, minWidth: 150 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                              <div style={{ flex: 1, height: 8, borderRadius: 999, background: "rgba(255,255,255,0.1)", overflow: "hidden" }}>
+                                <div style={{ width: `${Math.min(100, Math.max(ctrNum * 10, row.clicks > 0 ? 8 : 0))}%`, height: "100%", background: "#60a5fa" }} />
+                              </div>
+                              <span style={{ fontSize: 12.5, fontWeight: 700, color: "#93c5fd", width: 48 }}>{ctrNum.toFixed(2)}%</span>
+                            </div>
+                          </td>
+                          <td style={SAAS_TD_STYLE}>
+                            <SaasButton
+                              onClick={() => {
+                                openBidDrawer({
+                                  id: row.placementId,
+                                  name: row.name,
+                                  floor: Number(row.floorOverride || 2.5),
+                                  width: w,
+                                  height: h,
+                                });
+                                setTab("spaces");
+                              }}
+                              style={{
+                                border: "1px solid #60a5fa",
+                                background: "rgba(59, 130, 246, 0.16)",
+                                color: "#bfdbfe",
+                                fontWeight: 700,
+                              }}
+                            >
+                              Bid &amp; Launch →
+                            </SaasButton>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </SaasCard>
+          ) : null}
+        </div>
+      ) : tab === "spaces" ? (
+        <div style={{ display: "grid", gap: 16 }}>
+          {/* Size Filter Pills */}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+            <span style={{ fontSize: 12, color: "#b8a8e8", fontWeight: 600 }}>Filter by Ad Size:</span>
+            {[
+              { id: "all" as const, label: `All Spaces (${allBiddableSpaces.length})` },
+              { id: "300x250" as const, label: "300×250 Cards" },
+              { id: "wide" as const, label: "Wide Banners (600px+)" },
+              { id: "custom" as const, label: "Custom Publisher Sizes" },
+            ].map((f) => (
+              <SaasFilterPill
+                key={f.id}
+                active={sizeFilter === f.id}
+                accent="#60a5fa"
+                activeBg="rgba(59,130,246,0.22)"
+                activeColor="#bfdbfe"
+                onClick={() => setSizeFilter(f.id)}
+              >
+                {f.label}
+              </SaasFilterPill>
+            ))}
+          </div>
+
+          {/* REAL Interactive Bid + Banner Upload + Live Campaign Launch Drawer */}
+          {bidTarget ? (
+            <div
+              style={{
+                border: "2px solid #60a5fa",
+                borderRadius: 16,
+                background: "rgba(24, 15, 76, 0.96)",
+                padding: 20,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                gap: 18,
+                alignItems: "start",
+              }}
+            >
+              <form onSubmit={handleLaunchCampaign} style={{ display: "grid", gap: 12 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                  <div>
+                    <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", color: "#93c5fd" }}>
+                      Launch Live Campaign · Floor ${bidTarget.floor.toFixed(2)} CPM
+                    </span>
+                    <h3 style={{ margin: "2px 0 0", fontSize: 18, color: "#ffffff" }}>{bidTarget.name}</h3>
+                  </div>
+                  <SaasButton
+                    variant="ghost"
+                    onClick={() => {
+                      setBidTarget(null);
+                      setBidError(null);
+                    }}
+                  >
+                    Close
+                  </SaasButton>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <label style={SAAS_LABEL_STYLE}>
+                    Your Bid (CPM $)
+                    <input required type="number" step="0.01" min="0.1" max="10000" value={bidCpm} onChange={(e) => setBidCpm(e.target.value)} style={SAAS_INPUT_STYLE} />
+                  </label>
+                  <label style={SAAS_LABEL_STYLE}>
+                    Campaign Budget ($)
+                    <input required type="number" step="0.01" min="1" max="1000000" value={bidBudget} onChange={(e) => setBidBudget(e.target.value)} style={SAAS_INPUT_STYLE} />
+                  </label>
+                  <label style={SAAS_LABEL_STYLE}>
+                    Creative Width (px)
+                    <input
+                      required
+                      type="number"
+                      min={100}
+                      max={1200}
+                      value={bidWidth || ""}
+                      onChange={(e) => setBidWidth(e.target.value === "" ? 0 : Number(e.target.value))}
+                      onBlur={() => setBidWidth((w) => clampDimension(w || 300, 100, 1200))}
+                      style={SAAS_INPUT_STYLE}
+                    />
+                  </label>
+                  <label style={SAAS_LABEL_STYLE}>
+                    Creative Height (px)
+                    <input
+                      required
+                      type="number"
+                      min={50}
+                      max={1200}
+                      value={bidHeight || ""}
+                      onChange={(e) => setBidHeight(e.target.value === "" ? 0 : Number(e.target.value))}
+                      onBlur={() => setBidHeight((h) => clampDimension(h || 250, 50, 1200))}
+                      style={SAAS_INPUT_STYLE}
+                    />
+                  </label>
+                </div>
+
+                <label style={SAAS_LABEL_STYLE}>
+                  Ad Headline *
+                  <input required type="text" value={bidHeadline} onChange={(e) => setBidHeadline(e.target.value)} placeholder="e.g. Summer Launch — 20% Off" style={SAAS_INPUT_STYLE} />
+                </label>
+
+                <label style={SAAS_LABEL_STYLE}>
+                  Destination Link (https://) *
+                  <input required type="url" value={bidUrl} onChange={(e) => setBidUrl(e.target.value)} placeholder="https://yourstore.com" style={SAAS_INPUT_STYLE} />
+                </label>
+
+                {/* Real Banner Upload OR Starter Preset */}
+                <div style={{ borderRadius: 10, border: "1px solid #4f3b84", background: "rgba(12,5,34,0.7)", padding: 12, display: "grid", gap: 8 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: "#e8dff7", display: "inline-flex", alignItems: "center", gap: 5 }}>
+                      <Upload className="w-3.5 h-3.5 text-sky-400" /> Upload Banner Image (PNG/JPG/WebP/GIF, max 512 KB)
+                    </span>
+                    {uploadedBanner ? (
+                      <button
+                        type="button"
+                        onClick={() => setUploadedBanner(null)}
+                        style={{ fontSize: 11.5, color: "#fca5a5", background: "transparent", border: "none", cursor: "pointer" }}
+                      >
+                        Remove
+                      </button>
+                    ) : null}
+                  </div>
+                  <input
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleBannerFileChange}
+                    style={{ fontSize: 12, color: "#d8ccec" }}
+                  />
+                  {!uploadedBanner ? (
+                    <label style={{ display: "grid", gap: 4, fontSize: 11.5, color: "#b8a8e8" }}>
+                      Or use a starter creative while testing:
+                      <select
+                        value={presetAssetPath}
+                        onChange={(e) => setPresetAssetPath(e.target.value)}
+                        style={{ padding: "6px 8px", borderRadius: 7, border: "1px solid #4f3b84", background: "#120732", color: "#fff", fontSize: 12 }}
+                      >
+                        {PRESET_BANNERS.map((b) => (
+                          <option key={b.path} value={b.path}>
+                            {b.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <div style={{ fontSize: 12, color: "#6ee7b7", display: "flex", alignItems: "center", gap: 6 }}>
+                      <ImageIcon className="w-3.5 h-3.5" /> Ready: {uploadedBanner.filename}
+                    </div>
+                  )}
+                </div>
+
+                {bidError ? <div style={{ color: "#fca5a5", fontSize: 13 }}>{bidError}</div> : null}
+
+                <SaasButton
+                  type="submit"
+                  variant="primary"
+                  size="lg"
+                  accentBg="#60a5fa"
+                  accentColor="#0b1936"
+                  disabled={launchingBid}
+                >
+                  {launchingBid
+                    ? "Launching Live Campaign…"
+                    : ctx.isAuthenticated
+                      ? `Launch Live Ad ($${bidCpm} CPM · $${bidBudget} Budget) →`
+                      : "Sign in with Privy to Launch Campaign →"}
+                </SaasButton>
+              </form>
+
+              <div style={{ display: "grid", gap: 12 }}>
+                <AdDimensionBlueprint
+                  width={previewBidW}
+                  height={previewBidH}
+                  siteLabel={bidHeadline || bidTarget.name}
+                  accent="#60a5fa"
+                />
+                {uploadedBanner?.previewUrl ? (
+                  <div style={{ borderRadius: 12, border: "1px solid rgba(96,165,250,0.4)", background: "rgba(10,5,30,0.8)", padding: 10, textAlign: "center" }}>
+                    <div style={{ fontSize: 11.5, color: "#93c5fd", marginBottom: 6 }}>Uploaded Creative Preview</div>
+                    <img
+                      src={uploadedBanner.previewUrl}
+                      alt="Uploaded banner preview"
+                      style={{ maxWidth: "100%", maxHeight: 160, borderRadius: 8, objectFit: "contain" }}
+                    />
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {/* Available Ad Space Cards with Visual Dimension Thumbnails */}
+          {loading ? (
+            <div style={{ color: "#d8ccec", padding: 18 }}>Loading open publisher ad spaces…</div>
+          ) : filteredSpaces.length === 0 ? (
+            <SaasCard style={{ textAlign: "center", padding: 24, display: "grid", gap: 10, justifyItems: "center" }}>
+              <div style={{ color: "#d8ccec", fontSize: 14 }}>
+                No open publisher spaces match this size filter right now.
+              </div>
+              {sizeFilter !== "all" ? (
+                <SaasButton variant="ghost" size="md" onClick={() => setSizeFilter("all")}>
+                  Show All Spaces ({allBiddableSpaces.length})
+                </SaasButton>
+              ) : null}
+            </SaasCard>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 14 }}>
+              {filteredSpaces.map((space) => (
+                <div
+                  key={space.id}
+                  style={{
+                    border: "1px solid rgba(139, 114, 214, 0.35)",
+                    borderRadius: 15,
+                    background: "linear-gradient(160deg, rgba(35, 16, 88, 0.92), rgba(18, 8, 48, 0.96))",
+                    padding: 16,
+                    display: "grid",
+                    gap: 10,
+                    alignContent: "space-between",
+                  }}
+                >
+                  <div style={{ display: "grid", gap: 7 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                      <SaasStatusBadge tone={space.instant ? "active" : "info"}>
+                        {space.instant ? "Instant Self-Serve" : "Partner Publisher"}
+                      </SaasStatusBadge>
+                      <span style={{ fontSize: 13.5, fontWeight: 800, color: "#f4ecd8" }}>
+                        Floor ${space.floorCpm.toFixed(2)} CPM
+                      </span>
+                    </div>
+                    <h3 style={{ margin: 0, fontSize: 16, color: "#ffffff" }}>{space.name}</h3>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                      <MiniDimensionThumb width={space.width} height={space.height} accent="#60a5fa" />
+                      <span style={{ fontSize: 12, color: "#b8a8e8" }}>
+                        <strong>{space.impressions.toLocaleString()}</strong> recent views
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12.5, color: "#c9bce9" }}>
+                      Site: <strong>{space.site}</strong>
+                    </div>
+                  </div>
+
+                  <SaasButton
+                    variant="primary"
+                    size="md"
+                    accentBg="#60a5fa"
+                    accentColor="#0b1936"
+                    onClick={() =>
+                      openBidDrawer({
+                        id: space.id,
+                        name: space.name,
+                        floor: space.floorCpm,
+                        width: space.width,
+                        height: space.height,
+                      })
+                    }
+                  >
+                    Bid &amp; Launch on Space →
+                  </SaasButton>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        /* Request UGC Videos (RFV) Tab — strictly scoped to logged-in advertiser's own RFVs */
+        <div style={{ ...SAAS_TWO_COL_GRID_STYLE, gap: 16, alignItems: "start" }}>
+          <form onSubmit={handlePostRfv} style={{ ...SAAS_FORM_CARD_STYLE, padding: 18, gap: 11 }}>
+            <div>
+              <h2 style={{ margin: "0 0 4px 0", fontSize: 18, color: "#ffffff" }}>Post a Request for Video (RFV)</h2>
+              <p style={{ margin: 0, fontSize: 13, color: "#d8ccec" }}>
+                Publish a paid brief directly to the UGC Creator RFV Board and approve creator submissions here.
+              </p>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <label style={SAAS_LABEL_STYLE}>
+                Brand Name *
+                <input required type="text" value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="e.g. Luma Botanics" style={SAAS_INPUT_STYLE} />
+              </label>
+              <label style={SAAS_LABEL_STYLE}>
+                Category
+                <select value={rfvCategory} onChange={(e) => setRfvCategory(e.target.value)} style={SAAS_INPUT_STYLE}>
+                  <option value="Ecommerce & Brand">Ecommerce &amp; Brand</option>
+                  <option value="Beauty & Ecommerce">Beauty &amp; Ecommerce</option>
+                  <option value="Fintech & Crypto">Fintech &amp; Crypto</option>
+                  <option value="Food & Beverage">Food &amp; Beverage</option>
+                  <option value="Media & News">Media &amp; News</option>
+                </select>
+              </label>
+            </div>
+
+            <label style={SAAS_LABEL_STYLE}>
+              Video Request Title *
+              <input required type="text" value={rfvTitle} onChange={(e) => setRfvTitle(e.target.value)} placeholder="e.g. 45-Second Unboxing + Honest First Impression" style={SAAS_INPUT_STYLE} />
+            </label>
+
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+              <label style={SAAS_LABEL_STYLE}>
+                Upfront Bounty ($) *
+                <input required type="number" min="10" max="100000" value={rfvBounty} onChange={(e) => setRfvBounty(e.target.value)} style={SAAS_INPUT_STYLE} />
+              </label>
+              <label style={SAAS_LABEL_STYLE}>
+                Creator Rev-Share (%)
+                <input type="number" min="0" max="50" step="0.5" value={rfvRevShare} onChange={(e) => setRfvRevShare(e.target.value)} style={SAAS_INPUT_STYLE} />
+              </label>
+              <label style={SAAS_LABEL_STYLE}>
+                Format
+                <select value={rfvFormat} onChange={(e) => setRfvFormat(e.target.value)} style={SAAS_INPUT_STYLE}>
+                  <option value="9:16 Vertical (Reels / TikTok / Shorts)">9:16 Vertical</option>
+                  <option value="16:9 Landscape (YouTube / Pre-Roll)">16:9 Landscape</option>
+                  <option value="1:1 Square (Feed Card)">1:1 Square</option>
+                </select>
+              </label>
+            </div>
+
+            <label style={SAAS_LABEL_STYLE}>
+              Creative Brief *
+              <textarea required rows={3} value={rfvBrief} onChange={(e) => setRfvBrief(e.target.value)} placeholder="Describe the hook, key product benefit, and call-to-action…" style={SAAS_INPUT_STYLE} />
+            </label>
+
+            <label style={SAAS_LABEL_STYLE}>
+              Deliverables (one per line)
+              <textarea rows={2} value={rfvDeliverables} onChange={(e) => setRfvDeliverables(e.target.value)} style={SAAS_INPUT_STYLE} />
+            </label>
+
+            <label style={SAAS_LABEL_STYLE}>
+              Product / Brief Link (optional https://)
+              <input type="url" value={rfvRefUrl} onChange={(e) => setRfvRefUrl(e.target.value)} placeholder="https://yourstore.com/product" style={SAAS_INPUT_STYLE} />
+            </label>
+
+            {rfvMessage ? <div style={{ color: "#6ee7b7", fontSize: 13 }}>{rfvMessage}</div> : null}
+            {rfvError ? <div style={{ color: "#fca5a5", fontSize: 13 }}>{rfvError}</div> : null}
+
+            <SaasButton
+              type="submit"
+              variant="primary"
+              size="lg"
+              accentBg="#f472b6"
+              accentColor="#160830"
+              disabled={postingRfv}
+            >
+              <Send className="w-4 h-4" />
+              {postingRfv ? "Publishing…" : ctx.isAuthenticated ? "Publish RFV to Creator Board" : "Sign in to Publish RFV"}
+            </SaasButton>
+          </form>
+
+          {/* Right column: My Published RFVs + Incoming Creator Submissions */}
+          <div style={{ display: "grid", gap: 14 }}>
+            <SaasCard style={{ background: "rgba(25, 12, 66, 0.94)", display: "grid", gap: 10 }}>
+              <h2 style={{ margin: 0, fontSize: 17, color: "#ffffff" }}>
+                {ctx.isAuthenticated ? `My Published Brand RFVs (${myRfvs.length})` : `Live Network RFVs (${myRfvs.length})`}
+              </h2>
+              {myRfvs.length === 0 ? (
+                <p style={{ margin: 0, color: "#d8ccec", fontSize: 13.5 }}>
+                  You haven&apos;t posted any video requests yet. Fill out the form on the left to publish your first paid UGC brief!
+                </p>
+              ) : (
+                <div style={{ display: "grid", gap: 10 }}>
+                  {myRfvs.map((rfv) => {
+                    const isOwned = ctx.isAuthenticated && rfv.ownerKey === ctx.ownerKey;
+                    return (
+                      <div key={rfv.id} style={SAAS_SUBCARD_STYLE}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                          <strong style={{ color: "#ffffff", fontSize: 14 }}>{rfv.title}</strong>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: "#6ee7b7" }}>${rfv.bountyUsd}</span>
+                        </div>
+                        <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", flexWrap: "wrap", gap: 10 }}>
+                          <span>{rfv.brandName}</span>
+                          <span>
+                            Status:{" "}
+                            <strong style={{ color: rfv.status === "open" ? "#6ee7b7" : "#fcd34d" }}>{rfv.status}</strong>
+                          </span>
+                          <span>{rfv.submissionCount} creator pitches</span>
+                        </div>
+                        {isOwned ? (
+                          <div style={{ display: "flex", gap: 6, marginTop: 2 }}>
+                            <SaasButton
+                              variant="warning"
+                              disabled={busyId === rfv.id}
+                              onClick={() => void handleToggleRfvStatus(rfv)}
+                              style={{ fontSize: 11.5, fontWeight: 700 }}
+                            >
+                              {rfv.status === "open" ? "Pause Brief" : "Reopen Brief"}
+                            </SaasButton>
+                            <SaasButton
+                              variant="danger"
+                              disabled={busyId === rfv.id}
+                              onClick={() => void handleDeleteRfv(rfv)}
+                              style={{ fontSize: 11.5, fontWeight: 700 }}
+                            >
+                              Delete
+                            </SaasButton>
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </SaasCard>
+
+            <SaasCard style={{ background: "rgba(25, 12, 66, 0.94)", display: "grid", gap: 12 }}>
+              <h2 style={{ margin: 0, fontSize: 17, color: "#ffffff" }}>Incoming Creator Video Submissions ({incomingSubs.length})</h2>
+              {incomingSubs.length === 0 ? (
+                <p style={{ margin: 0, color: "#d8ccec", fontSize: 13.5 }}>
+                  No creator video pitches on your briefs yet. Once creators pitch on the RFV Board, you can review and approve them here.
+                </p>
+              ) : (
+                <div style={{ display: "grid", gap: 10 }}>
+                  {incomingSubs.map((sub) => {
+                    const safeVideo = sanitizeExternalUrl(sub.videoUrl);
+                    return (
+                      <div key={sub.id} style={SAAS_SUBCARD_STYLE}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                          <strong style={{ color: "#ffffff", fontSize: 14 }}>{sub.creatorHandle}</strong>
+                          <span style={{ fontSize: 11.5, fontWeight: 700, color: sub.status === "approved" ? "#6ee7b7" : "#93c5fd" }}>
+                            {sub.status}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 12.5, color: "#c9bce9" }}>{sub.rfvTitle}</div>
+                        {sub.pitchNote ? <div style={{ fontSize: 12.5, color: "#e5dcf5" }}>{sub.pitchNote}</div> : null}
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8, marginTop: 4 }}>
+                          {safeVideo ? (
+                            <a href={safeVideo} target="_blank" rel="noopener noreferrer" style={{ color: "#93c5fd", fontSize: 12.5, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                              Watch Video <ExternalLink className="w-3 h-3" />
+                            </a>
+                          ) : <span />}
+                          {ctx.isAuthenticated ? (
+                            <div style={{ display: "flex", gap: 6 }}>
+                              <SaasButton
+                                variant="primary"
+                                accentBg="#34d399"
+                                accentColor="#0c221b"
+                                disabled={busyId === sub.id || sub.status === "approved"}
+                                onClick={() => void handleReviewSubmission(sub.id, "approved")}
+                                style={{ fontWeight: 700 }}
+                              >
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                {sub.status === "approved" ? "Approved" : "Approve"}
+                              </SaasButton>
+                              <SaasButton
+                                variant="warning"
+                                disabled={busyId === sub.id || sub.status === "revision_requested"}
+                                onClick={() => void handleReviewSubmission(sub.id, "revision_requested")}
+                                style={{ background: "transparent" }}
+                              >
+                                {sub.status === "revision_requested" ? "Edit Requested" : "Request Edit"}
+                              </SaasButton>
+                            </div>
+                          ) : null}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </SaasCard>
+          </div>
+        </div>
+      )}
+
+      {/* Original Platform Tools Strip — Zero Functionality Lost */}
+      <SaasToolsStrip heading="Full On-Chain & Original Advertiser Tools:" links={ADVERTISER_TOOL_LINKS} />
+    </div>
+  );
+}
+
+export function AdvertiserDashboard() {
+  return (
+    <WorkspaceShell
+      role="advertiser"
+      title="Advertiser Campaign & Bidding Studio"
+      subtitle="Track your live click-through performance, upload banners and bid on custom-dimension ad spaces, and request UGC brand videos."
+    >
+      {(ctx) => <AdvertiserWorkspaceBody ctx={ctx} />}
+    </WorkspaceShell>
+  );
+}

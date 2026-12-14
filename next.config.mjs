@@ -45,13 +45,16 @@ const appHeaders = [
   },
 ];
 
+const embedFrameAncestors =
+  "frame-ancestors 'self' https://commentprotocol.com https://topnews.network https://panoramaprotocol.com https://streamytv.xyz https://www.streamytv.xyz https://streamy.rocks https://streamy-rocks-react.vercel.app https://ratemy.video https://www.ratemy.video https://ratemyvideo.xyz";
+
 const embedHeaders = [
   ...commonSecurityHeaders,
   {
     key: "Content-Security-Policy",
     value: [
       ...baseCspDirectives,
-      "frame-ancestors 'self' https://commentprotocol.com https://topnews.network https://panoramaprotocol.com",
+      embedFrameAncestors,
     ].join("; "),
   },
 ];
@@ -70,7 +73,7 @@ const staticEmbedHeaders = [
       "base-uri 'none'",
       "form-action 'none'",
       "upgrade-insecure-requests",
-      "frame-ancestors 'self' https://commentprotocol.com https://topnews.network https://panoramaprotocol.com",
+      embedFrameAncestors,
     ].join("; "),
   },
 ];

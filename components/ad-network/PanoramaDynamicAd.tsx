@@ -81,6 +81,7 @@ export function PanoramaDynamicAd({
 
     const io = new IntersectionObserver(
       (entries) => {
+        if (emitted.current) return;
         const hit = entries.some((e) => e.isIntersecting && e.intersectionRatio >= viewabilityThreshold);
         if (hit) {
           setState((s) => (s === "idle" ? "watching" : s));

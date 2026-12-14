@@ -1,83 +1,102 @@
 "use client";
 
+import { useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { usePrivy } from "@privy-io/react-auth";
 import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
-import Link from "next/link";
-import { usePrivy } from "@privy-io/react-auth";
+import { AuthForm } from "@/components/saas/AuthForm";
+import { SAAS_PAGE_MAIN_STYLE } from "@/components/saas/saasUi";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
+import {
+  SAAS_ROLES,
+  SAAS_ROLE_MAP,
+  clearSaasSessionUi,
+  getPrivyDisplayLabel,
+  getSavedSaasRole,
+  saveSaasRole,
+} from "@/lib/saasRoles";
 
-function SaasConsoleStatus() {
+function SaasRouterContent() {
+  const router = useRouter();
   const { ready, authenticated, user, logout } = usePrivy();
 
-  if (!ready) {
-    return <p style={{ color: "#d8ccec" }}>Checking operator session…</p>;
-  }
+  useEffect(() => {
+    if (!ready || !authenticated) return;
+    const saved = getSavedSaasRole();
+    if (saved) {
+      router.replace(SAAS_ROLE_MAP[saved].href);
+    }
+  }, [ready, authenticated, router]);
 
-  if (!authenticated) {
+  if (!ready) {
     return (
-      <div style={{ display: "grid", gap: 12 }}>
-        <p style={{ margin: 0, color: "#d8ccec" }}>
-          Sign in to access your Panorama SaaS operator workspace. Internal service endpoints are not displayed to
-          unauthenticated visitors.
-        </p>
-        <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-          <Link
-            href="/saas/login"
-            style={{
-              border: "1px solid #6d58a8",
-              borderRadius: 8,
-              padding: "8px 13px",
-              color: "#f4ecd8",
-              textDecoration: "none",
-              fontWeight: 600,
-            }}
-          >
-            Login
-          </Link>
-          <Link
-            href="/saas/signup"
-            style={{
-              borderRadius: 8,
-              padding: "8px 13px",
-              background: "#f4ecd8",
-              color: "#231253",
-              textDecoration: "none",
-              fontWeight: 700,
-            }}
-          >
-            Sign up
-          </Link>
-        </div>
+      <div style={{ maxWidth: 960, margin: "0 auto", padding: 24, color: "#d8ccec" }}>
+        Checking your Panorama session…
       </div>
     );
   }
 
+  if (!authenticated) {
+    return <AuthForm mode="signup" />;
+  }
+
   return (
-    <div style={{ display: "grid", gap: 12 }}>
-      <p style={{ margin: 0, color: "#f4ecd8" }}>
-        Signed in as <strong>{user?.email?.address || user?.wallet?.address || "authenticated operator"}</strong>.
+    <section style={{ maxWidth: 960, margin: "0 auto", padding: "clamp(18px, 4vw, 28px)" }}>
+      <h1 style={{ fontSize: 28, margin: "0 0 8px 0", color: "#f4ecd8" }}>Choose your Panorama Dashboard</h1>
+      <p style={{ margin: "0 0 20px 0", color: "#d8ccec" }}>
+        Signed in as <strong>{getPrivyDisplayLabel(user)}</strong>. Pick which workspace you want to open:
       </p>
-      <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
-        Operator console shell is active. Backend actions require a server-verified session token.
-      </p>
-      <div>
-        <button
-          type="button"
-          onClick={() => void logout()}
-          style={{
-            border: "1px solid #6d58a8",
-            borderRadius: 8,
-            padding: "8px 13px",
-            background: "transparent",
-            color: "#f4ecd8",
-            cursor: "pointer",
-            fontWeight: 600,
-          }}
-        >
-          Log out
-        </button>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+          gap: 14,
+          marginBottom: 20,
+        }}
+      >
+        {SAAS_ROLES.map((role) => (
+          <Link
+            key={role.id}
+            href={role.href}
+            onClick={() => saveSaasRole(role.id)}
+            style={{
+              display: "grid",
+              gap: 8,
+              padding: 18,
+              borderRadius: 14,
+              border: `1px solid ${role.accent}`,
+              background: "rgba(35, 18, 83, 0.9)",
+              textDecoration: "none",
+              color: "#f4ecd8",
+            }}
+          >
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#ffffff" }}>{role.label} Dashboard →</span>
+            <span style={{ fontSize: 13, fontWeight: 600, color: role.badgeText }}>{role.tagline}</span>
+            <span style={{ fontSize: 13, color: "#d8ccec", lineHeight: 1.45 }}>{role.description}</span>
+          </Link>
+        ))}
       </div>
-    </div>
+      <button
+        type="button"
+        onClick={() => {
+          clearSaasSessionUi();
+          void logout().catch(() => {});
+        }}
+        style={{
+          border: "1px solid #6d58a8",
+          borderRadius: 8,
+          padding: "8px 14px",
+          background: "transparent",
+          color: "#f4ecd8",
+          cursor: "pointer",
+          fontWeight: 600,
+        }}
+      >
+        Log out
+      </button>
+    </section>
   );
 }
 
@@ -85,29 +104,19 @@ export default function SaasHome() {
   const privyConfigured = usePrivyConfigured();
 
   return (
-    <main
-      style={{
-        padding: 0,
-        maxWidth: 980,
-        width: "100%",
-        minWidth: 0,
-        margin: "0 auto",
-        minHeight: "100vh",
-        boxSizing: "border-box",
-      }}
-    >
+    <main style={SAAS_PAGE_MAIN_STYLE}>
       <Header />
-      <section style={{ padding: "clamp(16px, 4vw, 24px)", overflowWrap: "anywhere" }}>
-        <h1 style={{ fontSize: 28, marginBottom: 8, color: "#f4ecd8" }}>Panorama Protocol SaaS</h1>
-        {privyConfigured ? (
-          <SaasConsoleStatus />
-        ) : (
+      {privyConfigured ? (
+        <SaasRouterContent />
+      ) : (
+        <section style={{ maxWidth: 960, margin: "0 auto", padding: 24 }}>
+          <h1 style={{ fontSize: 28, marginBottom: 8, color: "#f4ecd8" }}>Panorama Protocol</h1>
           <p style={{ color: "#d8ccec" }}>
             Authentication provider is not configured for this environment. Set{" "}
-            <code>NEXT_PUBLIC_PRIVY_APP_ID</code> to enable operator sign-in.
+            <code>NEXT_PUBLIC_PRIVY_APP_ID</code> to enable sign-in.
           </p>
-        )}
-      </section>
+        </section>
+      )}
       <Footer />
     </main>
   );

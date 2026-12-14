@@ -1,21 +1,14 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Code2, Copy } from "lucide-react";
+import { buildEmbedSnippet, sanitizeEmbedId } from "@/lib/embedSnippet";
 
 type EmbedFormat = "display-300x250" | "display-728x90" | "video-preroll" | "dynamic-card";
 type EmbedMode = "loader" | "iframe" | "react";
 
-function sanitizeSlug(raw: string, fallback: string): string {
-  const cleaned = raw
-    .toLowerCase()
-    .replace(/[^a-z0-9-_]/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 64);
-  return cleaned || fallback;
-}
+const DEFAULT_PUBLIC_API_URL = "https://panorama-market-api-production.up.railway.app";
 
 const FORMAT_META: Record<EmbedFormat, { label: string; w: number; h: number; component: string }> = {
   "display-300x250": { label: "300×250 Display", w: 300, h: 250, component: "PanoramaDisplayAd" },
@@ -31,26 +24,27 @@ export function PublisherEmbedBuilder() {
   const [placementInput, setPlacementInput] = useState("pub_my_site-banner-1");
   const [publisherInput, setPublisherInput] = useState("pub_my_site");
   const [copied, setCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const placementId = sanitizeSlug(placementInput, "pub_my_site-banner-1");
-  const publisherId = sanitizeSlug(publisherInput, "pub_my_site");
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  const placementId = sanitizeEmbedId(placementInput, "pub_my_site-banner-1", true);
+  const publisherId = sanitizeEmbedId(publisherInput, "pub_my_site", true);
   const meta = FORMAT_META[format];
 
   const snippet = useMemo(() => {
     if (mode === "loader") {
-      const mountId = `panorama-slot-${placementId}`;
-      return `<!-- Panorama Protocol Verified Ad Slot (${publisherId}) -->
-<div id="${mountId}"></div>
-<script>
-  window.__PANORAMA_AD__ = {
-    apiUrl: "https://panorama-market-api-production.up.railway.app",
-    assetOrigin: "https://panoramaprotocol.com",
-    publisherId: "${publisherId}",
-    placementId: "${placementId}",
-    mountId: "${mountId}"
-  };
-</script>
-<script async src="https://panoramaprotocol.com/embed/panorama-display-loader.js"></script>`;
+      return buildEmbedSnippet({
+        publisherId,
+        placementId,
+        apiUrl: DEFAULT_PUBLIC_API_URL,
+        width: meta.w,
+        height: meta.h,
+      });
     }
 
     if (mode === "iframe") {
@@ -155,7 +149,8 @@ export function MyBannerSlot() {
     try {
       await navigator.clipboard.writeText(snippet);
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopied(false), 2000);
     } catch {
       setCopied(false);
     }
