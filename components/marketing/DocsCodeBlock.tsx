@@ -30,7 +30,7 @@ export function DocsCodeBlock({
         <button
           type="button"
           className="docs__copy-btn"
-          onClick={() => void copy("code", code)}
+          onClick={() => void copy(code, "code")}
           aria-label={`Copy ${label}`}
         >
           {isCopied ? "Copied ✓" : "Copy"}
@@ -169,7 +169,7 @@ export function DocsEndpointExplorer({
                         <button
                           type="button"
                           className="docs__copy-mini"
-                          onClick={() => void copy(rowKey, `${baseUrl}${firstPath}`)}
+                          onClick={() => void copy(`${baseUrl}${firstPath}`, rowKey)}
                           title={`Copy ${baseUrl}${firstPath}`}
                         >
                           {copiedKey === rowKey ? "✓" : "Copy"}
