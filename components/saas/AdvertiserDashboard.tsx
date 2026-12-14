@@ -229,7 +229,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     }
 
     if (rfvRes.status === "fulfilled") {
-      setMyRfvs(Array.isArray(rfvRes.value?.data) ? rfvRes.value.data : []);
+      const list = Array.isArray(rfvRes.value?.data) ? rfvRes.value.data : [];
+      setMyRfvs(list.filter((r) => !String(r.ownerKey || "").startsWith("seed:")));
     } else {
       errors.push(getErrorMessage(rfvRes.reason, "Could not load RFV requests"));
     }
@@ -290,6 +291,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       });
     }
     for (const a of placementsAnalytics) {
+      if (String(a.placementId || "").startsWith("demo-")) continue;
       const { width: w, height: h } = resolvePlacementDimensions(a);
       const existing = byId.get(a.placementId);
       if (existing) {

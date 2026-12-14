@@ -205,7 +205,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     void loadData();
   }, [loadData]);
 
-  const openRfvs = useMemo(() => rfvs.filter((r) => r.status === "open"), [rfvs]);
+  const openRfvs = useMemo(
+    () => rfvs.filter((r) => r.status === "open" && !String(r.ownerKey || "").startsWith("seed:")),
+    [rfvs]
+  );
 
   const filteredRfvs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -627,6 +630,70 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           {/* RFV Cards Grid */}
           {loading ? (
             <div style={{ color: "#d8ccec", padding: 18 }}>Loading open brand video requests…</div>
+          ) : openRfvs.length === 0 ? (
+            <div
+              style={{
+                border: "1px solid #4f3b84",
+                borderRadius: 16,
+                background: "rgba(26, 12, 66, 0.85)",
+                padding: 28,
+                textAlign: "center",
+                color: "#d8ccec",
+                display: "grid",
+                gap: 12,
+                justifyItems: "center",
+              }}
+            >
+              <div style={{ fontSize: 16, fontWeight: 700, color: "#ffffff" }}>
+                No live brand video requests posted yet
+              </div>
+              <p style={{ margin: 0, maxWidth: 520, fontSize: 13.5, lineHeight: 1.5, color: "#c9bce9" }}>
+                Real brand RFV briefs posted from the Advertiser Console appear here automatically with live bounties
+                and Solana payout splits. Complete your creator profile so you are ready to submit as soon as new briefs
+                drop.
+              </p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", marginTop: 4 }}>
+                {ctx.isAuthenticated ? (
+                  <SaasButton
+                    variant="primary"
+                    size="md"
+                    accentBg="#f472b6"
+                    accentColor="#160830"
+                    onClick={() => setTab("profile")}
+                  >
+                    <UserCheck className="w-4 h-4" />
+                    Set Up Creator Profile &amp; Payout Wallet
+                  </SaasButton>
+                ) : (
+                  <SaasButton
+                    variant="primary"
+                    size="md"
+                    accentBg="#f472b6"
+                    accentColor="#160830"
+                    onClick={ctx.openLogin}
+                  >
+                    Sign in to Set Up Creator Profile
+                  </SaasButton>
+                )}
+                <Link
+                  href="/saas/advertiser"
+                  style={{
+                    borderRadius: 9,
+                    border: "1px solid #6d58a8",
+                    padding: "8px 14px",
+                    color: "#f4ecd8",
+                    textDecoration: "none",
+                    fontSize: 13,
+                    fontWeight: 700,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  Post a Brand RFV (Advertiser) →
+                </Link>
+              </div>
+            </div>
           ) : filteredRfvs.length === 0 ? (
             <div style={{ border: "1px solid #4f3b84", borderRadius: 14, padding: 24, textAlign: "center", color: "#d8ccec", display: "grid", gap: 10, justifyItems: "center" }}>
               <span>No brand RFVs match your filters right now. Try selecting &quot;All&quot; categories or formats.</span>
@@ -649,7 +716,6 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               {filteredRfvs.map((rfv) => {
                 const safeRef = sanitizeExternalUrl(rfv.referenceUrl);
                 const revSharePct = (Number(rfv.revShareBps || 0) / 100).toFixed(1).replace(/\.0$/, "");
-                const isStarter = String(rfv.ownerKey || "").startsWith("seed:");
                 return (
                   <article
                     key={rfv.id}
@@ -670,8 +736,8 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                             <SaasStatusBadge tone="pink">
                               {rfv.brandName} · {rfv.category}
                             </SaasStatusBadge>
-                            <SaasStatusBadge tone={isStarter ? "neutral" : "active"} style={{ fontSize: 10.5, padding: "2px 7px" }}>
-                              {isStarter ? "Network Starter Brief" : "Live Advertiser Brief"}
+                            <SaasStatusBadge tone="active" style={{ fontSize: 10.5, padding: "2px 7px" }}>
+                              Live Advertiser Brief
                             </SaasStatusBadge>
                           </div>
                           <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", lineHeight: 1.3 }}>{rfv.title}</h3>
