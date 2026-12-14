@@ -51,6 +51,7 @@ export function PanoramaDisplayAd({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const {
     emitDisplayImpression,
+    emitDisplayClick,
     config,
     displayDecision,
     displayDecisionLoading,
@@ -293,6 +294,13 @@ export function PanoramaDisplayAd({
               href={safeClickUrl}
               target="_blank"
               rel="noopener noreferrer sponsored"
+              onClick={() => {
+                void emitDisplayClick(safeClickUrl, {
+                  source: "panorama-display-ad",
+                  filmReel,
+                  label,
+                });
+              }}
               className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
             >
               <img
