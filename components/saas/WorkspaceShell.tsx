@@ -1,22 +1,15 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
-import {
-  Check,
-  Clapperboard,
-  Copy,
-  Globe,
-  LogOut,
-  Megaphone,
-  Sparkles,
-  Wallet,
-} from "lucide-react";
+import { Check, Copy, LogOut, Sparkles, Wallet } from "lucide-react";
 import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
+import { SAAS_PAGE_MAIN_STYLE, SaasRoleIcon } from "@/components/saas/saasUi";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
+import { useClipboardCopy } from "@/lib/saasApi";
 import {
   SAAS_ROLES,
   SAAS_ROLE_MAP,
@@ -45,16 +38,10 @@ interface WorkspaceShellProps {
   children: (ctx: WorkspaceUserContext) => React.ReactNode;
 }
 
-function SmallRoleIcon({ role }: { role: SaasRole }) {
-  if (role === "publisher") return <Globe className="w-4 h-4" />;
-  if (role === "advertiser") return <Megaphone className="w-4 h-4" />;
-  return <Clapperboard className="w-4 h-4" />;
-}
-
 function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceShellProps) {
   const router = useRouter();
   const { ready, authenticated, user, login, logout } = usePrivy();
-  const [copiedWallet, setCopiedWallet] = useState(false);
+  const { isCopied, copy } = useClipboardCopy();
   const roleMeta = SAAS_ROLE_MAP[role];
 
   useEffect(() => {
@@ -65,17 +52,6 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
   const displayLabel = getPrivyDisplayLabel(user);
   const ownerKey = getPrivyOwnerKey(user);
   const email = user?.email?.address || "";
-
-  const handleCopyWallet = async () => {
-    if (!solanaWallet) return;
-    try {
-      await navigator.clipboard.writeText(solanaWallet);
-      setCopiedWallet(true);
-      setTimeout(() => setCopiedWallet(false), 1800);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
 
   if (!ready) {
     return (
@@ -132,7 +108,7 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
                 letterSpacing: "0.06em",
               }}
             >
-              <SmallRoleIcon role={role} />
+              <SaasRoleIcon role={role} />
               {roleMeta.label} Dashboard
             </span>
             <span style={{ fontSize: 12.5, color: "#c9bce9" }}>
@@ -181,7 +157,7 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
                     color: isCurrent ? "#120829" : "#d8ccec",
                   }}
                 >
-                  <SmallRoleIcon role={item.id} />
+                  <SaasRoleIcon role={item.id} />
                   {item.shortLabel}
                 </button>
               );
@@ -193,7 +169,7 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
               {solanaWallet ? (
                 <button
                   type="button"
-                  onClick={handleCopyWallet}
+                  onClick={() => void copy(solanaWallet, "wallet")}
                   title="Copy your Solana payout wallet address"
                   style={{
                     borderRadius: 9,
@@ -211,7 +187,7 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
                 >
                   <Wallet className="w-3.5 h-3.5" />
                   {shortenAddress(solanaWallet)}
-                  {copiedWallet ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  {isCopied("wallet") ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 </button>
               ) : null}
 
@@ -219,7 +195,7 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
                 type="button"
                 onClick={() => {
                   clearSaasSessionUi();
-                  void logout();
+                  void logout().catch(() => {});
                 }}
                 style={{
                   borderRadius: 9,
@@ -328,17 +304,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const privyConfigured = usePrivyConfigured();
 
   return (
-    <main
-      style={{
-        padding: 0,
-        maxWidth: 1180,
-        width: "100%",
-        minWidth: 0,
-        margin: "0 auto",
-        minHeight: "100vh",
-        boxSizing: "border-box",
-      }}
-    >
+    <main style={SAAS_PAGE_MAIN_STYLE}>
       <Header activeRole={props.role} />
       <section style={{ padding: "clamp(16px, 3vw, 24px)" }}>
         {privyConfigured ? (

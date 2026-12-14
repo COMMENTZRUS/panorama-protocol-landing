@@ -57,7 +57,7 @@ const apiEndpoints = [
   },
   {
     method: "GET",
-    path: "/market_public/offers",
+    path: "/market_public/:marketAddress/offers",
     note: "List public ad placements and data offers from the marketplace catalog.",
   },
   {

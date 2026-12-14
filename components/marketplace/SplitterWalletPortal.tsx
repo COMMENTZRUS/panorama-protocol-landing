@@ -14,7 +14,9 @@ import {
   Wrench,
 } from "lucide-react";
 import { useSolanaContext } from "@/providers/SolanaProvider";
-import { getApiBaseUrl } from "@/lib/security";
+import { U64_MAX, getApiBaseUrl } from "@/lib/security";
+import { buildSolanaExplorerTxUrl } from "@/web3/config";
+import { formatBaseUnits, shortenSolanaAddress } from "./splitFormat";
 import {
   buildClaimMemberShareIx,
   buildClaimMerkleEpochIx,
@@ -34,7 +36,6 @@ import {
   type DecodedSplitPool,
 } from "@/lib/onchain/panoramaSplitter";
 
-const U64_MAX = BigInt("18446744073709551615");
 const RECEIPT_RENT_WARNING_LAMPORTS = BigInt(1_500_000); // ~0.0015 SOL EpochClaimReceipt rent
 const MAX_API_CANDIDATE_POOLS = 25;
 const MAX_API_EPOCHS_PER_POOL = 10;
@@ -90,12 +91,8 @@ type MerkleClaimPosition = {
 };
 
 function formatSol(lamports: bigint, decimals = 9): string {
-  const safeDec = Math.max(0, Math.min(18, Math.trunc(decimals)));
   const nonNeg = lamports < BigInt(0) ? BigInt(0) : lamports;
-  const scale = BigInt(10) ** BigInt(safeDec);
-  const whole = nonNeg / scale;
-  const frac = safeDec > 0 ? (nonNeg % scale).toString().padStart(safeDec, "0").slice(0, 4) : "0000";
-  return `${whole.toString()}.${frac}`;
+  return formatBaseUnits(nonNeg, decimals, 4);
 }
 
 function parseStrictPositiveU64(raw: unknown): bigint | null {
@@ -148,10 +145,7 @@ export default function SplitterWalletPortal() {
   const requestIdRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
 
-  const explorerTxUrl = (sig: string) =>
-    cluster === "mainnet-beta"
-      ? `https://explorer.solana.com/tx/${encodeURIComponent(sig)}`
-      : `https://explorer.solana.com/tx/${encodeURIComponent(sig)}?cluster=${encodeURIComponent(cluster)}`;
+  const explorerTxUrl = (sig: string) => buildSolanaExplorerTxUrl(sig, cluster) || "";
 
   const refreshPositions = useCallback(
     async (explicitCustomPda?: string) => {
@@ -516,7 +510,7 @@ export default function SplitterWalletPortal() {
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <div className="rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-1.5 font-mono text-xs text-emerald-200">
-              {walletName}: {address?.slice(0, 6)}…{address?.slice(-4)}
+              {walletName}: {shortenSolanaAddress(address, 6, 4)}
               {walletSolBalance !== null ? ` · ${formatSol(walletSolBalance)} SOL` : ""}
             </div>
             <button
@@ -550,7 +544,7 @@ export default function SplitterWalletPortal() {
             {statusMsg.tone === "ok" ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
             {statusMsg.text}
           </span>
-          {statusMsg.txSig && (
+          {statusMsg.txSig && explorerTxUrl(statusMsg.txSig) && (
             <a
               href={explorerTxUrl(statusMsg.txSig)}
               target="_blank"

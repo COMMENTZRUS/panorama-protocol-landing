@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import SiteNav from "@/app/components/SiteNav";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
@@ -15,7 +15,13 @@ import {
 
 function PrivySyncedNav({ activeRole }: { activeRole?: SaasRole }) {
   const { ready, authenticated, user, logout } = usePrivy();
-  const resolvedRole: SaasRole = activeRole || getSavedSaasRole() || "publisher";
+  const [savedRole, setSavedRole] = useState<SaasRole | null>(null);
+
+  useEffect(() => {
+    setSavedRole(getSavedSaasRole());
+  }, [activeRole, authenticated]);
+
+  const resolvedRole: SaasRole = activeRole || savedRole || "publisher";
   const displayLabel = getPrivyDisplayLabel(user);
 
   useEffect(() => {
@@ -33,7 +39,11 @@ function PrivySyncedNav({ activeRole }: { activeRole?: SaasRole }) {
 
   const handleLogout = async () => {
     clearSaasSessionUi();
-    await logout();
+    try {
+      await logout();
+    } catch {
+      // ignore transient logout errors; local UI session is already cleared
+    }
   };
 
   return (

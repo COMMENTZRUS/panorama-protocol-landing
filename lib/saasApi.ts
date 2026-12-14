@@ -1,0 +1,291 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+
+export interface PlacementAnalyticsRow {
+  placementId: string;
+  name: string;
+  publisherId: string | null;
+  lifecycleStatus: string;
+  partnerSiteUrl: string | null;
+  domain?: string;
+  category?: string;
+  payoutWallet?: string;
+  width?: number;
+  height?: number;
+  floorOverride?: number;
+  ownerWallet?: string | null;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  proofCoverage?: number;
+  proofsPending: number;
+  proofsVerified: number;
+  lastImpressionAt: string | null;
+  embedSnippet?: string;
+}
+
+export interface DailyMetricPoint {
+  ts: string;
+  impressions: number;
+  clicks: number;
+}
+
+export interface PublisherSpacesTotals {
+  impressions: number;
+  clicks: number;
+  proofsPending: number;
+  proofsVerified: number;
+  activeSpaces?: number;
+  utilizedSpaces?: number;
+}
+
+export interface PublisherSpacesPayload {
+  updatedAt?: string;
+  totals?: PublisherSpacesTotals;
+  placements?: PlacementAnalyticsRow[];
+  daily?: DailyMetricPoint[];
+  timeseries?: DailyMetricPoint[];
+}
+
+export interface OpenPlacementItem {
+  id: string;
+  name: string;
+  publisherId: string;
+  publisherName: string;
+  domain: string;
+  category: string;
+  format: string;
+  width?: number;
+  height?: number;
+  floorOverride: number;
+}
+
+export interface AdvertiserCampaignItem {
+  lineItemId: string;
+  campaignId: string;
+  creativeId: string;
+  title: string;
+  campaignName: string;
+  status: string;
+  bid: number;
+  budget: number;
+  spend: number;
+  placementId: string;
+  requestedPlacementId: string;
+  placementName: string;
+  width: number;
+  height: number;
+  assetUrl: string;
+  clickUrl: string;
+  impressions: number;
+  clicks: number;
+  ctr: number;
+  proofsPending: number;
+  proofsVerified: number;
+  createdAt: string | null;
+}
+
+export interface AdvertiserCampaignTotals {
+  impressions: number;
+  clicks: number;
+  spend: number;
+  budget: number;
+  activeCampaigns: number;
+  totalCampaigns: number;
+  proofsPending: number;
+  proofsVerified: number;
+}
+
+export interface AdvertiserCampaignsPayload {
+  ownerKey?: string;
+  updatedAt?: string;
+  totals?: AdvertiserCampaignTotals;
+  campaigns?: AdvertiserCampaignItem[];
+  timeseries?: DailyMetricPoint[];
+}
+
+export type RfvSubmissionStatus = "submitted" | "approved" | "revision_requested" | "rejected";
+
+export interface RfvRequestItem {
+  id: string;
+  brandName: string;
+  title: string;
+  category: string;
+  format: string;
+  durationSec: number;
+  bountyUsd: number;
+  revShareBps: number;
+  currency: string;
+  brief: string;
+  deliverables: string[];
+  referenceUrl: string | null;
+  deadline: string;
+  slotsAvailable: number;
+  status: string;
+  ownerKey: string;
+  submissionCount: number;
+  createdAt: string;
+}
+
+export interface RfvSubmissionItem {
+  id: string;
+  rfvId: string;
+  rfvTitle: string;
+  brandName: string;
+  bountyUsd: number;
+  creatorKey: string;
+  creatorHandle: string;
+  videoUrl: string;
+  pitchNote: string;
+  payoutWallet: string | null;
+  status: RfvSubmissionStatus;
+  createdAt: string;
+}
+
+export interface AccountProfile {
+  ownerKey: string;
+  role: "publisher" | "advertiser" | "creator";
+  displayName?: string;
+  handle?: string;
+  bio?: string;
+  niche?: string;
+  website?: string;
+  portfolioUrl?: string;
+  payoutWallet?: string;
+  updatedAt?: string;
+}
+
+export const EMPTY_PUBLISHER_TOTALS: PublisherSpacesTotals = {
+  impressions: 0,
+  clicks: 0,
+  proofsPending: 0,
+  proofsVerified: 0,
+};
+
+export const EMPTY_ADVERTISER_TOTALS: AdvertiserCampaignTotals = {
+  impressions: 0,
+  clicks: 0,
+  spend: 0,
+  budget: 0,
+  activeCampaigns: 0,
+  totalCampaigns: 0,
+  proofsPending: 0,
+  proofsVerified: 0,
+};
+
+export const SAAS_DONUT_COLORS = ["#34d399", "#60a5fa", "#a78bfa", "#f472b6", "#fbbf24", "#2dd4bf"];
+
+export interface SaasFetchOptions extends Omit<RequestInit, "body"> {
+  body?: unknown;
+  fallbackError?: string;
+}
+
+/**
+ * Shared JSON fetch wrapper for SaaS endpoints with consistent no-store caching and error extraction.
+ */
+export async function saasFetchJson<T = unknown>(url: string, options: SaasFetchOptions = {}): Promise<T> {
+  const { body, fallbackError, headers, cache = "no-store", ...rest } = options;
+  const hasBody = body !== undefined;
+  const resolvedHeaders = new Headers(headers);
+  if (hasBody && !resolvedHeaders.has("Content-Type")) {
+    resolvedHeaders.set("Content-Type", "application/json");
+  }
+
+  const res = await fetch(url, {
+    ...rest,
+    cache,
+    headers: resolvedHeaders,
+    ...(hasBody ? { body: typeof body === "string" ? body : JSON.stringify(body) } : {}),
+  });
+
+  const json = (await res.json().catch(() => ({}))) as { error?: string } & Record<string, unknown>;
+  if (!res.ok) {
+    throw new Error(json?.error || fallbackError || `Request failed (${res.status})`);
+  }
+  return json as T;
+}
+
+export function buildOwnerQuery(ownerKey: string, solanaWallet?: string): string {
+  const params = new URLSearchParams({ ownerKey });
+  if (solanaWallet) params.set("wallet", solanaWallet);
+  return `?${params.toString()}`;
+}
+
+export function buildOwnerBody(ownerKey: string, solanaWallet?: string): { ownerKey: string; wallet?: string } {
+  return solanaWallet ? { ownerKey, wallet: solanaWallet } : { ownerKey };
+}
+
+export function resolvePlacementDimensions(row: {
+  placementId: string;
+  width?: number;
+  height?: number;
+}): { width: number; height: number } {
+  const isLeaderboard = row.placementId.includes("leaderboard");
+  return {
+    width: Number(row.width || (isLeaderboard ? 728 : 300)),
+    height: Number(row.height || (isLeaderboard ? 90 : 250)),
+  };
+}
+
+export function clampDimension(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+export function formatCtrPct(clicks: number, impressions: number): string {
+  return impressions > 0 ? ((clicks / impressions) * 100).toFixed(2) : "0.00";
+}
+
+export function extractDailySeries(payload: {
+  timeseries?: DailyMetricPoint[];
+  daily?: DailyMetricPoint[];
+} | null | undefined): DailyMetricPoint[] {
+  if (!payload) return [];
+  if (Array.isArray(payload.timeseries)) return payload.timeseries.slice(-14);
+  if (Array.isArray(payload.daily)) return payload.daily.slice(-14);
+  return [];
+}
+
+export function getErrorMessage(err: unknown, fallback: string): string {
+  return err instanceof Error && err.message ? err.message : fallback;
+}
+
+/**
+ * Reusable clipboard copy hook with automatic timer cleanup (supports keyed or single copy feedback).
+ */
+export function useClipboardCopy(resetMs = 1800) {
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const copy = useCallback(
+    async (text: string, key = "default"): Promise<boolean> => {
+      if (!text || typeof navigator === "undefined" || !navigator.clipboard?.writeText) {
+        return false;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        setCopiedKey(key);
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => {
+          setCopiedKey(null);
+          timerRef.current = null;
+        }, resetMs);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [resetMs]
+  );
+
+  const isCopied = useCallback((key = "default") => copiedKey === key, [copiedKey]);
+
+  return { copiedKey, isCopied, copy };
+}

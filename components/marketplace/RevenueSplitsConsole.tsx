@@ -19,25 +19,23 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { getApiBaseUrl } from "@/lib/security";
-import { buildSolanaExplorerAddressUrl, solanaCluster, solanaRpcUrl } from "@/web3/config";
+import { U64_MAX, decodeBase58, getApiBaseUrl, isValidSolanaAddress } from "@/lib/security";
+import { RPS_PRECISION, getPanoramaSplitterProgramId } from "@/lib/onchain/panoramaSplitter";
+import {
+  buildSolanaExplorerAddressUrl,
+  panoramaMarketProgramId,
+  solanaCluster,
+  solanaRpcUrl,
+} from "@/web3/config";
+import { formatBaseUnits, parseBaseUnits } from "./splitFormat";
 import SplitterLiveVisualizer from "./SplitterLiveVisualizer";
 import SplitterWalletPortal from "./SplitterWalletPortal";
 
 const IS_MAINNET = solanaCluster === "mainnet-beta";
 const CLUSTER_LABEL = IS_MAINNET ? "Mainnet-Beta" : solanaCluster === "devnet" ? "Devnet" : solanaCluster;
 
-const SPLITTER_PROGRAM_ID =
-  process.env.NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID ||
-  (IS_MAINNET
-    ? "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ"
-    : "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf");
-
-const MARKET_PROGRAM_ID =
-  process.env.NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID ||
-  (IS_MAINNET
-    ? "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA"
-    : "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY");
+const SPLITTER_PROGRAM_ID = getPanoramaSplitterProgramId(solanaCluster).toBase58();
+const MARKET_PROGRAM_ID = panoramaMarketProgramId;
 
 const COMMENT_PROGRAM_ID =
   process.env.NEXT_PUBLIC_COMMENT_PROTOCOL_PROGRAM_ID ||
@@ -76,8 +74,6 @@ const KNOWN_EXECUTABLE_PROGRAMS = new Set([
 ]);
 
 const ACTIVE_RPC = solanaRpcUrl;
-const RPS_PRECISION = BigInt("1000000000000000000");
-const U64_MAX = BigInt("18446744073709551615");
 const MAX_TOTAL_SHARES = BigInt("1000000000000");
 
 type ArchetypeKey =
@@ -267,42 +263,10 @@ const ARCHETYPE_ORDER: ArchetypeKey[] = [
   "referral_bounty",
 ];
 
-const BASE58_ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
-const BASE58_MAP: Record<string, number> = Object.create(null);
-for (let i = 0; i < BASE58_ALPHABET.length; i += 1) {
-  BASE58_MAP[BASE58_ALPHABET[i]] = i;
-}
-
-function decodeBase58Browser(input: string): Uint8Array | null {
+function decodeSolanaPubkeyBytes(input: string): Uint8Array | null {
   const s = input.trim();
-  if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s)) return null;
-  const bytes: number[] = [0];
-  for (let i = 0; i < s.length; i += 1) {
-    const val = BASE58_MAP[s[i]];
-    if (val === undefined) return null;
-    let carry = val;
-    for (let j = 0; j < bytes.length; j += 1) {
-      carry += bytes[j] * 58;
-      bytes[j] = carry & 0xff;
-      carry >>= 8;
-    }
-    while (carry > 0) {
-      bytes.push(carry & 0xff);
-      carry >>= 8;
-    }
-  }
-  let leadingZeros = 0;
-  while (leadingZeros < s.length && s[leadingZeros] === "1") leadingZeros += 1;
-  const out = new Uint8Array(
-    leadingZeros + bytes.length - (bytes.length === 1 && bytes[0] === 0 ? 1 : 0)
-  );
-  let offset = leadingZeros;
-  for (let i = bytes.length - 1; i >= 0; i -= 1) {
-    if (i === bytes.length - 1 && bytes.length === 1 && bytes[0] === 0) continue;
-    out[offset] = bytes[i];
-    offset += 1;
-  }
-  return out.length === 32 ? out : null;
+  if (!isValidSolanaAddress(s)) return null;
+  return decodeBase58(s);
 }
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -338,25 +302,6 @@ function u64LeBytes(val: bigint): Uint8Array {
   const buf = new ArrayBuffer(8);
   new DataView(buf).setBigUint64(0, val, true);
   return new Uint8Array(buf);
-}
-
-function toBaseUnits(amountStr: string, decimals: number): bigint | null {
-  const clean = amountStr.trim();
-  const re = new RegExp(`^\\d+(\\.\\d{1,${decimals}})?$`);
-  if (!re.test(clean)) return null;
-  const [whole, frac = ""] = clean.split(".");
-  const scale = BigInt(10) ** BigInt(decimals);
-  const val = BigInt(whole) * scale + BigInt((frac + "0".repeat(decimals)).slice(0, decimals));
-  if (val > U64_MAX) return null;
-  return val;
-}
-
-function formatFromBaseUnits(units: bigint, decimals: number): string {
-  const scale = BigInt(10) ** BigInt(decimals);
-  const whole = units / scale;
-  const displayFracDigits = Math.min(decimals, 4);
-  const frac = (units % scale).toString().padStart(decimals, "0").slice(0, displayFracDigits);
-  return `${whole.toString()}.${frac}`;
 }
 
 function parseNonNegBigInt(raw: string): bigint {
@@ -473,7 +418,7 @@ export default function RevenueSplitsConsole() {
   }, []);
 
   const splitMath = useMemo(() => {
-    const parsedDeposit = toBaseUnits(depositAmount, decimals);
+    const parsedDeposit = parseBaseUnits(depositAmount, decimals);
     const depositUnits = parsedDeposit ?? BigInt(0);
     const totalShares = members.reduce(
       (acc, m) => acc + (m.expired ? BigInt(0) : parseNonNegBigInt(m.shares)),
@@ -505,7 +450,7 @@ export default function RevenueSplitsConsole() {
       const pct = (pctBps / 100).toFixed(2);
       const w = m.wallet.trim();
       const isExec = KNOWN_EXECUTABLE_PROGRAMS.has(w);
-      const validWallet = Boolean(decodeBase58Browser(w)) && !isExec;
+      const validWallet = Boolean(decodeSolanaPubkeyBytes(w)) && !isExec;
       if (!validWallet) {
         warnings.push(
           isExec
@@ -521,7 +466,7 @@ export default function RevenueSplitsConsole() {
         ...m,
         pct,
         payoutUnits,
-        payoutDisplay: formatFromBaseUnits(payoutUnits, decimals),
+        payoutDisplay: formatBaseUnits(payoutUnits, decimals),
         validWallet,
       };
     });
@@ -539,7 +484,7 @@ export default function RevenueSplitsConsole() {
         if (typeof crypto === "undefined" || !crypto.subtle) return;
         const errors: string[] = [];
         const cleanPoolPda = boundPoolPda.trim();
-        const poolBytes = decodeBase58Browser(cleanPoolPda);
+        const poolBytes = decodeSolanaPubkeyBytes(cleanPoolPda);
         const poolPdaInvalid = !poolBytes || KNOWN_EXECUTABLE_PROGRAMS.has(cleanPoolPda);
         if (poolPdaInvalid) {
           errors.push("Enter a valid non-executable SplitPool PDA (must not be a program ID).");
@@ -567,7 +512,7 @@ export default function RevenueSplitsConsole() {
 
         for (const entry of merkleEntries) {
           const w = entry.wallet.trim();
-          const wBytes = decodeBase58Browser(w);
+          const wBytes = decodeSolanaPubkeyBytes(w);
           if (!wBytes) {
             errors.push(`${entry.label}: invalid Solana Base58 wallet.`);
             continue;
@@ -582,7 +527,7 @@ export default function RevenueSplitsConsole() {
           }
           seen.add(w);
 
-          const amt = toBaseUnits(entry.amountSol, 9);
+          const amt = parseBaseUnits(entry.amountSol, 9);
           if (amt === null || amt <= BigInt(0)) {
             errors.push(`${entry.label}: amount must be a positive SOL decimal within u64 bounds.`);
             continue;
@@ -1147,7 +1092,7 @@ export default function RevenueSplitsConsole() {
                   <div className="text-violet-300 pt-1">merkle_root (32 bytes):</div>
                   <div className="text-emerald-200">{merkleResult.rootHex}</div>
                   <div className="text-violet-300 pt-1">
-                    total_allocated: {formatFromBaseUnits(merkleResult.totalLamports, 9)} SOL (
+                    total_allocated: {formatBaseUnits(merkleResult.totalLamports, 9)} SOL (
                     {merkleResult.totalLamports.toString()} lamports)
                   </div>
                 </div>

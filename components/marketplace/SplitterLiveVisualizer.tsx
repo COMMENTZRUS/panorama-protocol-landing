@@ -16,7 +16,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 
-const RPS_PRECISION = BigInt("1000000000000000000"); // 10^18 matching Rust panorama-splitter
+import { RPS_PRECISION } from "@/lib/onchain/panoramaSplitter";
+import { formatBaseUnits, parseBaseUnits } from "./splitFormat";
 
 const SLICE_PALETTE = [
   { stroke: "#34d399", glow: "rgba(52,211,153,0.45)", bg: "bg-emerald-400", text: "text-emerald-300", hex: "#34d399" },
@@ -170,20 +171,11 @@ function parseSharesSafe(raw: string): bigint {
 }
 
 function toBaseUnitsSimple(valStr: string, decimals: number): bigint {
-  const clean = String(valStr || "").trim();
-  if (!/^\d+(\.\d+)?$/.test(clean)) return BigInt(0);
-  const [whole, frac = ""] = clean.split(".");
-  const padded = (frac + "0".repeat(decimals)).slice(0, decimals);
-  return BigInt(whole) * BigInt(10) ** BigInt(decimals) + BigInt(padded || "0");
+  return parseBaseUnits(valStr, decimals) ?? BigInt(0);
 }
 
 function formatUnitsCompact(units: bigint, decimals: number, showDecimals = 3): string {
-  const neg = units < BigInt(0);
-  const abs = neg ? -units : units;
-  const scale = BigInt(10) ** BigInt(decimals);
-  const whole = abs / scale;
-  const frac = (abs % scale).toString().padStart(decimals, "0").slice(0, showDecimals);
-  return `${neg ? "-" : ""}${whole.toString()}.${frac}`;
+  return formatBaseUnits(units, decimals, showDecimals);
 }
 
 export interface SplitterLiveVisualizerProps {

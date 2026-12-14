@@ -1,20 +1,11 @@
 import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
 import { AuthForm } from "@/components/saas/AuthForm";
+import { SAAS_PAGE_MAIN_STYLE } from "@/components/saas/saasUi";
 
 export default function SaasLoginPage() {
   return (
-    <main
-      style={{
-        padding: 0,
-        maxWidth: 1180,
-        width: "100%",
-        minWidth: 0,
-        margin: "0 auto",
-        minHeight: "100vh",
-        boxSizing: "border-box",
-      }}
-    >
+    <main style={SAAS_PAGE_MAIN_STYLE}>
       <Header />
       <AuthForm mode="login" />
       <Footer />

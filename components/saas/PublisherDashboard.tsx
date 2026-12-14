@@ -1,10 +1,9 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
-  BarChart3,
   Check,
   Code2,
   Copy,
@@ -15,7 +14,6 @@ import {
   Pause,
   Play,
   Plus,
-  RefreshCw,
   Save,
   Settings,
   ShieldCheck,
@@ -33,55 +31,50 @@ import {
   KpiGlowCard,
   MiniDimensionThumb,
 } from "@/components/saas/DashboardCharts";
+import {
+  SAAS_FORM_CARD_STYLE,
+  SAAS_INPUT_LG_STYLE,
+  SAAS_INPUT_STYLE,
+  SAAS_KPI_GRID_STYLE,
+  SAAS_LABEL_STYLE,
+  SAAS_TAB_BAR_STYLE,
+  SAAS_TABLE_STYLE,
+  SAAS_TD_STYLE,
+  SAAS_THEAD_ROW_STYLE,
+  SAAS_TH_STYLE,
+  SAAS_TR_STYLE,
+  SAAS_TWO_COL_GRID_STYLE,
+  SaasBanner,
+  SaasBenchmarksToggle,
+  SaasButton,
+  SaasCard,
+  SaasRefreshButton,
+  SaasStatusBadge,
+  SaasTabButton,
+  SaasToolsStrip,
+  saasDrawerStyle,
+} from "@/components/saas/saasUi";
+import {
+  AccountProfile,
+  EMPTY_PUBLISHER_TOTALS,
+  PlacementAnalyticsRow,
+  PublisherSpacesPayload,
+  SAAS_DONUT_COLORS,
+  buildOwnerBody,
+  buildOwnerQuery,
+  clampDimension,
+  extractDailySeries,
+  formatCtrPct,
+  getErrorMessage,
+  resolvePlacementDimensions,
+  saasFetchJson,
+  useClipboardCopy,
+} from "@/lib/saasApi";
+import { buildEmbedSnippet } from "@/lib/embedSnippet";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
-
-interface PlacementAnalyticsRow {
-  placementId: string;
-  name: string;
-  publisherId: string | null;
-  lifecycleStatus: string;
-  partnerSiteUrl: string | null;
-  domain?: string;
-  category?: string;
-  payoutWallet?: string;
-  width?: number;
-  height?: number;
-  floorOverride?: number;
-  ownerWallet?: string | null;
-  impressions: number;
-  clicks: number;
-  ctr: number;
-  proofCoverage: number;
-  proofsPending: number;
-  proofsVerified: number;
-  lastImpressionAt: string | null;
-  embedSnippet?: string;
-}
-
-interface DailyMetricPoint {
-  ts: string;
-  impressions: number;
-  clicks: number;
-}
-
-interface PublisherSpacesPayload {
-  updatedAt?: string;
-  totals?: {
-    impressions: number;
-    clicks: number;
-    proofsPending: number;
-    proofsVerified: number;
-    activeSpaces?: number;
-    utilizedSpaces?: number;
-  };
-  placements?: PlacementAnalyticsRow[];
-  daily?: DailyMetricPoint[];
-  timeseries?: DailyMetricPoint[];
-}
 
 const DEFAULT_CPM_USD = 8.0;
 const DEFAULT_SOL_PRICE_USD = 150;
-const DONUT_COLORS = ["#34d399", "#60a5fa", "#a78bfa", "#f472b6", "#fbbf24", "#2dd4bf"];
 
 const DIMENSION_PRESETS = [
   { label: "300 × 250", tag: "Sidebar Card", w: 300, h: 250 },
@@ -92,44 +85,25 @@ const DIMENSION_PRESETS = [
   { label: "468 × 60", tag: "Inline Bar", w: 468, h: 60 },
 ];
 
-function buildEmbedSnippet(
-  publisherId: string,
-  placementId: string,
-  apiUrl: string,
-  width = 300,
-  height = 250
-): string {
-  const safePub = (publisherId || "pub_panorama").replace(/[^a-zA-Z0-9_-]/g, "");
-  const safePl = (placementId || "slot-1").replace(/[^a-zA-Z0-9_-]/g, "");
-  const mountId = `panorama-slot-${safePl}`;
-  return [
-    `<!-- Panorama Verified Ad Space (${width}x${height}) -->`,
-    `<div id="${mountId}"></div>`,
-    `<script>`,
-    `  window.__PANORAMA_AD__ = {`,
-    `    apiUrl: "${apiUrl}",`,
-    `    assetOrigin: "https://panoramaprotocol.com",`,
-    `    publisherId: "${safePub}",`,
-    `    placementId: "${safePl}",`,
-    `    mountId: "${mountId}",`,
-    `    width: ${width},`,
-    `    height: ${height}`,
-    `  };`,
-    `</script>`,
-    `<script async src="https://panoramaprotocol.com/embed/panorama-display-loader.js"></script>`,
-  ].join("\n");
-}
+const PUBLISHER_TOOL_LINKS = [
+  { href: "/marketplace/self-serve", label: "Wallet Self-Serve Portal", color: "#f4ecd8", icon: <Store className="w-3.5 h-3.5" /> },
+  { href: "/marketplace/splits", label: "Solana Revenue Splits", color: "#6ee7b7", icon: <Split className="w-3.5 h-3.5" /> },
+  { href: "/marketplace/protocol-status", label: "Protocol Status & PoI", color: "#93c5fd", icon: <Activity className="w-3.5 h-3.5" /> },
+  { href: "/demo", label: "Live Embed Demo →", color: "#c4b5fd" },
+];
 
 function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
+  const { isCopied, copy } = useClipboardCopy();
   const [tab, setTab] = useState<"overview" | "designer" | "settings">("overview");
   const [dataPayload, setDataPayload] = useState<PublisherSpacesPayload | null>(null);
   const [networkBenchmarks, setNetworkBenchmarks] = useState<PublisherSpacesPayload | null>(null);
+  const [loadingBenchmarks, setLoadingBenchmarks] = useState(false);
+  const [benchmarksError, setBenchmarksError] = useState<string | null>(null);
   const [showBenchmarks, setShowBenchmarks] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
 
   // Saved Publisher Profile & Payout Settings
   const [pubName, setPubName] = useState("");
@@ -138,6 +112,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const syncedOwnerRef = useRef<string>("");
 
   // Custom Ad Space Designer state
   const [siteName, setSiteName] = useState("");
@@ -167,11 +142,24 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [savingResize, setSavingResize] = useState(false);
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
 
+  // Reset auth-only state on logout; initialize payout wallet once per authenticated account
   useEffect(() => {
-    if (ctx.solanaWallet && !payoutWallet) {
-      setPayoutWallet(ctx.solanaWallet);
+    if (!ctx.isAuthenticated) {
+      syncedOwnerRef.current = "";
+      setTab((prev) => (prev === "settings" ? "overview" : prev));
+      setEditingSlot(null);
+      setCreatedSnippet(null);
+      setShowBenchmarks(false);
+      setPubName("");
+      setPubWebsite("");
+      setPayoutWallet("");
+      return;
     }
-  }, [ctx.solanaWallet, payoutWallet]);
+    if (ctx.ownerKey && syncedOwnerRef.current !== ctx.ownerKey && ctx.solanaWallet) {
+      syncedOwnerRef.current = ctx.ownerKey;
+      setPayoutWallet((prev) => prev || ctx.solanaWallet);
+    }
+  }, [ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet]);
 
   const loadWorkspace = useCallback(async () => {
     setLoading(true);
@@ -179,56 +167,56 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     try {
       if (ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon") {
         // Signed-in publisher: fetch ONLY their own ad spaces, stats, and profile (zero demo bleed!)
-        const [spacesRes, profRes] = await Promise.all([
-          fetch(
-            `${apiUrl}/v1/publishers/spaces?ownerKey=${encodeURIComponent(ctx.ownerKey)}${
-              ctx.solanaWallet ? `&wallet=${encodeURIComponent(ctx.solanaWallet)}` : ""
-            }`,
-            { cache: "no-store" }
+        const [spacesJson, profRes] = await Promise.all([
+          saasFetchJson<{ data?: PublisherSpacesPayload }>(
+            `${apiUrl}/v1/publishers/spaces${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`,
+            { fallbackError: "Failed to load your publisher spaces" }
           ),
-          fetch(`${apiUrl}/v1/account/profile?ownerKey=${encodeURIComponent(ctx.ownerKey)}`, {
-            cache: "no-store",
-          }),
+          saasFetchJson<{ data?: AccountProfile | null }>(
+            `${apiUrl}/v1/account/profile${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`
+          ).catch(() => null),
         ]);
-        if (!spacesRes.ok) throw new Error(`Failed to load your publisher spaces (${spacesRes.status})`);
-        const spacesJson = await spacesRes.json();
-        setDataPayload(spacesJson?.data || { placements: [], totals: { impressions: 0, clicks: 0, proofsPending: 0, proofsVerified: 0 }, timeseries: [] });
+        setDataPayload(
+          spacesJson?.data || { placements: [], totals: EMPTY_PUBLISHER_TOTALS, timeseries: [] }
+        );
 
-        if (profRes.ok) {
-          const profJson = await profRes.json();
-          const p = profJson?.data;
-          if (p) {
-            if (p.displayName) setPubName(p.displayName);
-            if (p.website) {
-              setPubWebsite(p.website);
-              setSiteDomain((prev) => prev || p.website.replace(/^https?:\/\//, ""));
-            }
-            if (p.payoutWallet) setPayoutWallet(p.payoutWallet);
+        const p = profRes?.data;
+        if (p) {
+          if (p.displayName) setPubName(p.displayName);
+          if (p.website) {
+            setPubWebsite(p.website);
+            setSiteDomain((prev) => prev || p.website!.replace(/^https?:\/\//, ""));
           }
+          if (p.payoutWallet) setPayoutWallet(p.payoutWallet);
         }
       } else {
         // Guest preview: show live network analytics clearly badged as preview
-        const res = await fetch(`${apiUrl}/v1/display/analytics`, { cache: "no-store" });
-        if (!res.ok) throw new Error(`Failed to load network preview (${res.status})`);
-        const json = await res.json();
+        const json = await saasFetchJson<{ data?: PublisherSpacesPayload }>(
+          `${apiUrl}/v1/display/analytics`,
+          { fallbackError: "Failed to load network preview" }
+        );
         setDataPayload(json?.data || null);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load publisher statistics");
+      setError(getErrorMessage(err, "Could not load publisher statistics"));
     } finally {
       setLoading(false);
     }
   }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet]);
 
   const loadBenchmarks = useCallback(async () => {
+    setLoadingBenchmarks(true);
+    setBenchmarksError(null);
     try {
-      const res = await fetch(`${apiUrl}/v1/display/analytics`, { cache: "no-store" });
-      if (res.ok) {
-        const json = await res.json();
-        setNetworkBenchmarks(json?.data || null);
-      }
-    } catch {
-      // ignore benchmark errors
+      const json = await saasFetchJson<{ data?: PublisherSpacesPayload }>(
+        `${apiUrl}/v1/display/analytics`,
+        { fallbackError: "Could not load network benchmarks" }
+      );
+      setNetworkBenchmarks(json?.data || null);
+    } catch (err) {
+      setBenchmarksError(getErrorMessage(err, "Could not load network benchmarks"));
+    } finally {
+      setLoadingBenchmarks(false);
     }
   }, [apiUrl]);
 
@@ -237,22 +225,14 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   }, [loadWorkspace]);
 
   useEffect(() => {
-    if (showBenchmarks && !networkBenchmarks) {
+    if (showBenchmarks && !networkBenchmarks && !loadingBenchmarks) {
       void loadBenchmarks();
     }
-  }, [showBenchmarks, networkBenchmarks, loadBenchmarks]);
+  }, [showBenchmarks, networkBenchmarks, loadingBenchmarks, loadBenchmarks]);
 
   const placements = useMemo(() => dataPayload?.placements || [], [dataPayload]);
-  const daily = useMemo(
-    () => (dataPayload?.timeseries || dataPayload?.daily || []).slice(-14),
-    [dataPayload]
-  );
-  const totals = dataPayload?.totals || {
-    impressions: 0,
-    clicks: 0,
-    proofsPending: 0,
-    proofsVerified: 0,
-  };
+  const daily = useMemo(() => extractDailySeries(dataPayload), [dataPayload]);
+  const totals = dataPayload?.totals || EMPTY_PUBLISHER_TOTALS;
 
   const activeSlotsCount = useMemo(
     () => placements.filter((p) => p.lifecycleStatus === "active").length,
@@ -265,7 +245,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const spaceUtilizationPct = activeSlotsCount > 0 ? Math.round((utilizedSlotsCount / activeSlotsCount) * 100) : 0;
   const estRevenueUsd = (totals.impressions / 1000) * DEFAULT_CPM_USD;
   const estRevenueSol = estRevenueUsd / DEFAULT_SOL_PRICE_USD;
-  const avgCtrPct = totals.impressions > 0 ? ((totals.clicks / totals.impressions) * 100).toFixed(2) : "0.00";
+  const avgCtrPct = formatCtrPct(totals.clicks, totals.impressions);
 
   const trendPoints = useMemo(
     () =>
@@ -285,20 +265,10 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       id: p.placementId,
       label: p.name,
       value: hasTraffic ? p.impressions : 1,
-      color: DONUT_COLORS[idx % DONUT_COLORS.length],
+      color: SAAS_DONUT_COLORS[idx % SAAS_DONUT_COLORS.length],
       detail: `${p.impressions.toLocaleString()} views`,
     }));
   }, [placements]);
-
-  const handleCopySnippet = async (id: string, snippet: string) => {
-    try {
-      await navigator.clipboard.writeText(snippet);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId(null), 1800);
-    } catch {
-      // ignore clipboard errors
-    }
-  };
 
   const handleCreateCustomSpace = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -306,27 +276,45 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       ctx.openLogin();
       return;
     }
+    const trimmedName = siteName.trim();
+    if (trimmedName.length < 2) {
+      setCreateError("Ad space name must be at least 2 characters.");
+      return;
+    }
+    const safeW = clampDimension(customWidth, 100, 1200);
+    const safeH = clampDimension(customHeight, 50, 1200);
+    const parsedFloor = Number(floorCpm || 0);
+    if (!Number.isFinite(parsedFloor) || parsedFloor < 0 || parsedFloor > 5000) {
+      setCreateError("Minimum floor CPM must be between $0 and $5,000.");
+      return;
+    }
+    setCustomWidth(safeW);
+    setCustomHeight(safeH);
     setCreatingSpace(true);
     setCreateError(null);
     setActionNotice(null);
     try {
-      const res = await fetch(`${apiUrl}/v1/publishers/spaces`, {
+      const json = await saasFetchJson<{
+        data?: {
+          placement: { id: string; name: string; publisherId: string; width: number; height: number };
+          embedSnippet?: string;
+        };
+      }>(`${apiUrl}/v1/publishers/spaces`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: siteName.trim(),
+        body: {
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+          name: trimmedName,
           domain: siteDomain.trim(),
           category,
-          width: customWidth,
-          height: customHeight,
-          floorOverride: Number(floorCpm || 0),
-          ownerKey: ctx.ownerKey,
+          width: safeW,
+          height: safeH,
+          floorOverride: parsedFloor,
           payoutWallet: payoutWallet.trim() || ctx.solanaWallet,
-        }),
+        },
+        fallbackError: "Failed to create ad space",
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || `Failed to create ad space (${res.status})`);
       const created = json?.data?.placement;
+      if (!created) throw new Error("Server returned an empty placement response.");
       setCreatedSnippet({
         placementId: created.id,
         name: created.name,
@@ -334,13 +322,19 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         height: created.height,
         snippet:
           json?.data?.embedSnippet ||
-          buildEmbedSnippet(created.publisherId, created.id, apiUrl, created.width, created.height),
+          buildEmbedSnippet({
+            publisherId: created.publisherId,
+            placementId: created.id,
+            apiUrl,
+            width: created.width,
+            height: created.height,
+          }),
       });
       setSiteName("");
       setActionNotice(`Created live ad space "${created.name}"! Copy your embed code below or manage it in My Ad Spaces.`);
       await loadWorkspace();
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : "Could not create custom ad space");
+      setCreateError(getErrorMessage(err, "Could not create custom ad space"));
     } finally {
       setCreatingSpace(false);
     }
@@ -349,28 +343,40 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const handleSaveResize = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSlot) return;
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    const trimmedName = editingSlot.name.trim();
+    if (trimmedName.length < 2) {
+      setError("Ad space name must be at least 2 characters.");
+      return;
+    }
+    const safeW = clampDimension(editingSlot.width, 100, 1200);
+    const safeH = clampDimension(editingSlot.height, 50, 1200);
     setSavingResize(true);
     setActionNotice(null);
+    setError(null);
     try {
-      const res = await fetch(
+      await saasFetchJson(
         `${apiUrl}/v1/publishers/spaces/${encodeURIComponent(editingSlot.placementId)}`,
         {
           method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: editingSlot.name.trim(),
-            width: editingSlot.width,
-            height: editingSlot.height,
+          body: {
+            ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+            name: trimmedName,
+            width: safeW,
+            height: safeH,
             floorOverride: editingSlot.floorOverride,
-            ownerKey: ctx.ownerKey,
-          }),
+          },
+          fallbackError: "Failed to update ad space",
         }
       );
-      if (res.ok) {
-        setEditingSlot(null);
-        setActionNotice("Updated ad space dimensions & floor CPM.");
-        await loadWorkspace();
-      }
+      setEditingSlot(null);
+      setActionNotice("Updated ad space dimensions & floor CPM.");
+      await loadWorkspace();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not update ad space"));
     } finally {
       setSavingResize(false);
     }
@@ -384,16 +390,20 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     const nextStatus = row.lifecycleStatus === "active" ? "paused" : "active";
     setBusySlotId(row.placementId);
     setActionNotice(null);
+    setError(null);
     try {
-      const res = await fetch(`${apiUrl}/v1/publishers/spaces/${encodeURIComponent(row.placementId)}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lifecycleStatus: nextStatus, ownerKey: ctx.ownerKey }),
-      });
-      if (res.ok) {
-        setActionNotice(`Ad space "${row.name}" is now ${nextStatus}.`);
-        await loadWorkspace();
-      }
+      await saasFetchJson(
+        `${apiUrl}/v1/publishers/spaces/${encodeURIComponent(row.placementId)}`,
+        {
+          method: "PATCH",
+          body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet), lifecycleStatus: nextStatus },
+          fallbackError: "Failed to update ad space status",
+        }
+      );
+      setActionNotice(`Ad space "${row.name}" is now ${nextStatus}.`);
+      await loadWorkspace();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not update ad space status"));
     } finally {
       setBusySlotId(null);
     }
@@ -409,15 +419,19 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     }
     setBusySlotId(row.placementId);
     setActionNotice(null);
+    setError(null);
     try {
-      const res = await fetch(
-        `${apiUrl}/v1/publishers/spaces/${encodeURIComponent(row.placementId)}?ownerKey=${encodeURIComponent(ctx.ownerKey)}`,
-        { method: "DELETE" }
+      await saasFetchJson(
+        `${apiUrl}/v1/publishers/spaces/${encodeURIComponent(row.placementId)}${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`,
+        { method: "DELETE", fallbackError: "Failed to delete ad space" }
       );
-      if (res.ok) {
-        setActionNotice(`Deleted ad space "${row.name}".`);
-        await loadWorkspace();
+      if (editingSlot?.placementId === row.placementId) {
+        setEditingSlot(null);
       }
+      setActionNotice(`Deleted ad space "${row.name}".`);
+      await loadWorkspace();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not delete ad space"));
     } finally {
       setBusySlotId(null);
     }
@@ -433,36 +447,41 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     setProfileNotice(null);
     setProfileError(null);
     try {
-      const res = await fetch(`${apiUrl}/v1/account/profile`, {
+      await saasFetchJson(`${apiUrl}/v1/account/profile`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ownerKey: ctx.ownerKey,
+        body: {
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
           role: "publisher",
           displayName: pubName.trim(),
           website: pubWebsite.trim() || undefined,
           payoutWallet: payoutWallet.trim() || undefined,
-        }),
+        },
+        fallbackError: "Failed to save settings",
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || `Failed to save settings (${res.status})`);
       setProfileNotice("Saved publisher profile and Solana payout wallet.");
       if (pubWebsite.trim()) {
         setSiteDomain((prev) => prev || pubWebsite.trim().replace(/^https?:\/\//, ""));
       }
     } catch (err) {
-      setProfileError(err instanceof Error ? err.message : "Could not save publisher settings");
+      setProfileError(getErrorMessage(err, "Could not save publisher settings"));
     } finally {
       setSavingProfile(false);
     }
   };
 
+  const handleRefreshAll = () => {
+    void loadWorkspace();
+    if (showBenchmarks) void loadBenchmarks();
+  };
+
   const isEmptyNewPublisher = ctx.isAuthenticated && !loading && placements.length === 0;
+  const previewW = clampDimension(customWidth || 300, 100, 1200);
+  const previewH = clampDimension(customHeight || 250, 50, 1200);
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
       {/* KPI Glow Strip — strictly scoped to user's own spaces when logged in */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+      <div style={SAAS_KPI_GRID_STYLE}>
         <KpiGlowCard
           icon={<DollarSign className="w-4 h-4" />}
           label={ctx.isAuthenticated ? "My Estimated Revenue" : "Network Est. Revenue"}
@@ -502,90 +521,45 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       </div>
 
       {/* Navigation Tabs + Quick Actions */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+      <div style={SAAS_TAB_BAR_STYLE}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button
-            type="button"
+          <SaasTabButton
+            active={tab === "overview"}
+            accent="#34d399"
+            activeBg="rgba(16, 185, 129, 0.22)"
             onClick={() => setTab("overview")}
-            style={{
-              borderRadius: 10,
-              border: tab === "overview" ? "1px solid #34d399" : "1px solid #4f3b84",
-              padding: "9px 15px",
-              background: tab === "overview" ? "rgba(16, 185, 129, 0.22)" : "rgba(31,14,78,0.7)",
-              color: "#ffffff",
-              fontWeight: 700,
-              cursor: "pointer",
-              fontSize: 13.5,
-            }}
           >
             {ctx.isAuthenticated ? `My Ad Spaces & Stats (${placements.length})` : `Live Network Spaces (${placements.length})`}
-          </button>
-          <button
-            type="button"
+          </SaasTabButton>
+          <SaasTabButton
+            active={tab === "designer"}
+            accent="#34d399"
+            activeBg="rgba(16, 185, 129, 0.22)"
             onClick={() => setTab("designer")}
-            style={{
-              borderRadius: 10,
-              border: tab === "designer" ? "1px solid #34d399" : "1px solid #4f3b84",
-              padding: "9px 15px",
-              background: tab === "designer" ? "rgba(16, 185, 129, 0.22)" : "rgba(31,14,78,0.7)",
-              color: "#ffffff",
-              fontWeight: 700,
-              cursor: "pointer",
-              fontSize: 13.5,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-            }}
+            icon={<Maximize2 className="w-4 h-4" />}
           >
-            <Maximize2 className="w-4 h-4" />
             Custom Dimension Builder
-          </button>
+          </SaasTabButton>
           {ctx.isAuthenticated ? (
-            <button
-              type="button"
+            <SaasTabButton
+              active={tab === "settings"}
+              accent="#34d399"
+              activeBg="rgba(16, 185, 129, 0.22)"
               onClick={() => setTab("settings")}
-              style={{
-                borderRadius: 10,
-                border: tab === "settings" ? "1px solid #34d399" : "1px solid #4f3b84",
-                padding: "9px 15px",
-                background: tab === "settings" ? "rgba(16, 185, 129, 0.22)" : "rgba(31,14,78,0.7)",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor: "pointer",
-                fontSize: 13.5,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-              }}
+              icon={<Settings className="w-4 h-4" />}
             >
-              <Settings className="w-4 h-4" />
               Payout &amp; Site Settings
-            </button>
+            </SaasTabButton>
           ) : null}
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           {ctx.isAuthenticated ? (
-            <button
-              type="button"
+            <SaasBenchmarksToggle
+              active={showBenchmarks}
               onClick={() => setShowBenchmarks((v) => !v)}
-              style={{
-                borderRadius: 9,
-                border: showBenchmarks ? "1px solid #60a5fa" : "1px solid #5e499c",
-                padding: "8px 12px",
-                background: showBenchmarks ? "rgba(59,130,246,0.18)" : "transparent",
-                color: showBenchmarks ? "#bfdbfe" : "#d8ccec",
-                cursor: "pointer",
-                fontSize: 12.5,
-                fontWeight: 600,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-              }}
-            >
-              <BarChart3 className="w-3.5 h-3.5" />
-              {showBenchmarks ? "Hide Network Benchmarks" : "Compare Network Benchmarks"}
-            </button>
+              inactiveLabel="Compare Network Benchmarks"
+            />
           ) : null}
           <Link
             href="/marketplace/splits"
@@ -606,38 +580,12 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             <Split className="w-4 h-4" />
             Claim Solana Splits →
           </Link>
-          <button
-            type="button"
-            onClick={() => void loadWorkspace()}
-            style={{
-              borderRadius: 9,
-              border: "1px solid #5e499c",
-              padding: "8px 12px",
-              background: "transparent",
-              color: "#d8ccec",
-              cursor: "pointer",
-              fontSize: 12.5,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 5,
-            }}
-          >
-            <RefreshCw className="w-3.5 h-3.5" />
-            Refresh
-          </button>
+          <SaasRefreshButton onClick={handleRefreshAll} loading={loading} />
         </div>
       </div>
 
-      {actionNotice ? (
-        <div style={{ borderRadius: 10, border: "1px solid #34d399", background: "rgba(16,185,129,0.16)", padding: "11px 14px", color: "#a7f3d0", fontSize: 13.5 }}>
-          {actionNotice}
-        </div>
-      ) : null}
-      {error ? (
-        <div style={{ borderRadius: 10, border: "1px solid #f87171", background: "rgba(239, 68, 68, 0.14)", padding: "11px 14px", color: "#fecaca", fontSize: 13.5 }}>
-          {error}
-        </div>
-      ) : null}
+      <SaasBanner variant="success" message={actionNotice} />
+      <SaasBanner variant="error" message={error} />
 
       {tab === "overview" ? (
         <div style={{ display: "grid", gap: 18 }}>
@@ -681,60 +629,19 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               </div>
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-                <button
-                  type="button"
-                  onClick={() => setTab("designer")}
-                  style={{
-                    borderRadius: 10,
-                    border: "none",
-                    padding: "11px 18px",
-                    background: "#34d399",
-                    color: "#092119",
-                    fontWeight: 800,
-                    fontSize: 14,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
+                <SaasButton variant="primary" size="lg" accentBg="#34d399" accentColor="#092119" onClick={() => setTab("designer")}>
                   <Sparkles className="w-4 h-4" /> Create My First Ad Space →
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab("settings")}
-                  style={{
-                    borderRadius: 10,
-                    border: "1px solid #5e499c",
-                    padding: "11px 16px",
-                    background: "rgba(255,255,255,0.05)",
-                    color: "#f4ecd8",
-                    fontWeight: 700,
-                    fontSize: 13.5,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
-                >
+                </SaasButton>
+                <SaasButton variant="secondary" size="lg" onClick={() => setTab("settings")} style={{ fontWeight: 700 }}>
                   <Settings className="w-4 h-4" /> Set Site &amp; Payout Wallet
-                </button>
+                </SaasButton>
               </div>
             </div>
           ) : (
             <>
               {/* Visual Analytics Row: Area Trend + Donut Breakdown */}
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
-                <div
-                  style={{
-                    border: "1px solid rgba(139, 114, 214, 0.35)",
-                    borderRadius: 16,
-                    background: "rgba(25, 12, 66, 0.92)",
-                    padding: 18,
-                    display: "grid",
-                    gap: 10,
-                  }}
-                >
+              <div style={SAAS_TWO_COL_GRID_STYLE}>
+                <SaasCard style={{ display: "grid", gap: 10 }}>
                   <div>
                     <h2 style={{ margin: 0, fontSize: 16.5, color: "#ffffff" }}>
                       {ctx.isAuthenticated ? "My Daily Impressions & Revenue" : "Network Daily Impressions & Revenue"}
@@ -750,19 +657,9 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     accent="#34d399"
                     secondaryColor="#60a5fa"
                   />
-                </div>
+                </SaasCard>
 
-                <div
-                  style={{
-                    border: "1px solid rgba(139, 114, 214, 0.35)",
-                    borderRadius: 16,
-                    background: "rgba(25, 12, 66, 0.92)",
-                    padding: 18,
-                    display: "grid",
-                    gap: 12,
-                    alignContent: "start",
-                  }}
-                >
+                <SaasCard style={{ display: "grid", gap: 12, alignContent: "start" }}>
                   <div>
                     <h2 style={{ margin: 0, fontSize: 16.5, color: "#ffffff" }}>Traffic Share by Ad Space</h2>
                     <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
@@ -774,110 +671,81 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     centerValue={totals.impressions.toLocaleString()}
                     centerLabel="Total Views"
                   />
-                </div>
+                </SaasCard>
               </div>
 
               {/* Inline Custom Dimension Resize Drawer */}
               {editingSlot ? (
-                <form
-                  onSubmit={handleSaveResize}
-                  style={{
-                    border: "2px solid #34d399",
-                    borderRadius: 14,
-                    background: "rgba(18, 10, 52, 0.96)",
-                    padding: 18,
-                    display: "grid",
-                    gap: 12,
-                  }}
-                >
+                <form onSubmit={handleSaveResize} style={saasDrawerStyle("#34d399")}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <strong style={{ color: "#6ee7b7", fontSize: 14 }}>
                       Edit Ad Space: <code>{editingSlot.placementId}</code>
                     </strong>
-                    <button
-                      type="button"
-                      onClick={() => setEditingSlot(null)}
-                      style={{ border: "1px solid #5e499c", borderRadius: 7, padding: "4px 10px", background: "transparent", color: "#d8ccec", cursor: "pointer", fontSize: 12 }}
-                    >
+                    <SaasButton variant="ghost" onClick={() => setEditingSlot(null)}>
                       Cancel
-                    </button>
+                    </SaasButton>
                   </div>
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10 }}>
-                    <label style={{ display: "grid", gap: 4, fontSize: 12, color: "#e5dcf5" }}>
+                    <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
                       Ad Space Name
                       <input
                         required
                         type="text"
                         value={editingSlot.name}
                         onChange={(e) => setEditingSlot({ ...editingSlot, name: e.target.value })}
-                        style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+                        style={SAAS_INPUT_STYLE}
                       />
                     </label>
-                    <label style={{ display: "grid", gap: 4, fontSize: 12, color: "#e5dcf5" }}>
+                    <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
                       Width (100–1200 px)
                       <input
+                        required
                         type="number"
                         min={100}
                         max={1200}
-                        value={editingSlot.width}
-                        onChange={(e) => setEditingSlot({ ...editingSlot, width: Number(e.target.value) })}
-                        style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+                        value={editingSlot.width || ""}
+                        onChange={(e) => setEditingSlot({ ...editingSlot, width: e.target.value === "" ? 0 : Number(e.target.value) })}
+                        onBlur={() => setEditingSlot((prev) => prev ? { ...prev, width: clampDimension(prev.width || 300, 100, 1200) } : null)}
+                        style={SAAS_INPUT_STYLE}
                       />
                     </label>
-                    <label style={{ display: "grid", gap: 4, fontSize: 12, color: "#e5dcf5" }}>
+                    <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
                       Height (50–1200 px)
                       <input
+                        required
                         type="number"
                         min={50}
                         max={1200}
-                        value={editingSlot.height}
-                        onChange={(e) => setEditingSlot({ ...editingSlot, height: Number(e.target.value) })}
-                        style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+                        value={editingSlot.height || ""}
+                        onChange={(e) => setEditingSlot({ ...editingSlot, height: e.target.value === "" ? 0 : Number(e.target.value) })}
+                        onBlur={() => setEditingSlot((prev) => prev ? { ...prev, height: clampDimension(prev.height || 250, 50, 1200) } : null)}
+                        style={SAAS_INPUT_STYLE}
                       />
                     </label>
-                    <label style={{ display: "grid", gap: 4, fontSize: 12, color: "#e5dcf5" }}>
+                    <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
                       Minimum Floor CPM ($)
                       <input
+                        required
                         type="number"
                         min={0}
                         max={5000}
-                        step="0.25"
+                        step="0.01"
                         value={editingSlot.floorOverride}
                         onChange={(e) => setEditingSlot({ ...editingSlot, floorOverride: Number(e.target.value) })}
-                        style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+                        style={SAAS_INPUT_STYLE}
                       />
                     </label>
                   </div>
                   <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                    <button
-                      type="submit"
-                      disabled={savingResize}
-                      style={{
-                        borderRadius: 8,
-                        border: "none",
-                        padding: "8px 16px",
-                        background: "#34d399",
-                        color: "#092119",
-                        fontWeight: 800,
-                        cursor: "pointer",
-                      }}
-                    >
+                    <SaasButton type="submit" variant="primary" size="md" disabled={savingResize}>
                       {savingResize ? "Saving…" : "Save Changes"}
-                    </button>
+                    </SaasButton>
                   </div>
                 </form>
               ) : null}
 
               {/* Live Ad Space Table with Mini Dimension Previews + Full CRUD */}
-              <div
-                style={{
-                  border: "1px solid rgba(139, 114, 214, 0.35)",
-                  borderRadius: 16,
-                  background: "rgba(25, 12, 66, 0.92)",
-                  padding: 18,
-                  overflowX: "auto",
-                }}
-              >
+              <SaasCard overflowX>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12, flexWrap: "wrap", gap: 8 }}>
                   <div>
                     <h2 style={{ margin: 0, fontSize: 17, color: "#ffffff" }}>
@@ -889,110 +757,82 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                         : "Sign in to create and manage your own ad spaces"}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setTab("designer")}
-                    style={{
-                      borderRadius: 8,
-                      border: "none",
-                      padding: "7px 13px",
-                      background: "#34d399",
-                      color: "#092119",
-                      fontWeight: 800,
-                      fontSize: 12.5,
-                      cursor: "pointer",
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 5,
-                    }}
-                  >
+                  <SaasButton variant="primary" size="md" onClick={() => setTab("designer")}>
                     <Plus className="w-3.5 h-3.5" /> New Ad Space
-                  </button>
+                  </SaasButton>
                 </div>
 
                 {loading ? (
                   <div style={{ color: "#d8ccec", padding: 12 }}>Loading your publisher statistics…</div>
+                ) : placements.length === 0 ? (
+                  <div style={{ color: "#d8ccec", padding: 16, textAlign: "center", fontSize: 13.5 }}>
+                    No live network ad spaces reported yet. Try refreshing or create your own ad space.
+                  </div>
                 ) : (
-                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13, minWidth: 820 }}>
+                  <table style={{ ...SAAS_TABLE_STYLE, minWidth: 820 }}>
                     <thead>
-                      <tr style={{ borderBottom: "1px solid #4f3b84", color: "#b8a8e8", textAlign: "left" }}>
-                        <th style={{ padding: "8px 10px" }}>Ad Space</th>
-                        <th style={{ padding: "8px 10px" }}>Dimensions</th>
-                        <th style={{ padding: "8px 10px" }}>Status / Floor</th>
-                        <th style={{ padding: "8px 10px" }}>Impressions</th>
-                        <th style={{ padding: "8px 10px" }}>Clicks / CTR</th>
-                        <th style={{ padding: "8px 10px" }}>Est. Rev</th>
-                        <th style={{ padding: "8px 10px" }}>Actions</th>
+                      <tr style={SAAS_THEAD_ROW_STYLE}>
+                        <th style={SAAS_TH_STYLE}>Ad Space</th>
+                        <th style={SAAS_TH_STYLE}>Dimensions</th>
+                        <th style={SAAS_TH_STYLE}>Status / Floor</th>
+                        <th style={SAAS_TH_STYLE}>Impressions</th>
+                        <th style={SAAS_TH_STYLE}>Clicks / CTR</th>
+                        <th style={SAAS_TH_STYLE}>Est. Rev</th>
+                        <th style={SAAS_TH_STYLE}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>
                       {placements.map((p) => {
-                        const w = Number(p.width || (p.placementId.includes("leaderboard") ? 728 : 300));
-                        const h = Number(p.height || (p.placementId.includes("leaderboard") ? 90 : 250));
+                        const { width: w, height: h } = resolvePlacementDimensions(p);
                         const slotRev = (p.impressions / 1000) * DEFAULT_CPM_USD;
-                        const ctrDisplay = p.impressions > 0 ? `${((p.clicks / p.impressions) * 100).toFixed(2)}%` : "0.00%";
-                        const snippet = p.embedSnippet || buildEmbedSnippet(p.publisherId || "pub_panorama", p.placementId, apiUrl, w, h);
-                        const isOwned = ctx.isAuthenticated && Boolean(p.ownerWallet && (p.ownerWallet === ctx.ownerKey || p.ownerWallet === ctx.solanaWallet));
+                        const ctrDisplay = `${formatCtrPct(p.clicks, p.impressions)}%`;
+                        const snippet =
+                          p.embedSnippet ||
+                          buildEmbedSnippet({
+                            publisherId: p.publisherId || "pub_panorama",
+                            placementId: p.placementId,
+                            apiUrl,
+                            width: w,
+                            height: h,
+                          });
+                        const isOwned =
+                          ctx.isAuthenticated &&
+                          Boolean(p.ownerWallet && (p.ownerWallet === ctx.ownerKey || p.ownerWallet === ctx.solanaWallet));
                         const isActive = p.lifecycleStatus === "active";
                         return (
-                          <tr key={p.placementId} style={{ borderBottom: "1px solid rgba(255,255,255,0.07)" }}>
-                            <td style={{ padding: "10px" }}>
+                          <tr key={p.placementId} style={SAAS_TR_STYLE}>
+                            <td style={SAAS_TD_STYLE}>
                               <div style={{ fontWeight: 700, color: "#ffffff" }}>{p.name}</div>
                               <div style={{ fontSize: 11.5, color: "#b8a8e8" }}>
                                 <code>{p.placementId}</code>
                                 {p.partnerSiteUrl ? ` · ${p.partnerSiteUrl.replace(/^https?:\/\//, "")}` : ""}
                               </div>
                             </td>
-                            <td style={{ padding: "10px" }}>
+                            <td style={SAAS_TD_STYLE}>
                               <MiniDimensionThumb width={w} height={h} accent="#34d399" />
                             </td>
-                            <td style={{ padding: "10px" }}>
-                              <span
-                                style={{
-                                  display: "inline-block",
-                                  fontSize: 11,
-                                  fontWeight: 700,
-                                  padding: "2px 8px",
-                                  borderRadius: 999,
-                                  background: isActive ? "rgba(16,185,129,0.18)" : "rgba(245,158,11,0.18)",
-                                  color: isActive ? "#6ee7b7" : "#fcd34d",
-                                }}
-                              >
+                            <td style={SAAS_TD_STYLE}>
+                              <SaasStatusBadge tone={isActive ? "active" : "paused"}>
                                 {isActive ? "Active" : "Paused"}
-                              </span>
+                              </SaasStatusBadge>
                               <div style={{ fontSize: 11.5, color: "#b8a8e8", marginTop: 3 }}>
                                 Floor ${Number(p.floorOverride || 0).toFixed(2)} CPM
                               </div>
                             </td>
-                            <td style={{ padding: "10px", fontWeight: 700, color: "#ffffff" }}>
+                            <td style={{ ...SAAS_TD_STYLE, fontWeight: 700, color: "#ffffff" }}>
                               {p.impressions.toLocaleString()}
                               <div style={{ fontSize: 11, color: "#b8a8e8", fontWeight: 400 }}>
                                 {p.proofsVerified} PoI verified
                               </div>
                             </td>
-                            <td style={{ padding: "10px", color: "#e5dcf5" }}>
+                            <td style={{ ...SAAS_TD_STYLE, color: "#e5dcf5" }}>
                               {p.clicks.toLocaleString()} <span style={{ color: "#93c5fd" }}>({ctrDisplay})</span>
                             </td>
-                            <td style={{ padding: "10px", fontWeight: 700, color: "#6ee7b7" }}>${slotRev.toFixed(2)}</td>
-                            <td style={{ padding: "10px" }}>
+                            <td style={{ ...SAAS_TD_STYLE, fontWeight: 700, color: "#6ee7b7" }}>${slotRev.toFixed(2)}</td>
+                            <td style={SAAS_TD_STYLE}>
                               <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                                <button
-                                  type="button"
-                                  onClick={() => void handleCopySnippet(p.placementId, snippet)}
-                                  style={{
-                                    borderRadius: 7,
-                                    border: "1px solid #5e499c",
-                                    padding: "5px 9px",
-                                    background: "rgba(255,255,255,0.06)",
-                                    color: "#f4ecd8",
-                                    fontSize: 12,
-                                    cursor: "pointer",
-                                    display: "inline-flex",
-                                    alignItems: "center",
-                                    gap: 5,
-                                  }}
-                                >
-                                  {copiedId === p.placementId ? (
+                                <SaasButton onClick={() => void copy(snippet, p.placementId)}>
+                                  {isCopied(p.placementId) ? (
                                     <>
                                       <Check className="w-3.5 h-3.5 text-emerald-400" /> Copied
                                     </>
@@ -1001,11 +841,10 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                                       <Copy className="w-3.5 h-3.5" /> Embed
                                     </>
                                   )}
-                                </button>
+                                </SaasButton>
                                 {isOwned ? (
                                   <>
-                                    <button
-                                      type="button"
+                                    <SaasButton
                                       onClick={() =>
                                         setEditingSlot({
                                           placementId: p.placementId,
@@ -1016,59 +855,30 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                                         })
                                       }
                                       style={{
-                                        borderRadius: 7,
                                         border: "1px solid #34d399",
-                                        padding: "5px 9px",
                                         background: "rgba(16,185,129,0.12)",
                                         color: "#6ee7b7",
-                                        fontSize: 12,
-                                        cursor: "pointer",
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        gap: 4,
                                       }}
                                     >
                                       <SlidersHorizontal className="w-3 h-3" /> Edit
-                                    </button>
-                                    <button
-                                      type="button"
+                                    </SaasButton>
+                                    <SaasButton
+                                      variant="warning"
                                       disabled={busySlotId === p.placementId}
                                       onClick={() => void handleToggleStatus(p)}
-                                      style={{
-                                        borderRadius: 7,
-                                        border: "1px solid #fbbf24",
-                                        padding: "5px 9px",
-                                        background: "rgba(245,158,11,0.12)",
-                                        color: "#fcd34d",
-                                        fontSize: 12,
-                                        cursor: "pointer",
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        gap: 4,
-                                      }}
                                     >
                                       {isActive ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                                       {isActive ? "Pause" : "Resume"}
-                                    </button>
-                                    <button
-                                      type="button"
+                                    </SaasButton>
+                                    <SaasButton
+                                      variant="danger"
                                       disabled={busySlotId === p.placementId}
                                       onClick={() => void handleDeleteSpace(p)}
                                       title="Delete ad space"
-                                      style={{
-                                        borderRadius: 7,
-                                        border: "1px solid rgba(248,113,113,0.5)",
-                                        padding: "5px 8px",
-                                        background: "rgba(239,68,68,0.12)",
-                                        color: "#fca5a5",
-                                        fontSize: 12,
-                                        cursor: "pointer",
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                      }}
+                                      aria-label={`Delete ${p.name}`}
                                     >
                                       <Trash2 className="w-3 h-3" />
-                                    </button>
+                                    </SaasButton>
                                   </>
                                 ) : null}
                               </div>
@@ -1079,21 +889,15 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     </tbody>
                   </table>
                 )}
-              </div>
+              </SaasCard>
             </>
           )}
 
           {/* Optional Network Benchmarks Panel (OFF by default for signed-in publishers) */}
-          {ctx.isAuthenticated && showBenchmarks && networkBenchmarks ? (
-            <div
-              style={{
-                border: "1px dashed rgba(96, 165, 250, 0.55)",
-                borderRadius: 16,
-                background: "rgba(14, 18, 56, 0.85)",
-                padding: 18,
-                display: "grid",
-                gap: 10,
-              }}
+          {ctx.isAuthenticated && showBenchmarks ? (
+            <SaasCard
+              dashedAccent="rgba(96, 165, 250, 0.55)"
+              style={{ background: "rgba(14, 18, 56, 0.85)", display: "grid", gap: 10 }}
             >
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <div>
@@ -1101,44 +905,39 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     Optional Live Network Reference (Not Your Account)
                   </span>
                   <h3 style={{ margin: "2px 0 0", fontSize: 16, color: "#ffffff" }}>
-                    Panorama Network Benchmarks · {(networkBenchmarks.totals?.impressions || 0).toLocaleString()} total impressions · {(networkBenchmarks.totals?.clicks || 0).toLocaleString()} clicks
+                    Panorama Network Benchmarks
+                    {networkBenchmarks
+                      ? ` · ${(networkBenchmarks.totals?.impressions || 0).toLocaleString()} total impressions · ${(networkBenchmarks.totals?.clicks || 0).toLocaleString()} clicks`
+                      : ""}
                   </h3>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowBenchmarks(false)}
-                  style={{ borderRadius: 8, border: "1px solid #5e499c", padding: "5px 10px", background: "transparent", color: "#d8ccec", fontSize: 12, cursor: "pointer" }}
-                >
+                <SaasButton variant="ghost" onClick={() => setShowBenchmarks(false)}>
                   Close Benchmarks
-                </button>
+                </SaasButton>
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
-                {(networkBenchmarks.placements || []).slice(0, 6).map((b) => (
-                  <div key={b.placementId} style={{ borderRadius: 10, background: "rgba(10,5,30,0.7)", border: "1px solid rgba(255,255,255,0.08)", padding: 12 }}>
-                    <div style={{ fontWeight: 700, color: "#ffffff", fontSize: 13 }}>{b.name}</div>
-                    <div style={{ fontSize: 12, color: "#93c5fd", marginTop: 4 }}>
-                      {b.impressions.toLocaleString()} views · {b.clicks.toLocaleString()} clicks · {b.width || 300}×{b.height || 250} px
+              {loadingBenchmarks ? (
+                <div style={{ fontSize: 13, color: "#d8ccec" }}>Loading live network benchmarks…</div>
+              ) : benchmarksError ? (
+                <div style={{ fontSize: 13, color: "#fca5a5" }}>{benchmarksError}</div>
+              ) : (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                  {(networkBenchmarks?.placements || []).slice(0, 6).map((b) => (
+                    <div key={b.placementId} style={{ borderRadius: 10, background: "rgba(10,5,30,0.7)", border: "1px solid rgba(255,255,255,0.08)", padding: 12 }}>
+                      <div style={{ fontWeight: 700, color: "#ffffff", fontSize: 13 }}>{b.name}</div>
+                      <div style={{ fontSize: 12, color: "#93c5fd", marginTop: 4 }}>
+                        {b.impressions.toLocaleString()} views · {b.clicks.toLocaleString()} clicks · {b.width || 300}×{b.height || 250} px
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+                  ))}
+                </div>
+              )}
+            </SaasCard>
           ) : null}
         </div>
       ) : tab === "designer" ? (
         /* Custom Ad-Space Dimension Builder Tab */
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 16, alignItems: "start" }}>
-          <form
-            onSubmit={handleCreateCustomSpace}
-            style={{
-              border: "1px solid rgba(139, 114, 214, 0.4)",
-              borderRadius: 16,
-              background: "rgba(25, 12, 66, 0.94)",
-              padding: 20,
-              display: "grid",
-              gap: 14,
-            }}
-          >
+        <div style={{ ...SAAS_TWO_COL_GRID_STYLE, gap: 16, alignItems: "start" }}>
+          <form onSubmit={handleCreateCustomSpace} style={SAAS_FORM_CARD_STYLE}>
             <div>
               <h2 style={{ margin: "0 0 4px 0", fontSize: 18, color: "#ffffff" }}>Create Custom-Dimension Ad Space</h2>
               <p style={{ margin: 0, fontSize: 13, color: "#d8ccec" }}>
@@ -1154,7 +953,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               </span>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
                 {DIMENSION_PRESETS.map((preset) => {
-                  const isActive = customWidth === preset.w && customHeight === preset.h;
+                  const isActive = previewW === preset.w && previewH === preset.h;
                   return (
                     <button
                       key={preset.label}
@@ -1183,16 +982,16 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
             {/* Custom Sliders + Exact Pixel Inputs */}
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-              <label style={{ display: "grid", gap: 6, fontSize: 12.5, color: "#e8dff7" }}>
+              <label style={{ ...SAAS_LABEL_STYLE, gap: 6 }}>
                 <span>
-                  Width: <strong style={{ color: "#6ee7b7" }}>{customWidth} px</strong>
+                  Width: <strong style={{ color: "#6ee7b7" }}>{previewW} px</strong>
                 </span>
                 <input
                   type="range"
                   min={100}
                   max={1200}
                   step={10}
-                  value={customWidth}
+                  value={previewW}
                   onChange={(e) => setCustomWidth(Number(e.target.value))}
                 />
                 <input
@@ -1200,22 +999,23 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   type="number"
                   min={100}
                   max={1200}
-                  value={customWidth}
-                  onChange={(e) => setCustomWidth(Math.min(1200, Math.max(100, Number(e.target.value) || 100)))}
-                  style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+                  value={customWidth || ""}
+                  onChange={(e) => setCustomWidth(e.target.value === "" ? 0 : Number(e.target.value))}
+                  onBlur={() => setCustomWidth((w) => clampDimension(w || 300, 100, 1200))}
+                  style={SAAS_INPUT_STYLE}
                 />
               </label>
 
-              <label style={{ display: "grid", gap: 6, fontSize: 12.5, color: "#e8dff7" }}>
+              <label style={{ ...SAAS_LABEL_STYLE, gap: 6 }}>
                 <span>
-                  Height: <strong style={{ color: "#6ee7b7" }}>{customHeight} px</strong>
+                  Height: <strong style={{ color: "#6ee7b7" }}>{previewH} px</strong>
                 </span>
                 <input
                   type="range"
                   min={50}
                   max={1200}
                   step={10}
-                  value={customHeight}
+                  value={previewH}
                   onChange={(e) => setCustomHeight(Number(e.target.value))}
                 />
                 <input
@@ -1223,15 +1023,16 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   type="number"
                   min={50}
                   max={1200}
-                  value={customHeight}
-                  onChange={(e) => setCustomHeight(Math.min(1200, Math.max(50, Number(e.target.value) || 50)))}
-                  style={{ padding: "8px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+                  value={customHeight || ""}
+                  onChange={(e) => setCustomHeight(e.target.value === "" ? 0 : Number(e.target.value))}
+                  onBlur={() => setCustomHeight((h) => clampDimension(h || 250, 50, 1200))}
+                  style={SAAS_INPUT_STYLE}
                 />
               </label>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 10 }}>
-              <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+              <label style={SAAS_LABEL_STYLE}>
                 Ad Space Name *
                 <input
                   required
@@ -1239,29 +1040,25 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   value={siteName}
                   onChange={(e) => setSiteName(e.target.value)}
                   placeholder="e.g. Article Sidebar Slot"
-                  style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+                  style={SAAS_INPUT_LG_STYLE}
                 />
               </label>
-              <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+              <label style={SAAS_LABEL_STYLE}>
                 Website Domain
                 <input
                   type="text"
                   value={siteDomain}
                   onChange={(e) => setSiteDomain(e.target.value)}
                   placeholder="yourstore.com"
-                  style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+                  style={SAAS_INPUT_LG_STYLE}
                 />
               </label>
             </div>
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-              <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+              <label style={SAAS_LABEL_STYLE}>
                 Site Category
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
-                >
+                <select value={category} onChange={(e) => setCategory(e.target.value)} style={SAAS_INPUT_LG_STYLE}>
                   <option value="Media & News">Media &amp; News</option>
                   <option value="Ecommerce & Retail">Ecommerce &amp; Retail</option>
                   <option value="Crypto & Web3">Crypto &amp; Web3</option>
@@ -1269,49 +1066,36 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   <option value="SaaS & Tech">SaaS &amp; Tech</option>
                 </select>
               </label>
-              <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+              <label style={SAAS_LABEL_STYLE}>
                 Minimum Floor Price (CPM $)
                 <input
                   type="number"
                   min={0}
                   max={5000}
-                  step="0.25"
+                  step="0.01"
                   value={floorCpm}
                   onChange={(e) => setFloorCpm(e.target.value)}
-                  style={{ padding: "9px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+                  style={SAAS_INPUT_LG_STYLE}
                 />
               </label>
             </div>
 
             {createError ? <div style={{ color: "#fca5a5", fontSize: 13 }}>{createError}</div> : null}
 
-            <button
-              type="submit"
-              disabled={creatingSpace}
-              style={{
-                borderRadius: 10,
-                border: "none",
-                padding: "11px 16px",
-                background: "#34d399",
-                color: "#092119",
-                fontWeight: 800,
-                fontSize: 14,
-                cursor: creatingSpace ? "not-allowed" : "pointer",
-              }}
-            >
+            <SaasButton type="submit" variant="primary" size="lg" disabled={creatingSpace}>
               {creatingSpace
                 ? "Creating Ad Space…"
                 : ctx.isAuthenticated
-                  ? `Create ${customWidth}×${customHeight} Ad Space & Generate Embed →`
+                  ? `Create ${previewW}×${previewH} Ad Space & Generate Embed →`
                   : "Sign in with Privy to Save Ad Space →"}
-            </button>
+            </SaasButton>
           </form>
 
           {/* Live Scaled Visual Blueprint + Generated Embed Box */}
           <div style={{ display: "grid", gap: 14 }}>
             <AdDimensionBlueprint
-              width={customWidth}
-              height={customHeight}
+              width={previewW}
+              height={previewH}
               siteLabel={siteDomain || siteName || "yoursite.com"}
               accent="#34d399"
             />
@@ -1332,38 +1116,16 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     <Code2 className="w-4 h-4" /> Live Embed Ready ({createdSnippet.width}×{createdSnippet.height})
                   </strong>
                   <div style={{ display: "flex", gap: 6 }}>
-                    <button
-                      type="button"
-                      onClick={() => void handleCopySnippet("new-slot", createdSnippet.snippet)}
-                      style={{
-                        borderRadius: 8,
-                        border: "none",
-                        padding: "6px 11px",
-                        background: "#34d399",
-                        color: "#092119",
-                        fontWeight: 800,
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {copiedId === "new-slot" ? "Copied!" : "Copy HTML"}
-                    </button>
-                    <button
-                      type="button"
+                    <SaasButton variant="primary" onClick={() => void copy(createdSnippet.snippet, "new-slot")}>
+                      {isCopied("new-slot") ? "Copied!" : "Copy HTML"}
+                    </SaasButton>
+                    <SaasButton
+                      variant="ghost"
                       onClick={() => setTab("overview")}
-                      style={{
-                        borderRadius: 8,
-                        border: "1px solid #34d399",
-                        padding: "6px 11px",
-                        background: "transparent",
-                        color: "#a7f3d0",
-                        fontWeight: 700,
-                        fontSize: 12,
-                        cursor: "pointer",
-                      }}
+                      style={{ border: "1px solid #34d399", color: "#a7f3d0", fontWeight: 700 }}
                     >
                       View in My Spaces →
-                    </button>
+                    </SaasButton>
                   </div>
                 </div>
                 <pre
@@ -1385,18 +1147,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         </div>
       ) : (
         /* Publisher Profile & Payout Wallet Settings Tab */
-        <form
-          onSubmit={handleSaveProfile}
-          style={{
-            border: "1px solid rgba(139, 114, 214, 0.4)",
-            borderRadius: 16,
-            background: "rgba(25, 12, 66, 0.94)",
-            padding: 22,
-            display: "grid",
-            gap: 14,
-            maxWidth: 680,
-          }}
-        >
+        <form onSubmit={handleSaveProfile} style={{ ...SAAS_FORM_CARD_STYLE, padding: 22, maxWidth: 680 }}>
           <div>
             <h2 style={{ margin: "0 0 4px 0", fontSize: 18, color: "#ffffff" }}>Publisher Profile &amp; Solana Payout Wallet</h2>
             <p style={{ margin: 0, fontSize: 13, color: "#d8ccec" }}>
@@ -1404,36 +1155,36 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </p>
           </div>
 
-          <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+          <label style={SAAS_LABEL_STYLE}>
             Publication / Store Name
             <input
               type="text"
               value={pubName}
               onChange={(e) => setPubName(e.target.value)}
               placeholder="e.g. Daily Solana Digest"
-              style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+              style={SAAS_INPUT_LG_STYLE}
             />
           </label>
 
-          <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+          <label style={SAAS_LABEL_STYLE}>
             Primary Website URL (https://)
             <input
               type="url"
               value={pubWebsite}
               onChange={(e) => setPubWebsite(e.target.value)}
               placeholder="https://yoursite.com"
-              style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }}
+              style={SAAS_INPUT_LG_STYLE}
             />
           </label>
 
-          <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+          <label style={SAAS_LABEL_STYLE}>
             Solana Payout Wallet Address
             <input
               type="text"
               value={payoutWallet}
               onChange={(e) => setPayoutWallet(e.target.value)}
               placeholder={ctx.solanaWallet || "Your Solana wallet address"}
-              style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff", fontFamily: "monospace" }}
+              style={{ ...SAAS_INPUT_LG_STYLE, fontFamily: "monospace" }}
             />
             <span style={{ fontSize: 11.5, color: "#b8a8e8" }}>
               Defaults to your Privy embedded Solana wallet ({ctx.solanaWallet || "created automatically"}).
@@ -1444,61 +1195,16 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           {profileError ? <div style={{ color: "#fca5a5", fontSize: 13 }}>{profileError}</div> : null}
 
           <div>
-            <button
-              type="submit"
-              disabled={savingProfile}
-              style={{
-                borderRadius: 10,
-                border: "none",
-                padding: "10px 18px",
-                background: "#34d399",
-                color: "#092119",
-                fontWeight: 800,
-                fontSize: 13.5,
-                cursor: savingProfile ? "not-allowed" : "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-              }}
-            >
+            <SaasButton type="submit" variant="primary" size="lg" disabled={savingProfile} style={{ fontSize: 13.5 }}>
               <Save className="w-4 h-4" />
               {savingProfile ? "Saving…" : "Save Publisher Settings"}
-            </button>
+            </SaasButton>
           </div>
         </form>
       )}
 
       {/* Original Platform Tools Strip — Zero Functionality Lost */}
-      <div
-        style={{
-          border: "1px solid rgba(139, 114, 214, 0.28)",
-          borderRadius: 14,
-          background: "rgba(17, 8, 46, 0.82)",
-          padding: "14px 16px",
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 10,
-          fontSize: 12.5,
-        }}
-      >
-        <span style={{ color: "#b8a8e8", fontWeight: 600 }}>Full On-Chain &amp; Original Publisher Tools:</span>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <Link href="/marketplace/self-serve" style={{ color: "#f4ecd8", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <Store className="w-3.5 h-3.5" /> Wallet Self-Serve Portal
-          </Link>
-          <Link href="/marketplace/splits" style={{ color: "#6ee7b7", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <Split className="w-3.5 h-3.5" /> Solana Revenue Splits
-          </Link>
-          <Link href="/marketplace/protocol-status" style={{ color: "#93c5fd", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <Activity className="w-3.5 h-3.5" /> Protocol Status &amp; PoI
-          </Link>
-          <Link href="/demo" style={{ color: "#c4b5fd", textDecoration: "none" }}>
-            Live Embed Demo →
-          </Link>
-        </div>
-      </div>
+      <SaasToolsStrip heading="Full On-Chain & Original Publisher Tools:" links={PUBLISHER_TOOL_LINKS} />
     </div>
   );
 }

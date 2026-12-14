@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useId, useMemo, useState } from "react";
 
 export interface TrendPoint {
   label: string;
@@ -146,9 +146,10 @@ export function AreaTrendChart({
   valueSuffix?: string;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const rawId = useId();
   const gradId = useMemo(
-    () => `grad_${accent.replace(/[^a-z0-9]/gi, "")}_${primaryLabel.replace(/[^a-z0-9]/gi, "")}`,
-    [accent, primaryLabel]
+    () => `grad_${rawId.replace(/[^a-z0-9]/gi, "")}_${accent.replace(/[^a-z0-9]/gi, "")}`,
+    [rawId, accent]
   );
 
   const safePoints = useMemo(
@@ -234,10 +235,10 @@ export function AreaTrendChart({
           >
             <strong style={{ color: accent }}>{activeCoord.point.label}</strong>:{" "}
             {valuePrefix}
-            {activeCoord.point.primary.toLocaleString()}
+            {Number(activeCoord.point.primary || 0).toLocaleString()}
             {valueSuffix}
             {secondaryLabel !== undefined && activeCoord.point.secondary !== undefined
-              ? ` · ${activeCoord.point.secondary.toLocaleString()} ${secondaryLabel.toLowerCase()}`
+              ? ` · ${Number(activeCoord.point.secondary || 0).toLocaleString()} ${secondaryLabel.toLowerCase()}`
               : ""}
             {activeCoord.point.subLabel ? ` · ${activeCoord.point.subLabel}` : ""}
           </div>

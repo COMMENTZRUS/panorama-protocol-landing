@@ -4,7 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
-import { Check, Clapperboard, Globe, Megaphone, Sparkles } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
+import { SaasRoleIcon } from "@/components/saas/saasUi";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
 import {
   SAAS_ROLES,
@@ -24,13 +25,11 @@ interface Props {
   initialRole?: SaasRole;
 }
 
-function RoleIcon({ role }: { role: SaasRole }) {
-  if (role === "publisher") return <Globe className="w-5 h-5" />;
-  if (role === "advertiser") return <Megaphone className="w-5 h-5" />;
-  return <Clapperboard className="w-5 h-5" />;
-}
-
-function PrivyRoleAuthCard({ mode, selectedRole, onSelectRole }: {
+function PrivyRoleAuthCard({
+  mode,
+  selectedRole,
+  onSelectRole,
+}: {
   mode: Mode;
   selectedRole: SaasRole;
   onSelectRole: (r: SaasRole) => void;
@@ -64,7 +63,15 @@ function PrivyRoleAuthCard({ mode, selectedRole, onSelectRole }: {
           padding: 24,
         }}
       >
-        <div style={{ fontSize: 13, color: roleMeta.badgeText, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+        <div
+          style={{
+            fontSize: 13,
+            color: roleMeta.badgeText,
+            fontWeight: 700,
+            textTransform: "uppercase",
+            letterSpacing: "0.06em",
+          }}
+        >
           Signed in with Privy
         </div>
         <h2 style={{ margin: 0, color: "#ffffff", fontSize: 22 }}>
@@ -96,7 +103,7 @@ function PrivyRoleAuthCard({ mode, selectedRole, onSelectRole }: {
             type="button"
             onClick={() => {
               clearSaasSessionUi();
-              void logout();
+              void logout().catch(() => {});
             }}
             style={{
               borderRadius: 9,
@@ -191,7 +198,7 @@ function PrivyRoleAuthCard({ mode, selectedRole, onSelectRole }: {
                       fontSize: 16,
                     }}
                   >
-                    <RoleIcon role={role.id} />
+                    <SaasRoleIcon role={role.id} size="md" />
                     <span style={{ color: "#ffffff" }}>{role.label}</span>
                   </div>
                   <span
@@ -303,49 +310,10 @@ function PrivyRoleAuthCard({ mode, selectedRole, onSelectRole }: {
               : `Log in to ${roleMeta.label} Dashboard →`}
         </button>
 
-        {ready && authenticated ? (
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
-            <p style={{ margin: 0, color: "#d8ccec", fontSize: 13.5 }}>
-              Signed in as <strong>{getPrivyDisplayLabel(user)}</strong> — opening your {roleMeta.label} dashboard…
-            </p>
-            <div style={{ display: "flex", gap: 8 }}>
-              <Link
-                href={roleMeta.href}
-                style={{
-                  borderRadius: 8,
-                  padding: "7px 12px",
-                  background: roleMeta.accent,
-                  color: "#120829",
-                  fontWeight: 700,
-                  fontSize: 13,
-                  textDecoration: "none",
-                }}
-              >
-                Open Dashboard
-              </Link>
-              <button
-                type="button"
-                onClick={() => void logout()}
-                style={{
-                  borderRadius: 8,
-                  border: "1px solid #6a56a4",
-                  padding: "7px 12px",
-                  background: "transparent",
-                  color: "#f4ecd8",
-                  cursor: "pointer",
-                  fontSize: 13,
-                }}
-              >
-                Log out
-              </button>
-            </div>
-          </div>
-        ) : (
-          <p style={{ margin: 0, color: "#c9bce9", fontSize: 13, lineHeight: 1.45 }}>
-            No crypto wallet required — sign up with your email and Privy automatically sets up a secure Solana payout
-            wallet in the background. Already have Phantom or Solflare? You can connect that too.
-          </p>
-        )}
+        <p style={{ margin: 0, color: "#c9bce9", fontSize: 13, lineHeight: 1.45 }}>
+          No crypto wallet required — sign up with your email and Privy automatically sets up a secure Solana payout
+          wallet in the background. Already have Phantom or Solflare? You can connect that too.
+        </p>
       </div>
     </div>
   );

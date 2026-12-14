@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SAAS_AUTH_EVENT, SAAS_ROLE_MAP, getSaasSessionUi } from "@/lib/saasRoles";
+import { sanitizeNavHref } from "@/lib/security";
 
 const LEARN_ROUTES = [
   { href: "/about", label: "How It Works" },
@@ -17,6 +18,7 @@ const LEARN_ROUTES = [
 export default function SiteNav({ authOverride = null } = {}) {
   const pathname = usePathname() || "/";
   const [storedAuth, setStoredAuth] = useState(null);
+  const dropdownRef = useRef(null);
 
   useEffect(() => {
     const sync = () => setStoredAuth(getSaasSessionUi());
@@ -29,7 +31,38 @@ export default function SiteNav({ authOverride = null } = {}) {
     };
   }, [pathname]);
 
+  const closeDropdown = () => {
+    if (dropdownRef.current?.open) {
+      dropdownRef.current.open = false;
+    }
+  };
+
+  useEffect(() => {
+    closeDropdown();
+  }, [pathname]);
+
+  useEffect(() => {
+    const onPointerDown = (event) => {
+      const el = dropdownRef.current;
+      if (el?.open && !el.contains(event.target)) {
+        el.open = false;
+      }
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        closeDropdown();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
   const isActive = (href) => pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+  const isLearnActive = LEARN_ROUTES.some((item) => isActive(item.href));
 
   const resolvedAuth =
     authOverride !== null
@@ -43,6 +76,8 @@ export default function SiteNav({ authOverride = null } = {}) {
             onLogout: null,
           }
         : { authenticated: false };
+
+  const safeRoleHref = sanitizeNavHref(resolvedAuth.roleHref) || "/saas/publisher";
 
   const shortLabel =
     resolvedAuth.displayLabel && resolvedAuth.displayLabel.length > 22
@@ -66,11 +101,20 @@ export default function SiteNav({ authOverride = null } = {}) {
           <Link href="/marketplace" className={isActive("/marketplace") ? "site-nav__link--active" : undefined}>
             Marketplace
           </Link>
-          <details className="site-nav__dropdown">
-            <summary className="site-nav__dropdown-trigger">Learn ▾</summary>
+          <details ref={dropdownRef} className="site-nav__dropdown">
+            <summary
+              className={`site-nav__dropdown-trigger${isLearnActive ? " site-nav__link--active" : ""}`}
+            >
+              Learn ▾
+            </summary>
             <div className="site-nav__dropdown-menu">
               {LEARN_ROUTES.map((item) => (
-                <Link key={item.href} href={item.href}>
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={closeDropdown}
+                  className={isActive(item.href) ? "site-nav__link--active" : undefined}
+                >
                   {item.label}
                 </Link>
               ))}
@@ -86,7 +130,7 @@ export default function SiteNav({ authOverride = null } = {}) {
           {resolvedAuth.authenticated ? (
             <>
               <Link
-                href={resolvedAuth.roleHref || "/saas/publisher"}
+                href={safeRoleHref}
                 className="site-nav__cta"
                 title={`Signed in as ${resolvedAuth.displayLabel || "Panorama Member"}`}
               >
@@ -96,16 +140,7 @@ export default function SiteNav({ authOverride = null } = {}) {
                 <button
                   type="button"
                   onClick={() => void resolvedAuth.onLogout()}
-                  style={{
-                    borderRadius: 999,
-                    border: "1px solid rgba(255,255,255,0.28)",
-                    padding: "6px 12px",
-                    background: "transparent",
-                    color: "#f4ecd8",
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
+                  className="rounded-full border border-white/30 bg-transparent px-3 py-1.5 text-xs font-semibold text-[#f4ecd8] hover:bg-white/10 transition cursor-pointer whitespace-nowrap"
                 >
                   Log out
                 </button>

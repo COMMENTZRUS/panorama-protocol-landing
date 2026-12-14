@@ -7,8 +7,16 @@ import { usePrivy } from "@privy-io/react-auth";
 import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
 import { AuthForm } from "@/components/saas/AuthForm";
+import { SAAS_PAGE_MAIN_STYLE } from "@/components/saas/saasUi";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
-import { SAAS_ROLES, SAAS_ROLE_MAP, clearSaasSessionUi, getSavedSaasRole, saveSaasRole } from "@/lib/saasRoles";
+import {
+  SAAS_ROLES,
+  SAAS_ROLE_MAP,
+  clearSaasSessionUi,
+  getPrivyDisplayLabel,
+  getSavedSaasRole,
+  saveSaasRole,
+} from "@/lib/saasRoles";
 
 function SaasRouterContent() {
   const router = useRouter();
@@ -38,8 +46,7 @@ function SaasRouterContent() {
     <section style={{ maxWidth: 960, margin: "0 auto", padding: "clamp(18px, 4vw, 28px)" }}>
       <h1 style={{ fontSize: 28, margin: "0 0 8px 0", color: "#f4ecd8" }}>Choose your Panorama Dashboard</h1>
       <p style={{ margin: "0 0 20px 0", color: "#d8ccec" }}>
-        Signed in as <strong>{user?.email?.address || user?.wallet?.address || "authenticated user"}</strong>. Pick
-        which workspace you want to open:
+        Signed in as <strong>{getPrivyDisplayLabel(user)}</strong>. Pick which workspace you want to open:
       </p>
       <div
         style={{
@@ -75,7 +82,7 @@ function SaasRouterContent() {
         type="button"
         onClick={() => {
           clearSaasSessionUi();
-          void logout();
+          void logout().catch(() => {});
         }}
         style={{
           border: "1px solid #6d58a8",
@@ -97,17 +104,7 @@ export default function SaasHome() {
   const privyConfigured = usePrivyConfigured();
 
   return (
-    <main
-      style={{
-        padding: 0,
-        maxWidth: 1180,
-        width: "100%",
-        minWidth: 0,
-        margin: "0 auto",
-        minHeight: "100vh",
-        boxSizing: "border-box",
-      }}
-    >
+    <main style={SAAS_PAGE_MAIN_STYLE}>
       <Header />
       {privyConfigured ? (
         <SaasRouterContent />

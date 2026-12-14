@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Activity,
@@ -10,7 +10,6 @@ import {
   DollarSign,
   ExternalLink,
   Film,
-  RefreshCw,
   Save,
   Search,
   Send,
@@ -26,44 +25,38 @@ import {
   DonutBreakdownChart,
   KpiGlowCard,
 } from "@/components/saas/DashboardCharts";
+import {
+  SAAS_FORM_CARD_STYLE,
+  SAAS_INPUT_LG_STYLE,
+  SAAS_KPI_GRID_STYLE,
+  SAAS_LABEL_STYLE,
+  SAAS_SUBCARD_STYLE,
+  SAAS_TAB_BAR_STYLE,
+  SAAS_TWO_COL_GRID_STYLE,
+  SaasBanner,
+  SaasButton,
+  SaasCard,
+  SaasFilterPill,
+  SaasRangeControl,
+  SaasRefreshButton,
+  SaasStatusBadge,
+  SaasTabButton,
+  SaasToolsStrip,
+  saasDrawerStyle,
+} from "@/components/saas/saasUi";
+import {
+  AccountProfile,
+  RfvRequestItem,
+  RfvSubmissionItem,
+  buildOwnerBody,
+  buildOwnerQuery,
+  getErrorMessage,
+  saasFetchJson,
+} from "@/lib/saasApi";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
 import { sanitizeExternalUrl } from "@/lib/security";
 
-export interface RfvRequestItem {
-  id: string;
-  brandName: string;
-  title: string;
-  category: string;
-  format: string;
-  durationSec: number;
-  bountyUsd: number;
-  revShareBps: number;
-  currency: string;
-  brief: string;
-  deliverables: string[];
-  referenceUrl: string | null;
-  deadline: string;
-  slotsAvailable: number;
-  status: string;
-  ownerKey: string;
-  submissionCount: number;
-  createdAt: string;
-}
-
-export interface RfvSubmissionItem {
-  id: string;
-  rfvId: string;
-  rfvTitle: string;
-  brandName: string;
-  bountyUsd: number;
-  creatorKey: string;
-  creatorHandle: string;
-  videoUrl: string;
-  pitchNote: string;
-  payoutWallet: string | null;
-  status: "submitted" | "approved" | "revision_requested" | "rejected";
-  createdAt: string;
-}
+export type { RfvRequestItem, RfvSubmissionItem };
 
 const CATEGORIES = [
   "All",
@@ -75,7 +68,13 @@ const CATEGORIES = [
 ];
 
 const FORMAT_FILTERS = ["All", "9:16 Vertical", "16:9 Landscape", "1:1 Square"];
-const DONUT_COLORS = ["#f472b6", "#34d399", "#60a5fa", "#fbbf24", "#a78bfa"];
+const CREATOR_DONUT_COLORS = ["#f472b6", "#34d399", "#60a5fa", "#fbbf24", "#a78bfa"];
+
+const CREATOR_TOOL_LINKS = [
+  { href: "/marketplace/splits", label: "Claim Creator Solana Splits", color: "#6ee7b7", icon: <Split className="w-3.5 h-3.5" /> },
+  { href: "/ad-network", label: "UGC Ad Network Overview", color: "#f9a8d4" },
+  { href: "/demo", label: "Live Video & Display Demo", color: "#93c5fd", icon: <Activity className="w-3.5 h-3.5" /> },
+];
 
 function statusMeta(status: string): { bg: string; color: string; label: string; step: number } {
   if (status === "approved") {
@@ -118,6 +117,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileNotice, setProfileNotice] = useState<string | null>(null);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const syncedOwnerRef = useRef<string>("");
 
   // Active submission drawer state
   const [selectedRfv, setSelectedRfv] = useState<RfvRequestItem | null>(null);
@@ -128,68 +128,88 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [busySubId, setBusySubId] = useState<string | null>(null);
 
+  // Reset auth-only state on logout; initialize payout wallet & handle once per account without clobbering edits
   useEffect(() => {
-    if (ctx.solanaWallet && !payoutWallet) {
-      setPayoutWallet(ctx.solanaWallet);
+    if (!ctx.isAuthenticated) {
+      syncedOwnerRef.current = "";
+      setTab((prev) => (prev === "profile" ? "rfv" : prev));
+      setDisplayName("");
+      setCreatorHandle("");
+      setPortfolioUrl("");
+      setBio("");
+      setPayoutWallet("");
+      return;
     }
-  }, [ctx.solanaWallet, payoutWallet]);
+    if (ctx.ownerKey && syncedOwnerRef.current !== ctx.ownerKey) {
+      syncedOwnerRef.current = ctx.ownerKey;
+      if (ctx.solanaWallet) setPayoutWallet((prev) => prev || ctx.solanaWallet);
+      if (ctx.email) setCreatorHandle((prev) => prev || `@${ctx.email.split("@")[0]}`);
+    }
+  }, [ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
-    try {
-      const hasOwner = ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon";
-      const [rfvRes, subRes, profRes] = await Promise.all([
-        fetch(`${apiUrl}/v1/rfv/requests`, { cache: "no-store" }),
-        hasOwner
-          ? fetch(`${apiUrl}/v1/rfv/submissions?creatorKey=${encodeURIComponent(ctx.ownerKey)}`, {
-              cache: "no-store",
-            })
-          : Promise.resolve(null),
-        hasOwner
-          ? fetch(`${apiUrl}/v1/account/profile?ownerKey=${encodeURIComponent(ctx.ownerKey)}`, {
-              cache: "no-store",
-            })
-          : Promise.resolve(null),
-      ]);
-      if (!rfvRes.ok) throw new Error(`Failed to load brand video requests (${rfvRes.status})`);
-      const rfvJson = await rfvRes.json();
-      setRfvs(Array.isArray(rfvJson?.data) ? rfvJson.data : []);
+    const hasOwner = ctx.isAuthenticated && Boolean(ctx.ownerKey && ctx.ownerKey !== "anon");
 
-      if (subRes && subRes.ok) {
-        const subJson = await subRes.json();
-        setSubmissions(Array.isArray(subJson?.data) ? subJson.data : []);
-      } else if (!hasOwner) {
-        setSubmissions([]);
-      }
+    const [rfvRes, subRes, profRes] = await Promise.allSettled([
+      saasFetchJson<{ data?: RfvRequestItem[] }>(`${apiUrl}/v1/rfv/requests`, {
+        fallbackError: "Failed to load brand video requests",
+      }),
+      hasOwner
+        ? saasFetchJson<{ data?: RfvSubmissionItem[] }>(
+            `${apiUrl}/v1/rfv/submissions?creatorKey=${encodeURIComponent(ctx.ownerKey)}`,
+            { fallbackError: "Failed to load your video submissions" }
+          )
+        : Promise.resolve(null),
+      hasOwner
+        ? saasFetchJson<{ data?: AccountProfile | null }>(
+            `${apiUrl}/v1/account/profile${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`
+          )
+        : Promise.resolve(null),
+    ]);
 
-      if (profRes && profRes.ok) {
-        const profJson = await profRes.json();
-        const p = profJson?.data;
-        if (p) {
-          if (p.displayName) setDisplayName(p.displayName);
-          if (p.handle) setCreatorHandle(p.handle);
-          if (p.niche) setNiche(p.niche);
-          if (p.portfolioUrl) setPortfolioUrl(p.portfolioUrl);
-          if (p.bio) setBio(p.bio);
-          if (p.payoutWallet) setPayoutWallet(p.payoutWallet);
-        }
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not load RFV board");
-    } finally {
-      setLoading(false);
+    const errors: string[] = [];
+
+    if (rfvRes.status === "fulfilled") {
+      setRfvs(Array.isArray(rfvRes.value?.data) ? rfvRes.value.data : []);
+    } else {
+      errors.push(getErrorMessage(rfvRes.reason, "Could not load RFV board"));
     }
-  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey]);
+
+    if (!hasOwner) {
+      setSubmissions([]);
+    } else if (subRes.status === "fulfilled") {
+      setSubmissions(Array.isArray(subRes.value?.data) ? subRes.value.data : []);
+    } else {
+      errors.push(getErrorMessage(subRes.reason, "Could not load your submissions"));
+    }
+
+    if (profRes.status === "fulfilled") {
+      const p = profRes.value?.data;
+      if (p) {
+        if (p.displayName) setDisplayName(p.displayName);
+        if (p.handle) setCreatorHandle(p.handle);
+        if (p.niche) setNiche(p.niche);
+        if (p.portfolioUrl) setPortfolioUrl(p.portfolioUrl);
+        if (p.bio) setBio(p.bio);
+        if (p.payoutWallet) setPayoutWallet(p.payoutWallet);
+      }
+    }
+
+    if (errors.length > 0) setError(errors[0]);
+    setLoading(false);
+  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet]);
 
   useEffect(() => {
     void loadData();
   }, [loadData]);
 
+  const openRfvs = useMemo(() => rfvs.filter((r) => r.status === "open"), [rfvs]);
+
   const filteredRfvs = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return rfvs.filter((item) => {
-      if (item.status !== "open") return false;
+    return openRfvs.filter((item) => {
       if (category !== "All" && !item.category.toLowerCase().includes(category.toLowerCase())) {
         return false;
       }
@@ -204,9 +224,8 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         item.format.toLowerCase().includes(q)
       );
     });
-  }, [rfvs, search, category, formatFilter]);
+  }, [openRfvs, search, category, formatFilter]);
 
-  const openRfvs = useMemo(() => rfvs.filter((r) => r.status === "open"), [rfvs]);
   const totalOpenBounty = useMemo(
     () => openRfvs.reduce((acc, r) => acc + Number(r.bountyUsd || 0), 0),
     [openRfvs]
@@ -228,7 +247,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       id: cat,
       label: cat,
       value: amount,
-      color: DONUT_COLORS[idx % DONUT_COLORS.length],
+      color: CREATOR_DONUT_COLORS[idx % CREATOR_DONUT_COLORS.length],
       detail: `$${amount.toLocaleString()}`,
     }));
   }, [openRfvs]);
@@ -244,26 +263,36 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       return;
     }
     if (!selectedRfv) return;
+    const trimmedHandle = creatorHandle.trim();
+    const trimmedVideo = videoUrl.trim();
+    if (trimmedHandle.length < 2) {
+      setSubmitError("Creator handle must be at least 2 characters.");
+      return;
+    }
+    if (!trimmedVideo.startsWith("https://")) {
+      setSubmitError("Video draft or portfolio link must be a valid https:// URL.");
+      return;
+    }
+
     setSubmitting(true);
     setSubmitError(null);
     setSubmitSuccess(null);
     try {
-      const res = await fetch(
+      await saasFetchJson(
         `${apiUrl}/v1/rfv/requests/${encodeURIComponent(selectedRfv.id)}/submissions`,
         {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            creatorHandle: creatorHandle.trim(),
-            videoUrl: videoUrl.trim(),
+          body: {
+            creatorHandle: trimmedHandle,
+            videoUrl: trimmedVideo,
             pitchNote: pitchNote.trim(),
             payoutWallet: payoutWallet.trim() || ctx.solanaWallet,
             creatorKey: ctx.ownerKey,
-          }),
+            ...(ctx.solanaWallet ? { wallet: ctx.solanaWallet } : {}),
+          },
+          fallbackError: "Submission failed",
         }
       );
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || `Submission failed (${res.status})`);
       setSubmitSuccess(`Submitted to ${selectedRfv.brandName}! Track review progress under "My Submissions & Pipeline".`);
       setVideoUrl("");
       setPitchNote("");
@@ -271,27 +300,34 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       await loadData();
       setTab("submissions");
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Could not submit video");
+      setSubmitError(getErrorMessage(err, "Could not submit video"));
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleWithdrawSubmission = async (sub: RfvSubmissionItem) => {
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
     if (typeof window !== "undefined" && !window.confirm(`Withdraw your video pitch for "${sub.rfvTitle}"?`)) {
       return;
     }
     setBusySubId(sub.id);
     setSubmitSuccess(null);
+    setError(null);
     try {
-      const res = await fetch(
-        `${apiUrl}/v1/rfv/submissions/${encodeURIComponent(sub.id)}?creatorKey=${encodeURIComponent(ctx.ownerKey)}`,
-        { method: "DELETE" }
+      const qs = new URLSearchParams({ creatorKey: ctx.ownerKey });
+      if (ctx.solanaWallet) qs.set("wallet", ctx.solanaWallet);
+      await saasFetchJson(
+        `${apiUrl}/v1/rfv/submissions/${encodeURIComponent(sub.id)}?${qs.toString()}`,
+        { method: "DELETE", fallbackError: "Could not withdraw submission" }
       );
-      if (res.ok) {
-        setSubmitSuccess(`Withdrew pitch for "${sub.rfvTitle}".`);
-        await loadData();
-      }
+      setSubmitSuccess(`Withdrew pitch for "${sub.rfvTitle}".`);
+      await loadData();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not withdraw submission"));
     } finally {
       setBusySubId(null);
     }
@@ -307,11 +343,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     setProfileNotice(null);
     setProfileError(null);
     try {
-      const res = await fetch(`${apiUrl}/v1/account/profile`, {
+      await saasFetchJson(`${apiUrl}/v1/account/profile`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ownerKey: ctx.ownerKey,
+        body: {
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
           role: "creator",
           displayName: displayName.trim(),
           handle: creatorHandle.trim(),
@@ -319,22 +354,23 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           bio: bio.trim(),
           portfolioUrl: portfolioUrl.trim() || undefined,
           payoutWallet: payoutWallet.trim() || undefined,
-        }),
+        },
+        fallbackError: "Failed to save profile",
       });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.error || `Failed to save profile (${res.status})`);
       setProfileNotice("Saved creator profile! Your handle and Solana payout wallet will auto-fill on every RFV pitch.");
     } catch (err) {
-      setProfileError(err instanceof Error ? err.message : "Could not save creator profile");
+      setProfileError(getErrorMessage(err, "Could not save creator profile"));
     } finally {
       setSavingProfile(false);
     }
   };
 
+  const hasActiveFilters = Boolean(search.trim() || category !== "All" || formatFilter !== "All");
+
   return (
     <div style={{ display: "grid", gap: 20 }}>
       {/* KPI Glow Strip */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+      <div style={SAAS_KPI_GRID_STYLE}>
         <KpiGlowCard
           icon={<Film className="w-4 h-4" />}
           label="Open Brand RFVs"
@@ -374,30 +410,26 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       </div>
 
       {/* Visual Row: Bounty Pool Breakdown + Interactive Earnings Estimator */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
-        <div
-          style={{
-            border: "1px solid rgba(139, 114, 214, 0.35)",
-            borderRadius: 16,
-            background: "rgba(25, 12, 66, 0.92)",
-            padding: 18,
-            display: "grid",
-            gap: 12,
-            alignContent: "start",
-          }}
-        >
+      <div style={SAAS_TWO_COL_GRID_STYLE}>
+        <SaasCard style={{ display: "grid", gap: 12, alignContent: "start" }}>
           <div>
             <h2 style={{ margin: 0, fontSize: 16.5, color: "#ffffff" }}>Brand Bounty Pool by Category</h2>
             <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
               Hover any slice to see where advertisers are offering the highest creator payouts
             </p>
           </div>
-          <DonutBreakdownChart
-            slices={categoryDonutSlices}
-            centerValue={`$${totalOpenBounty.toLocaleString()}`}
-            centerLabel="Open Pool"
-          />
-        </div>
+          {!loading && categoryDonutSlices.length === 0 ? (
+            <div style={{ color: "#c9bce9", fontSize: 13, padding: "18px 0" }}>
+              No open brand bounties right now. Check back soon or refresh the board.
+            </div>
+          ) : (
+            <DonutBreakdownChart
+              slices={categoryDonutSlices}
+              centerValue={`$${totalOpenBounty.toLocaleString()}`}
+              centerLabel="Open Pool"
+            />
+          )}
+        </SaasCard>
 
         <div
           style={{
@@ -420,29 +452,9 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           </div>
 
           <div style={{ display: "grid", gap: 8, fontSize: 12.5, color: "#e5dcf5" }}>
-            <label style={{ display: "grid", gap: 3 }}>
-              <span style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>Upfront Video Bounty</span>
-                <strong style={{ color: "#f9a8d4" }}>${calcBounty}</strong>
-              </span>
-              <input type="range" min={100} max={2000} step={25} value={calcBounty} onChange={(e) => setCalcBounty(Number(e.target.value))} />
-            </label>
-
-            <label style={{ display: "grid", gap: 3 }}>
-              <span style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>Creator Revenue Share</span>
-                <strong style={{ color: "#6ee7b7" }}>{calcRevPct}%</strong>
-              </span>
-              <input type="range" min={0} max={25} step={1} value={calcRevPct} onChange={(e) => setCalcRevPct(Number(e.target.value))} />
-            </label>
-
-            <label style={{ display: "grid", gap: 3 }}>
-              <span style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>Verified Ad Views</span>
-                <strong style={{ color: "#93c5fd" }}>{calcViewsK.toLocaleString()}k views</strong>
-              </span>
-              <input type="range" min={10} max={500} step={10} value={calcViewsK} onChange={(e) => setCalcViewsK(Number(e.target.value))} />
-            </label>
+            <SaasRangeControl label="Upfront Video Bounty" valueDisplay={`$${calcBounty}`} valueColor="#f9a8d4" min={100} max={2000} step={25} value={calcBounty} onChange={setCalcBounty} />
+            <SaasRangeControl label="Creator Revenue Share" valueDisplay={`${calcRevPct}%`} valueColor="#6ee7b7" min={0} max={25} step={1} value={calcRevPct} onChange={setCalcRevPct} />
+            <SaasRangeControl label="Verified Ad Views" valueDisplay={`${calcViewsK.toLocaleString()}k views`} valueColor="#93c5fd" min={10} max={500} step={10} value={calcViewsK} onChange={setCalcViewsK} />
           </div>
 
           <div style={{ display: "grid", gap: 6 }}>
@@ -460,94 +472,42 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+      <div style={SAAS_TAB_BAR_STYLE}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button
-            type="button"
+          <SaasTabButton
+            active={tab === "rfv"}
+            accent="#f472b6"
+            activeBg="rgba(236, 72, 153, 0.24)"
             onClick={() => setTab("rfv")}
-            style={{
-              borderRadius: 10,
-              border: tab === "rfv" ? "1px solid #f472b6" : "1px solid #4f3b84",
-              padding: "9px 15px",
-              background: tab === "rfv" ? "rgba(236, 72, 153, 0.24)" : "rgba(31,14,78,0.7)",
-              color: "#ffffff",
-              fontWeight: 700,
-              cursor: "pointer",
-              fontSize: 13.5,
-            }}
           >
             Request for Video (RFV) Board ({openRfvs.length})
-          </button>
-          <button
-            type="button"
+          </SaasTabButton>
+          <SaasTabButton
+            active={tab === "submissions"}
+            accent="#f472b6"
+            activeBg="rgba(236, 72, 153, 0.24)"
             onClick={() => setTab("submissions")}
-            style={{
-              borderRadius: 10,
-              border: tab === "submissions" ? "1px solid #f472b6" : "1px solid #4f3b84",
-              padding: "9px 15px",
-              background: tab === "submissions" ? "rgba(236, 72, 153, 0.24)" : "rgba(31,14,78,0.7)",
-              color: "#ffffff",
-              fontWeight: 700,
-              cursor: "pointer",
-              fontSize: 13.5,
-            }}
           >
             My Submissions &amp; Pipeline ({submissions.length})
-          </button>
+          </SaasTabButton>
           {ctx.isAuthenticated ? (
-            <button
-              type="button"
+            <SaasTabButton
+              active={tab === "profile"}
+              accent="#f472b6"
+              activeBg="rgba(236, 72, 153, 0.24)"
               onClick={() => setTab("profile")}
-              style={{
-                borderRadius: 10,
-                border: tab === "profile" ? "1px solid #f472b6" : "1px solid #4f3b84",
-                padding: "9px 15px",
-                background: tab === "profile" ? "rgba(236, 72, 153, 0.24)" : "rgba(31,14,78,0.7)",
-                color: "#ffffff",
-                fontWeight: 700,
-                cursor: "pointer",
-                fontSize: 13.5,
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-              }}
+              icon={<UserCheck className="w-4 h-4" />}
             >
-              <UserCheck className="w-4 h-4" />
               Creator Profile &amp; Payouts
-            </button>
+            </SaasTabButton>
           ) : null}
         </div>
 
-        <button
-          type="button"
-          onClick={() => void loadData()}
-          style={{
-            borderRadius: 9,
-            border: "1px solid #5e499c",
-            padding: "8px 12px",
-            background: "transparent",
-            color: "#d8ccec",
-            cursor: "pointer",
-            fontSize: 12.5,
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 5,
-          }}
-        >
-          <RefreshCw className="w-3.5 h-3.5" /> Refresh Board
-        </button>
+        <SaasRefreshButton onClick={() => void loadData()} label="Refresh Board" loading={loading} />
       </div>
 
-      {submitSuccess ? (
-        <div style={{ borderRadius: 10, border: "1px solid #34d399", background: "rgba(16,185,129,0.15)", padding: "11px 14px", color: "#a7f3d0", fontSize: 13.5 }}>
-          {submitSuccess}
-        </div>
-      ) : null}
-      {error ? (
-        <div style={{ borderRadius: 10, border: "1px solid #f87171", background: "rgba(239,68,68,0.14)", padding: "11px 14px", color: "#fecaca", fontSize: 13.5 }}>
-          {error}
-        </div>
-      ) : null}
+      <SaasBanner variant="success" message={submitSuccess} />
+      <SaasBanner variant="error" message={error} />
 
       {tab === "rfv" ? (
         <div style={{ display: "grid", gap: 14 }}>
@@ -575,63 +535,40 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {FORMAT_FILTERS.map((fmt) => (
-                  <button
+                  <SaasFilterPill
                     key={fmt}
-                    type="button"
+                    shape="rect"
+                    active={formatFilter === fmt}
+                    accent="#60a5fa"
+                    activeBg="rgba(59,130,246,0.22)"
+                    activeColor="#bfdbfe"
                     onClick={() => setFormatFilter(fmt)}
-                    style={{
-                      borderRadius: 8,
-                      border: formatFilter === fmt ? "1px solid #60a5fa" : "1px solid #4f3b84",
-                      padding: "6px 11px",
-                      background: formatFilter === fmt ? "rgba(59,130,246,0.22)" : "rgba(24,11,60,0.8)",
-                      color: formatFilter === fmt ? "#bfdbfe" : "#d8ccec",
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: "pointer",
-                    }}
                   >
                     {fmt}
-                  </button>
+                  </SaasFilterPill>
                 ))}
               </div>
             </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
               {CATEGORIES.map((cat) => (
-                <button
+                <SaasFilterPill
                   key={cat}
-                  type="button"
+                  active={category === cat}
+                  accent="#f472b6"
+                  activeBg="rgba(236, 72, 153, 0.22)"
+                  activeColor="#fbcfe8"
                   onClick={() => setCategory(cat)}
-                  style={{
-                    borderRadius: 999,
-                    border: category === cat ? "1px solid #f472b6" : "1px solid #4f3b84",
-                    padding: "5px 12px",
-                    background: category === cat ? "rgba(236, 72, 153, 0.22)" : "rgba(24, 11, 60, 0.8)",
-                    color: category === cat ? "#fbcfe8" : "#d8ccec",
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
                 >
                   {cat}
-                </button>
+                </SaasFilterPill>
               ))}
             </div>
           </div>
 
           {/* Inline Submission Drawer */}
           {selectedRfv ? (
-            <form
-              onSubmit={handleSubmitPitch}
-              style={{
-                border: "2px solid #f472b6",
-                borderRadius: 16,
-                background: "rgba(38, 16, 94, 0.96)",
-                padding: 20,
-                display: "grid",
-                gap: 12,
-              }}
-            >
+            <form onSubmit={handleSubmitPitch} style={{ ...saasDrawerStyle("#f472b6", "rgba(38, 16, 94, 0.96)"), borderRadius: 16, padding: 20 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <div>
                   <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", color: "#f9a8d4" }}>
@@ -639,32 +576,31 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   </span>
                   <h3 style={{ margin: "2px 0 0", fontSize: 18, color: "#ffffff" }}>{selectedRfv.title}</h3>
                 </div>
-                <button
-                  type="button"
+                <SaasButton
+                  variant="ghost"
                   onClick={() => {
                     setSelectedRfv(null);
                     setSubmitError(null);
                   }}
-                  style={{ borderRadius: 8, border: "1px solid #6d58a8", padding: "5px 10px", background: "transparent", color: "#d8ccec", cursor: "pointer", fontSize: 12.5 }}
                 >
                   Cancel
-                </button>
+                </SaasButton>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
-                <label style={{ display: "grid", gap: 5, fontSize: 12.5, color: "#e8dff7" }}>
+                <label style={{ ...SAAS_LABEL_STYLE, gap: 5 }}>
                   Your Creator Handle *
-                  <input required type="text" value={creatorHandle} onChange={(e) => setCreatorHandle(e.target.value)} placeholder="@yourhandle" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+                  <input required type="text" value={creatorHandle} onChange={(e) => setCreatorHandle(e.target.value)} placeholder="@yourhandle" style={SAAS_INPUT_LG_STYLE} />
                 </label>
-                <label style={{ display: "grid", gap: 5, fontSize: 12.5, color: "#e8dff7" }}>
+                <label style={{ ...SAAS_LABEL_STYLE, gap: 5 }}>
                   Video Draft or Portfolio Link (https://) *
-                  <input required type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://vimeo.com/... or https://drive.google.com/..." style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+                  <input required type="url" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://vimeo.com/... or https://drive.google.com/..." style={SAAS_INPUT_LG_STYLE} />
                 </label>
               </div>
 
-              <label style={{ display: "grid", gap: 5, fontSize: 12.5, color: "#e8dff7" }}>
+              <label style={{ ...SAAS_LABEL_STYLE, gap: 5 }}>
                 Quick Pitch / Filming Notes
-                <textarea rows={3} value={pitchNote} onChange={(e) => setPitchNote(e.target.value)} placeholder="Share your hook idea, lighting/audio setup, or delivery timeline…" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff", resize: "vertical" }} />
+                <textarea rows={3} value={pitchNote} onChange={(e) => setPitchNote(e.target.value)} placeholder="Share your hook idea, lighting/audio setup, or delivery timeline…" style={{ ...SAAS_INPUT_LG_STYLE, resize: "vertical" }} />
               </label>
 
               {submitError ? <div style={{ color: "#fca5a5", fontSize: 13 }}>{submitError}</div> : null}
@@ -673,26 +609,17 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                 <span style={{ fontSize: 12, color: "#c9bce9" }}>
                   Solana Payout Wallet: <code>{payoutWallet || ctx.solanaWallet || "Privy embedded wallet"}</code>
                 </span>
-                <button
+                <SaasButton
                   type="submit"
+                  variant="primary"
+                  size="lg"
+                  accentBg="#f472b6"
+                  accentColor="#160830"
                   disabled={submitting}
-                  style={{
-                    borderRadius: 9,
-                    border: "none",
-                    padding: "10px 18px",
-                    background: "#f472b6",
-                    color: "#160830",
-                    fontWeight: 800,
-                    fontSize: 14,
-                    cursor: submitting ? "not-allowed" : "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                  }}
                 >
                   <Send className="w-4 h-4" />
                   {submitting ? "Submitting…" : ctx.isAuthenticated ? "Submit Video to Brand" : "Sign in to Submit Video"}
-                </button>
+                </SaasButton>
               </div>
             </form>
           ) : null}
@@ -701,8 +628,21 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           {loading ? (
             <div style={{ color: "#d8ccec", padding: 18 }}>Loading open brand video requests…</div>
           ) : filteredRfvs.length === 0 ? (
-            <div style={{ border: "1px solid #4f3b84", borderRadius: 14, padding: 24, textAlign: "center", color: "#d8ccec" }}>
-              No brand RFVs match your filters right now. Try selecting &quot;All&quot; categories or formats.
+            <div style={{ border: "1px solid #4f3b84", borderRadius: 14, padding: 24, textAlign: "center", color: "#d8ccec", display: "grid", gap: 10, justifyItems: "center" }}>
+              <span>No brand RFVs match your filters right now. Try selecting &quot;All&quot; categories or formats.</span>
+              {hasActiveFilters ? (
+                <SaasButton
+                  variant="ghost"
+                  size="md"
+                  onClick={() => {
+                    setSearch("");
+                    setCategory("All");
+                    setFormatFilter("All");
+                  }}
+                >
+                  Reset Filters
+                </SaasButton>
+              ) : null}
             </div>
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
@@ -727,22 +667,12 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
                         <div>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 5 }}>
-                            <span style={{ display: "inline-block", fontSize: 11, fontWeight: 700, padding: "2px 8px", borderRadius: 999, background: "rgba(236, 72, 153, 0.18)", color: "#f9a8d4" }}>
+                            <SaasStatusBadge tone="pink">
                               {rfv.brandName} · {rfv.category}
-                            </span>
-                            <span
-                              style={{
-                                display: "inline-block",
-                                fontSize: 10.5,
-                                fontWeight: 700,
-                                padding: "2px 7px",
-                                borderRadius: 999,
-                                background: isStarter ? "rgba(139,114,214,0.22)" : "rgba(16,185,129,0.2)",
-                                color: isStarter ? "#d8ccec" : "#6ee7b7",
-                              }}
-                            >
+                            </SaasStatusBadge>
+                            <SaasStatusBadge tone={isStarter ? "neutral" : "active"} style={{ fontSize: 10.5, padding: "2px 7px" }}>
                               {isStarter ? "Network Starter Brief" : "Live Advertiser Brief"}
-                            </span>
+                            </SaasStatusBadge>
                           </div>
                           <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", lineHeight: 1.3 }}>{rfv.title}</h3>
                         </div>
@@ -786,8 +716,9 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                         ) : null}
                       </div>
 
-                      <button
-                        type="button"
+                      <SaasButton
+                        variant="cream"
+                        size="md"
                         onClick={() => {
                           setSelectedRfv(rfv);
                           setCalcBounty(rfv.bountyUsd);
@@ -795,23 +726,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                           setSubmitError(null);
                           setSubmitSuccess(null);
                         }}
-                        style={{
-                          borderRadius: 9,
-                          border: "none",
-                          padding: "8px 14px",
-                          background: "#f4ecd8",
-                          color: "#1b0d42",
-                          fontWeight: 800,
-                          fontSize: 13,
-                          cursor: "pointer",
-                          display: "inline-flex",
-                          alignItems: "center",
-                          gap: 5,
-                        }}
                       >
                         <Sparkles className="w-3.5 h-3.5" />
                         Submit Video →
-                      </button>
+                      </SaasButton>
                     </div>
                   </article>
                 );
@@ -821,38 +739,33 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         </div>
       ) : tab === "submissions" ? (
         /* My Submissions Pipeline Tab */
-        <div
-          style={{
-            border: "1px solid rgba(139, 114, 214, 0.35)",
-            borderRadius: 16,
-            background: "rgba(25, 12, 66, 0.92)",
-            padding: 18,
-            display: "grid",
-            gap: 12,
-          }}
-        >
+        <SaasCard style={{ display: "grid", gap: 12 }}>
           <h2 style={{ margin: 0, fontSize: 18, color: "#ffffff" }}>Your Video Submission Pipeline</h2>
-          {submissions.length === 0 ? (
-            <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
-              You haven&apos;t submitted a video yet. Pick any open brand brief on the RFV Board to submit your first pitch!
-            </p>
+          {!ctx.isAuthenticated ? (
+            <div style={{ display: "grid", gap: 10, justifyItems: "start" }}>
+              <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
+                Sign in with your email or Solana wallet to track your video pitches, brand feedback, and payout status.
+              </p>
+              <SaasButton variant="primary" size="md" accentBg="#f472b6" accentColor="#160830" onClick={ctx.openLogin}>
+                <Sparkles className="w-3.5 h-3.5" /> Sign in to View Submissions
+              </SaasButton>
+            </div>
+          ) : submissions.length === 0 ? (
+            <div style={{ display: "grid", gap: 10, justifyItems: "start" }}>
+              <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
+                You haven&apos;t submitted a video yet. Pick any open brand brief on the RFV Board to submit your first pitch!
+              </p>
+              <SaasButton variant="cream" size="md" onClick={() => setTab("rfv")}>
+                Browse Open Brand RFVs →
+              </SaasButton>
+            </div>
           ) : (
             <div style={{ display: "grid", gap: 12 }}>
               {submissions.map((sub) => {
                 const badge = statusMeta(sub.status);
                 const safeVideo = sanitizeExternalUrl(sub.videoUrl);
                 return (
-                  <div
-                    key={sub.id}
-                    style={{
-                      border: "1px solid rgba(255,255,255,0.1)",
-                      borderRadius: 12,
-                      padding: 16,
-                      background: "rgba(12, 5, 34, 0.72)",
-                      display: "grid",
-                      gap: 10,
-                    }}
-                  >
+                  <div key={sub.id} style={{ ...SAAS_SUBCARD_STYLE, padding: 16, gap: 10 }}>
                     <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
                       <div style={{ display: "grid", gap: 3 }}>
                         <div style={{ fontSize: 12, color: "#f9a8d4", fontWeight: 700 }}>
@@ -889,26 +802,13 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                         ) : null}
                       </div>
                       {sub.status !== "approved" ? (
-                        <button
-                          type="button"
+                        <SaasButton
+                          variant="danger"
                           disabled={busySubId === sub.id}
                           onClick={() => void handleWithdrawSubmission(sub)}
-                          style={{
-                            borderRadius: 7,
-                            border: "1px solid rgba(248,113,113,0.5)",
-                            padding: "5px 10px",
-                            background: "rgba(239,68,68,0.12)",
-                            color: "#fca5a5",
-                            fontSize: 12,
-                            fontWeight: 600,
-                            cursor: "pointer",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 4,
-                          }}
                         >
                           <Trash2 className="w-3 h-3" /> Withdraw
-                        </button>
+                        </SaasButton>
                       ) : null}
                     </div>
                   </div>
@@ -916,21 +816,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               })}
             </div>
           )}
-        </div>
+        </SaasCard>
       ) : (
         /* Creator Profile & Payout Wallet Tab */
-        <form
-          onSubmit={handleSaveProfile}
-          style={{
-            border: "1px solid rgba(139, 114, 214, 0.4)",
-            borderRadius: 16,
-            background: "rgba(25, 12, 66, 0.94)",
-            padding: 22,
-            display: "grid",
-            gap: 14,
-            maxWidth: 680,
-          }}
-        >
+        <form onSubmit={handleSaveProfile} style={{ ...SAAS_FORM_CARD_STYLE, padding: 22, maxWidth: 680 }}>
           <div>
             <h2 style={{ margin: "0 0 4px 0", fontSize: 18, color: "#ffffff" }}>UGC Creator Profile &amp; Payout Wallet</h2>
             <p style={{ margin: 0, fontSize: 13, color: "#d8ccec" }}>
@@ -939,93 +828,59 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+            <label style={SAAS_LABEL_STYLE}>
               Display Name
-              <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Maya Chen" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+              <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Maya Chen" style={SAAS_INPUT_LG_STYLE} />
             </label>
-            <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+            <label style={SAAS_LABEL_STYLE}>
               Creator Handle *
-              <input required type="text" value={creatorHandle} onChange={(e) => setCreatorHandle(e.target.value)} placeholder="@yourhandle" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+              <input required type="text" value={creatorHandle} onChange={(e) => setCreatorHandle(e.target.value)} placeholder="@yourhandle" style={SAAS_INPUT_LG_STYLE} />
             </label>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
-            <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+            <label style={SAAS_LABEL_STYLE}>
               Specialty / Niche
-              <input type="text" value={niche} onChange={(e) => setNiche(e.target.value)} placeholder="e.g. Ecommerce Unboxings & Fintech" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+              <input type="text" value={niche} onChange={(e) => setNiche(e.target.value)} placeholder="e.g. Ecommerce Unboxings & Fintech" style={SAAS_INPUT_LG_STYLE} />
             </label>
-            <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+            <label style={SAAS_LABEL_STYLE}>
               Portfolio / Reel URL (https://)
-              <input type="url" value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} placeholder="https://vimeo.com/yourreel" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+              <input type="url" value={portfolioUrl} onChange={(e) => setPortfolioUrl(e.target.value)} placeholder="https://vimeo.com/yourreel" style={SAAS_INPUT_LG_STYLE} />
             </label>
           </div>
 
-          <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+          <label style={SAAS_LABEL_STYLE}>
             Creator Bio &amp; Gear Notes
-            <textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell brands about your filming setup, turnaround time, and niche…" style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff" }} />
+            <textarea rows={3} value={bio} onChange={(e) => setBio(e.target.value)} placeholder="Tell brands about your filming setup, turnaround time, and niche…" style={SAAS_INPUT_LG_STYLE} />
           </label>
 
-          <label style={{ display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" }}>
+          <label style={SAAS_LABEL_STYLE}>
             Solana Payout Wallet Address
-            <input type="text" value={payoutWallet} onChange={(e) => setPayoutWallet(e.target.value)} placeholder={ctx.solanaWallet || "Your Solana wallet address"} style={{ padding: "9px 11px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff", fontFamily: "monospace" }} />
+            <input type="text" value={payoutWallet} onChange={(e) => setPayoutWallet(e.target.value)} placeholder={ctx.solanaWallet || "Your Solana wallet address"} style={{ ...SAAS_INPUT_LG_STYLE, fontFamily: "monospace" }} />
           </label>
 
           {profileNotice ? <div style={{ color: "#6ee7b7", fontSize: 13 }}>{profileNotice}</div> : null}
           {profileError ? <div style={{ color: "#fca5a5", fontSize: 13 }}>{profileError}</div> : null}
 
           <div>
-            <button
+            <SaasButton
               type="submit"
+              variant="primary"
+              size="lg"
+              accentBg="#f472b6"
+              accentColor="#160830"
               disabled={savingProfile}
-              style={{
-                borderRadius: 10,
-                border: "none",
-                padding: "10px 18px",
-                background: "#f472b6",
-                color: "#160830",
-                fontWeight: 800,
-                fontSize: 13.5,
-                cursor: savingProfile ? "not-allowed" : "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 6,
-              }}
+              style={{ fontSize: 13.5 }}
             >
               <Save className="w-4 h-4" />
               {savingProfile ? "Saving…" : "Save Creator Profile"}
-            </button>
+            </SaasButton>
           </div>
         </form>
       )}
 
       {/* Original Platform Tools Strip — Zero Functionality Lost */}
-      <div
-        style={{
-          border: "1px solid rgba(139, 114, 214, 0.28)",
-          borderRadius: 14,
-          background: "rgba(17, 8, 46, 0.82)",
-          padding: "14px 16px",
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 10,
-          fontSize: 12.5,
-        }}
-      >
-        <span style={{ color: "#b8a8e8", fontWeight: 600 }}>Full On-Chain &amp; Original Creator Tools:</span>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
-          <Link href="/marketplace/splits" style={{ color: "#6ee7b7", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <Split className="w-3.5 h-3.5" /> Claim Creator Solana Splits
-          </Link>
-          <Link href="/ad-network" style={{ color: "#f9a8d4", textDecoration: "none" }}>
-            UGC Ad Network Overview
-          </Link>
-          <Link href="/demo" style={{ color: "#93c5fd", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}>
-            <Activity className="w-3.5 h-3.5" /> Live Video &amp; Display Demo
-          </Link>
-        </div>
-      </div>
+      <SaasToolsStrip heading="Full On-Chain & Original Creator Tools:" links={CREATOR_TOOL_LINKS} />
     </div>
   );
 }

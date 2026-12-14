@@ -65,6 +65,7 @@ export function PanoramaCreatorVideoPlayer({ videoId, className = "" }: Panorama
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const adStartedAt = useRef<number>(0);
   const fired = useRef<Set<string>>(new Set());
+  const inFlight = useRef<Set<string>>(new Set());
   const playedSlotIds = useRef<Set<string>>(new Set());
   const contentResumeAt = useRef(0);
 
@@ -93,6 +94,7 @@ export function PanoramaCreatorVideoPlayer({ videoId, className = "" }: Panorama
 
   const startAd = useCallback((slot: PlaybackAdSlot) => {
     fired.current.clear();
+    inFlight.current.clear();
     setFiredMilestones([]);
     setLastMilestone("—");
     adStartedAt.current = Date.now();
@@ -106,6 +108,7 @@ export function PanoramaCreatorVideoPlayer({ videoId, className = "" }: Panorama
     setActiveSlot(null);
     setPhase("content");
     fired.current.clear();
+    inFlight.current.clear();
     setFiredMilestones([]);
     setLastMilestone("—");
   }, []);
@@ -165,44 +168,49 @@ export function PanoramaCreatorVideoPlayer({ videoId, className = "" }: Panorama
     async (slot: PlaybackAdSlot, milestone: VideoMilestone, ctx: Record<string, unknown>) => {
       if (!effectiveConfig.consentGranted) return { ok: false };
       const key = `${slot.slotId}:${milestone}`;
-      if (fired.current.has(key)) return { ok: true };
-      const eventId = newEventId("evt_creator_video");
-      const placementId =
-        slot.placementId || effectiveConfig.placementVideo || manifest?.placementId || "creator-video";
-      const result = await emitSignedImpression({
-        apiUrl: effectiveConfig.apiUrl,
-        body: {
-          eventId,
-          placementId,
-          campaignId: slot.campaignId || effectiveConfig.campaignId || "",
-          creativeId: slot.creativeId,
-          adType: "video",
-          schemaVersion: 1,
-          publisherId: effectiveConfig.publisherId,
-          ...(effectiveConfig.viewerKey ? { viewerKey: effectiveConfig.viewerKey } : {}),
-        },
-        telemetry: {
-          correlationId: effectiveConfig.correlationId,
-          publisherId: effectiveConfig.publisherId,
-          adType: "video",
-          surface: "video",
-          context: {
-            ...ctx,
-            milestone,
-            creatorVideoId: manifest?.videoId,
-            slotId: slot.slotId,
-            slotType: slot.slotType,
+      if (fired.current.has(key) || inFlight.current.has(key)) return { ok: true };
+      inFlight.current.add(key);
+      try {
+        const eventId = newEventId("evt_creator_video");
+        const placementId =
+          slot.placementId || effectiveConfig.placementVideo || manifest?.placementId || "creator-video";
+        const result = await emitSignedImpression({
+          apiUrl: effectiveConfig.apiUrl,
+          body: {
+            eventId,
+            placementId,
+            campaignId: slot.campaignId || effectiveConfig.campaignId || "",
+            creativeId: slot.creativeId,
+            adType: "video",
+            schemaVersion: 1,
+            publisherId: effectiveConfig.publisherId,
+            ...(effectiveConfig.viewerKey ? { viewerKey: effectiveConfig.viewerKey } : {}),
           },
-        },
-        riscZeroMode: effectiveConfig.riscZeroMode,
-      });
-      if (result.ok) {
+          telemetry: {
+            correlationId: effectiveConfig.correlationId,
+            publisherId: effectiveConfig.publisherId,
+            adType: "video",
+            surface: "video",
+            context: {
+              ...ctx,
+              milestone,
+              creatorVideoId: manifest?.videoId,
+              slotId: slot.slotId,
+              slotType: slot.slotType,
+            },
+          },
+          riscZeroMode: effectiveConfig.riscZeroMode,
+        });
         fired.current.add(key);
-        setLastMilestone(milestone);
-        setFiredMilestones((prev) => (prev.includes(milestone) ? prev : [...prev, milestone]));
+        if (result.ok) {
+          setLastMilestone(milestone);
+          setFiredMilestones((prev) => (prev.includes(milestone) ? prev : [...prev, milestone]));
+        }
+        recordEmit(result);
+        return result;
+      } finally {
+        inFlight.current.delete(key);
       }
-      recordEmit(result);
-      return result;
     },
     [effectiveConfig, manifest, recordEmit]
   );

@@ -1,0 +1,83 @@
+export const DEFAULT_EMBED_ASSET_ORIGIN = "https://panoramaprotocol.com";
+export const DEFAULT_EMBED_LOADER_URL = "https://panoramaprotocol.com/embed/panorama-display-loader.js";
+
+export interface EmbedSnippetOptions {
+  publisherId: string;
+  placementId: string;
+  apiUrl: string;
+  width?: number;
+  height?: number;
+  assetOrigin?: string;
+  loaderUrl?: string;
+  includeDimensions?: boolean;
+  commentLabel?: string;
+}
+
+/**
+ * Sanitize publisher/placement identifiers for safe HTML attribute and JS string interpolation.
+ */
+export function sanitizeEmbedId(raw: string, fallback: string, lowercase = false): string {
+  const normalized = lowercase
+    ? String(raw || "")
+        .toLowerCase()
+        .replace(/[^a-z0-9-_]/g, "-")
+        .replace(/-+/g, "-")
+        .replace(/^-|-$/g, "")
+        .slice(0, 64)
+    : String(raw || "")
+        .replace(/[^a-zA-Z0-9_-]/g, "")
+        .slice(0, 64);
+  return normalized || fallback;
+}
+
+function escapeJsString(value: string): string {
+  return String(value || "")
+    .replace(/\\/g, "\\\\")
+    .replace(/"/g, '\\"')
+    .replace(/[\r\n]/g, "")
+    .replace(/</g, "\\u003c");
+}
+
+/**
+ * Build the 1-line Panorama Verified Ad Space HTML embed snippet.
+ * Shared across SaaS Publisher Dashboard and marketing/self-serve embed builders.
+ */
+export function buildEmbedSnippet(options: EmbedSnippetOptions): string {
+  const safePub = sanitizeEmbedId(options.publisherId, "pub_panorama");
+  const safePl = sanitizeEmbedId(options.placementId, "slot-1");
+  const mountId = `panorama-slot-${safePl}`;
+  const includeDimensions = options.includeDimensions !== false;
+  const safeW = Math.min(1200, Math.max(100, Math.round(Number(options.width ?? 300) || 300)));
+  const safeH = Math.min(1200, Math.max(50, Math.round(Number(options.height ?? 250) || 250)));
+  const safeApiUrl = escapeJsString(options.apiUrl);
+  const safeAssetOrigin = escapeJsString(options.assetOrigin || DEFAULT_EMBED_ASSET_ORIGIN);
+  const safeLoaderUrl = options.loaderUrl || DEFAULT_EMBED_LOADER_URL;
+  const comment =
+    options.commentLabel ||
+    (includeDimensions
+      ? `Panorama Verified Ad Space (${safeW}x${safeH})`
+      : `Panorama Protocol Verified Ad Slot (${safePub})`);
+
+  const configLines = [
+    `    apiUrl: "${safeApiUrl}",`,
+    `    assetOrigin: "${safeAssetOrigin}",`,
+    `    publisherId: "${safePub}",`,
+    `    placementId: "${safePl}",`,
+    includeDimensions ? `    mountId: "${mountId}",` : `    mountId: "${mountId}"`,
+  ];
+
+  if (includeDimensions) {
+    configLines.push(`    width: ${safeW},`, `    height: ${safeH}`);
+  }
+
+  return [
+    `<!-- ${comment} -->`,
+    `<div id="${mountId}"></div>`,
+    `<script>`,
+    `  window.__PANORAMA_AD__ = {`,
+    ...configLines,
+    `  };`,
+    `</script>`,
+    `<script async src="${safeLoaderUrl}"></script>`,
+  ].join("\n");
+}

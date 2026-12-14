@@ -362,6 +362,7 @@
 
         var io = new IntersectionObserver(
           function (entries) {
+            if (emitted) return;
             var hit = entries.some(function (e) {
               return e.isIntersecting && e.intersectionRatio >= 0.45;
             });
@@ -376,6 +377,7 @@
                       top: Math.round(rect.top),
                     }
                   : null;
+                io.disconnect();
                 emit(box).catch(function () {});
               }, 750);
             } else {

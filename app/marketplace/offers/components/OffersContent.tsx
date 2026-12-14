@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import OfferItem from "@/components/OfferItem";
 import { useSelector, useDispatch } from "react-redux";
 import { StoreStateType } from "@/types/store";
@@ -9,9 +9,9 @@ import AddOfferDialog from "./AddOfferDialog";
 import {
   useSolanaWallet,
   useGetPublicOffers,
-  useDeleteOffer,
   useGetContractOffers,
 } from "@/hooks";
+import { apiDeleteOffer } from "@/network/offers.network";
 import {
   setApiPublicOffers,
   setAccountOffers,
@@ -82,8 +82,6 @@ export default function OffersContent() {
     (state: StoreStateType) => state.api_data
   );
 
-  const [removeOfferId, setRemoveOfferId] = useState<string | null>(null);
-  const { mutate: deleteOfferApiData } = useDeleteOffer(removeOfferId);
   const { data: apiPublicOffersData, refetch: getApiPublicOffers } =
     useGetPublicOffers();
 
@@ -99,7 +97,8 @@ export default function OffersContent() {
     });
     const signature = await sendTransaction(transaction);
 
-    deleteOfferApiData();
+    // Call API directly with the live offerId parameter (avoids stale React state closure).
+    await apiDeleteOffer(offerId).catch(() => {});
     if (accountOffers) {
       dispatch(
         setAccountOffers(accountOffers.filter((item) => item.id !== offerId))
@@ -110,7 +109,6 @@ export default function OffersContent() {
         setPublicOffers(publicOffers.filter((item) => item.id !== offerId))
       );
     }
-    setRemoveOfferId(null);
     setSuccessAlert(
       "Offer Removed on Solana",
       `Confirmed tx ${signature.slice(0, 12)}… on ${cluster}.`
@@ -164,7 +162,7 @@ export default function OffersContent() {
                 deploymentId={deploymentId}
                 purchase={() => {}}
                 remove={handleRemoveOffer}
-                setRemoveOfferId={setRemoveOfferId}
+                setRemoveOfferId={() => {}}
               />
             );
           })}
