@@ -251,7 +251,31 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     [placements]
   );
   const spaceUtilizationPct = activeSlotsCount > 0 ? Math.round((utilizedSlotsCount / activeSlotsCount) * 100) : 0;
-  const estRevenueUsd = (totals.impressions / 1000) * DEFAULT_CPM_USD;
+  const resolveSlotCpm = useCallback((p: PlacementAnalyticsRow): number => {
+    if (typeof p.effectiveCpm === "number" && p.effectiveCpm > 0) return p.effectiveCpm;
+    if (typeof p.floorOverride === "number" && p.floorOverride > 0) return p.floorOverride;
+    return DEFAULT_CPM_USD;
+  }, []);
+
+  const estRevenueUsd = useMemo(() => {
+    if (typeof totals.estimatedRevenueUsd === "number" && placements.some((p) => (p.effectiveCpm || p.floorOverride || 0) > 0)) {
+      return totals.estimatedRevenueUsd;
+    }
+    if (placements.length > 0) {
+      return placements.reduce((sum, p) => sum + (p.impressions / 1000) * resolveSlotCpm(p), 0);
+    }
+    return (totals.impressions / 1000) * DEFAULT_CPM_USD;
+  }, [placements, resolveSlotCpm, totals.estimatedRevenueUsd, totals.impressions]);
+
+  const effectiveAvgCpm = useMemo(() => {
+    if (typeof totals.avgCpm === "number" && totals.avgCpm > 0) return totals.avgCpm;
+    if (totals.impressions > 0) return (estRevenueUsd / totals.impressions) * 1000;
+    if (placements.length > 0) {
+      return placements.reduce((sum, p) => sum + resolveSlotCpm(p), 0) / placements.length;
+    }
+    return DEFAULT_CPM_USD;
+  }, [estRevenueUsd, placements, resolveSlotCpm, totals.avgCpm, totals.impressions]);
+
   const estRevenueSol = estRevenueUsd / DEFAULT_SOL_PRICE_USD;
   const avgCtrPct = formatCtrPct(totals.clicks, totals.impressions);
 
@@ -261,9 +285,9 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         label: String(d.ts || "").slice(5, 10),
         primary: Number(d.impressions || 0),
         secondary: Number(d.clicks || 0),
-        subLabel: `$${(((d.impressions || 0) / 1000) * DEFAULT_CPM_USD).toFixed(2)} est`,
+        subLabel: `$${(((d.impressions || 0) / 1000) * effectiveAvgCpm).toFixed(2)} est`,
       })),
-    [daily]
+    [daily, effectiveAvgCpm]
   );
 
   const donutSlices = useMemo(() => {
@@ -506,7 +530,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           icon={<DollarSign className="w-4 h-4" />}
           label={ctx.isAuthenticated ? "My Estimated Revenue" : "Network Est. Revenue"}
           value={`$${estRevenueUsd.toFixed(2)}`}
-          subtext={`≈ ${estRevenueSol.toFixed(4)} SOL · Based on $${DEFAULT_CPM_USD.toFixed(2)} eCPM`}
+          subtext={`≈ ${estRevenueSol.toFixed(4)} SOL · Based on $${effectiveAvgCpm.toFixed(2)} avg CPM`}
           accent="#34d399"
           pill={ctx.isAuthenticated ? "Your Account" : "Network Preview"}
         />
@@ -827,7 +851,11 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                             : slotFilmReel === "vertical"
                               ? "Vertical Reel"
                               : "Clean Frame";
-                        const slotRev = (p.impressions / 1000) * DEFAULT_CPM_USD;
+                        const slotCpm = resolveSlotCpm(p);
+                        const slotRev =
+                          typeof p.estimatedRevenueUsd === "number" && (p.effectiveCpm || p.floorOverride || 0) > 0
+                            ? p.estimatedRevenueUsd
+                            : (p.impressions / 1000) * slotCpm;
                         const ctrDisplay = `${formatCtrPct(p.clicks, p.impressions)}%`;
                         const snippet =
                           p.embedSnippet ||
