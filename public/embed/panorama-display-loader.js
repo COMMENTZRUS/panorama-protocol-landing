@@ -374,6 +374,14 @@
         var imgUrl = resolveAssetUrl(d.creative.assetUrl, assetOrigin, apiOrigin);
         if (!imgUrl) throw new Error("unsafe_asset_url");
 
+        var liveFilmReel = d.placement && d.placement.filmReel ? sanitizeFilmReel(d.placement.filmReel) : filmReel;
+        if (liveFilmReel !== filmReel) {
+          filmReel = liveFilmReel;
+          shell = buildSlotShell(mount, consent, filmReel);
+          body = shell.body;
+          slot = shell.slot;
+        }
+
         var campaignId = d.campaignId;
         var decisionId = d.decisionId;
         var decisionToken = d.decisionToken;
@@ -429,8 +437,10 @@
           }).catch(function () {});
         }
 
-        var targetW = sanitizeDimension(cfg.width, sanitizeDimension(d.creative.width, 300));
-        var targetH = sanitizeDimension(cfg.height, sanitizeDimension(d.creative.height, 250));
+        var serverW = d.placement && d.placement.width ? sanitizeDimension(d.placement.width, 0) : 0;
+        var serverH = d.placement && d.placement.height ? sanitizeDimension(d.placement.height, 0) : 0;
+        var targetW = serverW || sanitizeDimension(cfg.width, sanitizeDimension(d.creative.width, 300));
+        var targetH = serverH || sanitizeDimension(cfg.height, sanitizeDimension(d.creative.height, 250));
         if (slot && slot.style) {
           var chromePad = filmReel === "vertical" ? 64 : filmReel === "horizontal" ? 44 : 24;
           slot.style.maxWidth = String(targetW + chromePad) + "px";
@@ -513,7 +523,13 @@
         );
         if (slot) io.observe(slot);
       })
-      .catch(function () {
+      .catch(function (err) {
+        if (err && err.message === "no_fill") {
+          while (mount.firstChild) {
+            mount.removeChild(mount.firstChild);
+          }
+          return;
+        }
         body.textContent = "Ad slot unavailable.";
       });
   }

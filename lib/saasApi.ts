@@ -16,6 +16,8 @@ export interface PlacementAnalyticsRow {
   height?: number;
   filmReel?: FilmReelStyle;
   floorOverride?: number;
+  effectiveCpm?: number;
+  estimatedRevenueUsd?: number;
   ownerWallet?: string | null;
   impressions: number;
   clicks: number;
@@ -40,6 +42,8 @@ export interface PublisherSpacesTotals {
   proofsVerified: number;
   activeSpaces?: number;
   utilizedSpaces?: number;
+  estimatedRevenueUsd?: number;
+  avgCpm?: number;
 }
 
 export interface PublisherSpacesPayload {
