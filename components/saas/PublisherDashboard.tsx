@@ -177,11 +177,11 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         // Signed-in publisher: fetch ONLY their own ad spaces, stats, and profile (zero demo bleed!)
         const [spacesJson, profRes] = await Promise.all([
           saasFetchJson<{ data?: PublisherSpacesPayload }>(
-            `${apiUrl}/v1/publishers/spaces${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`,
+            `${apiUrl}/v1/publishers/spaces${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email)}`,
             { fallbackError: "Failed to load your publisher spaces" }
           ),
           saasFetchJson<{ data?: AccountProfile | null }>(
-            `${apiUrl}/v1/account/profile${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`
+            `${apiUrl}/v1/account/profile${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email)}`
           ).catch(() => null),
         ]);
         setDataPayload(
@@ -210,7 +210,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     } finally {
       setLoading(false);
     }
-  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet]);
+  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email]);
 
   const loadBenchmarks = useCallback(async () => {
     setLoadingBenchmarks(true);
@@ -317,7 +317,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       }>(`${apiUrl}/v1/publishers/spaces`, {
         method: "POST",
         body: {
-          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
           name: trimmedName,
           domain: siteDomain.trim(),
           category,
@@ -382,7 +382,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         {
           method: "PATCH",
           body: {
-            ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+            ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
             name: trimmedName,
             width: safeW,
             height: safeH,
@@ -416,7 +416,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         `${apiUrl}/v1/publishers/spaces/${encodeURIComponent(row.placementId)}`,
         {
           method: "PATCH",
-          body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet), lifecycleStatus: nextStatus },
+          body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email), lifecycleStatus: nextStatus },
           fallbackError: "Failed to update ad space status",
         }
       );
@@ -442,7 +442,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     setError(null);
     try {
       await saasFetchJson(
-        `${apiUrl}/v1/publishers/spaces/${encodeURIComponent(row.placementId)}${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`,
+        `${apiUrl}/v1/publishers/spaces/${encodeURIComponent(row.placementId)}${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email)}`,
         { method: "DELETE", fallbackError: "Failed to delete ad space" }
       );
       if (editingSlot?.placementId === row.placementId) {
@@ -470,7 +470,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       await saasFetchJson(`${apiUrl}/v1/account/profile`, {
         method: "PUT",
         body: {
-          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
           role: "publisher",
           displayName: pubName.trim(),
           website: pubWebsite.trim() || undefined,
@@ -839,9 +839,15 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                             height: h,
                             filmReel: slotFilmReel,
                           });
+                        const emailOwnerKey = ctx.email ? `email:${ctx.email.trim().toLowerCase()}` : "";
                         const isOwned =
                           ctx.isAuthenticated &&
-                          Boolean(p.ownerWallet && (p.ownerWallet === ctx.ownerKey || p.ownerWallet === ctx.solanaWallet));
+                          Boolean(
+                            p.ownerWallet &&
+                              (p.ownerWallet === ctx.ownerKey ||
+                                p.ownerWallet === ctx.solanaWallet ||
+                                (emailOwnerKey && p.ownerWallet === emailOwnerKey))
+                          );
                         const isActive = p.lifecycleStatus === "active";
                         return (
                           <tr key={p.placementId} style={SAAS_TR_STYLE}>

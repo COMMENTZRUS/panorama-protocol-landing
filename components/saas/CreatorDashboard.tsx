@@ -164,7 +164,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         : Promise.resolve(null),
       hasOwner
         ? saasFetchJson<{ data?: AccountProfile | null }>(
-            `${apiUrl}/v1/account/profile${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`
+            `${apiUrl}/v1/account/profile${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email)}`
           )
         : Promise.resolve(null),
     ]);
@@ -199,7 +199,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
     if (errors.length > 0) setError(errors[0]);
     setLoading(false);
-  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet]);
+  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email]);
 
   useEffect(() => {
     void loadData();
@@ -349,7 +349,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       await saasFetchJson(`${apiUrl}/v1/account/profile`, {
         method: "PUT",
         body: {
-          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
           role: "creator",
           displayName: displayName.trim(),
           handle: creatorHandle.trim(),

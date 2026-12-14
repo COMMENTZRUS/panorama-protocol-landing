@@ -188,7 +188,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     setLoading(true);
     setError(null);
     const hasOwner = ctx.isAuthenticated && Boolean(ctx.ownerKey && ctx.ownerKey !== "anon");
-    const ownerQuery = hasOwner ? buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet) : "";
+    const ownerQuery = hasOwner ? buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email) : "";
     const rfvQuery = hasOwner ? `?ownerKey=${encodeURIComponent(ctx.ownerKey)}` : "";
 
     const [anRes, plRes, rfvRes, subRes, campRes] = await Promise.allSettled([
@@ -256,7 +256,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setError(errors[0]);
     }
     setLoading(false);
-  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet]);
+  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email]);
 
   useEffect(() => {
     void loadData();
@@ -424,7 +424,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       const json = await saasFetchJson<{ data?: { title?: string } }>(`${apiUrl}/v1/advertiser/campaigns`, {
         method: "POST",
         body: {
-          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
           title: trimmedHeadline,
           clickUrl: trimmedUrl,
           bid: parsedBid,
@@ -466,7 +466,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     try {
       await saasFetchJson(`${apiUrl}/v1/advertiser/campaigns/${encodeURIComponent(c.lineItemId)}`, {
         method: "PATCH",
-        body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet), status: nextStatus },
+        body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email), status: nextStatus },
         fallbackError: "Failed to update campaign status",
       });
       setActionNotice(`Campaign "${c.title}" is now ${nextStatus}.`);
@@ -499,7 +499,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         {
           method: "PATCH",
           body: {
-            ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+            ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
             title: trimmedTitle,
             bid: editingCampaign.bid,
             budget: editingCampaign.budget,
@@ -528,7 +528,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     setError(null);
     try {
       await saasFetchJson(
-        `${apiUrl}/v1/advertiser/campaigns/${encodeURIComponent(c.lineItemId)}${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`,
+        `${apiUrl}/v1/advertiser/campaigns/${encodeURIComponent(c.lineItemId)}${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email)}`,
         { method: "DELETE", fallbackError: "Failed to delete campaign" }
       );
       if (editingCampaign?.lineItemId === c.lineItemId) {
@@ -572,7 +572,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       const json = await saasFetchJson<{ data?: { title?: string } }>(`${apiUrl}/v1/rfv/requests`, {
         method: "POST",
         body: {
-          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet),
+          ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
           brandName: trimmedBrand,
           title: trimmedTitle,
           category: rfvCategory,
@@ -609,7 +609,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     try {
       await saasFetchJson(`${apiUrl}/v1/rfv/requests/${encodeURIComponent(rfv.id)}`, {
         method: "PATCH",
-        body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet), status: nextStatus },
+        body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email), status: nextStatus },
         fallbackError: "Failed to update RFV status",
       });
       setActionNotice(`RFV "${rfv.title}" is now ${nextStatus}.`);
@@ -632,7 +632,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     setError(null);
     try {
       await saasFetchJson(
-        `${apiUrl}/v1/rfv/requests/${encodeURIComponent(rfv.id)}${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet)}`,
+        `${apiUrl}/v1/rfv/requests/${encodeURIComponent(rfv.id)}${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email)}`,
         { method: "DELETE", fallbackError: "Failed to delete RFV" }
       );
       setActionNotice(`Deleted RFV "${rfv.title}".`);
@@ -655,7 +655,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     try {
       await saasFetchJson(`${apiUrl}/v1/rfv/submissions/${encodeURIComponent(subId)}`, {
         method: "PATCH",
-        body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet), status: nextStatus },
+        body: { ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email), status: nextStatus },
         fallbackError: "Failed to update submission review",
       });
       setActionNotice(
