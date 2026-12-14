@@ -605,3 +605,34 @@ test("FE-09: package.json overrides pins nested axios to direct dependency (^1.1
   const pkg = JSON.parse(fs.readFileSync(path.join(repoRoot, "package.json"), "utf8"));
   assert.equal(pkg.overrides?.axios, "$axios");
 });
+
+test("P0-3 & P0-6: public repo hygiene (LICENSE present, SITE_TEXT_EXPORT.txt removed) and L2 domains in embed CSP frame-ancestors", async () => {
+  assert.equal(fs.existsSync(path.join(repoRoot, "SITE_TEXT_EXPORT.txt")), false, "stale SITE_TEXT_EXPORT.txt must be deleted");
+  assert.equal(fs.existsSync(path.join(repoRoot, "LICENSE")), true, "root LICENSE file must exist");
+
+  const mod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const rules = await mod.default.headers();
+  const embedRule = rules.find((r) => r.source === "/embed/:path*");
+  const staticRule = rules.find((r) => r.source === "/embed/commentprotocol-stars-panorama.html");
+  assert.ok(embedRule && staticRule);
+
+  const requiredOrigins = [
+    "https://commentprotocol.com",
+    "https://topnews.network",
+    "https://panoramaprotocol.com",
+    "https://streamytv.xyz",
+    "https://www.streamytv.xyz",
+    "https://streamy.rocks",
+    "https://streamy-rocks-react.vercel.app",
+    "https://ratemy.video",
+    "https://www.ratemy.video",
+    "https://ratemyvideo.xyz",
+  ];
+  for (const rule of [embedRule, staticRule]) {
+    const csp = rule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+    const fa = csp.split(";").find((d) => d.trim().startsWith("frame-ancestors")) || "";
+    for (const origin of requiredOrigins) {
+      assert.ok(fa.includes(origin), `${rule.source} frame-ancestors must allow ${origin}`);
+    }
+  }
+});
