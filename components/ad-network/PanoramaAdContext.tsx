@@ -1,13 +1,13 @@
 "use client";
 
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type {
   DisplayAdDecision,
   EmitResult,
   PanoramaAdProviderConfig,
   RiscZeroSimulatedReceipt,
 } from "@/lib/ad-network/types";
-import { emitSignedImpression } from "@/lib/ad-network/ingest";
+import { emitSignedClick, emitSignedImpression } from "@/lib/ad-network/ingest";
 import { newEventId } from "@/lib/ad-network/ids";
 import { buildSimulatedRiscZeroReceipt } from "@/lib/ad-network/riscZero";
 import { sanitizeExternalUrl, sanitizeMediaUrl } from "@/lib/security";
@@ -41,6 +41,7 @@ type PanoramaAdContextValue = {
   lastError: string | null;
   recordEmit: (result: EmitResult) => void;
   emitDisplayImpression: (ctx: Record<string, unknown>) => Promise<EmitResult>;
+  emitDisplayClick: (clickUrl: string, ctx?: Record<string, unknown>) => Promise<{ ok: boolean; status: number; bodyText: string }>;
   emitVideoMilestone: (milestone: string, ctx: Record<string, unknown>) => Promise<EmitResult>;
 };
 
@@ -71,6 +72,7 @@ export function PanoramaAdProvider({
     () => Boolean(useAdDecision && config.apiUrl && config.placementDisplay)
   );
   const [displayDecisionError, setDisplayDecisionError] = useState<string | null>(null);
+  const displayDecisionRef = useRef<DisplayAdDecision | null>(null);
 
   const recordEmit = useCallback((result: EmitResult) => {
     setLastEmit(result);
@@ -78,43 +80,50 @@ export function PanoramaAdProvider({
     setLastError(result.ok ? null : result.bodyText || `HTTP ${result.status}`);
   }, []);
 
+  const fetchDisplayDecision = useCallback(async (signal?: AbortSignal): Promise<DisplayAdDecision | null> => {
+    const safeApi = sanitizeExternalUrl(config.apiUrl);
+    if (!useAdDecision || !safeApi || !config.placementDisplay) {
+      return null;
+    }
+    const url = `${safeApi.replace(/\/$/, "")}/v1/display/ads?${new URLSearchParams({
+      placementId: config.placementDisplay,
+      publisherId: config.publisherId || "",
+    }).toString()}`;
+    const res = await fetch(url, { signal });
+    if (res.status === 204) return null;
+    if (!res.ok) {
+      throw new Error(`ads decision HTTP ${res.status}`);
+    }
+    const json = (await res.json()) as { data?: DisplayAdDecision };
+    if (json?.data?.campaignId && json.data.creative?.assetUrl) {
+      return json.data;
+    }
+    return null;
+  }, [useAdDecision, config.apiUrl, config.placementDisplay, config.publisherId]);
+
   useEffect(() => {
     const safeApi = sanitizeExternalUrl(config.apiUrl);
     if (!useAdDecision || !safeApi || !config.placementDisplay) {
+      displayDecisionRef.current = null;
       setDisplayDecision(null);
       setDisplayDecisionLoading(false);
       setDisplayDecisionError(null);
       return;
     }
     let cancelled = false;
+    const controller = new AbortController();
     setDisplayDecisionLoading(true);
     setDisplayDecisionError(null);
-    const url = `${safeApi.replace(/\/$/, "")}/v1/display/ads?${new URLSearchParams({
-      placementId: config.placementDisplay,
-      publisherId: config.publisherId || "",
-    }).toString()}`;
 
     void (async () => {
       try {
-        const res = await fetch(url);
+        const next = await fetchDisplayDecision(controller.signal);
         if (cancelled) return;
-        if (res.status === 204) {
-          setDisplayDecision(null);
-          return;
-        }
-        if (!res.ok) {
-          setDisplayDecisionError(`ads decision HTTP ${res.status}`);
-          setDisplayDecision(null);
-          return;
-        }
-        const json = (await res.json()) as { data?: DisplayAdDecision };
-        if (json?.data?.campaignId && json.data.creative?.assetUrl) {
-          setDisplayDecision(json.data);
-        } else {
-          setDisplayDecision(null);
-        }
+        displayDecisionRef.current = next;
+        setDisplayDecision(next);
       } catch (e) {
         if (!cancelled) {
+          displayDecisionRef.current = null;
           setDisplayDecisionError(e instanceof Error ? e.message : String(e));
           setDisplayDecision(null);
         }
@@ -125,8 +134,9 @@ export function PanoramaAdProvider({
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [useAdDecision, config.apiUrl, config.placementDisplay, config.publisherId]);
+  }, [useAdDecision, config.apiUrl, config.placementDisplay, config.publisherId, fetchDisplayDecision]);
 
   const effectiveConfig = useMemo((): PanoramaAdProviderConfig => {
     if (displayDecision?.campaignId) {
@@ -168,6 +178,45 @@ export function PanoramaAdProvider({
       return result;
     },
     [effectiveConfig, displayDecision, recordEmit]
+  );
+
+  const emitDisplayClick = useCallback(
+    async (clickUrl: string, ctx: Record<string, unknown> = {}) => {
+      if (!effectiveConfig.consentGranted) {
+        return { ok: false, status: 0, bodyText: "Consent not granted — click not emitted." };
+      }
+      const activeDecision = displayDecisionRef.current || displayDecision;
+      const eventId = newEventId("evt_click");
+      const body = {
+        eventId,
+        placementId: effectiveConfig.placementDisplay,
+        campaignId: activeDecision?.campaignId || effectiveConfig.campaignId,
+        clickUrl,
+        ...(activeDecision?.decisionId ? { decisionId: activeDecision.decisionId } : {}),
+        ...(activeDecision?.decisionToken ? { decisionToken: activeDecision.decisionToken } : {}),
+        ...(activeDecision?.creativeId ? { creativeId: activeDecision.creativeId } : {}),
+      };
+      // Rotate decisionToken immediately in the background so subsequent clicks also have a fresh token.
+      void fetchDisplayDecision()
+        .then((next) => {
+          if (next) {
+            displayDecisionRef.current = next;
+            setDisplayDecision(next);
+          }
+        })
+        .catch(() => {});
+      return emitSignedClick({
+        apiUrl: effectiveConfig.apiUrl,
+        body,
+        telemetry: {
+          correlationId: effectiveConfig.correlationId,
+          publisherId: effectiveConfig.publisherId,
+          surface: "display",
+          context: ctx,
+        },
+      });
+    },
+    [effectiveConfig, displayDecision, fetchDisplayDecision]
   );
 
   const emitVideoMilestone = useCallback(
@@ -220,6 +269,7 @@ export function PanoramaAdProvider({
       lastError,
       recordEmit,
       emitDisplayImpression,
+      emitDisplayClick,
       emitVideoMilestone,
     }),
     [
@@ -233,6 +283,7 @@ export function PanoramaAdProvider({
       lastError,
       recordEmit,
       emitDisplayImpression,
+      emitDisplayClick,
       emitVideoMilestone,
     ]
   );

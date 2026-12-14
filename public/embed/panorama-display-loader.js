@@ -279,7 +279,7 @@
     return { slot: slot, body: body, filmReel: styleMode };
   }
 
-  function renderCreative(body, imgUrl, clickUrl, title, width, height) {
+  function renderCreative(body, imgUrl, clickUrl, title, width, height, onClick) {
     while (body.firstChild) {
       body.removeChild(body.firstChild);
     }
@@ -307,6 +307,11 @@
       link.setAttribute("target", "_blank");
       link.setAttribute("rel", "noopener noreferrer sponsored");
       link.style.display = "block";
+      if (typeof onClick === "function") {
+        link.addEventListener("click", function () {
+          onClick(safeClick);
+        });
+      }
       link.appendChild(img);
       body.appendChild(link);
     } else {
@@ -348,23 +353,81 @@
       return;
     }
 
-    fetch(
-      api +
-        "/v1/display/ads?placementId=" +
-        encodeURIComponent(cfg.placementId) +
-        "&publisherId=" +
-        encodeURIComponent(cfg.publisherId)
-    )
-      .then(function (r) {
+    function requestDecision() {
+      return fetch(
+        api +
+          "/v1/display/ads?placementId=" +
+          encodeURIComponent(cfg.placementId) +
+          "&publisherId=" +
+          encodeURIComponent(cfg.publisherId)
+      ).then(function (r) {
         if (r.status === 204) throw new Error("no_fill");
         if (!r.ok) throw new Error("decision_" + r.status);
         return r.json();
-      })
+      });
+    }
+
+    requestDecision()
       .then(function (json) {
         var d = json && json.data;
         if (!d || !d.creative || !d.creative.assetUrl) throw new Error("bad_decision");
         var imgUrl = resolveAssetUrl(d.creative.assetUrl, assetOrigin, apiOrigin);
         if (!imgUrl) throw new Error("unsafe_asset_url");
+
+        var campaignId = d.campaignId;
+        var decisionId = d.decisionId;
+        var decisionToken = d.decisionToken;
+        var creativeId = d.creativeId;
+        var emitted = false;
+
+        function emitClick(clickedUrl) {
+          if (!campaignId || !decisionToken || typeof decisionToken !== "string") return;
+          var usedToken = decisionToken;
+          var usedDecisionId = decisionId;
+          var usedCampaignId = campaignId;
+          var usedCreativeId = creativeId;
+          decisionToken = "";
+          // Refresh token in background so repeat clicks also register cleanly.
+          requestDecision()
+            .then(function (nextJson) {
+              var nd = nextJson && nextJson.data;
+              if (nd && nd.decisionToken) {
+                campaignId = nd.campaignId || campaignId;
+                decisionId = nd.decisionId || decisionId;
+                decisionToken = nd.decisionToken;
+                creativeId = nd.creativeId || creativeId;
+              }
+            })
+            .catch(function () {});
+
+          var eventId = newEventId("evt_click");
+          var payload = {
+            eventId: eventId,
+            placementId: cfg.placementId,
+            campaignId: usedCampaignId,
+            correlationId: correlationId,
+            publisherId: cfg.publisherId,
+            surface: "display",
+            clickUrl: clickedUrl,
+            ctx: {
+              source: "panorama-display-loader",
+              filmReel: filmReel,
+            },
+          };
+          if (usedDecisionId) payload.decisionId = usedDecisionId;
+          if (usedCreativeId) payload.creativeId = usedCreativeId;
+
+          var bodyObj = Object.assign({}, payload, { decisionToken: usedToken });
+          fetch(api + "/ingest/click", {
+            method: "POST",
+            keepalive: true,
+            headers: {
+              "Content-Type": "application/json",
+              "x-ecosystem-correlation-id": correlationId,
+            },
+            body: JSON.stringify(bodyObj),
+          }).catch(function () {});
+        }
 
         var targetW = sanitizeDimension(cfg.width, sanitizeDimension(d.creative.width, 300));
         var targetH = sanitizeDimension(cfg.height, sanitizeDimension(d.creative.height, 250));
@@ -378,14 +441,9 @@
           d.creative.clickUrl || "",
           d.creative.title || "Advertisement",
           targetW,
-          targetH
+          targetH,
+          emitClick
         );
-
-        var campaignId = d.campaignId;
-        var decisionId = d.decisionId;
-        var decisionToken = d.decisionToken;
-        var creativeId = d.creativeId;
-        var emitted = false;
 
         function emit(box) {
           if (emitted) return Promise.resolve();

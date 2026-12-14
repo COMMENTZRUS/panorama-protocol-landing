@@ -69,3 +69,55 @@ export async function emitSignedImpression(args: {
     return { ok: false, status, bodyText, receipt };
   }
 }
+
+export async function emitSignedClick(args: {
+  apiUrl: string;
+  body: IngestImpressionBody & { clickUrl?: string };
+  telemetry: ImpressionTelemetry;
+}): Promise<{ ok: boolean; status: number; bodyText: string }> {
+  const { decisionToken, clickUrl, ...restBody } = args.body;
+  const payload: Record<string, unknown> = {
+    ...restBody,
+    correlationId: args.telemetry.correlationId,
+    publisherId: args.telemetry.publisherId,
+    surface: args.telemetry.surface,
+    ...(clickUrl ? { clickUrl } : {}),
+    ctx: args.telemetry.context,
+  };
+  const canonical = stableStringify(payload);
+  const signature = await mockSignatureHex(canonical);
+
+  const safeBase = sanitizeExternalUrl(args.apiUrl);
+  if (!safeBase) {
+    return {
+      ok: false,
+      status: 0,
+      bodyText: "API URL is not configured or uses an unsafe protocol.",
+    };
+  }
+
+  const url = `${safeBase.replace(/\/$/, "")}/ingest/click`;
+  let status = 0;
+  let bodyText = "";
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        "x-ecosystem-correlation-id": args.telemetry.correlationId,
+      },
+      body: JSON.stringify({
+        ...payload,
+        signature,
+        ...(decisionToken ? { decisionToken } : {}),
+      }),
+    });
+    status = res.status;
+    bodyText = await res.text();
+    return { ok: res.ok, status, bodyText };
+  } catch (e) {
+    bodyText = e instanceof Error ? e.message : String(e);
+    return { ok: false, status, bodyText };
+  }
+}
