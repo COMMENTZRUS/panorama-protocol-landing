@@ -3,7 +3,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Code2, Copy } from "lucide-react";
-import { buildEmbedSnippet, sanitizeEmbedId } from "@/lib/embedSnippet";
+import {
+  buildEmbedSnippet,
+  FILM_REEL_OPTIONS,
+  sanitizeEmbedId,
+  type FilmReelStyle,
+} from "@/lib/embedSnippet";
 
 type EmbedFormat = "display-300x250" | "display-728x90" | "video-preroll" | "dynamic-card";
 type EmbedMode = "loader" | "iframe" | "react";
@@ -20,6 +25,7 @@ const FORMAT_META: Record<EmbedFormat, { label: string; w: number; h: number; co
 /** 30-second self-serve snippet generator for publishers. */
 export function PublisherEmbedBuilder() {
   const [format, setFormat] = useState<EmbedFormat>("display-300x250");
+  const [filmReel, setFilmReel] = useState<FilmReelStyle>("none");
   const [mode, setMode] = useState<EmbedMode>("loader");
   const [placementInput, setPlacementInput] = useState("pub_my_site-banner-1");
   const [publisherInput, setPublisherInput] = useState("pub_my_site");
@@ -44,6 +50,7 @@ export function PublisherEmbedBuilder() {
         apiUrl: DEFAULT_PUBLIC_API_URL,
         width: meta.w,
         height: meta.h,
+        filmReel,
       });
     }
 
@@ -137,13 +144,14 @@ export function MyBannerSlot() {
         label="Panorama ${meta.label}"
         viewabilityThreshold={0.45}
         dwellMs={750}
+        filmReel="${filmReel}"
       >
         <div style={{ width: ${meta.w}, height: ${meta.h} }}>Fallback creative</div>
       </PanoramaDisplayAd>
     </PanoramaAdProvider>
   );
 }`;
-  }, [format, meta.h, meta.label, meta.w, mode, placementId, publisherId]);
+  }, [filmReel, format, meta.h, meta.label, meta.w, mode, placementId, publisherId]);
 
   const handleCopy = async () => {
     try {
@@ -208,7 +216,7 @@ export function MyBannerSlot() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3 text-xs mb-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs mb-4">
         <label className="block">
           <span className="mb-1 block text-violet-200 font-medium">Ad format</span>
           <select
@@ -219,6 +227,20 @@ export function MyBannerSlot() {
             {(Object.keys(FORMAT_META) as EmbedFormat[]).map((k) => (
               <option key={k} value={k}>
                 {FORMAT_META[k].label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-violet-200 font-medium">Display frame style</span>
+          <select
+            value={filmReel}
+            onChange={(e) => setFilmReel(e.target.value as FilmReelStyle)}
+            className="w-full rounded-lg border border-violet-400/35 bg-[#120733] px-3 py-2 text-violet-100"
+          >
+            {FILM_REEL_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
               </option>
             ))}
           </select>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { FilmReelStyle } from "@/lib/embedSnippet";
 
 export interface PlacementAnalyticsRow {
   placementId: string;
@@ -13,6 +14,7 @@ export interface PlacementAnalyticsRow {
   payoutWallet?: string;
   width?: number;
   height?: number;
+  filmReel?: FilmReelStyle;
   floorOverride?: number;
   ownerWallet?: string | null;
   impressions: number;

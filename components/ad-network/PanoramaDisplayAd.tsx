@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { RotateCcw, CheckCircle2, Eye, AlertTriangle } from "lucide-react";
 import { usePanoramaAd } from "./PanoramaAdContext";
 import { sanitizeExternalUrl } from "@/lib/security";
+import type { FilmReelStyle } from "@/lib/embedSnippet";
 
 export type ViewabilityMetrics = {
   visiblePercent: number;
@@ -25,6 +26,8 @@ type PanoramaDisplayAdProps = {
   customOverride?: boolean;
   /** Show compact mode (hides replay button when embedded in small spots). */
   showReplay?: boolean;
+  /** Optional display frame style: horizontal film reel, vertical film reel, or clean (no film reel). */
+  filmReel?: FilmReelStyle;
   /** Callback fired once viewability completes and emission runs. */
   onEmitComplete?: (metrics: ViewabilityMetrics) => void;
   children: React.ReactNode;
@@ -41,6 +44,7 @@ export function PanoramaDisplayAd({
   creativeHash,
   customOverride = false,
   showReplay = true,
+  filmReel = "none",
   onEmitComplete,
   children,
 }: PanoramaDisplayAdProps) {
@@ -201,11 +205,15 @@ export function PanoramaDisplayAd({
 
   return (
     <div
-      ref={rootRef}
-      className="panorama-ad-display relative w-full max-w-xl overflow-hidden rounded-xl border border-[rgba(227,211,255,0.28)] bg-[rgba(16,7,46,0.85)] shadow-[0_12px_40px_rgba(0,0,0,0.35)]"
-      data-panorama-surface="display"
-      data-panorama-state={state}
+      className={`panorama-frame panorama-frame--${filmReel} mx-auto max-w-xl`}
+      data-panorama-frame={filmReel}
     >
+      <div
+        ref={rootRef}
+        className="panorama-ad-display relative w-full overflow-hidden rounded-xl border border-[rgba(227,211,255,0.28)] bg-[rgba(16,7,46,0.85)] shadow-[0_12px_40px_rgba(0,0,0,0.35)]"
+        data-panorama-surface="display"
+        data-panorama-state={state}
+      >
       <span className="absolute h-px w-px overflow-hidden whitespace-nowrap">{label}</span>
 
       {/* Top HUD: live viewability meter + status pill */}
@@ -268,7 +276,7 @@ export function PanoramaDisplayAd({
         />
       </div>
 
-      <div className="px-5 py-4 sm:px-7 sm:py-5">
+      <div data-panorama-body="true" className="px-4 py-3.5 sm:px-6 sm:py-4">
         {useAdDecision && displayDecisionLoading ? (
           <div className="relative mx-auto w-full max-w-lg">
             <div className="opacity-95">{children}</div>
@@ -342,6 +350,7 @@ export function PanoramaDisplayAd({
           ) : null}
           <span className="uppercase tracking-wide text-[10px] text-violet-300/80">{state}</span>
         </div>
+      </div>
       </div>
     </div>
   );

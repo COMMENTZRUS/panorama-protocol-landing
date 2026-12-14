@@ -70,7 +70,12 @@ import {
   saasFetchJson,
   useClipboardCopy,
 } from "@/lib/saasApi";
-import { buildEmbedSnippet } from "@/lib/embedSnippet";
+import {
+  buildEmbedSnippet,
+  FILM_REEL_OPTIONS,
+  normalizeFilmReelStyle,
+  type FilmReelStyle,
+} from "@/lib/embedSnippet";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
 
 const DEFAULT_CPM_USD = 8.0;
@@ -120,6 +125,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [category, setCategory] = useState("Media & News");
   const [customWidth, setCustomWidth] = useState<number>(300);
   const [customHeight, setCustomHeight] = useState<number>(250);
+  const [filmReel, setFilmReel] = useState<FilmReelStyle>("none");
   const [floorCpm, setFloorCpm] = useState<string>("3.50");
   const [creatingSpace, setCreatingSpace] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -128,15 +134,17 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     name: string;
     width: number;
     height: number;
+    filmReel: FilmReelStyle;
     snippet: string;
   } | null>(null);
 
-  // Inline dimension editor for owned placements
+  // Inline dimension & frame editor for owned placements
   const [editingSlot, setEditingSlot] = useState<{
     placementId: string;
     name: string;
     width: number;
     height: number;
+    filmReel: FilmReelStyle;
     floorOverride: number;
   } | null>(null);
   const [savingResize, setSavingResize] = useState(false);
@@ -296,7 +304,14 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     try {
       const json = await saasFetchJson<{
         data?: {
-          placement: { id: string; name: string; publisherId: string; width: number; height: number };
+          placement: {
+            id: string;
+            name: string;
+            publisherId: string;
+            width: number;
+            height: number;
+            filmReel?: FilmReelStyle;
+          };
           embedSnippet?: string;
         };
       }>(`${apiUrl}/v1/publishers/spaces`, {
@@ -308,6 +323,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           category,
           width: safeW,
           height: safeH,
+          filmReel,
           floorOverride: parsedFloor,
           payoutWallet: payoutWallet.trim() || ctx.solanaWallet,
         },
@@ -315,11 +331,13 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       });
       const created = json?.data?.placement;
       if (!created) throw new Error("Server returned an empty placement response.");
+      const createdReel = normalizeFilmReelStyle(created.filmReel, filmReel);
       setCreatedSnippet({
         placementId: created.id,
         name: created.name,
         width: created.width,
         height: created.height,
+        filmReel: createdReel,
         snippet:
           json?.data?.embedSnippet ||
           buildEmbedSnippet({
@@ -328,6 +346,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             apiUrl,
             width: created.width,
             height: created.height,
+            filmReel: createdReel,
           }),
       });
       setSiteName("");
@@ -367,13 +386,14 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             name: trimmedName,
             width: safeW,
             height: safeH,
+            filmReel: editingSlot.filmReel,
             floorOverride: editingSlot.floorOverride,
           },
           fallbackError: "Failed to update ad space",
         }
       );
       setEditingSlot(null);
-      setActionNotice("Updated ad space dimensions & floor CPM.");
+      setActionNotice("Updated ad space dimensions, frame style & floor CPM.");
       await loadWorkspace();
     } catch (err) {
       setError(getErrorMessage(err, "Could not update ad space"));
@@ -723,6 +743,22 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                       />
                     </label>
                     <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
+                      Display Frame Style
+                      <select
+                        value={editingSlot.filmReel}
+                        onChange={(e) =>
+                          setEditingSlot({ ...editingSlot, filmReel: normalizeFilmReelStyle(e.target.value) })
+                        }
+                        style={SAAS_INPUT_STYLE}
+                      >
+                        {FILM_REEL_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
                       Minimum Floor CPM ($)
                       <input
                         required
@@ -784,6 +820,13 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     <tbody>
                       {placements.map((p) => {
                         const { width: w, height: h } = resolvePlacementDimensions(p);
+                        const slotFilmReel = normalizeFilmReelStyle(p.filmReel, "none");
+                        const slotReelLabel =
+                          slotFilmReel === "horizontal"
+                            ? "Horizontal Reel"
+                            : slotFilmReel === "vertical"
+                              ? "Vertical Reel"
+                              : "Clean Frame";
                         const slotRev = (p.impressions / 1000) * DEFAULT_CPM_USD;
                         const ctrDisplay = `${formatCtrPct(p.clicks, p.impressions)}%`;
                         const snippet =
@@ -794,6 +837,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                             apiUrl,
                             width: w,
                             height: h,
+                            filmReel: slotFilmReel,
                           });
                         const isOwned =
                           ctx.isAuthenticated &&
@@ -810,6 +854,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                             </td>
                             <td style={SAAS_TD_STYLE}>
                               <MiniDimensionThumb width={w} height={h} accent="#34d399" />
+                              <div style={{ fontSize: 11, color: "#c9bce9", marginTop: 4 }}>{slotReelLabel}</div>
                             </td>
                             <td style={SAAS_TD_STYLE}>
                               <SaasStatusBadge tone={isActive ? "active" : "paused"}>
@@ -851,6 +896,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                                           name: p.name,
                                           width: w,
                                           height: h,
+                                          filmReel: slotFilmReel,
                                           floorOverride: Number(p.floorOverride || 0),
                                         })
                                       }
@@ -1080,6 +1126,41 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               </label>
             </div>
 
+            {/* Display Frame Style Selector: No Film Reel / Horizontal / Vertical */}
+            <div>
+              <span style={{ fontSize: 11.5, fontWeight: 700, color: "#b8a8e8", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                Display Frame Style
+              </span>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginTop: 6 }}>
+                {FILM_REEL_OPTIONS.map((opt) => {
+                  const isActive = filmReel === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setFilmReel(opt.value)}
+                      style={{
+                        textAlign: "left",
+                        borderRadius: 10,
+                        border: isActive ? "1px solid #34d399" : "1px solid #4f3b84",
+                        padding: "9px 11px",
+                        background: isActive ? "rgba(16,185,129,0.22)" : "rgba(15,6,40,0.75)",
+                        color: isActive ? "#a7f3d0" : "#d8ccec",
+                        cursor: "pointer",
+                        display: "grid",
+                        gap: 2,
+                      }}
+                    >
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: isActive ? "#ffffff" : "#e9e2fb" }}>
+                        {opt.label}
+                      </span>
+                      <span style={{ fontSize: 11, opacity: 0.85, lineHeight: 1.35 }}>{opt.description}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {createError ? <div style={{ color: "#fca5a5", fontSize: 13 }}>{createError}</div> : null}
 
             <SaasButton type="submit" variant="primary" size="lg" disabled={creatingSpace}>
@@ -1098,6 +1179,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               height={previewH}
               siteLabel={siteDomain || siteName || "yoursite.com"}
               accent="#34d399"
+              filmReel={filmReel}
             />
 
             {createdSnippet ? (

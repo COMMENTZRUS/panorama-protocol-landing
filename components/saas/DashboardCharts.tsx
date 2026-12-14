@@ -510,18 +510,20 @@ export function AdDimensionBlueprint({
   height,
   siteLabel,
   accent = "#34d399",
+  filmReel = "none",
 }: {
   width: number;
   height: number;
   siteLabel?: string;
   accent?: string;
+  filmReel?: "horizontal" | "vertical" | "none";
 }) {
   const safeW = Math.min(1200, Math.max(100, Math.round(width || 300)));
   const safeH = Math.min(1200, Math.max(50, Math.round(height || 250)));
 
   // Fit inside a 290x185 visual viewport while preserving true aspect ratio
-  const maxBoxW = 290;
-  const maxBoxH = 175;
+  const maxBoxW = filmReel === "vertical" ? 250 : 290;
+  const maxBoxH = filmReel === "horizontal" ? 148 : 175;
   const scale = Math.min(maxBoxW / safeW, maxBoxH / safeH, 1);
   const renderW = Math.max(46, Math.round(safeW * scale));
   const renderH = Math.max(24, Math.round(safeH * scale));
@@ -529,6 +531,38 @@ export function AdDimensionBlueprint({
   const ratioW = Math.round(safeW / div);
   const ratioH = Math.round(safeH / div);
   const ratioStr = ratioW <= 25 && ratioH <= 25 ? `${ratioW}:${ratioH}` : `${(safeW / safeH).toFixed(2)}:1`;
+  const frameLabel =
+    filmReel === "horizontal" ? "Horizontal Film Reel" : filmReel === "vertical" ? "Vertical Film Reel" : "Clean Frame";
+
+  const adInner = (
+    <div
+      style={{
+        width: renderW,
+        height: renderH,
+        borderRadius: 8,
+        border: `2px solid ${accent}`,
+        background: "linear-gradient(135deg, rgba(52, 211, 153, 0.2), rgba(96, 165, 250, 0.16))",
+        boxShadow: `0 0 24px rgba(52, 211, 153, 0.22)`,
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: 6,
+        textAlign: "center",
+        transition: "width 0.15s ease, height 0.15s ease",
+        overflow: "hidden",
+      }}
+    >
+      <span style={{ fontSize: 11, fontWeight: 800, color: "#ffffff", fontFamily: "monospace" }}>
+        {safeW}×{safeH}
+      </span>
+      {renderH >= 48 ? (
+        <span style={{ fontSize: 9.5, color: "#d1fae5", marginTop: 2 }}>
+          {siteLabel ? siteLabel.slice(0, 24) : "Panorama Verified Ad"}
+        </span>
+      ) : null}
+    </div>
+  );
 
   return (
     <div
@@ -556,7 +590,7 @@ export function AdDimensionBlueprint({
             color: "#ffffff",
           }}
         >
-          {safeW} × {safeH} px · Aspect {ratioStr}
+          {safeW} × {safeH} px · Aspect {ratioStr} · {frameLabel}
         </span>
       </div>
 
@@ -576,33 +610,68 @@ export function AdDimensionBlueprint({
           gap: 8,
         }}
       >
-        <div
-          style={{
-            width: renderW,
-            height: renderH,
-            borderRadius: 8,
-            border: `2px solid ${accent}`,
-            background: "linear-gradient(135deg, rgba(52, 211, 153, 0.2), rgba(96, 165, 250, 0.16))",
-            boxShadow: `0 0 24px rgba(52, 211, 153, 0.22)`,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 6,
-            textAlign: "center",
-            transition: "width 0.15s ease, height 0.15s ease",
-            overflow: "hidden",
-          }}
-        >
-          <span style={{ fontSize: 11, fontWeight: 800, color: "#ffffff", fontFamily: "monospace" }}>
-            {safeW}×{safeH}
-          </span>
-          {renderH >= 48 ? (
-            <span style={{ fontSize: 9.5, color: "#d1fae5", marginTop: 2 }}>
-              {siteLabel ? siteLabel.slice(0, 24) : "Panorama Verified Ad"}
-            </span>
-          ) : null}
-        </div>
+        {filmReel === "horizontal" ? (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: 5,
+              padding: "6px 8px",
+              borderRadius: 12,
+              border: "1px solid rgba(180,120,255,0.45)",
+              background: "linear-gradient(180deg, #1a1026 0%, #2a1840 50%, #140c1f 100%)",
+            }}
+          >
+            <div
+              style={{
+                height: 8,
+                width: "100%",
+                backgroundImage:
+                  "repeating-linear-gradient(90deg, transparent 0px, transparent 6px, rgba(6,2,16,0.9) 6px, rgba(6,2,16,0.9) 12px)",
+              }}
+            />
+            {adInner}
+            <div
+              style={{
+                height: 8,
+                width: "100%",
+                backgroundImage:
+                  "repeating-linear-gradient(90deg, transparent 0px, transparent 6px, rgba(6,2,16,0.9) 6px, rgba(6,2,16,0.9) 12px)",
+              }}
+            />
+          </div>
+        ) : filmReel === "vertical" ? (
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "row",
+              alignItems: "stretch",
+              gap: 5,
+              padding: "8px 6px",
+              borderRadius: 12,
+              border: "1px solid rgba(180,120,255,0.45)",
+              background: "linear-gradient(90deg, #140c1f 0%, #2a1840 50%, #140c1f 100%)",
+            }}
+          >
+            <div
+              style={{
+                width: 8,
+                backgroundImage:
+                  "repeating-linear-gradient(180deg, transparent 0px, transparent 6px, rgba(6,2,16,0.9) 6px, rgba(6,2,16,0.9) 12px)",
+              }}
+            />
+            {adInner}
+            <div
+              style={{
+                width: 8,
+                backgroundImage:
+                  "repeating-linear-gradient(180deg, transparent 0px, transparent 6px, rgba(6,2,16,0.9) 6px, rgba(6,2,16,0.9) 12px)",
+              }}
+            />
+          </div>
+        ) : (
+          adInner
+        )}
         <span style={{ fontSize: 11, color: "#9f8fd1" }}>
           Scaled to {Math.round(scale * 100)}% of real browser pixels · Responsive max-width on mobile
         </span>

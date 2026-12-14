@@ -34,6 +34,7 @@ import {
 } from "@/components/marketing/DemoExtras";
 import type { ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
+import { FILM_REEL_OPTIONS, type FilmReelStyle } from "@/lib/embedSnippet";
 import { getApiBaseUrl, sanitizeExternalUrl } from "@/lib/security";
 import SplitterLiveVisualizer from "@/components/marketplace/SplitterLiveVisualizer";
 
@@ -203,6 +204,7 @@ export default function DemoLivePage() {
   const [consentGranted, setConsentGranted] = useState(true);
   const [riscZeroMode, setRiscZeroMode] = useState<"sim" | "exec">("sim");
   const [publisherFrame, setPublisherFrame] = useState<PublisherFrame>("showcase");
+  const [filmReel, setFilmReel] = useState<FilmReelStyle>("horizontal");
   const [displaySize, setDisplaySize] = useState<DisplaySize>("300x250");
 
   // BYOA state (client-side only — never uploaded to server)
@@ -372,6 +374,7 @@ export default function DemoLivePage() {
       <DemoDisplaySlotCreative />
     );
 
+    const applyUnitFrame = !(publisherFrame === "showcase" && !customCreative);
     return (
       <PanoramaDisplayAd
         label={customCreative ? customTitle || customCreative.fileName : "Live Panorama demo: TopNews crypto display"}
@@ -379,6 +382,7 @@ export default function DemoLivePage() {
         dwellMs={750}
         creativeHash={customCreative?.sha256}
         customOverride={Boolean(customCreative)}
+        filmReel={applyUnitFrame ? filmReel : "none"}
         onEmitComplete={setLastViewMetrics}
       >
         {customImageBody}
@@ -580,8 +584,26 @@ export default function DemoLivePage() {
             </div>
           </div>
 
-          {/* Demo controls + Bot fraud simulator button */}
+          {/* Demo controls + Film Reel style selector + Bot fraud simulator button */}
           <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm border-y border-white/10 py-3">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Display film reel style">
+              <span className="text-xs font-medium text-violet-300/90 mr-1">Ad frame:</span>
+              {FILM_REEL_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => setFilmReel(opt.value)}
+                  title={opt.description}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer transition ${
+                    filmReel === opt.value
+                      ? "bg-emerald-400 text-[#0c1a14]"
+                      : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
+                  }`}
+                >
+                  {opt.shortLabel}
+                </button>
+              ))}
+            </div>
             <label className="flex cursor-pointer items-center gap-2 text-[#e6dbf5]">
               <input
                 type="checkbox"
@@ -623,7 +645,11 @@ export default function DemoLivePage() {
                   {renderAdSlot()}
                 </div>
               ) : (
-                <div className="demo-filmreel" aria-label="Film reel ad rail">
+                <div
+                  className={`demo-filmreel demo-filmreel--${filmReel}`}
+                  data-film-reel={filmReel}
+                  aria-label="Live display showcase"
+                >
                   <div className="demo-filmreel-track">
                     <DemoSideAd
                       href={DEMO_DENIZEN_CLICK_URL}

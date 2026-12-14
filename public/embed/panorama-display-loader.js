@@ -166,39 +166,73 @@
     return (prefix || "evt") + "_" + Date.now().toString(36) + "_" + randomHex(6);
   }
 
-  function buildSlotShell(mount, consent) {
+  function sanitizeFilmReel(raw) {
+    var s = typeof raw === "string" ? raw.trim().toLowerCase() : "";
+    if (s === "horizontal" || s === "vertical" || s === "none") return s;
+    return "none";
+  }
+
+  function makeSprocketRail(orientation) {
+    var rail = document.createElement("div");
+    rail.setAttribute("aria-hidden", "true");
+    rail.style.pointerEvents = "none";
+    rail.style.flexShrink = "0";
+    if (orientation === "horizontal") {
+      rail.style.height = "12px";
+      rail.style.width = "100%";
+      rail.style.backgroundImage =
+        "repeating-linear-gradient(90deg, transparent 0px, transparent 8px, rgba(6,2,16,0.85) 8px, rgba(6,2,16,0.85) 16px)";
+    } else {
+      rail.style.width = "12px";
+      rail.style.alignSelf = "stretch";
+      rail.style.backgroundImage =
+        "repeating-linear-gradient(180deg, transparent 0px, transparent 8px, rgba(6,2,16,0.85) 8px, rgba(6,2,16,0.85) 16px)";
+    }
+    return rail;
+  }
+
+  function buildSlotShell(mount, consent, filmReel) {
     while (mount.firstChild) {
       mount.removeChild(mount.firstChild);
     }
+    var styleMode = sanitizeFilmReel(filmReel);
 
     var slot = document.createElement("div");
-    slot.className = "panorama-ad-slot";
+    slot.className = "panorama-ad-slot panorama-ad-slot--" + styleMode;
+    slot.setAttribute("data-panorama-frame", styleMode);
     slot.style.fontFamily = "system-ui,sans-serif";
-    slot.style.maxWidth = "320px";
+    slot.style.width = "100%";
+    slot.style.maxWidth = "340px";
     slot.style.margin = "12px auto";
+    slot.style.boxSizing = "border-box";
 
     var inner = document.createElement("div");
     inner.className = "panorama-ad-inner";
     inner.style.position = "relative";
-    inner.style.border = "1px solid rgba(0,0,0,0.12)";
+    inner.style.border = "1px solid rgba(180,120,255,0.28)";
     inner.style.borderRadius = "12px";
     inner.style.overflow = "hidden";
     inner.style.background = "#0f0828";
     inner.style.color = "#e6dbf5";
+    inner.style.flex = "1 1 auto";
+    inner.style.minWidth = "0";
 
     var badge = document.createElement("span");
     badge.textContent = "Ad \u00b7 Panorama";
     badge.style.position = "absolute";
-    badge.style.right = "6px";
+    badge.style.right = "8px";
     badge.style.top = "6px";
     badge.style.fontSize = "10px";
     badge.style.opacity = "0.85";
 
     var body = document.createElement("div");
     body.className = "panorama-ad-body";
-    body.style.padding = "28px 10px 10px";
-    body.style.minHeight = "120px";
+    body.style.padding = "26px 10px 10px";
+    body.style.minHeight = "80px";
     body.style.textAlign = "center";
+    body.style.display = "flex";
+    body.style.alignItems = "center";
+    body.style.justifyContent = "center";
     body.textContent = "Loading\u2026";
 
     var foot = document.createElement("div");
@@ -212,10 +246,37 @@
     inner.appendChild(badge);
     inner.appendChild(body);
     inner.appendChild(foot);
-    slot.appendChild(inner);
+
+    if (styleMode === "horizontal") {
+      slot.style.borderRadius = "14px";
+      slot.style.padding = "6px 10px";
+      slot.style.background = "linear-gradient(180deg, #1a1026 0%, #2a1840 50%, #140c1f 100%)";
+      slot.style.border = "1px solid rgba(180,120,255,0.32)";
+      slot.style.display = "flex";
+      slot.style.flexDirection = "column";
+      slot.style.gap = "6px";
+      slot.appendChild(makeSprocketRail("horizontal"));
+      slot.appendChild(inner);
+      slot.appendChild(makeSprocketRail("horizontal"));
+    } else if (styleMode === "vertical") {
+      slot.style.borderRadius = "14px";
+      slot.style.padding = "10px 6px";
+      slot.style.background = "linear-gradient(90deg, #140c1f 0%, #2a1840 50%, #140c1f 100%)";
+      slot.style.border = "1px solid rgba(180,120,255,0.32)";
+      slot.style.display = "flex";
+      slot.style.flexDirection = "row";
+      slot.style.alignItems = "stretch";
+      slot.style.gap = "6px";
+      slot.appendChild(makeSprocketRail("vertical"));
+      slot.appendChild(inner);
+      slot.appendChild(makeSprocketRail("vertical"));
+    } else {
+      slot.appendChild(inner);
+    }
+
     mount.appendChild(slot);
 
-    return { slot: slot, body: body };
+    return { slot: slot, body: body, filmReel: styleMode };
   }
 
   function renderCreative(body, imgUrl, clickUrl, title, width, height) {
@@ -229,7 +290,11 @@
     img.setAttribute("width", String(sanitizeDimension(width, 300)));
     img.setAttribute("height", String(sanitizeDimension(height, 250)));
     img.style.maxWidth = "100%";
+    img.style.width = "100%";
     img.style.height = "auto";
+    img.style.objectFit = "contain";
+    img.style.display = "block";
+    img.style.margin = "0 auto";
     img.style.borderRadius = "8px";
     img.setAttribute("loading", "eager");
     img.setAttribute("decoding", "async");
@@ -273,7 +338,8 @@
     var assetOrigin = sanitizeHttpUrl(cfg.assetOrigin || "https://panoramaprotocol.com") || "https://panoramaprotocol.com";
     var consent = cfg.consentGranted !== false;
 
-    var shell = buildSlotShell(mount, consent);
+    var filmReel = sanitizeFilmReel(cfg.filmReel);
+    var shell = buildSlotShell(mount, consent, filmReel);
     var body = shell.body;
     var slot = shell.slot;
 
@@ -303,7 +369,8 @@
         var targetW = sanitizeDimension(cfg.width, sanitizeDimension(d.creative.width, 300));
         var targetH = sanitizeDimension(cfg.height, sanitizeDimension(d.creative.height, 250));
         if (slot && slot.style) {
-          slot.style.maxWidth = String(targetW + 24) + "px";
+          var chromePad = filmReel === "vertical" ? 64 : filmReel === "horizontal" ? 44 : 24;
+          slot.style.maxWidth = String(targetW + chromePad) + "px";
         }
         renderCreative(
           body,
