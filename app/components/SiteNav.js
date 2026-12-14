@@ -121,7 +121,7 @@ export default function SiteNav({ authOverride = null } = {}) {
             </div>
           </details>
           <Link href="/docs" className={isActive("/docs") ? "site-nav__link--active" : undefined}>
-            API
+            Docs
           </Link>
           <Link href="/roadmap" className={isActive("/roadmap") ? "site-nav__link--active" : undefined}>
             Roadmap
