@@ -304,6 +304,12 @@ const embedConfigRows = [
     desc: "Target slot height in CSS pixels. Rendered responsively with max-width: 100%; height: auto.",
   },
   {
+    key: "filmReel",
+    type: "\"none\" | \"horizontal\" | \"vertical\"",
+    defaultVal: "\"none\"",
+    desc: "Display frame style: clean frame with no sprockets (\"none\"), top & bottom 35mm cinema rails (\"horizontal\"), or left & right vertical rails (\"vertical\").",
+  },
+  {
     key: "assetOrigin",
     type: "string (HTTPS)",
     defaultVal: "https://panoramaprotocol.com",
@@ -358,6 +364,7 @@ const EMBED_SNIPPET = `<!-- Panorama Verified Ad Space (728x90) -->
     mountId: "panorama-slot-header-leaderboard",
     width: 728,
     height: 90,
+    filmReel: "none", // "none" | "horizontal" | "vertical"
     consentGranted: true
   };
 </script>

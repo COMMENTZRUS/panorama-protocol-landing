@@ -1,12 +1,47 @@
 export const DEFAULT_EMBED_ASSET_ORIGIN = "https://panoramaprotocol.com";
 export const DEFAULT_EMBED_LOADER_URL = "https://panoramaprotocol.com/embed/panorama-display-loader.js";
 
+export type FilmReelStyle = "horizontal" | "vertical" | "none";
+
+export const FILM_REEL_OPTIONS: ReadonlyArray<{
+  value: FilmReelStyle;
+  label: string;
+  shortLabel: string;
+  description: string;
+}> = [
+  {
+    value: "none",
+    label: "No Film Reel (Clean)",
+    shortLabel: "No Reel",
+    description: "Clean rounded ad frame with no film sprockets.",
+  },
+  {
+    value: "horizontal",
+    label: "Horizontal Film Reel",
+    shortLabel: "Horizontal Reel",
+    description: "Top & bottom 35mm cinema sprocket rails (ideal for banners & leaderboards).",
+  },
+  {
+    value: "vertical",
+    label: "Vertical Film Reel",
+    shortLabel: "Vertical Reel",
+    description: "Left & right 35mm cinema sprocket rails (ideal for sidebars & skyscrapers).",
+  },
+];
+
+export function normalizeFilmReelStyle(raw: unknown, fallback: FilmReelStyle = "none"): FilmReelStyle {
+  const s = String(raw || "").trim().toLowerCase();
+  if (s === "horizontal" || s === "vertical" || s === "none") return s;
+  return fallback;
+}
+
 export interface EmbedSnippetOptions {
   publisherId: string;
   placementId: string;
   apiUrl: string;
   width?: number;
   height?: number;
+  filmReel?: FilmReelStyle;
   assetOrigin?: string;
   loaderUrl?: string;
   includeDimensions?: boolean;
@@ -49,26 +84,29 @@ export function buildEmbedSnippet(options: EmbedSnippetOptions): string {
   const includeDimensions = options.includeDimensions !== false;
   const safeW = Math.min(1200, Math.max(100, Math.round(Number(options.width ?? 300) || 300)));
   const safeH = Math.min(1200, Math.max(50, Math.round(Number(options.height ?? 250) || 250)));
+  const safeFilmReel = normalizeFilmReelStyle(options.filmReel, "none");
   const safeApiUrl = escapeJsString(options.apiUrl);
   const safeAssetOrigin = escapeJsString(options.assetOrigin || DEFAULT_EMBED_ASSET_ORIGIN);
   const safeLoaderUrl = options.loaderUrl || DEFAULT_EMBED_LOADER_URL;
+  const reelSuffix = safeFilmReel === "none" ? "" : ` · ${safeFilmReel} reel`;
   const comment =
     options.commentLabel ||
     (includeDimensions
-      ? `Panorama Verified Ad Space (${safeW}x${safeH})`
-      : `Panorama Protocol Verified Ad Slot (${safePub})`);
+      ? `Panorama Verified Ad Space (${safeW}x${safeH}${reelSuffix})`
+      : `Panorama Protocol Verified Ad Slot (${safePub}${reelSuffix})`);
 
   const configLines = [
     `    apiUrl: "${safeApiUrl}",`,
     `    assetOrigin: "${safeAssetOrigin}",`,
     `    publisherId: "${safePub}",`,
     `    placementId: "${safePl}",`,
-    includeDimensions ? `    mountId: "${mountId}",` : `    mountId: "${mountId}"`,
+    `    mountId: "${mountId}",`,
   ];
 
   if (includeDimensions) {
-    configLines.push(`    width: ${safeW},`, `    height: ${safeH}`);
+    configLines.push(`    width: ${safeW},`, `    height: ${safeH},`);
   }
+  configLines.push(`    filmReel: "${safeFilmReel}"`);
 
   return [
     `<!-- ${comment} -->`,
