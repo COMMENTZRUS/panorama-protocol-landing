@@ -22,25 +22,25 @@ const CORE_VALUES = [
   {
     icon: Eye,
     accent: "#34d399",
-    title: "Verify Before Payout",
+    title: "🛡️ Verify Before Payout",
     body: "Advertisers shouldn't pay for hidden iframes, instant-fire pixels, or bot farms. Every impression is viewability-gated and backed by RISC Zero Proof-of-Impression before settlement.",
   },
   {
     icon: Lock,
     accent: "#a78bfa",
-    title: "Zero PII On-Chain",
+    title: "🔒 Zero PII On-Chain",
     body: "Better measurement should never mean worse privacy. No third-party tracking cookies, no raw viewer emails or profiles in zkVM journals, and zero personal data written to Solana.",
   },
   {
     icon: Split,
     accent: "#60a5fa",
-    title: "Direct, Programmable Settlement",
+    title: "⚡ Direct, Programmable Settlement",
     body: "Publishers, UGC creators, communities, and opt-in Data Unions keep 95–97% of ad spend with sub-second Solana finality and O(1) constant-compute split vaults.",
   },
   {
     icon: Globe,
     accent: "#fbbf24",
-    title: "100% Permissionless & Open",
+    title: "🌍 100% Permissionless & Open",
     body: "No sales gatekeepers or opaque spreadsheets. Anyone can create custom ad spaces, bid on live inventory, verify receipts, or connect autonomous AI agents via OpenAPI 3.",
   },
 ];
@@ -48,22 +48,22 @@ const CORE_VALUES = [
 const LIFECYCLE_STAGES = [
   {
     step: "01",
-    title: "Listing & Auction",
+    title: "📐 Listing & Auction",
     body: "A publisher creates a custom-dimension ad space with a minimum floor CPM and display frame style. Advertisers bid directly against live slots via dashboard or SIWS API.",
   },
   {
     step: "02",
-    title: "Signed Decision Ticket",
+    title: "🎫 Signed Decision Ticket",
     body: "When a visitor loads the page, market-api selects the winning campaign and returns the creative, live slot config, and a single-use HMAC-signed decisionToken.",
   },
   {
     step: "03",
-    title: "Viewability & zkVM Proof",
+    title: "🛡️ Viewability & zkVM Proof",
     body: "Only after the ad stays >=45% visible for 750ms (or video plays past its quartile mark) does the browser redeem the token. RISC Zero proves the delivery rules honestly without exposing viewer PII.",
   },
   {
     step: "04",
-    title: "Solana O(1) Settlement",
+    title: "💸 Solana O(1) Settlement",
     body: "Verified receipts unlock transparent settlement through panorama-market and panorama-splitter on Solana Mainnet-Beta — routing SOL or USDC directly to publishers, creators, and Data Unions.",
   },
 ];
@@ -76,9 +76,9 @@ export default function AboutPage() {
         <section style={{ maxWidth: 840, display: "grid", gap: 18 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <span className="v2-pill v2-pill--emerald">
-              <span className="v2-live-dot" /> About Panorama Protocol
+              <span className="v2-live-dot" /> 🌟 About Panorama Protocol
             </span>
-            <span className="v2-pill">Operated by Unstoppable Code LLC · Wyoming</span>
+            <span className="v2-pill">🏢 Operated by Unstoppable Code LLC · Wyoming</span>
           </div>
 
           <h1 className="v2-display" style={{ fontSize: "clamp(2.2rem, 4.5vw, 3.8rem)" }}>
@@ -195,10 +195,10 @@ export default function AboutPage() {
           </h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
             {[
-              { label: "For Publishers", href: "/for-publishers", desc: "1-line embeds, custom W×H dimensions, film-reel styles & live pause/floor controls.", accent: "#34d399" },
-              { label: "For Advertisers", href: "/for-advertisers", desc: "Verified impressions, live CTR analytics & direct UGC Creator Request-for-Video briefs.", accent: "#60a5fa" },
-              { label: "For UGC Creators", href: "/for-creators", desc: "Paid brand video briefs, instant approval bounties & ongoing Solana revenue splits.", accent: "#c084fc" },
-              { label: "For Data Unions", href: "/for-data-unions", desc: "Zero-PII opt-in cohorts, Sybil-capped weighting & unlinkable Merkle epoch claims.", accent: "#fbbf24" },
+              { label: "📰 For Publishers", href: "/for-publishers", desc: "1-line embeds, custom W×H dimensions, film-reel styles & live pause/floor controls.", accent: "#34d399" },
+              { label: "📣 For Advertisers", href: "/for-advertisers", desc: "Verified impressions, live CTR analytics & direct UGC Creator Request-for-Video briefs.", accent: "#60a5fa" },
+              { label: "🎬 For UGC Creators", href: "/for-creators", desc: "Paid brand video briefs, instant approval bounties & ongoing Solana revenue splits.", accent: "#c084fc" },
+              { label: "🔐 For Data Unions", href: "/for-data-unions", desc: "Zero-PII opt-in cohorts, Sybil-capped weighting & unlinkable Merkle epoch claims.", accent: "#fbbf24" },
             ].map((item) => (
               <Link
                 key={item.href}

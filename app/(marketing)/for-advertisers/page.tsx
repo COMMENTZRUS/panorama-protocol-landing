@@ -10,44 +10,44 @@ export default function ForAdvertisersPage() {
   return (
     <AudienceLandingTemplate
       spec={{
-        badge: "For Advertisers & Ecommerce Brands",
+        badge: "📣 For Advertisers & Ecommerce Brands",
         accent: "#60a5fa",
         headline: "Pay Only for Verified Human Views —",
         gradientHighlight: "Never Hidden Iframes or Bots.",
         subtitle:
           "Launch self-serve display campaigns directly on open publisher slots with exact pixel dimensions, track real clicks & CTR live, and commission authentic UGC video ads straight from Panorama's creator database.",
-        primaryCta: { label: "Open Advertiser Console", href: "/saas/advertiser" },
-        secondaryCta: { label: "Test Your Ad Live on /demo", href: "/demo" },
+        primaryCta: { label: "🚀 Open Advertiser Console", href: "/saas/advertiser" },
+        secondaryCta: { label: "🧪 Test Your Ad Live on /demo", href: "/demo" },
         stats: [
-          { label: "Viewability Gate", value: ">=45% / 750ms", sub: "Enforced before impression counts" },
-          { label: "Proof Backend", value: "RISC Zero zkVM", sub: "VIEWABILITY_V1 & QUARTILES_V1" },
-          { label: "Replay Defense", value: "Single-Use JTI", sub: "1 impression + 1 click per token" },
-          { label: "Creative Pipeline", value: "Direct UGC RFV", sub: "Post paid video briefs to creators" },
+          { label: "👁️ Viewability Gate", value: ">=45% / 750ms", sub: "Enforced before impression counts" },
+          { label: "🛡️ Proof Backend", value: "RISC Zero zkVM", sub: "VIEWABILITY_V1 & QUARTILES_V1" },
+          { label: "🔐 Replay Defense", value: "Single-Use JTI", sub: "1 impression + 1 click per token" },
+          { label: "🎬 Creative Pipeline", value: "Direct UGC RFV", sub: "Post paid video briefs to creators" },
         ],
         featuresHeading: "Transparent Media Buying Meets On-Demand Creator Video",
         featuresSub:
           "Replace opaque programmatic spreads with direct publisher bidding, math-backed delivery proofs, and built-in UGC sourcing.",
         features: [
           {
-            eyebrow: "PROOF-OF-IMPRESSION",
+            eyebrow: "🛡️ PROOF-OF-IMPRESSION",
             title: "Cryptographic Delivery Receipts",
             body: "Hidden iframes and instant-fire tracking pixels are rejected at the edge. Every billed impression is tied to a signed decisionToken and verifiable RISC Zero proof receipt.",
             accent: "#34d399",
           },
           {
-            eyebrow: "DIRECT SLOT BIDDING",
+            eyebrow: "🎯 DIRECT SLOT BIDDING",
             title: "Browse Live Spaces With Exact Dimensions",
             body: "Inspect open publisher placements, exact pixel dimensions (like TopNews's 1200×198 category reels), and floor CPMs. Upload magic-byte-verified PNG/JPEG/WebP/GIF banners and go live in seconds.",
             accent: "#60a5fa",
           },
           {
-            eyebrow: "CREATOR RFV ENGINE",
+            eyebrow: "🎬 CREATOR RFV ENGINE",
             title: "Request UGC Video Ads in One Click",
             body: "Need fresh video creatives? Post a Request-for-Video (RFV) brief with your USDC bounty, deliverables, and optional rev-share bps directly to Panorama's creator hub — no agency retainers.",
             accent: "#a78bfa",
           },
           {
-            eyebrow: "AGENT & API READY",
+            eyebrow: "🤖 AGENT & API READY",
             title: "Programmatic Bidding via OpenAPI 3",
             body: "Connect growth teams or autonomous AI media-buying agents using Sign-In With Solana (SIWS) JWTs, live campaign analytics, and full correlation lineage inspection.",
             accent: "#fbbf24",

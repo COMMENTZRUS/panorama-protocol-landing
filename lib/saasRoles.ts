@@ -20,15 +20,15 @@ export interface SaasRoleMeta {
 export const SAAS_ROLES: SaasRoleMeta[] = [
   {
     id: "publisher",
-    label: "Publisher",
-    shortLabel: "Publisher",
+    label: "📰 Publisher",
+    shortLabel: "📰 Publisher",
     tagline: "Monetize your website & ad spaces",
     description:
       "Track live revenue, ad slot usage, verified impressions, and grab your 1-line website embed code.",
     highlights: [
-      "Live revenue & ad space utilization stats",
-      "Per-slot impression, fill & CTR breakdown",
-      "1-click embed snippet + Solana split claims",
+      "💰 Live revenue & ad space utilization stats",
+      "📊 Per-slot impression, fill & CTR breakdown",
+      "⚡ 1-click embed snippet + Solana split claims",
     ],
     href: "/saas/publisher",
     accent: "#34d399",
@@ -37,15 +37,15 @@ export const SAAS_ROLES: SaasRoleMeta[] = [
   },
   {
     id: "advertiser",
-    label: "Advertiser",
-    shortLabel: "Advertiser",
+    label: "📣 Advertiser",
+    shortLabel: "📣 Advertiser",
     tagline: "Bid on ad spaces & track clicks",
     description:
       "See real click-through data, browse open publisher placements to bid on, and request UGC brand videos.",
     highlights: [
-      "Live click-through rate (CTR) & delivery data",
-      "Open ad space marketplace ready to bid on",
-      "Post brand video requests (RFVs) to creators",
+      "📈 Live click-through rate (CTR) & delivery data",
+      "🎯 Open ad space marketplace ready to bid on",
+      "🎬 Post brand video requests (RFVs) to creators",
     ],
     href: "/saas/advertiser",
     accent: "#60a5fa",
@@ -54,15 +54,15 @@ export const SAAS_ROLES: SaasRoleMeta[] = [
   },
   {
     id: "creator",
-    label: "UGC Creator",
-    shortLabel: "UGC Creator",
+    label: "🎬 UGC Creator",
+    shortLabel: "🎬 Creator",
     tagline: "Browse brand Requests for Video (RFV)",
     description:
       "Pick paid brand video briefs from advertisers, submit your short-form or long-form clips, and earn.",
     highlights: [
-      "Live Request for Video (RFV) board from brands",
-      "Upfront bounties + optional revenue splits",
-      "Track submissions & automatic payout wallet",
+      "🎥 Live Request for Video (RFV) board from brands",
+      "💸 Upfront bounties + optional revenue splits",
+      "⚡ Track submissions & automatic payout wallet",
     ],
     href: "/saas/creator",
     accent: "#f472b6",

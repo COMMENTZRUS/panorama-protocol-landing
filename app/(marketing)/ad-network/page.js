@@ -68,8 +68,8 @@ export default function AdNetworkPage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">Publisher &amp; Creator Surfaces</p>
-        <h1>Panorama UGC Ad Network</h1>
+        <p className="eyebrow">📡 Publisher &amp; Creator Surfaces</p>
+        <h1>Panorama UGC Ad Network 🎬</h1>
         <h2>
           Four ad formats running on one open pipeline: consent-gated, viewability-checked, and wired straight into
           RISC Zero proofs and Solana settlement.

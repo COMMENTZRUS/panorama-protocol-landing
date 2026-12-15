@@ -439,8 +439,8 @@ export default function DemoLivePage() {
   return (
     <main className="page demo-v3-page">
       <section className="hero">
-        <p className="eyebrow">Interactive Proof of Impression Sandbox</p>
-        <h1>Test a Live Ad—or Drop In Your Own</h1>
+        <p className="eyebrow">🧪 Interactive Proof of Impression Sandbox</p>
+        <h1>Test a Live Ad—or Drop In Your Own 🚀</h1>
         <h2>
           Scroll the ad unit into view to watch the live viewability meter, simulate a bot pixel getting blocked, or
           upload your own banner/video to see how Panorama verifies it locally.

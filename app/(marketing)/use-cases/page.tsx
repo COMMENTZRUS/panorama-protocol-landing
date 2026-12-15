@@ -15,9 +15,9 @@ export default function UseCasesPage() {
         <section style={{ maxWidth: 800, display: "grid", gap: 16 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <span className="v2-pill v2-pill--emerald">
-              <span className="v2-live-dot" /> Real Production Integrations
+              <span className="v2-live-dot" /> 🌍 Real Production Integrations
             </span>
-            <span className="v2-pill">Solana Mainnet-Beta · RISC Zero PoI</span>
+            <span className="v2-pill">⚡ Solana Mainnet-Beta · 🛡️ RISC Zero PoI</span>
           </div>
           <h1 className="v2-display" style={{ fontSize: "clamp(2.2rem, 4.4vw, 3.6rem)" }}>
             Built for Real Ad Spend,{" "}

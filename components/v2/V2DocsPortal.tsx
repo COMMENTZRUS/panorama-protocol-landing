@@ -40,28 +40,28 @@ const CONTRACTS = [
 
 const SIDEBAR_GROUPS = [
   {
-    heading: "Fundamentals",
+    heading: "🚀 Fundamentals",
     items: [
-      { id: "quickstart", label: "Quickstart (2 min)" },
-      { id: "architecture", label: "System Architecture" },
-      { id: "contracts", label: "Solana Program IDs" },
+      { id: "quickstart", label: "⚡ Quickstart (2 min)" },
+      { id: "architecture", label: "🏗️ System Architecture" },
+      { id: "contracts", label: "☀️ Solana Program IDs" },
     ],
   },
   {
-    heading: "Integration Guides",
+    heading: "🧩 Integration Guides",
     items: [
-      { id: "embed-sdk", label: "1-Line Embed SDK" },
-      { id: "siws-auth", label: "SIWS Wallet Auth" },
-      { id: "poi-zkvm", label: "Proof of Impression (zkVM)" },
-      { id: "splitter", label: "O(1) Revenue Splitter" },
+      { id: "embed-sdk", label: "🎞️ 1-Line Embed SDK" },
+      { id: "siws-auth", label: "🔑 SIWS Wallet Auth" },
+      { id: "poi-zkvm", label: "🛡️ Proof of Impression (zkVM)" },
+      { id: "splitter", label: "🔀 O(1) Revenue Splitter" },
     ],
   },
   {
-    heading: "API & Security",
+    heading: "📡 API & Security",
     items: [
-      { id: "api-playground", label: "Live API Playground" },
-      { id: "api-reference", label: "REST API Reference" },
-      { id: "security", label: "Security & Audit Status" },
+      { id: "api-playground", label: "🧪 Live API Playground" },
+      { id: "api-reference", label: "📖 REST API Reference" },
+      { id: "security", label: "✅ Security & Audit Status" },
     ],
   },
 ];

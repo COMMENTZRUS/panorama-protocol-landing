@@ -10,44 +10,44 @@ export default function ForPublishersPage() {
   return (
     <AudienceLandingTemplate
       spec={{
-        badge: "For Publishers & Media Networks",
+        badge: "📰 For Publishers & Media Networks",
         accent: "#34d399",
         headline: "Monetize Every Page With",
         gradientHighlight: "95–97% Publisher Take Rate.",
         subtitle:
           "Drop a single zero-bloat script into your news site, blog, newsletter, or Next.js app. Set exact pixel dimensions, pick your frame style, control minimum Floor CPM, and pause or resume slots live from your Publisher Studio.",
-        primaryCta: { label: "Open Publisher Studio", href: "/saas/publisher" },
-        secondaryCta: { label: "1-Line Embed Docs", href: "/docs#embed-sdk" },
+        primaryCta: { label: "🚀 Open Publisher Studio", href: "/saas/publisher" },
+        secondaryCta: { label: "⚡ 1-Line Embed Docs", href: "/docs#embed-sdk" },
         stats: [
-          { label: "Publisher Share", value: "95–97%", sub: "No 40% DSP/SSP ad-tech tax" },
-          { label: "Custom Sizing", value: "100–1200 px", sub: "Any exact W×H + Clean or Film Reel" },
-          { label: "Live Controls", value: "Instant Sync", sub: "Pause (HTTP 204), resize & floor CPM" },
-          { label: "Payout Speed", value: "Solana Mainnet", sub: "Direct SOL / USDC or O(1) Co-Op Splits" },
+          { label: "💰 Publisher Share", value: "95–97%", sub: "No 40% DSP/SSP ad-tech tax" },
+          { label: "📐 Custom Sizing", value: "100–1200 px", sub: "Any exact W×H + Clean or Film Reel" },
+          { label: "🎛️ Live Controls", value: "Instant Sync", sub: "Pause (HTTP 204), resize & floor CPM" },
+          { label: "⚡ Payout Speed", value: "Solana Mainnet", sub: "Direct SOL / USDC or O(1) Co-Op Splits" },
         ],
         featuresHeading: "Built So Publishers Own Their Layout, Pricing, and Revenue",
         featuresSub:
           "No heavy ad scripts that tank Core Web Vitals, no 90-day payout delays, and no opaque clawbacks.",
         features: [
           {
-            eyebrow: "CUSTOM DIMENSIONS & FRAMES",
+            eyebrow: "🎞️ CUSTOM DIMENSIONS & FRAMES",
             title: "Clean, Horizontal Reel, or Vertical Reel",
             body: "Configure any custom pixel width and height (100–1200 × 50–1200 px) and toggle between clean borderless frames, horizontal film-strip reels, or vertical sprocket rails — synced live without re-pasting HTML.",
             accent: "#34d399",
           },
           {
-            eyebrow: "FLOOR CPM & LIVE PAUSE",
+            eyebrow: "🎛️ FLOOR CPM & LIVE PAUSE",
             title: "Real-Time Inventory Control",
             body: "Set your minimum Floor CPM and pause or resume any ad space in one click. Paused placements return HTTP 204 and collapse cleanly on your site with zero broken boxes or empty whitespace.",
             accent: "#60a5fa",
           },
           {
-            eyebrow: "ZERO COOKIES · ZERO BLOAT",
+            eyebrow: "🔒 ZERO COOKIES · ZERO BLOAT",
             title: "Privacy-Safe & Security-Hardened Loader",
             body: "panorama-display-loader.js uses zero innerHTML, pins creative asset origins, sets referrerpolicy=\"no-referrer\", and tracks viewability impressions + keepalive clicks without third-party tracking cookies.",
             accent: "#a78bfa",
           },
           {
-            eyebrow: "PUBLISHER CO-OP SYNDICATES",
+            eyebrow: "🤝 PUBLISHER CO-OP SYNDICATES",
             title: "Pool Inventory With O(1) Solana Splits",
             body: "Team up with partner sites, editors, or columnists using panorama-splitter (Engine 4) to route verified ad payouts pro-rata across wallets in constant O(1) compute.",
             accent: "#fbbf24",

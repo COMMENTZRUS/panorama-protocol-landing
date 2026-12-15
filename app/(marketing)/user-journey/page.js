@@ -44,8 +44,8 @@ export default function UserJourneyPage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">Example Walkthrough · Live on Solana Mainnet-Beta</p>
-        <h1>One Campaign, Four Winners, Zero Middlemen</h1>
+        <p className="eyebrow">🧭 Example Walkthrough · ⚡ Live on Solana Mainnet-Beta</p>
+        <h1>One Campaign, Four Winners, Zero Middlemen 🏆</h1>
         <h2>
           See exactly how a single SOL ad buy flows from an advertiser&apos;s wallet through Proof of Impression into
           instant payouts for publishers, creators, commenters, and opt-in viewers.

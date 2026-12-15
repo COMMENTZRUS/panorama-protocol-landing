@@ -210,12 +210,12 @@ const USE_CASES: UseCaseItem[] = [
 ];
 
 const FILTERS: { key: CategoryKey; label: string }[] = [
-  { key: "all", label: "All Use Cases (6)" },
-  { key: "publishers", label: "Publishers & Media" },
-  { key: "advertisers", label: "Ecommerce & Brands" },
-  { key: "creators", label: "UGC Creators" },
-  { key: "social", label: "Social & Communities" },
-  { key: "data-ai", label: "Data Unions & AI Agents" },
+  { key: "all", label: "✨ All Use Cases (6)" },
+  { key: "publishers", label: "📰 Publishers & Media" },
+  { key: "advertisers", label: "🛍️ Ecommerce & Brands" },
+  { key: "creators", label: "🎬 UGC Creators" },
+  { key: "social", label: "💬 Social & Communities" },
+  { key: "data-ai", label: "🤖 Data Unions & AI Agents" },
 ];
 
 export function V2UseCasesExplorer() {

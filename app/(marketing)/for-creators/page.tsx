@@ -10,44 +10,44 @@ export default function ForCreatorsPage() {
   return (
     <AudienceLandingTemplate
       spec={{
-        badge: "For UGC Creators & Video Clippers",
+        badge: "🎬 For UGC Creators & Video Clippers",
         accent: "#c084fc",
         headline: "Earn Upfront Video Bounties Plus",
         gradientHighlight: "Ongoing On-Chain Royalties.",
         subtitle:
           "Browse live Request-for-Video (RFV) briefs posted directly by brands, submit your video deliverables, get paid fast on approval, and share in verifiable ad performance through Solana split vaults.",
-        primaryCta: { label: "Open Creator RFV Hub", href: "/saas/creator" },
-        secondaryCta: { label: "Explore Solana Split Pools", href: "/marketplace/splits" },
+        primaryCta: { label: "🎥 Open Creator RFV Hub", href: "/saas/creator" },
+        secondaryCta: { label: "🔀 Explore Solana Split Pools", href: "/marketplace/splits" },
         stats: [
-          { label: "Monetization", value: "Bounty + Rev Share", sub: "Upfront USDC + ongoing BPS splits" },
-          { label: "Video Proof", value: "QUARTILES_V1", sub: "Verifiable playback milestone tracking" },
-          { label: "Remix Credit", value: "Streamy Chain", sub: "Primary, collaborators & clippers paid" },
-          { label: "Onboarding", value: "Email → Wallet", sub: "Privy auto-creates your Solana wallet" },
+          { label: "💸 Monetization", value: "Bounty + Rev Share", sub: "Upfront USDC + ongoing BPS splits" },
+          { label: "🎥 Video Proof", value: "QUARTILES_V1", sub: "Verifiable playback milestone tracking" },
+          { label: "🎞️ Remix Credit", value: "Streamy Chain", sub: "Primary, collaborators & clippers paid" },
+          { label: "✉️ Onboarding", value: "Email → Wallet", sub: "Privy auto-creates your Solana wallet" },
         ],
         featuresHeading: "Stop Selling Viral Creatives for Flat One-Time Fees",
         featuresSub:
           "Panorama aligns creators, remixers, and brands with transparent briefs and programmable Solana payouts.",
         features: [
           {
-            eyebrow: "OPEN BRAND RFV BOARD",
+            eyebrow: "📋 OPEN BRAND RFV BOARD",
             title: "Direct Access to Paid Brand Briefs",
             body: "Filter live brand Request-for-Video campaigns by category, aspect ratio, duration, bounty size, and rev-share bps. No cold pitching or 30% talent-agency cuts.",
             accent: "#c084fc",
           },
           {
-            eyebrow: "UGC CREATIVE SPLIT POOL",
+            eyebrow: "💸 UGC CREATIVE SPLIT POOL",
             title: "Earn as Your Ad Performs",
             body: "Panorama's UGC Creative Pool (Engine 1) weights ongoing campaign payouts across approved creators strictly by verified impressions and clicks — settled in SOL or USDC.",
             accent: "#34d399",
           },
           {
-            eyebrow: "STREAMY REMIX CHAIN",
+            eyebrow: "🎞️ STREAMY REMIX CHAIN",
             title: "Automatic Attribution for Collaborators & Clippers",
             body: "Built for modern video ecosystems like Streamy.rocks and RateMy.video: split ad revenue automatically across the primary creator, collaborators, and verified quartile clippers.",
             accent: "#60a5fa",
           },
           {
-            eyebrow: "ZERO CRYPTO FRICTION",
+            eyebrow: "⚡ ZERO CRYPTO FRICTION",
             title: "Sign Up With Just Your Email",
             body: "No seed phrases required to start. Sign in with your email and Privy automatically provisions an embedded Solana payout wallet — or link Phantom/Solflare anytime.",
             accent: "#fbbf24",
