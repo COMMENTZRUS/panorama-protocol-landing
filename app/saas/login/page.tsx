@@ -1,14 +1,15 @@
 import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
 import { AuthForm } from "@/components/saas/AuthForm";
-import { SAAS_PAGE_MAIN_STYLE } from "@/components/saas/saasUi";
 
 export default function SaasLoginPage() {
   return (
-    <main style={SAAS_PAGE_MAIN_STYLE}>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <Header />
-      <AuthForm mode="login" />
+      <main className="v2-container" style={{ flex: 1, paddingTop: 24 }}>
+        <AuthForm mode="login" />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

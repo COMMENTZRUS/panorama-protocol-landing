@@ -7,7 +7,6 @@ import { usePrivy } from "@privy-io/react-auth";
 import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
 import { AuthForm } from "@/components/saas/AuthForm";
-import { SAAS_PAGE_MAIN_STYLE } from "@/components/saas/saasUi";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
 import {
   SAAS_ROLES,
@@ -104,20 +103,22 @@ export default function SaasHome() {
   const privyConfigured = usePrivyConfigured();
 
   return (
-    <main style={SAAS_PAGE_MAIN_STYLE}>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <Header />
-      {privyConfigured ? (
-        <SaasRouterContent />
-      ) : (
-        <section style={{ maxWidth: 960, margin: "0 auto", padding: 24 }}>
-          <h1 style={{ fontSize: 28, marginBottom: 8, color: "#f4ecd8" }}>Panorama Protocol</h1>
-          <p style={{ color: "#d8ccec" }}>
-            Authentication provider is not configured for this environment. Set{" "}
-            <code>NEXT_PUBLIC_PRIVY_APP_ID</code> to enable sign-in.
-          </p>
-        </section>
-      )}
+      <main className="v2-container" style={{ flex: 1, paddingTop: 24 }}>
+        {privyConfigured ? (
+          <SaasRouterContent />
+        ) : (
+          <section style={{ maxWidth: 960, margin: "0 auto", padding: 24 }}>
+            <h1 style={{ fontSize: 28, marginBottom: 8, color: "#f4ecd8" }}>Panorama Protocol</h1>
+            <p style={{ color: "#d8ccec" }}>
+              Authentication provider is not configured for this environment. Set{" "}
+              <code>NEXT_PUBLIC_PRIVY_APP_ID</code> to enable sign-in.
+            </p>
+          </section>
+        )}
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }
