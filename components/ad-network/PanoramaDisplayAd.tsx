@@ -26,6 +26,8 @@ type PanoramaDisplayAdProps = {
   customOverride?: boolean;
   /** Show compact mode (hides replay button when embedded in small spots). */
   showReplay?: boolean;
+  /** Hide the bottom correlation/replay footer bar (e.g. inside compact uniform film reels). */
+  hideFooter?: boolean;
   /** Optional display frame style: horizontal film reel, vertical film reel, or clean (no film reel). */
   filmReel?: FilmReelStyle;
   /** Callback fired once viewability completes and emission runs. */
@@ -44,6 +46,7 @@ export function PanoramaDisplayAd({
   creativeHash,
   customOverride = false,
   showReplay = true,
+  hideFooter = false,
   filmReel = "none",
   onEmitComplete,
   children,
@@ -340,25 +343,27 @@ export function PanoramaDisplayAd({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2.5 text-[11px] text-violet-200/90">
-        <span className="font-mono text-[10px]">
-          Correlation {config.correlationId ? `${config.correlationId.slice(0, 12)}…` : "initializing…"}
-          {creativeHash ? ` · sha256:${creativeHash.slice(0, 8)}…` : ""}
-        </span>
-        <div className="flex items-center gap-2">
-          {showReplay && (state === "emitted" || state === "error" || state === "cancelled") ? (
-            <button
-              type="button"
-              onClick={handleReplay}
-              className="inline-flex items-center gap-1 rounded-md border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold text-violet-100 hover:bg-violet-500/30 transition cursor-pointer"
-            >
-              <RotateCcw size={11} aria-hidden />
-              Replay view check
-            </button>
-          ) : null}
-          <span className="uppercase tracking-wide text-[10px] text-violet-300/80">{state}</span>
+      {!hideFooter ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2.5 text-[11px] text-violet-200/90">
+          <span className="font-mono text-[10px]">
+            Correlation {config.correlationId ? `${config.correlationId.slice(0, 12)}…` : "initializing…"}
+            {creativeHash ? ` · sha256:${creativeHash.slice(0, 8)}…` : ""}
+          </span>
+          <div className="flex items-center gap-2">
+            {showReplay && (state === "emitted" || state === "error" || state === "cancelled") ? (
+              <button
+                type="button"
+                onClick={handleReplay}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold text-violet-100 hover:bg-violet-500/30 transition cursor-pointer"
+              >
+                <RotateCcw size={11} aria-hidden />
+                Replay view check
+              </button>
+            ) : null}
+            <span className="uppercase tracking-wide text-[10px] text-violet-300/80">{state}</span>
+          </div>
         </div>
-      </div>
+      ) : null}
       </div>
     </div>
   );
