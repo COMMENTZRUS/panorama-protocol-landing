@@ -1,4 +1,6 @@
-﻿export function Footer(): JSX.Element {
+﻿import Link from "next/link";
+
+export function Footer(): JSX.Element {
   return (
     <footer
       style={{
@@ -8,9 +10,24 @@
         fontSize: 12,
         opacity: 0.9,
         color: "#d8ccec",
+        display: "flex",
+        flexWrap: "wrap",
+        justifyContent: "space-between",
+        gap: 10,
       }}
     >
-      © {new Date().getFullYear()} Panorama Protocol
+      <span>© {new Date().getFullYear()} Unstoppable Code LLC · Panorama Protocol</span>
+      <span style={{ display: "inline-flex", gap: 12, flexWrap: "wrap" }}>
+        <Link href="/terms" style={{ color: "#d8ccec", textDecoration: "underline" }}>
+          Terms of Service
+        </Link>
+        <Link href="/terms#ad-policy" style={{ color: "#d8ccec", textDecoration: "underline" }}>
+          Ad Policy
+        </Link>
+        <Link href="/privacy" style={{ color: "#d8ccec", textDecoration: "underline" }}>
+          Privacy Policy
+        </Link>
+      </span>
     </footer>
   );
 }

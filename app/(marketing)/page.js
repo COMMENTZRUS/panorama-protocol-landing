@@ -1,151 +1,557 @@
-import dynamic from "next/dynamic";
 import Link from "next/link";
-import { AdDollarCalculator, PilotRequestCard } from "@/components/marketing/HomeInteractiveWidgets";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bot,
+  Check,
+  Code2,
+  Cpu,
+  Globe,
+  Layers,
+  Lock,
+  Minus,
+  ShieldCheck,
+  Sparkles,
+  Split,
+  Terminal,
+  Video,
+  X,
+} from "lucide-react";
+import {
+  HeroCodePreview,
+  InteractiveProofPipeline,
+  InteractiveSplitterExplorer,
+  LiveProtocolMetricsBar,
+} from "@/components/v2/V2Interactive";
+import { PilotRequestCard } from "@/components/marketing/HomeInteractiveWidgets";
 
-const HomeLiveMiniDemo = dynamic(
-  () => import("@/components/marketing/HomeInteractiveWidgets").then((m) => m.HomeLiveMiniDemo),
-  { ssr: false }
-);
-
-const capabilities = [
+const ECOSYSTEM_APPS = [
   {
-    title: "Viewability-checked delivery",
-    detail:
-      "Display banners only count after staying on screen; video units track real playback quartiles (VIEWABILITY_V1 and PLAYBACK_QUARTILES_V1).",
+    name: "TopNews.network",
+    role: "Live News Publisher",
+    desc: "Horizontal film-reel ad strips every 20 headlines across all news categories — live decisioning, viewability impressions, click tracking, and dashboard pause/frame sync.",
+    href: "https://topnews.network",
+    tag: "Display · Film Reel",
   },
   {
-    title: "Cryptographic receipts via RISC Zero",
-    detail:
-      "Delivery rules run inside a verifiable prover so buyers get math-backed confirmation without exposing raw viewer identity.",
+    name: "Streamy.rocks",
+    role: "Video & Remix Network",
+    desc: "Creator video playback with PLAYBACK_QUARTILES_V1 attestation and automated Streamy Remix Chain split pools.",
+    href: "https://streamy.rocks",
+    tag: "Video · Quartiles",
   },
   {
-    title: "Direct Solana settlement",
-    detail:
-      "Verified outcomes record payout intents through the panorama-market Anchor program on Solana, cutting out slow, multi-hop intermediaries.",
+    name: "RateMy.video",
+    role: "UGC Video Showcase",
+    desc: "Community-rated creator videos integrated into Panorama's UGC Request-for-Video (RFV) and creator bounty pipeline.",
+    href: "https://ratemy.video",
+    tag: "UGC · RFV",
   },
   {
-    title: "O(1) Solana Revenue Splitter",
-    detail:
-      "Verified payouts route into constant-time u128 Solana split vaults supporting SOL/USDC across UGC creative pools, publisher co-ops, comment threads, Streamy video chains, referrals, and Zero-PII Data Unions.",
-  },
-  {
-    title: "Opt-in Data Unions",
-    detail:
-      "Viewers and creators pool privacy-safe cohort signals and claim campaign dividends via unlinkable Merkle epoch proofs.",
+    name: "CommentProtocol.com",
+    role: "Curation & Threads",
+    desc: "Decentralized discussion widgets powering human-verified Comment Thread revenue split pools across partner sites.",
+    href: "https://commentprotocol.com",
+    tag: "Social · Co-Op",
   },
 ];
 
-const problems = [
+const BENTO_PILLARS = [
   {
-    label: "Middleman take rates",
-    value: "Programmatic chains routinely absorb 30%–50% of ad spend across DSPs, SSPs, and resellers.",
+    icon: ShieldCheck,
+    accent: "#34d399",
+    eyebrow: "RISC ZERO zkVM",
+    title: "Proof-of-Impression Before Payout",
+    body: "Every display view (>=45% visible for 750ms) and video quartile runs through verifiable zkVM rules before settlement. Advertisers stop funding hidden iframes and bot farms.",
+    href: "/docs#poi-zkvm",
+    cta: "Read PoI Spec",
   },
   {
-    label: "Unverifiable impressions",
-    value: "Hidden iframes, bots, and instant-fire tracking pixels drain campaign budgets before a human sees the ad.",
+    icon: Split,
+    accent: "#a78bfa",
+    eyebrow: "SOLANA ANCHOR PROGRAM",
+    title: "O(1) Programmable Revenue Splits",
+    body: "Route verified ad spend directly into constant-time u128 Solana vaults supporting SOL and SPL USDC across 7 battle-tested archetypes — from UGC pools to publisher syndicates.",
+    href: "/marketplace/splits",
+    cta: "Launch Split Pool",
   },
   {
-    label: "Slow, disputed payouts",
-    value: "Publishers wait net-30 to net-90 to get paid and absorb retroactive clawbacks from opaque reports.",
+    icon: Layers,
+    accent: "#60a5fa",
+    eyebrow: "100% SELF-SERVE",
+    title: "3 Dedicated Studios, 1-Line Embed",
+    body: "Publishers set custom pixel dimensions & film-reel styles, advertisers bid directly on live slots, and UGC creators fulfill paid brand video briefs — all with Privy email or Solana wallet login.",
+    href: "/saas/signup",
+    cta: "Open Workspaces",
+  },
+  {
+    icon: Bot,
+    accent: "#fbbf24",
+    eyebrow: "ZERO-PII & AGENT-READY",
+    title: "Built for Data Unions & AI Buyers",
+    body: "No personal profiles on-chain. Opt-in viewers monetize cohort signals via Merkle revenue share claims, while autonomous AI buying agents get a clean OpenAPI 3 surface backed by math receipts.",
+    href: "/use-cases",
+    cta: "Explore Use Cases",
+  },
+];
+
+const USE_CASE_PREVIEWS = [
+  {
+    tag: "Publishers & News",
+    title: "Monetize Every 20 Headlines Without 40% Ad-Tech Fees",
+    metric: "1-Line Script · Custom W×H",
+    desc: "Drop Panorama into any media site, newsletter, or Next.js app. Control floor CPM, frame style (clean or film reel), and pause/resume live from your dashboard.",
+    href: "/use-cases#publishers",
+  },
+  {
+    tag: "Ecommerce & Brands",
+    title: "Buy Verified Reach + Commission UGC Video Ads",
+    metric: "Pay for Real Views · Creator RFV",
+    desc: "Launch display campaigns directly on high-intent publisher slots or post a Request-for-Video brief to source authentic creator ads with transparent CTR tracking.",
+    href: "/use-cases#advertisers",
+  },
+  {
+    tag: "UGC Creators",
+    title: "Instant Bounties + Ongoing On-Chain Rev Share",
+    metric: "SOL / USDC · Merkle Claims",
+    desc: "Submit videos to open brand briefs and earn both upfront approval bounties and recurring performance royalties as your creative generates verified views.",
+    href: "/use-cases#creators",
+  },
+  {
+    tag: "AI Agents & Data Unions",
+    title: "Autonomous Media Buying & Privacy-Safe Cohorts",
+    metric: "OpenAPI 3 · Zero PII",
+    desc: "Let software agents bid programmatically with verifiable zkVM receipts, and let communities pool zero-PII attention signals into Sybil-capped Data Unions.",
+    href: "/use-cases#ai-data",
+  },
+];
+
+const COMPARISON_ROWS = [
+  {
+    feature: "Ad-Tech Middleman Tax",
+    legacy: "30% – 50% lost across DSPs/SSPs",
+    basicCrypto: "15% – 25% opaque network spread",
+    panorama: "Direct settlement · 95–97% to publishers & creators",
+  },
+  {
+    feature: "Impression Verification",
+    legacy: "Self-reported black-box spreadsheets",
+    basicCrypto: "Basic pixel ping (easily spoofed)",
+    panorama: "Viewability gate + RISC Zero zkVM Proof-of-Impression",
+  },
+  {
+    feature: "Payout Speed & Disputes",
+    legacy: "Net-30 to Net-90 + retroactive clawbacks",
+    basicCrypto: "Manual weekly/monthly batch payouts",
+    panorama: "Sub-second Solana finality + O(1) self-claim vaults",
+  },
+  {
+    feature: "Multi-Party Revenue Splits",
+    legacy: "Not supported (manual invoicing)",
+    basicCrypto: "Off-chain spreadsheets",
+    panorama: "7 on-chain Anchor splitter engines (SOL / USDC)",
+  },
+  {
+    feature: "User Privacy & PII",
+    legacy: "Invasive cross-site cookies & tracking",
+    basicCrypto: "Wallet fingerprinting / tracking pixels",
+    panorama: "Zero PII on-chain · Opt-in Zero-PII Data Unions",
+  },
+  {
+    feature: "Publisher Controls & UX",
+    legacy: "Heavy ad scripts that tank Core Web Vitals",
+    basicCrypto: "Fixed banner sizes only",
+    panorama: "Zero-dependency embed, custom W×H, live pause & film-reel toggle",
   },
 ];
 
 export default function HomePage() {
   return (
-    <main className="page">
-      <section className="hero">
-        <p className="eyebrow">100% Self-Service &amp; Permissionless · Live on Solana Mainnet-Beta</p>
-        <h1>PANORAMA PROTOCOL</h1>
-        <h2>An open ad network where every view is checked before anyone gets paid</h2>
-        <div className="cta">
-          <Link href="/marketplace/self-serve">Start Today →</Link>
-          <Link className="cta__secondary" href="/demo">
-            Test Your Own Ad Live
-          </Link>
-          <Link className="cta__secondary" href="/marketplace/splits">
-            Deploy Split Pool
-          </Link>
+    <div>
+      {/* HERO SECTION */}
+      <section style={{ paddingTop: 64, paddingBottom: 40 }}>
+        <div className="v2-container">
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(330px, 1fr))",
+              gap: 36,
+              alignItems: "center",
+            }}
+          >
+            <div style={{ display: "grid", gap: 20 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                <span className="v2-pill v2-pill--emerald">
+                  <span className="v2-live-dot" />
+                  Live on Solana Mainnet-Beta
+                </span>
+                <span className="v2-pill">
+                  <ShieldCheck className="w-3.5 h-3.5 text-violet-300" />
+                  Post-Audit Verified · Dec 2026
+                </span>
+              </div>
+
+              <h1 className="v2-display">
+                Verifiable Advertising{" "}
+                <span className="v2-gradient-text">Infrastructure for Solana.</span>
+              </h1>
+
+              <p
+                style={{
+                  margin: 0,
+                  fontSize: 17,
+                  lineHeight: 1.65,
+                  color: "var(--v2-text-muted)",
+                  maxWidth: 560,
+                }}
+              >
+                Panorama replaces black-box ad-tech with an open protocol where every impression is
+                cryptographically proven via <strong style={{ color: "#ffffff" }}>RISC Zero</strong> and settled
+                transparently through <strong style={{ color: "#ffffff" }}>O(1) Solana split vaults</strong> — with
+                zero personal data on-chain.
+              </p>
+
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 4 }}>
+                <Link href="/saas/signup" className="v2-btn-primary">
+                  Start Today
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link href="/docs" className="v2-btn-secondary">
+                  <Terminal className="w-4 h-4 text-violet-300" />
+                  Read Developer Docs
+                </Link>
+                <Link href="/demo" className="v2-btn-secondary">
+                  Test Your Ad Live
+                  <ArrowUpRight className="w-4 h-4 text-emerald-300" />
+                </Link>
+              </div>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: 18,
+                  paddingTop: 6,
+                  fontSize: 12.5,
+                  color: "var(--v2-text-dim)",
+                }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" /> 100% Permissionless
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" /> Email or Solana Wallet Login
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  <Check className="w-3.5 h-3.5 text-emerald-400" /> Zero Cookies / Zero PII
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <HeroCodePreview />
+            </div>
+          </div>
         </div>
       </section>
 
-      <HomeLiveMiniDemo />
-
-      <section className="copy">
-        <p>
-          Online advertising runs on &quot;trust me&quot; spreadsheets. Advertisers pay for impressions they cannot
-          independently verify, ad-tech middlemen take a cut at every hop, and publishers wait months for payouts while
-          dealing with surprise clawbacks.
-        </p>
-        <p>
-          Panorama replaces that black box with an open ad network settled on <strong>Solana</strong>. When a banner
-          stays visible on screen (or a video plays past its checkpoint), the publisher site sends a signed impression
-          tied to a server-issued <code>decisionToken</code>. Our pipeline proves the delivery rules ran honestly using{" "}
-          <strong>RISC Zero</strong>, verifies the receipt, and records the payout on-chain—without putting personal
-          user profiles on a public ledger.
-        </p>
-        <p>
-          Advertisers stop paying for invisible slots and bot noise. Creators and publishers keep more of every dollar
-          with transparent payout trails—and can automatically split revenue across teams, UGC contributors, and{" "}
-          <Link href="/marketplace/splits">Solana Split Pools</Link> in constant O(1) compute. Viewers keep control of
-          their data and can opt into <Link href="/data-unions">Data Unions</Link> to share in the value their
-          attention generates.
-        </p>
+      {/* LIVE MAINNET TELEMETRY & PROGRAM IDS */}
+      <section style={{ paddingBlock: 16 }}>
+        <div className="v2-container">
+          <LiveProtocolMetricsBar />
+        </div>
       </section>
 
-      <AdDollarCalculator />
+      {/* LIVE ECOSYSTEM PROOF STRIP */}
+      <section style={{ paddingTop: 56, paddingBottom: 24 }}>
+        <div className="v2-container">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 14, marginBottom: 22 }}>
+            <div>
+              <div className="v2-eyebrow">Production Ecosystem</div>
+              <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.3rem)", fontWeight: 800, marginTop: 6 }}>
+                Powering Real Media, Video &amp; Social Apps Today
+              </h2>
+            </div>
+            <Link
+              href="/use-cases"
+              style={{ color: "#a78bfa", textDecoration: "none", fontSize: 14, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 5 }}
+            >
+              See all case studies <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
 
-      <section className="grid">
-        <div className="card">
-          <h3>What Panorama does</h3>
-          <ul>
-            {capabilities.map((item) => (
-              <li key={item.title}>
-                <strong>{item.title}:</strong> {item.detail}
-              </li>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: 14 }}>
+            {ECOSYSTEM_APPS.map((app) => (
+              <a
+                key={app.name}
+                href={app.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="v2-card v2-card--interactive"
+                style={{ padding: 20, textDecoration: "none", display: "grid", gap: 10, alignContent: "start" }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <span className="v2-mono" style={{ fontSize: 11, color: "#6ee7b7", fontWeight: 600 }}>
+                    {app.tag}
+                  </span>
+                  <ArrowUpRight className="w-4 h-4 text-violet-300" />
+                </div>
+                <div>
+                  <div style={{ fontSize: 16.5, fontWeight: 800, color: "#ffffff" }}>{app.name}</div>
+                  <div style={{ fontSize: 12, color: "#a78bfa", marginTop: 2 }}>{app.role}</div>
+                </div>
+                <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
+                  {app.desc}
+                </p>
+              </a>
             ))}
-          </ul>
+          </div>
         </div>
-        <div className="card">
-          <h3>Why the old stack breaks</h3>
-          <ul>
-            {problems.map((item) => (
-              <li key={item.label}>
-                <span>{item.label}</span>
-                <strong>{item.value}</strong>
-              </li>
+      </section>
+
+      {/* CORE ARCHITECTURE BENTO GRID */}
+      <section style={{ paddingTop: 64, paddingBottom: 24 }}>
+        <div className="v2-container">
+          <div style={{ maxWidth: 680, marginBottom: 28 }}>
+            <div className="v2-eyebrow">Protocol Stack</div>
+            <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
+              Everything Needed to Serve, Prove, and Settle Web3 Advertising
+            </h2>
+            <p style={{ margin: "10px 0 0", fontSize: 15.5, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
+              From a single drop-in script tag on a publisher&apos;s site to RISC Zero zkVM verification and constant-time
+              Solana split vaults — engineered as composable primitives.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(270px, 1fr))", gap: 16 }}>
+            {BENTO_PILLARS.map((p) => {
+              const Icon = p.icon;
+              return (
+                <div key={p.title} className="v2-card v2-card--interactive" style={{ padding: 24, display: "grid", gap: 14, alignContent: "space-between" }}>
+                  <div style={{ display: "grid", gap: 12 }}>
+                    <div
+                      style={{
+                        width: 42,
+                        height: 42,
+                        borderRadius: 11,
+                        display: "grid",
+                        placeItems: "center",
+                        background: "rgba(139,92,246,0.16)",
+                        border: `1px solid ${p.accent}55`,
+                        color: p.accent,
+                      }}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="v2-eyebrow" style={{ color: p.accent }}>{p.eyebrow}</div>
+                    <h3 style={{ fontSize: 19, fontWeight: 800, color: "#ffffff" }}>{p.title}</h3>
+                    <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>{p.body}</p>
+                  </div>
+                  <Link
+                    href={p.href}
+                    style={{
+                      color: p.accent,
+                      textDecoration: "none",
+                      fontSize: 13.5,
+                      fontWeight: 700,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      paddingTop: 6,
+                    }}
+                  >
+                    {p.cta} <ArrowRight className="w-3.5 h-3.5" />
+                  </Link>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* INTERACTIVE 4-STAGE PROOF-OF-IMPRESSION PIPELINE */}
+      <section style={{ paddingTop: 72, paddingBottom: 24 }}>
+        <div className="v2-container">
+          <div style={{ maxWidth: 700, marginBottom: 26 }}>
+            <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>How Verification Works</div>
+            <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
+              Inspect the Cryptographic Ad Delivery Pipeline
+            </h2>
+            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
+              Click any stage below to inspect the live wire format flowing between publisher browsers,
+              <code className="v2-mono" style={{ color: "#e5dcff", marginInline: 5 }}>market-api</code>, RISC Zero, and Solana Mainnet.
+            </p>
+          </div>
+          <InteractiveProofPipeline />
+        </div>
+      </section>
+
+      {/* INTERACTIVE 7-ARCHETYPE SOLANA SPLITTER */}
+      <section style={{ paddingTop: 72, paddingBottom: 24 }}>
+        <div className="v2-container">
+          <div style={{ maxWidth: 720, marginBottom: 26 }}>
+            <div className="v2-eyebrow">Programmable On-Chain Settlement</div>
+            <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
+              7 Battle-Tested Solana Revenue Split Engines
+            </h2>
+            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
+              Most protocols stop at basic payouts. Panorama&apos;s audited{" "}
+              <code className="v2-mono" style={{ color: "#6ee7b7" }}>panorama-splitter</code> Anchor program settles
+              complex multi-party revenue graphs in constant O(1) compute.
+            </p>
+          </div>
+          <InteractiveSplitterExplorer />
+        </div>
+      </section>
+
+      {/* USE CASES PREVIEW */}
+      <section style={{ paddingTop: 72, paddingBottom: 24 }}>
+        <div className="v2-container">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 14, marginBottom: 26 }}>
+            <div style={{ maxWidth: 660 }}>
+              <div className="v2-eyebrow" style={{ color: "#fbbf24" }}>Built for Real Revenue</div>
+              <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
+                Use Cases Across Web2 &amp; Web3
+              </h2>
+            </div>
+            <Link href="/use-cases" className="v2-btn-secondary" style={{ padding: "10px 16px", fontSize: 13.5 }}>
+              Explore Full Use Cases <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(270px, 1fr))", gap: 16 }}>
+            {USE_CASE_PREVIEWS.map((u) => (
+              <Link
+                key={u.title}
+                href={u.href}
+                className="v2-card v2-card--interactive"
+                style={{ padding: 22, textDecoration: "none", display: "grid", gap: 12, alignContent: "space-between" }}
+              >
+                <div style={{ display: "grid", gap: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <span className="v2-pill" style={{ padding: "3px 10px", fontSize: 11 }}>{u.tag}</span>
+                    <span className="v2-mono" style={{ fontSize: 11, color: "#6ee7b7" }}>{u.metric}</span>
+                  </div>
+                  <h3 style={{ fontSize: 18, fontWeight: 800, lineHeight: 1.3 }}>{u.title}</h3>
+                  <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>{u.desc}</p>
+                </div>
+                <span style={{ color: "#a78bfa", fontSize: 13, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}>
+                  View architecture &amp; economics <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </Link>
             ))}
-          </ul>
+          </div>
         </div>
       </section>
 
-      <section className="copy longTerm">
-        <h3>Built for humans today—and software agents tomorrow</h3>
-        <p>
-          AI tools are already drafting ad creatives, pacing budgets, and buying placements automatically. When software
-          is spending real money across the open web, black-box dashboards are not enough—every step needs clear rules
-          and a receipt anyone can inspect.
-        </p>
-        <p>
-          Panorama gives publishers, advertisers, and automated bidding agents one open HTTP API, cryptographic{" "}
-          <Link href="/proof-of-impression">Proof of Impression</Link>, and programmable Solana settlement—so ad spend
-          moves on verified outcomes instead of guesswork.
-        </p>
+      {/* PROTOCOL COMPARISON MATRIX */}
+      <section style={{ paddingTop: 72, paddingBottom: 24 }}>
+        <div className="v2-container">
+          <div style={{ maxWidth: 680, marginBottom: 24 }}>
+            <div className="v2-eyebrow">Why Panorama Wins</div>
+            <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.4rem)", fontWeight: 800, marginTop: 6 }}>
+              How Panorama Compares to Legacy Ad-Tech &amp; First-Gen Crypto Networks
+            </h2>
+          </div>
+
+          <div className="v2-table-wrap">
+            <table className="v2-table">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>Legacy Ad-Tech (DSPs / SSPs)</th>
+                  <th>Basic Web3 Ad Networks</th>
+                  <th style={{ color: "#6ee7b7" }}>Panorama Protocol (Solana)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON_ROWS.map((r) => (
+                  <tr key={r.feature}>
+                    <td style={{ fontWeight: 700, color: "#ffffff" }}>{r.feature}</td>
+                    <td style={{ color: "#a69bbd" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <X className="w-3.5 h-3.5 text-rose-400 shrink-0" /> {r.legacy}
+                      </span>
+                    </td>
+                    <td style={{ color: "#b8aed0" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Minus className="w-3.5 h-3.5 text-amber-300 shrink-0" /> {r.basicCrypto}
+                      </span>
+                    </td>
+                    <td style={{ color: "#a7f3d0", fontWeight: 600 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Check className="w-4 h-4 text-emerald-400 shrink-0" /> {r.panorama}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
-      <PilotRequestCard />
-
-      <section className="cta">
-        <Link href="/demo">Test your own ad on /demo</Link>
-        <Link className="cta__secondary" href="/user-journey">
-          Example User Journey
-        </Link>
-        <Link className="cta__secondary" href="/docs">
-          API &amp; docs
-        </Link>
-        <Link className="cta__secondary" href="/roadmap">
-          Roadmap
-        </Link>
+      {/* PILOT & ENTERPRISE INQUIRY (#pilot anchor referenced by Privacy Policy) */}
+      <section id="pilot" style={{ paddingTop: 56, paddingBottom: 16 }}>
+        <div className="v2-container">
+          <PilotRequestCard />
+        </div>
       </section>
-    </main>
+
+      {/* SECURITY & AUDIT VERIFICATION + CLOSING CTA */}
+      <section style={{ paddingTop: 56 }}>
+        <div className="v2-container">
+          <div
+            className="v2-card"
+            style={{
+              padding: "40px 32px",
+              background:
+                "radial-gradient(ellipse 75% 90% at 50% 0%, rgba(124, 92, 255, 0.28), rgba(14, 7, 41, 0.92) 70%)",
+              borderColor: "rgba(167, 139, 250, 0.35)",
+              display: "grid",
+              gap: 24,
+              textAlign: "center",
+              justifyItems: "center",
+            }}
+          >
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+              <span className="v2-pill v2-pill--emerald">
+                <Lock className="w-3.5 h-3.5" /> External Audit Remediated (Dec 2026)
+              </span>
+              <span className="v2-pill">
+                <Cpu className="w-3.5 h-3.5" /> 70+ API Regression &amp; Security Tests
+              </span>
+              <span className="v2-pill v2-pill--amber">
+                <Globe className="w-3.5 h-3.5" /> Open-Source Anchor Programs
+              </span>
+            </div>
+
+            <h2 style={{ fontSize: "clamp(1.9rem, 3.8vw, 3rem)", fontWeight: 800, maxWidth: 760, lineHeight: 1.1 }}>
+              Ready to Plug Into Verifiable Solana Advertising?
+            </h2>
+
+            <p style={{ margin: 0, maxWidth: 620, fontSize: 16, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
+              Create a Publisher, Advertiser, or UGC Creator workspace in under 30 seconds — or dive straight into the
+              interactive developer documentation and API playground.
+            </p>
+
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center" }}>
+              <Link href="/saas/signup" className="v2-btn-emerald">
+                <Sparkles className="w-4 h-4" />
+                Start Today (Free)
+              </Link>
+              <Link href="/docs" className="v2-btn-primary">
+                <Code2 className="w-4 h-4" />
+                Explore Developer Docs
+              </Link>
+              <Link href="/saas/creator" className="v2-btn-secondary">
+                <Video className="w-4 h-4 text-violet-300" />
+                Browse Creator RFVs
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

@@ -1,0 +1,417 @@
+/* Scoped design system for Panorama Protocol v2 preview (/v2/**).
+ * Completely isolated from existing site styles via .v2-root scoping. */
+
+.v2-root {
+  --v2-bg: #070318;
+  --v2-bg-elevated: #0e0729;
+  --v2-bg-card: rgba(18, 10, 48, 0.72);
+  --v2-bg-card-solid: #110930;
+  --v2-border: rgba(243, 235, 221, 0.11);
+  --v2-border-strong: rgba(167, 139, 250, 0.34);
+  --v2-text: #f5efe2;
+  --v2-text-muted: #b8aed0;
+  --v2-text-dim: #8c81ad;
+  --v2-violet: #8b5cf6;
+  --v2-violet-bright: #a78bfa;
+  --v2-emerald: #34d399;
+  --v2-amber: #fbbf24;
+  --v2-sky: #60a5fa;
+  --v2-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+
+  min-height: 100vh;
+  background-color: var(--v2-bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -12%, rgba(124, 92, 255, 0.28), transparent 65%),
+    radial-gradient(ellipse 45% 35% at 85% 18%, rgba(52, 211, 153, 0.11), transparent 65%),
+    radial-gradient(ellipse 40% 35% at 10% 45%, rgba(124, 92, 255, 0.12), transparent 65%);
+  color: var(--v2-text);
+  font-family: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
+  position: relative;
+  overflow-x: clip;
+}
+
+.v2-grid-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    linear-gradient(to right, rgba(243, 235, 221, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(243, 235, 221, 0.035) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse 85% 65% at 50% 10%, #000 10%, transparent 82%);
+}
+
+.v2-shell-content {
+  position: relative;
+  z-index: 1;
+}
+
+.v2-container {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding-inline: 24px;
+}
+
+@media (max-width: 640px) {
+  .v2-container {
+    padding-inline: 16px;
+  }
+}
+
+/* Header */
+.v2-header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid var(--v2-border);
+  background: rgba(7, 3, 24, 0.8);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.v2-nav-link {
+  color: var(--v2-text-muted);
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 6px 11px;
+  border-radius: 8px;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.v2-nav-link:hover {
+  color: var(--v2-text);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.v2-nav-link--active {
+  color: #ffffff;
+  background: rgba(139, 92, 246, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.35);
+}
+
+/* Cards & Surfaces */
+.v2-card {
+  position: relative;
+  border-radius: 18px;
+  border: 1px solid var(--v2-border);
+  background: linear-gradient(180deg, rgba(25, 14, 66, 0.72) 0%, rgba(12, 6, 35, 0.82) 100%);
+  backdrop-filter: blur(10px);
+  transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.v2-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+.v2-card--interactive:hover {
+  border-color: var(--v2-border-strong);
+  box-shadow: 0 20px 50px -24px rgba(124, 92, 255, 0.5);
+  transform: translateY(-2px);
+}
+
+/* Typography overrides scoped to .v2-root so globals.css h1/h2 rules do not leak */
+.v2-root h1,
+.v2-root h2,
+.v2-root h3,
+.v2-root h4 {
+  font-family: var(--font-inter), Inter, system-ui, -apple-system, sans-serif;
+  margin: 0;
+  max-width: none;
+  color: var(--v2-text);
+}
+
+/* Harmonize legacy .page subpages (/terms, /privacy, /demo, /about, /roadmap, etc.) inside the v2 shell */
+.v2-root .page h1 {
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.v2-root .page .hero h2 {
+  margin: 14px auto 0;
+  max-width: 780px;
+  font-size: clamp(1rem, 1.8vw, 1.3rem);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--v2-text-muted);
+}
+
+.v2-root .page .copy,
+.v2-root .page .card {
+  border-color: var(--v2-border);
+  background: linear-gradient(180deg, rgba(25, 14, 66, 0.72) 0%, rgba(12, 6, 35, 0.84) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.v2-root .page .copy h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+.v2-root .page .copy a {
+  color: var(--v2-violet-bright);
+}
+
+.v2-display {
+  font-size: clamp(2.5rem, 5.2vw, 4.35rem);
+  line-height: 1.04;
+  letter-spacing: -0.035em;
+  font-weight: 800;
+}
+
+.v2-gradient-text {
+  background: linear-gradient(110deg, #ffffff 10%, #e5dcff 48%, #a78bfa 78%, #6ee7b7 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.v2-eyebrow {
+  font-family: var(--v2-font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--v2-violet-bright);
+}
+
+.v2-mono {
+  font-family: var(--v2-font-mono);
+}
+
+/* Buttons */
+.v2-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 11px;
+  padding: 12px 20px;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  color: #070318;
+  background: linear-gradient(135deg, #f5efe2 0%, #dcd0ff 100%);
+  box-shadow: 0 8px 30px -6px rgba(167, 139, 250, 0.55), inset 0 1px 0 #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+  cursor: pointer;
+}
+
+.v2-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 12px 36px -6px rgba(167, 139, 250, 0.72), inset 0 1px 0 #ffffff;
+  filter: brightness(1.03);
+}
+
+.v2-btn-emerald {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 11px;
+  padding: 12px 20px;
+  font-size: 14.5px;
+  font-weight: 700;
+  text-decoration: none;
+  color: #041d15;
+  background: linear-gradient(135deg, #6ee7b7 0%, #34d399 100%);
+  box-shadow: 0 8px 28px -6px rgba(52, 211, 153, 0.5);
+  border: 1px solid rgba(167, 243, 208, 0.65);
+  transition: transform 0.15s ease, filter 0.15s ease;
+  cursor: pointer;
+}
+
+.v2-btn-emerald:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+}
+
+.v2-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 11px;
+  padding: 12px 20px;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--v2-text);
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(243, 235, 221, 0.18);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.v2-btn-secondary:hover {
+  background: rgba(139, 92, 246, 0.16);
+  border-color: rgba(167, 139, 250, 0.48);
+}
+
+/* Status Pulse */
+@keyframes v2Pulse {
+  0%, 100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55);
+  }
+  50% {
+    opacity: 0.75;
+    box-shadow: 0 0 0 6px rgba(52, 211, 153, 0);
+  }
+}
+
+.v2-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: #34d399;
+  display: inline-block;
+  animation: v2Pulse 2.2s infinite;
+}
+
+/* Code & Terminal Blocks */
+.v2-code-frame {
+  border-radius: 14px;
+  border: 1px solid rgba(167, 139, 250, 0.24);
+  background: #08041c;
+  overflow: hidden;
+  box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+}
+
+.v2-code-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.v2-code-pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-family: var(--v2-font-mono);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #e9e2fb;
+  background: transparent;
+}
+
+/* Docs 3-column layout */
+.v2-docs-layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr) 210px;
+  gap: 32px;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .v2-docs-layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+  }
+  .v2-docs-toc {
+    display: none !important;
+  }
+}
+
+@media (max-width: 860px) {
+  .v2-docs-layout {
+    grid-template-columns: 1fr;
+  }
+  .v2-docs-sidebar {
+    position: static !important;
+    max-height: none !important;
+  }
+}
+
+.v2-docs-sidebar {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 104px);
+  overflow-y: auto;
+  padding-right: 6px;
+}
+
+.v2-docs-toc {
+  position: sticky;
+  top: 84px;
+}
+
+.v2-docs-section {
+  scroll-margin-top: 96px;
+}
+
+/* Comparison table */
+.v2-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: 16px;
+  border: 1px solid var(--v2-border);
+  background: rgba(11, 6, 33, 0.8);
+}
+
+.v2-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+}
+
+.v2-table th,
+.v2-table td {
+  padding: 14px 18px;
+  text-align: left;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13.5px;
+}
+
+.v2-table thead th {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--v2-text-dim);
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.v2-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Pill badges */
+.v2-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border-radius: 9999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  background: rgba(139, 92, 246, 0.14);
+  color: #e4dcff;
+}
+
+.v2-pill--emerald {
+  border-color: rgba(52, 211, 153, 0.36);
+  background: rgba(16, 185, 129, 0.14);
+  color: #86efac;
+}
+
+.v2-pill--amber {
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.12);
+  color: #fde68a;
+}

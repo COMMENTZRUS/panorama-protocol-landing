@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 
 const ROUTES = [
   "",
+  "/use-cases",
   "/demo",
   "/user-journey",
   "/ad-network",
@@ -15,6 +16,8 @@ const ROUTES = [
   "/marketplace",
   "/marketplace/self-serve",
   "/marketplace/splits",
+  "/terms",
+  "/privacy",
 ];
 
 export default function sitemap(): MetadataRoute.Sitemap {

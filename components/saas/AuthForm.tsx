@@ -418,6 +418,29 @@ export function AuthForm({ mode, initialRole }: Props) {
           Or open Direct Solana Wallet Self-Serve →
         </Link>
       </div>
+
+      <p
+        style={{
+          marginTop: 14,
+          fontSize: 12,
+          lineHeight: 1.5,
+          color: "#a89bc4",
+        }}
+      >
+        By continuing, you confirm you are at least 18 years old and agree to Unstoppable Code LLC&apos;s{" "}
+        <Link href="/terms" style={{ color: "#d8ccec", textDecoration: "underline" }}>
+          Terms of Service
+        </Link>
+        ,{" "}
+        <Link href="/terms#ad-policy" style={{ color: "#d8ccec", textDecoration: "underline" }}>
+          Advertising Policy
+        </Link>
+        , and{" "}
+        <Link href="/privacy" style={{ color: "#d8ccec", textDecoration: "underline" }}>
+          Privacy Policy
+        </Link>
+        .
+      </p>
     </div>
   );
 }

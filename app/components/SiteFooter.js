@@ -111,13 +111,40 @@ export default function SiteFooter() {
                 Partner &amp; Pilot Inquiry
               </Link>
             </li>
+            <li>
+              <Link href="/terms" className="text-[#cfc3e8] no-underline hover:text-white">
+                Terms of Service &amp; Ad Policy
+              </Link>
+            </li>
+            <li>
+              <Link href="/privacy" className="text-[#cfc3e8] no-underline hover:text-white">
+                Privacy Policy
+              </Link>
+            </li>
           </ul>
         </div>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-5 text-[11px] text-[#a89bc4]">
-        <span>Panorama Protocol · Verifiable Advertising on Solana</span>
-        <span>Open HTTP API · RISC Zero Proof of Impression · Zero PII Stored</span>
+        <span>© {new Date().getFullYear()} Unstoppable Code LLC (Wyoming LLC) · Panorama Protocol</span>
+        <span>
+          Open HTTP API · RISC Zero Proof of Impression · Zero Viewer PII on Proof Pipeline ·{" "}
+          <Link href="/terms" className="text-[#cfc3e8] underline hover:text-white">
+            Terms
+          </Link>
+          {" · "}
+          <Link href="/terms#ad-policy" className="text-[#cfc3e8] underline hover:text-white">
+            Ad Policy
+          </Link>
+          {" · "}
+          <Link href="/privacy" className="text-[#cfc3e8] underline hover:text-white">
+            Privacy
+          </Link>
+          {" · "}
+          <Link href="/terms#dmca" className="text-[#cfc3e8] underline hover:text-white">
+            DMCA
+          </Link>
+        </span>
       </div>
     </footer>
   );
