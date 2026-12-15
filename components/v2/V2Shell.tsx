@@ -1,18 +1,106 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Menu, Terminal, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronDown,
+  Compass,
+  Database,
+  Layers,
+  Map,
+  Menu,
+  MessageSquare,
+  Radio,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Terminal,
+  Video,
+  X,
+} from "lucide-react";
 import { SAAS_AUTH_EVENT, SAAS_ROLE_MAP, getSaasSessionUi } from "@/lib/saasRoles";
 import { sanitizeNavHref } from "@/lib/security";
 
-const NAV_ITEMS = [
+const PRIMARY_LINKS = [
   { href: "/", label: "Protocol", exact: true },
-  { href: "/use-cases", label: "Use Cases" },
-  { href: "/docs", label: "Developers" },
   { href: "/demo", label: "Live Demo" },
   { href: "/marketplace", label: "Marketplace" },
+  { href: "/docs", label: "Developers" },
+];
+
+const USE_CASES_DROPDOWN = [
+  {
+    href: "/use-cases",
+    label: "Use Cases & Case Studies",
+    desc: "Publishers, brands, UGC creators, Data Unions & AI agents",
+    icon: Sparkles,
+    accent: "#a78bfa",
+  },
+  {
+    href: "/ad-network",
+    label: "Ad Network",
+    desc: "Live verifiable display & video ad delivery",
+    icon: Radio,
+    accent: "#34d399",
+  },
+  {
+    href: "/saas/creator",
+    label: "UGC Creators & RFV",
+    desc: "Paid brand video briefs & on-chain rev share",
+    icon: Video,
+    accent: "#c084fc",
+  },
+  {
+    href: "/user-journey",
+    label: "User Journey",
+    desc: "Interactive walkthrough for every participant",
+    icon: Compass,
+    accent: "#60a5fa",
+  },
+  {
+    href: "/about",
+    label: "How It Works",
+    desc: "Core architecture & transparent ad economics",
+    icon: Layers,
+    accent: "#f5efe2",
+  },
+  {
+    href: "/proof-of-impression",
+    label: "Proof of Impression",
+    desc: "RISC Zero zkVM viewability & quartile proofs",
+    icon: ShieldCheck,
+    accent: "#34d399",
+  },
+  {
+    href: "/data-unions",
+    label: "Data Unions",
+    desc: "Zero-PII viewer cohorts & unlinkable Merkle claims",
+    icon: Database,
+    accent: "#34d399",
+  },
+  {
+    href: "/dcommerce",
+    label: "dCommerce",
+    desc: "Direct ecommerce attribution & self-serve buying",
+    icon: ShoppingBag,
+    accent: "#fbbf24",
+  },
+  {
+    href: "/integrations/comment-protocol",
+    label: "Comment Protocol Guide",
+    desc: "Embed widgets & human-verified thread split pools",
+    icon: MessageSquare,
+    accent: "#93c5fd",
+  },
+  {
+    href: "/roadmap",
+    label: "Roadmap",
+    desc: "Solana Mainnet milestones & upcoming releases",
+    icon: Map,
+    accent: "#fbbf24",
+  },
 ];
 
 export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
@@ -43,6 +131,8 @@ export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
 export function V2Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement | null>(null);
   const [storedAuth, setStoredAuth] = useState<{ authenticated: boolean; role?: string; label?: string } | null>(null);
 
   useEffect(() => {
@@ -56,10 +146,35 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
+  useEffect(() => {
+    setDropdownOpen(false);
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setDropdownOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [dropdownOpen]);
+
   const isActive = (href: string, exact?: boolean) => {
     if (exact) return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
+
+  const isUseCasesDropdownActive = USE_CASES_DROPDOWN.some((item) => isActive(item.href));
 
   const roleKey = storedAuth?.role as keyof typeof SAAS_ROLE_MAP | undefined;
   const dashboardHref = sanitizeNavHref(roleKey ? SAAS_ROLE_MAP[roleKey]?.href : "/saas/publisher") || "/saas/publisher";
@@ -80,7 +195,7 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
               gap: 16,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
               <Link
                 href="/"
                 style={{
@@ -107,7 +222,111 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
               </Link>
 
               <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
-                {NAV_ITEMS.map((item) => (
+                <Link
+                  href="/"
+                  className={`v2-nav-link ${isActive("/", true) ? "v2-nav-link--active" : ""}`}
+                >
+                  Protocol
+                </Link>
+
+                {/* Use Cases & Learn Mega-Dropdown */}
+                <div ref={dropdownRef} style={{ position: "relative" }}>
+                  <button
+                    type="button"
+                    aria-expanded={dropdownOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setDropdownOpen((v) => !v)}
+                    className={`v2-nav-link ${isUseCasesDropdownActive || dropdownOpen ? "v2-nav-link--active" : ""}`}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      border: "none",
+                      background: isUseCasesDropdownActive || dropdownOpen ? undefined : "transparent",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Use Cases &amp; Learn
+                    <ChevronDown
+                      className="w-3.5 h-3.5"
+                      style={{
+                        transform: dropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
+                        transition: "transform 0.15s ease",
+                      }}
+                    />
+                  </button>
+
+                  {dropdownOpen ? (
+                    <div
+                      role="menu"
+                      style={{
+                        position: "absolute",
+                        top: "calc(100% + 10px)",
+                        left: -24,
+                        width: 600,
+                        maxWidth: "calc(100vw - 32px)",
+                        borderRadius: 16,
+                        border: "1px solid rgba(167, 139, 250, 0.28)",
+                        background: "rgba(11, 5, 34, 0.98)",
+                        backdropFilter: "blur(20px)",
+                        boxShadow: "0 24px 64px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255,255,255,0.08)",
+                        padding: 12,
+                        display: "grid",
+                        gridTemplateColumns: "1fr 1fr",
+                        gap: 6,
+                        zIndex: 80,
+                      }}
+                    >
+                      {USE_CASES_DROPDOWN.map((item) => {
+                        const Icon = item.icon;
+                        const active = isActive(item.href);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            role="menuitem"
+                            onClick={() => setDropdownOpen(false)}
+                            style={{
+                              display: "flex",
+                              alignItems: "flex-start",
+                              gap: 10,
+                              padding: "10px 11px",
+                              borderRadius: 11,
+                              textDecoration: "none",
+                              background: active ? "rgba(139, 92, 246, 0.18)" : "transparent",
+                              border: active ? "1px solid rgba(167, 139, 250, 0.32)" : "1px solid transparent",
+                              transition: "background-color 0.15s ease",
+                            }}
+                            className="hover:bg-white/5"
+                          >
+                            <span
+                              style={{
+                                width: 30,
+                                height: 30,
+                                borderRadius: 8,
+                                display: "grid",
+                                placeItems: "center",
+                                flexShrink: 0,
+                                background: "rgba(139,92,246,0.14)",
+                                border: `1px solid ${item.accent}44`,
+                                color: item.accent,
+                                marginTop: 1,
+                              }}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </span>
+                            <span style={{ display: "grid", gap: 2 }}>
+                              <span style={{ fontSize: 13, fontWeight: 700, color: "#ffffff" }}>{item.label}</span>
+                              <span style={{ fontSize: 11.5, lineHeight: 1.35, color: "#a89dc7" }}>{item.desc}</span>
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+
+                {PRIMARY_LINKS.slice(1).map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
@@ -168,21 +387,44 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
           {mobileOpen ? (
             <div
               className="md:hidden border-t border-white/10"
-              style={{ background: "rgba(9, 4, 28, 0.98)", padding: "14px 20px 20px" }}
+              style={{
+                background: "rgba(9, 4, 28, 0.98)",
+                padding: "14px 20px 20px",
+                maxHeight: "calc(100vh - 68px)",
+                overflowY: "auto",
+              }}
             >
               <div style={{ display: "grid", gap: 6 }}>
-                {NAV_ITEMS.map((item) => (
+                {PRIMARY_LINKS.map((item) => (
                   <Link
                     key={item.href}
                     href={item.href}
                     onClick={() => setMobileOpen(false)}
                     className={`v2-nav-link ${isActive(item.href, item.exact) ? "v2-nav-link--active" : ""}`}
-                    style={{ padding: "10px 12px" }}
+                    style={{ padding: "9px 12px" }}
                   >
                     {item.label}
                   </Link>
                 ))}
-                <div style={{ display: "grid", gridTemplateColumns: storedAuth?.authenticated ? "1fr" : "1fr 1fr", gap: 8, marginTop: 10 }}>
+
+                <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 12, fontSize: 10.5, color: "#8c81ad" }}>
+                  Use Cases &amp; Learn
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+                  {USE_CASES_DROPDOWN.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`v2-nav-link ${isActive(item.href) ? "v2-nav-link--active" : ""}`}
+                      style={{ padding: "8px 10px", fontSize: 13 }}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: storedAuth?.authenticated ? "1fr" : "1fr 1fr", gap: 8, marginTop: 12 }}>
                   {storedAuth?.authenticated ? (
                     <Link
                       href={dashboardHref}
@@ -256,11 +498,14 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
               </div>
 
               <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Protocol</div>
-                <Link href="/" className="v2-nav-link" style={{ padding: 0 }}>Overview</Link>
-                <Link href="/use-cases" className="v2-nav-link" style={{ padding: 0 }}>Use Cases</Link>
+                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Use Cases &amp; Learn</div>
+                <Link href="/use-cases" className="v2-nav-link" style={{ padding: 0 }}>Use Cases &amp; Case Studies</Link>
+                <Link href="/about" className="v2-nav-link" style={{ padding: 0 }}>How It Works</Link>
+                <Link href="/user-journey" className="v2-nav-link" style={{ padding: 0 }}>User Journey</Link>
+                <Link href="/ad-network" className="v2-nav-link" style={{ padding: 0 }}>Ad Network</Link>
                 <Link href="/proof-of-impression" className="v2-nav-link" style={{ padding: 0 }}>Proof of Impression</Link>
                 <Link href="/data-unions" className="v2-nav-link" style={{ padding: 0 }}>Data Unions</Link>
+                <Link href="/dcommerce" className="v2-nav-link" style={{ padding: 0 }}>dCommerce</Link>
                 <Link href="/roadmap" className="v2-nav-link" style={{ padding: 0 }}>Roadmap</Link>
               </div>
 
@@ -271,6 +516,7 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
                 <Link href="/docs#contracts" className="v2-nav-link" style={{ padding: 0 }}>Solana Programs</Link>
                 <Link href="/docs#api-playground" className="v2-nav-link" style={{ padding: 0 }}>API Playground</Link>
                 <Link href="/docs#security" className="v2-nav-link" style={{ padding: 0 }}>Security &amp; Audits</Link>
+                <Link href="/integrations/comment-protocol" className="v2-nav-link" style={{ padding: 0 }}>Comment Protocol Guide</Link>
               </div>
 
               <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
