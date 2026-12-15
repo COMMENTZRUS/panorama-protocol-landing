@@ -145,6 +145,7 @@
   color: var(--v2-text-muted);
 }
 
+.v2-root .copy,
 .v2-root .page .copy,
 .v2-root .page .card {
   border-color: var(--v2-border);
@@ -152,6 +153,7 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
+.v2-root .copy h3,
 .v2-root .page .copy h3 {
   font-size: 1.2rem;
   font-weight: 700;

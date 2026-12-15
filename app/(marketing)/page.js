@@ -1,3 +1,4 @@
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -24,6 +25,11 @@ import {
   LiveProtocolMetricsBar,
 } from "@/components/v2/V2Interactive";
 import { PilotRequestCard } from "@/components/marketing/HomeInteractiveWidgets";
+
+const HomeLiveMiniDemo = dynamic(
+  () => import("@/components/marketing/HomeInteractiveWidgets").then((m) => m.HomeLiveMiniDemo),
+  { ssr: false }
+);
 
 const ECOSYSTEM_APPS = [
   {
@@ -252,6 +258,13 @@ export default function HomePage() {
               <HeroCodePreview />
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* LIVE VERIFIED AD DEMO (RIGHT UNDER HERO) */}
+      <section style={{ paddingTop: 4, paddingBottom: 20 }}>
+        <div className="v2-container">
+          <HomeLiveMiniDemo />
         </div>
       </section>
 
