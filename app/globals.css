@@ -852,8 +852,8 @@ li {
   width: 100%;
   max-width: 100%;
   position: relative;
-  border-radius: 16px;
-  padding: 26px 16px;
+  border-radius: 14px;
+  padding: 18px 14px;
   box-sizing: border-box;
   display: flex;
   justify-content: center;
@@ -880,7 +880,7 @@ li {
   position: absolute;
   left: 10px;
   right: 10px;
-  height: 10px;
+  height: 8px;
   pointer-events: none;
   z-index: 2;
   background-image: repeating-linear-gradient(
@@ -894,11 +894,11 @@ li {
 }
 
 .demo-filmreel--horizontal::before {
-  top: 8px;
+  top: 5px;
 }
 
 .demo-filmreel--horizontal::after {
-  bottom: 8px;
+  bottom: 5px;
 }
 
 .demo-filmreel--vertical {
@@ -947,8 +947,8 @@ li {
   width: 100%;
   max-width: 1180px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
   align-items: stretch;
   position: relative;
   z-index: 3;
@@ -958,17 +958,17 @@ li {
 
 .demo-filmreel--vertical .demo-filmreel-track {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 460px;
-  gap: 14px;
+  max-width: 420px;
+  gap: 10px;
 }
 
 .demo-filmreel-slot {
-  border: 1px solid rgba(151, 134, 214, 0.45);
-  border-radius: 12px;
+  border: 1px solid rgba(151, 134, 214, 0.35);
+  border-radius: 8px;
   overflow: hidden;
-  background: rgba(14, 8, 44, 0.94);
-  min-height: 220px;
-  height: auto;
+  background: #ffffff;
+  height: 176px;
+  min-height: 176px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -978,59 +978,94 @@ li {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px;
+  padding: 6px 10px;
+  background: #ffffff;
   transition: transform 140ms ease, border-color 140ms ease;
 }
 
 .demo-filmreel-slot--side:hover {
-  transform: translateY(-2px);
-  border-color: rgba(196, 181, 253, 0.72);
+  transform: translateY(-1px);
+  border-color: rgba(196, 181, 253, 0.78);
 }
 
 .demo-filmreel-slot--side img {
   width: 100%;
-  height: auto;
-  max-height: 280px;
+  height: 100%;
+  max-height: 162px;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: 4px;
   display: block;
 }
 
 .demo-filmreel-slot--center {
   padding: 0;
-  min-height: 220px;
-  height: auto;
+  height: 176px;
+  min-height: 176px;
   display: flex;
   align-items: stretch;
   justify-content: center;
+  background: #ffffff;
+}
+
+.demo-filmreel-slot--center .panorama-frame {
+  height: 100%;
+  max-width: 100% !important;
+  margin: 0 !important;
+  display: flex;
 }
 
 .demo-filmreel-slot--center .panorama-ad-display {
   max-width: 100% !important;
   width: 100% !important;
+  height: 100% !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
-  height: auto !important;
   display: flex !important;
   flex-direction: column !important;
-  justify-content: space-between !important;
-  background: transparent !important;
+  justify-content: flex-start !important;
+  background: #ffffff !important;
+}
+
+.demo-filmreel-slot--center .panorama-ad-display > div:first-of-type {
+  padding: 3px 10px !important;
+  font-size: 10px !important;
+  line-height: 1.25 !important;
+  background: #140933 !important;
+  border-bottom: 0 !important;
+}
+
+.demo-filmreel-slot--center .panorama-ad-display [role="progressbar"] {
+  height: 3px !important;
 }
 
 .demo-filmreel-slot--center .panorama-ad-display [data-panorama-body="true"] {
-  padding: 12px 14px !important;
+  padding: 4px 8px !important;
   display: flex;
   align-items: center;
   justify-content: center;
   flex: 1 1 auto;
+  min-height: 0;
+  background: #ffffff !important;
+}
+
+.demo-filmreel-slot--center .panorama-ad-display [data-panorama-body="true"] > a,
+.demo-filmreel-slot--center .panorama-ad-display [data-panorama-body="true"] > div {
+  width: 100%;
+  height: 100%;
+  max-width: 100% !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .demo-filmreel-slot--center .panorama-ad-display img {
   width: 100%;
-  height: auto;
-  max-height: 320px;
+  height: 100%;
+  max-height: 138px;
   object-fit: contain;
+  border-radius: 4px !important;
+  background: #ffffff !important;
 }
 
 /* Single-unit optional film reel frame wrappers for PanoramaDisplayAd */

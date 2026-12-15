@@ -374,7 +374,7 @@ export default function DemoLivePage() {
       <DemoDisplaySlotCreative />
     );
 
-    const applyUnitFrame = !(publisherFrame === "showcase" && !customCreative);
+    const isShowcaseReel = publisherFrame === "showcase" && !customCreative;
     return (
       <PanoramaDisplayAd
         label={customCreative ? customTitle || customCreative.fileName : "Live Panorama demo: TopNews crypto display"}
@@ -382,7 +382,8 @@ export default function DemoLivePage() {
         dwellMs={750}
         creativeHash={customCreative?.sha256}
         customOverride={Boolean(customCreative)}
-        filmReel={applyUnitFrame ? filmReel : "none"}
+        hideFooter={isShowcaseReel}
+        filmReel={isShowcaseReel ? "none" : filmReel}
         onEmitComplete={setLastViewMetrics}
       >
         {customImageBody}
