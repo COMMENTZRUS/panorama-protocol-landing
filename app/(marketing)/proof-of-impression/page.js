@@ -44,8 +44,8 @@ export default function ProofOfImpressionPage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">Verification Layer</p>
-        <h1>Proof of Impression</h1>
+        <p className="eyebrow">🛡️ Verification Layer</p>
+        <h1>Proof of Impression ⚡</h1>
         <h2>Turning an ad view into a math-backed receipt before a single cent moves</h2>
       </section>
 

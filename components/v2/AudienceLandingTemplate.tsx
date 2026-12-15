@@ -60,7 +60,7 @@ export function AudienceLandingTemplate({ spec }: { spec: AudiencePageSpec }) {
             </span>
             <span className="v2-pill">
               <ShieldCheck className="w-3.5 h-3.5 text-violet-300" />
-              Solana Mainnet-Beta · RISC Zero PoI
+              ⚡ Solana Mainnet-Beta · 🛡️ RISC Zero PoI
             </span>
           </div>
 

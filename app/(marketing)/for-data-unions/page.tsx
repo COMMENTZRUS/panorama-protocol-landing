@@ -10,44 +10,44 @@ export default function ForDataUnionsPage() {
   return (
     <AudienceLandingTemplate
       spec={{
-        badge: "For Data Unions & Privacy Cohorts",
+        badge: "🔐 For Data Unions & Privacy Cohorts",
         accent: "#fbbf24",
         headline: "Monetize Collective Attention With",
         gradientHighlight: "Zero Personal Data On-Chain.",
         subtitle:
           "Empower communities, wallets, and apps to pool opt-in, privacy-safe cohort signals, sell permissioned access via panorama-market on Solana, and distribute revenue shares through unlinkable Merkle epoch claims.",
-        primaryCta: { label: "Deploy Data Union Split", href: "/marketplace/splits" },
-        secondaryCta: { label: "Explore Data Marketplace", href: "/marketplace" },
+        primaryCta: { label: "🔀 Deploy Data Union Split", href: "/marketplace/splits" },
+        secondaryCta: { label: "🛒 Explore Data Marketplace", href: "/marketplace" },
         stats: [
-          { label: "Raw PII On-Chain", value: "0 Bytes", sub: "Identities never touch the ledger" },
-          { label: "Merkle Security", value: "Double-Hashed", sub: "Claimant-signed + PDA replay guard" },
-          { label: "Sybil Defense", value: "Per-Wallet Cap", sub: "Bounded valueScore + BigInt math" },
-          { label: "Access Control", value: "Anchor PDAs", sub: "Audited grants & renewals on Solana" },
+          { label: "🔒 Raw PII On-Chain", value: "0 Bytes", sub: "Identities never touch the ledger" },
+          { label: "🌳 Merkle Security", value: "Double-Hashed", sub: "Claimant-signed + PDA replay guard" },
+          { label: "🛡️ Sybil Defense", value: "Per-Wallet Cap", sub: "Bounded valueScore + BigInt math" },
+          { label: "⚡ Access Control", value: "Anchor PDAs", sub: "Audited grants & renewals on Solana" },
         ],
         featuresHeading: "Cryptographic Privacy Meets Collective Bargaining Power",
         featuresSub:
           "Give users real ownership over the value their attention generates — without building another surveillance database.",
         features: [
           {
-            eyebrow: "ENGINE 5 · ZERO-PII DATA UNION",
+            eyebrow: "🌳 ENGINE 5 · ZERO-PII DATA UNION",
             title: "Unlinkable Merkle Epoch Claims",
             body: "Opt-in union members contribute anonymized cohort signals and claim epoch revenue shares to fresh Solana payout addresses using double-hashed Merkle proofs and EpochClaimReceipt anti-griefing PDAs.",
             accent: "#34d399",
           },
           {
-            eyebrow: "SYBIL & CONSERVATION MATH",
+            eyebrow: "🛡️ SYBIL & CONSERVATION MATH",
             title: "Audit-Hardened Weighting Engine",
             body: "Engine 5 bounds every contributor's valueScore, enforces strict per-wallet Sybil caps, and uses exact BigInt floor micro-units so every single lamport is conserved across thousands of members.",
             accent: "#a78bfa",
           },
           {
-            eyebrow: "PANORAMA-MARKET ACCESS GRANTS",
+            eyebrow: "🔑 PANORAMA-MARKET ACCESS GRANTS",
             title: "On-Chain Data Offers & Renewals",
             body: "List cohort access offers on-chain via panorama-market (ANaRsxFP…). Buyers purchase or renew time-bounded grants cleanly while deployment owners keep explicit admin transfer & active-state control.",
             accent: "#60a5fa",
           },
           {
-            eyebrow: "ZERO-SHARE BUFFER SAFETY",
+            eyebrow: "🏦 ZERO-SHARE BUFFER SAFETY",
             title: "Protected Early Vault Deposits",
             body: "Funds arriving before initial union shares are finalized are held safely in a zero-share holding buffer and released pro-rata once members enroll — preventing lost or stranded deposits.",
             accent: "#fbbf24",

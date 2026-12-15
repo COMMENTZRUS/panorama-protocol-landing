@@ -43,8 +43,8 @@ export default function DcommercePage() {
   return (
     <main className="page">
       <section className="hero">
-        <p className="eyebrow">Decentralized Commerce</p>
-        <h1>From Verified Ad View to Instant Checkout</h1>
+        <p className="eyebrow">🛍️ Decentralized Commerce</p>
+        <h1>From Verified Ad View to Instant Checkout ⚡</h1>
         <h2>
           Connecting Proof of Impression directly to Solana payments, creator affiliate splits, and privacy-safe
           conversion tracking.

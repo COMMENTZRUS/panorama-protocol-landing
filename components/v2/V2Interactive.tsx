@@ -156,10 +156,10 @@ const [epochReceiptPda] = PublicKey.findProgramAddressSync(
           </span>
           {(
             [
-              { id: "embed", label: "1-Line Embed" },
-              { id: "api", label: "REST API" },
-              { id: "solana", label: "Solana Mainnet" },
-              { id: "zk", label: "RISC Zero PoI" },
+              { id: "embed", label: "⚡ 1-Line Embed" },
+              { id: "api", label: "🔌 REST API" },
+              { id: "solana", label: "☀️ Solana Mainnet" },
+              { id: "zk", label: "🛡️ RISC Zero PoI" },
             ] as const
           ).map((t) => (
             <button
@@ -306,7 +306,7 @@ export function LiveProtocolMetricsBar() {
     >
       <div>
         <div className="v2-eyebrow" style={{ color: "#6ee7b7", display: "flex", alignItems: "center", gap: 6 }}>
-          <span className="v2-live-dot" /> Live Network Status
+          <span className="v2-live-dot" /> 🌐 Live Network Status
         </div>
         <div style={{ fontSize: 22, fontWeight: 800, marginTop: 6, color: "#ffffff" }}>
           Solana {live.cluster}
@@ -317,7 +317,7 @@ export function LiveProtocolMetricsBar() {
       </div>
 
       <div>
-        <div className="v2-eyebrow">Ecosystem Reach</div>
+        <div className="v2-eyebrow">📈 Ecosystem Reach</div>
         <div style={{ fontSize: 22, fontWeight: 800, marginTop: 6, color: "#ffffff" }}>
           1.8M <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>impressions</span>
         </div>
@@ -329,7 +329,7 @@ export function LiveProtocolMetricsBar() {
       </div>
 
       <div>
-        <div className="v2-eyebrow">panorama-market Program</div>
+        <div className="v2-eyebrow">⚡ panorama-market Program</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 7 }}>
           <code className="v2-mono" style={{ fontSize: 12.5, color: "#f5efe2" }}>
             {MAINNET_MARKET_ID.slice(0, 8)}…{MAINNET_MARKET_ID.slice(-6)}
@@ -347,7 +347,7 @@ export function LiveProtocolMetricsBar() {
       </div>
 
       <div>
-        <div className="v2-eyebrow">panorama-splitter Program</div>
+        <div className="v2-eyebrow">🔀 panorama-splitter Program</div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 7 }}>
           <code className="v2-mono" style={{ fontSize: 12.5, color: "#f5efe2" }}>
             {MAINNET_SPLITTER_ID.slice(0, 8)}…{MAINNET_SPLITTER_ID.slice(-6)}
@@ -370,7 +370,7 @@ export function LiveProtocolMetricsBar() {
 const PIPELINE_STAGES = [
   {
     num: "01",
-    title: "Signed Ad Decision",
+    title: "🎫 Signed Ad Decision",
     badge: "GET /v1/display/ads",
     accent: "#a78bfa",
     summary:
@@ -390,7 +390,7 @@ const PIPELINE_STAGES = [
   },
   {
     num: "02",
-    title: "Viewability & Click Gate",
+    title: "👁️ Viewability & Click Gate",
     badge: "POST /ingest/impression & /click",
     accent: "#60a5fa",
     summary:
@@ -413,7 +413,7 @@ const PIPELINE_STAGES = [
   },
   {
     num: "03",
-    title: "RISC Zero zkVM Proof",
+    title: "🛡️ RISC Zero zkVM Proof",
     badge: "VIEWABILITY_V1 · PLAYBACK_QUARTILES_V1",
     accent: "#34d399",
     summary:
@@ -433,7 +433,7 @@ const PIPELINE_STAGES = [
   },
   {
     num: "04",
-    title: "Solana O(1) Settlement",
+    title: "⚡ Solana O(1) Settlement",
     badge: "panorama-market · panorama-splitter",
     accent: "#fbbf24",
     summary:
@@ -554,7 +554,7 @@ export function InteractiveProofPipeline() {
 const SPLIT_ARCHETYPES = [
   {
     id: "ugc",
-    name: "UGC Creative Pool",
+    name: "🎬 UGC Creative Pool",
     tag: "Engine 1",
     desc: "Distributes campaign payouts across approved UGC video creators weighted by verified impressions and clicks.",
     shares: [
@@ -567,7 +567,7 @@ const SPLIT_ARCHETYPES = [
   },
   {
     id: "comment",
-    name: "Comment Thread Pool",
+    name: "💬 Comment Thread Pool",
     tag: "Engine 2",
     desc: "Rewards human curators and top commenters on CommentProtocol & TopNews threads that drive real reader dwell.",
     shares: [
@@ -580,7 +580,7 @@ const SPLIT_ARCHETYPES = [
   },
   {
     id: "remix",
-    name: "Streamy Remix Chain",
+    name: "🎞️ Streamy Remix Chain",
     tag: "Engine 3",
     desc: "Splits video ad revenue automatically across the primary creator, collaborators, and verified quartile clippers on Streamy.rocks.",
     shares: [
@@ -593,7 +593,7 @@ const SPLIT_ARCHETYPES = [
   },
   {
     id: "coop",
-    name: "Publisher Co-Op Syndicate",
+    name: "📰 Publisher Co-Op Syndicate",
     tag: "Engine 4",
     desc: "Lets independent newsletters, blogs, and news sites pool inventory into one unified buy and split SOL/USDC automatically.",
     shares: [
@@ -605,7 +605,7 @@ const SPLIT_ARCHETYPES = [
   },
   {
     id: "data-union",
-    name: "Zero-PII Data Union",
+    name: "🔐 Zero-PII Data Union",
     tag: "Engine 5",
     desc: "Opt-in viewers pool anonymized cohort signals and claim campaign revenue shares via double-hashed Merkle epoch roots.",
     shares: [
@@ -617,7 +617,7 @@ const SPLIT_ARCHETYPES = [
   },
   {
     id: "infra",
-    name: "Prover & Optimizer Pool",
+    name: "⚙️ Prover & Optimizer Pool",
     tag: "Engine 6",
     desc: "Compensates RISC Zero proof-workers and yield-routing optimizer agents per verified epoch.",
     shares: [
@@ -629,7 +629,7 @@ const SPLIT_ARCHETYPES = [
   },
   {
     id: "referral",
-    name: "Referral Bounties",
+    name: "🤝 Referral Bounties",
     tag: "Engine 7",
     desc: "Automated on-chain referral attribution for agencies and partners onboarding new publishers or brands.",
     shares: [

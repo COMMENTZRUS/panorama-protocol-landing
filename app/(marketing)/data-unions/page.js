@@ -10,8 +10,8 @@ export default function DataUnionsPage() {
   return (
     <main className="page data-unions-page">
       <section className="hero">
-        <p className="eyebrow">Collective Data Ownership</p>
-        <h1>Data Unions on Panorama</h1>
+        <p className="eyebrow">🔐 Collective Data Ownership</p>
+        <h1>Data Unions on Panorama 🤝</h1>
         <h2>
           Think of a Data Union like a co-op for attention: people opt in together, stay anonymous individually, and
           share the ad revenue they help generate.

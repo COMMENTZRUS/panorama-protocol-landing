@@ -44,8 +44,8 @@ export default function RoadmapPage() {
   return (
     <main className="page roadmap">
       <section className="hero">
-        <p className="eyebrow">Delivery Tracker · Solana Mainnet-Beta Live</p>
-        <h1>Panorama Roadmap</h1>
+        <p className="eyebrow">🗺️ Delivery Tracker · ⚡ Solana Mainnet-Beta Live</p>
+        <h1>Panorama Roadmap 🚀</h1>
         <h2>
           An honest, visual look at what is live today on Solana Mainnet-Beta, what is underway in Guarded Beta, and what comes next.
         </h2>

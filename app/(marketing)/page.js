@@ -33,32 +33,32 @@ const HomeLiveMiniDemo = dynamic(
 
 const ECOSYSTEM_APPS = [
   {
-    name: "TopNews.network",
+    name: "📰 TopNews.network",
     role: "Live News Publisher",
     desc: "Horizontal film-reel ad strips every 20 headlines across all news categories — live decisioning, viewability impressions, click tracking, and dashboard pause/frame sync.",
     href: "https://topnews.network",
-    tag: "Display · Film Reel",
+    tag: "🎞️ Display · Film Reel",
   },
   {
-    name: "Streamy.rocks",
+    name: "🎬 Streamy.rocks",
     role: "Video & Remix Network",
     desc: "Creator video playback with PLAYBACK_QUARTILES_V1 attestation and automated Streamy Remix Chain split pools.",
     href: "https://streamy.rocks",
-    tag: "Video · Quartiles",
+    tag: "🎥 Video · Quartiles",
   },
   {
-    name: "RateMy.video",
+    name: "⭐ RateMy.video",
     role: "UGC Video Showcase",
     desc: "Community-rated creator videos integrated into Panorama's UGC Request-for-Video (RFV) and creator bounty pipeline.",
     href: "https://ratemy.video",
-    tag: "UGC · RFV",
+    tag: "🎬 UGC · RFV",
   },
   {
-    name: "CommentProtocol.com",
+    name: "💬 CommentProtocol.com",
     role: "Curation & Threads",
     desc: "Decentralized discussion widgets powering human-verified Comment Thread revenue split pools across partner sites.",
     href: "https://commentprotocol.com",
-    tag: "Social · Co-Op",
+    tag: "🤝 Social · Co-Op",
   },
 ];
 
@@ -66,7 +66,7 @@ const BENTO_PILLARS = [
   {
     icon: ShieldCheck,
     accent: "#34d399",
-    eyebrow: "RISC ZERO zkVM",
+    eyebrow: "🛡️ RISC ZERO zkVM",
     title: "Proof-of-Impression Before Payout",
     body: "Every display view (>=45% visible for 750ms) and video quartile runs through verifiable zkVM rules before settlement. Advertisers stop funding hidden iframes and bot farms.",
     href: "/docs#poi-zkvm",
@@ -75,7 +75,7 @@ const BENTO_PILLARS = [
   {
     icon: Split,
     accent: "#a78bfa",
-    eyebrow: "SOLANA ANCHOR PROGRAM",
+    eyebrow: "⚡ SOLANA ANCHOR PROGRAM",
     title: "O(1) Programmable Revenue Splits",
     body: "Route verified ad spend directly into constant-time u128 Solana vaults supporting SOL and SPL USDC across 7 battle-tested archetypes — from UGC pools to publisher syndicates.",
     href: "/marketplace/splits",
@@ -84,7 +84,7 @@ const BENTO_PILLARS = [
   {
     icon: Layers,
     accent: "#60a5fa",
-    eyebrow: "100% SELF-SERVE",
+    eyebrow: "🚀 100% SELF-SERVE",
     title: "3 Dedicated Studios, 1-Line Embed",
     body: "Publishers set custom pixel dimensions & film-reel styles, advertisers bid directly on live slots, and UGC creators fulfill paid brand video briefs — all with Privy email or Solana wallet login.",
     href: "/saas/signup",
@@ -93,7 +93,7 @@ const BENTO_PILLARS = [
   {
     icon: Bot,
     accent: "#fbbf24",
-    eyebrow: "ZERO-PII & AGENT-READY",
+    eyebrow: "🤖 ZERO-PII & AGENT-READY",
     title: "Built for Data Unions & AI Buyers",
     body: "No personal profiles on-chain. Opt-in viewers monetize cohort signals via Merkle revenue share claims, while autonomous AI buying agents get a clean OpenAPI 3 surface backed by math receipts.",
     href: "/use-cases",
@@ -103,28 +103,28 @@ const BENTO_PILLARS = [
 
 const USE_CASE_PREVIEWS = [
   {
-    tag: "Publishers & News",
+    tag: "📰 Publishers & News",
     title: "Monetize Every 20 Headlines Without 40% Ad-Tech Fees",
     metric: "1-Line Script · Custom W×H",
     desc: "Drop Panorama into any media site, newsletter, or Next.js app. Control floor CPM, frame style (clean or film reel), and pause/resume live from your dashboard.",
     href: "/use-cases#publishers",
   },
   {
-    tag: "Ecommerce & Brands",
+    tag: "🛍️ Ecommerce & Brands",
     title: "Buy Verified Reach + Commission UGC Video Ads",
     metric: "Pay for Real Views · Creator RFV",
     desc: "Launch display campaigns directly on high-intent publisher slots or post a Request-for-Video brief to source authentic creator ads with transparent CTR tracking.",
     href: "/use-cases#advertisers",
   },
   {
-    tag: "UGC Creators",
+    tag: "🎬 UGC Creators",
     title: "Instant Bounties + Ongoing On-Chain Rev Share",
     metric: "SOL / USDC · Merkle Claims",
     desc: "Submit videos to open brand briefs and earn both upfront approval bounties and recurring performance royalties as your creative generates verified views.",
     href: "/use-cases#creators",
   },
   {
-    tag: "AI Agents & Data Unions",
+    tag: "🤖 AI Agents & Data Unions",
     title: "Autonomous Media Buying & Privacy-Safe Cohorts",
     metric: "OpenAPI 3 · Zero PII",
     desc: "Let software agents bid programmatically with verifiable zkVM receipts, and let communities pool zero-PII attention signals into Sybil-capped Data Unions.",
@@ -189,11 +189,11 @@ export default function HomePage() {
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 <span className="v2-pill v2-pill--emerald">
                   <span className="v2-live-dot" />
-                  Live on Solana Mainnet-Beta
+                  ⚡ Live on Solana Mainnet-Beta
                 </span>
                 <span className="v2-pill">
                   <ShieldCheck className="w-3.5 h-3.5 text-violet-300" />
-                  Post-Audit Verified · Dec 2026
+                  ✅ Post-Audit Verified · Dec 2026
                 </span>
               </div>
 
@@ -220,10 +220,10 @@ export default function HomePage() {
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 4 }}>
                 <Link href="/docs" className="v2-btn-primary">
                   <Terminal className="w-4 h-4" />
-                  Read Developer Docs
+                  📚 Read Developer Docs
                 </Link>
                 <Link href="/demo" className="v2-btn-secondary">
-                  Test Your Ad Live
+                  🧪 Test Your Ad Live
                   <ArrowUpRight className="w-4 h-4 text-emerald-300" />
                 </Link>
               </div>
@@ -239,13 +239,13 @@ export default function HomePage() {
                 }}
               >
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" /> 100% Permissionless
+                  <Check className="w-3.5 h-3.5 text-emerald-400" /> 🔓 100% Permissionless
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" /> Email or Solana Wallet Login
+                  <Check className="w-3.5 h-3.5 text-emerald-400" /> ✉️ Email or Solana Wallet Login
                 </span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  <Check className="w-3.5 h-3.5 text-emerald-400" /> Zero Cookies / Zero PII
+                  <Check className="w-3.5 h-3.5 text-emerald-400" /> 🔒 Zero Cookies / Zero PII
                 </span>
               </div>
             </div>
@@ -269,7 +269,7 @@ export default function HomePage() {
         <div className="v2-container" style={{ display: "grid", gap: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
             <div>
-              <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>Drop-In Developer Quickstart</div>
+              <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>⚡ Drop-In Developer Quickstart</div>
               <h2 style={{ fontSize: "clamp(1.45rem, 2.5vw, 2rem)", fontWeight: 800, marginTop: 4 }}>
                 Integrate With 1 Line of HTML, REST API, or Solana PDAs
               </h2>
@@ -290,7 +290,7 @@ export default function HomePage() {
         <div className="v2-container">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 14, marginBottom: 22 }}>
             <div>
-              <div className="v2-eyebrow">Production Ecosystem</div>
+              <div className="v2-eyebrow">🌍 Production Ecosystem</div>
               <h2 style={{ fontSize: "clamp(1.6rem, 3vw, 2.3rem)", fontWeight: 800, marginTop: 6 }}>
                 Powering Real Media, Video &amp; Social Apps Today
               </h2>
@@ -336,7 +336,7 @@ export default function HomePage() {
       <section style={{ paddingTop: 64, paddingBottom: 24 }}>
         <div className="v2-container">
           <div style={{ maxWidth: 680, marginBottom: 28 }}>
-            <div className="v2-eyebrow">Protocol Stack</div>
+            <div className="v2-eyebrow">🧱 Protocol Stack</div>
             <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
               Everything Needed to Serve, Prove, and Settle Web3 Advertising
             </h2>
@@ -396,7 +396,7 @@ export default function HomePage() {
       <section style={{ paddingTop: 72, paddingBottom: 24 }}>
         <div className="v2-container">
           <div style={{ maxWidth: 700, marginBottom: 26 }}>
-            <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>How Verification Works</div>
+            <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>🔍 How Verification Works</div>
             <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
               Inspect the Cryptographic Ad Delivery Pipeline
             </h2>
@@ -413,7 +413,7 @@ export default function HomePage() {
       <section style={{ paddingTop: 72, paddingBottom: 24 }}>
         <div className="v2-container">
           <div style={{ maxWidth: 720, marginBottom: 26 }}>
-            <div className="v2-eyebrow">Programmable On-Chain Settlement</div>
+            <div className="v2-eyebrow">💸 Programmable On-Chain Settlement</div>
             <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
               7 Battle-Tested Solana Revenue Split Engines
             </h2>
@@ -432,7 +432,7 @@ export default function HomePage() {
         <div className="v2-container">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 14, marginBottom: 26 }}>
             <div style={{ maxWidth: 660 }}>
-              <div className="v2-eyebrow" style={{ color: "#fbbf24" }}>Built for Real Revenue</div>
+              <div className="v2-eyebrow" style={{ color: "#fbbf24" }}>💡 Built for Real Revenue</div>
               <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
                 Use Cases Across Web2 &amp; Web3
               </h2>
@@ -471,7 +471,7 @@ export default function HomePage() {
       <section style={{ paddingTop: 72, paddingBottom: 24 }}>
         <div className="v2-container">
           <div style={{ maxWidth: 680, marginBottom: 24 }}>
-            <div className="v2-eyebrow">Why Panorama Wins</div>
+            <div className="v2-eyebrow">🏆 Why Panorama Wins</div>
             <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.4rem)", fontWeight: 800, marginTop: 6 }}>
               How Panorama Compares to Legacy Ad-Tech &amp; First-Gen Crypto Networks
             </h2>
@@ -482,9 +482,9 @@ export default function HomePage() {
               <thead>
                 <tr>
                   <th>Capability</th>
-                  <th>Legacy Ad-Tech (DSPs / SSPs)</th>
-                  <th>Basic Web3 Ad Networks</th>
-                  <th style={{ color: "#6ee7b7" }}>Panorama Protocol (Solana)</th>
+                  <th>🏢 Legacy Ad-Tech (DSPs / SSPs)</th>
+                  <th>🪙 Basic Web3 Ad Networks</th>
+                  <th style={{ color: "#6ee7b7" }}>⚡ Panorama Protocol (Solana)</th>
                 </tr>
               </thead>
               <tbody>
@@ -539,18 +539,18 @@ export default function HomePage() {
           >
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
               <span className="v2-pill v2-pill--emerald">
-                <Lock className="w-3.5 h-3.5" /> External Audit Remediated (Dec 2026)
+                <Lock className="w-3.5 h-3.5" /> 🛡️ External Audit Remediated (Dec 2026)
               </span>
               <span className="v2-pill">
-                <Cpu className="w-3.5 h-3.5" /> 70+ API Regression &amp; Security Tests
+                <Cpu className="w-3.5 h-3.5" /> 🧪 70+ API Regression &amp; Security Tests
               </span>
               <span className="v2-pill v2-pill--amber">
-                <Globe className="w-3.5 h-3.5" /> Open-Source Anchor Programs
+                <Globe className="w-3.5 h-3.5" /> 🔓 Open-Source Anchor Programs
               </span>
             </div>
 
             <h2 style={{ fontSize: "clamp(1.9rem, 3.8vw, 3rem)", fontWeight: 800, maxWidth: 760, lineHeight: 1.1 }}>
-              Ready to Plug Into Verifiable Solana Advertising?
+              Ready to Plug Into Verifiable Solana Advertising? 🚀
             </h2>
 
             <p style={{ margin: 0, maxWidth: 620, fontSize: 16, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
@@ -561,15 +561,15 @@ export default function HomePage() {
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center" }}>
               <Link href="/saas/signup" className="v2-btn-emerald">
                 <Sparkles className="w-4 h-4" />
-                Start Today (Free)
+                🚀 Start Today (Free)
               </Link>
               <Link href="/docs" className="v2-btn-primary">
                 <Code2 className="w-4 h-4" />
-                Explore Developer Docs
+                📚 Explore Developer Docs
               </Link>
               <Link href="/saas/creator" className="v2-btn-secondary">
                 <Video className="w-4 h-4 text-violet-300" />
-                Browse Creator RFVs
+                🎬 Browse Creator RFVs
               </Link>
             </div>
           </div>
