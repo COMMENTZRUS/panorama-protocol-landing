@@ -19,6 +19,9 @@ import {
   Sparkles,
   Film,
   ShieldAlert,
+  Eye,
+  RotateCcw,
+  AlertTriangle,
 } from "lucide-react";
 import {
   PanoramaAdProvider,
@@ -32,7 +35,7 @@ import {
   GuidedWalkthroughPlayer,
   Tier2PublishCard,
 } from "@/components/marketing/DemoExtras";
-import type { ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
+import type { PanoramaDisplayStatus, ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
 import { FILM_REEL_OPTIONS, type FilmReelStyle } from "@/lib/embedSnippet";
 import { getApiBaseUrl, sanitizeExternalUrl } from "@/lib/security";
@@ -218,6 +221,43 @@ export default function DemoLivePage() {
   // Viewability + bot fraud comparison state
   const [lastViewMetrics, setLastViewMetrics] = useState<ViewabilityMetrics | null>(null);
   const [botResult, setBotResult] = useState<BotSimulationResult | null>(null);
+  const filmReelRef = useRef<HTMLDivElement | null>(null);
+  const [reelStatus, setReelStatus] = useState<PanoramaDisplayStatus>({
+    state: "idle",
+    visiblePercent: 0,
+    dwellElapsedMs: 0,
+    dwellMs: 750,
+    thresholdPercent: 45,
+  });
+  const [reelReplayNonce, setReelReplayNonce] = useState(0);
+
+  const reelExtraContext = useMemo(
+    () => ({
+      reelUnitCount: 3,
+      filmReelStyle: filmReel,
+      verifiedReelSlots: [
+        {
+          position: "left",
+          slotId: "demo-filmreel-topnews-denizen",
+          label: "Top News Denizen",
+          clickUrl: DEMO_DENIZEN_CLICK_URL,
+        },
+        {
+          position: "center",
+          slotId: "demo-page-crypto-display-ostium",
+          label: "Top News Crypto · Ostium",
+          clickUrl: DEMO_DISPLAY_CLICK_URL,
+        },
+        {
+          position: "right",
+          slotId: "demo-filmreel-topnews-degen",
+          label: "Top News Degen",
+          clickUrl: DEMO_DEGEN_CLICK_URL,
+        },
+      ],
+    }),
+    [filmReel]
+  );
 
   const [correlationId, setCorrelationId] = useState("");
   useEffect(() => {
@@ -377,12 +417,17 @@ export default function DemoLivePage() {
     const isShowcaseReel = publisherFrame === "showcase" && !customCreative;
     return (
       <PanoramaDisplayAd
-        label={customCreative ? customTitle || customCreative.fileName : "Live Panorama demo: TopNews crypto display"}
+        label={customCreative ? customTitle || customCreative.fileName : "Live Panorama demo: TopNews 3-ad film reel"}
         viewabilityThreshold={0.45}
         dwellMs={750}
         creativeHash={customCreative?.sha256}
         customOverride={Boolean(customCreative)}
+        hideHeader={isShowcaseReel}
         hideFooter={isShowcaseReel}
+        observeRef={isShowcaseReel ? filmReelRef : undefined}
+        extraContext={isShowcaseReel ? reelExtraContext : undefined}
+        replayNonce={isShowcaseReel ? reelReplayNonce : 0}
+        onStatusChange={isShowcaseReel ? setReelStatus : undefined}
         filmReel={isShowcaseReel ? "none" : filmReel}
         onEmitComplete={setLastViewMetrics}
       >
@@ -646,23 +691,153 @@ export default function DemoLivePage() {
                   {renderAdSlot()}
                 </div>
               ) : (
-                <div
-                  className={`demo-filmreel demo-filmreel--${filmReel}`}
-                  data-film-reel={filmReel}
-                  aria-label="Live display showcase"
-                >
-                  <div className="demo-filmreel-track">
-                    <DemoSideAd
-                      href={DEMO_DENIZEN_CLICK_URL}
-                      src={DENIZEN_AD_IMAGE}
-                      alt="Top News Denizen ad creative"
-                    />
-                    <div className="demo-filmreel-slot demo-filmreel-slot--center">{renderAdSlot()}</div>
-                    <DemoSideAd
-                      href={DEMO_DEGEN_CLICK_URL}
-                      src={DEGEN_AD_IMAGE}
-                      alt="Top News Degen ad creative"
-                    />
+                <div className="w-full space-y-2.5">
+                  {/* External Proof-of-Impression HUD covering all 3 ads in the film reel */}
+                  <div className="demo-filmreel-poi-bar overflow-hidden rounded-xl border border-violet-300/25 bg-[#12082d]/90">
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[11px]">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="inline-flex items-center gap-1.5 text-violet-100">
+                          <Eye size={13} className="text-violet-300" aria-hidden />
+                          <span>
+                            Visible <strong>{consentGranted ? reelStatus.visiblePercent : 0}%</strong>{" "}
+                            <span className="text-violet-300/75">(need ≥{reelStatus.thresholdPercent}%)</span>
+                          </span>
+                        </span>
+                        <div className="hidden sm:flex items-center gap-1.5 text-[10px]">
+                          {["Denizen", "Crypto · Ostium", "Degen"].map((slotName) => {
+                            const verified = consentGranted && (reelStatus.state === "emitted" || reelStatus.state === "error");
+                            const watching = consentGranted && reelStatus.state === "watching";
+                            return (
+                              <span
+                                key={slotName}
+                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium ${
+                                  verified
+                                    ? "border-emerald-400/35 bg-emerald-500/12 text-emerald-200"
+                                    : watching
+                                      ? "border-violet-400/35 bg-violet-500/15 text-violet-100"
+                                      : "border-white/10 bg-white/5 text-violet-200/70"
+                                }`}
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 rounded-full ${
+                                    verified ? "bg-emerald-400" : watching ? "bg-violet-400 animate-pulse" : "bg-violet-300/40"
+                                  }`}
+                                  aria-hidden
+                                />
+                                {slotName}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {consentGranted &&
+                        (reelStatus.state === "emitted" || reelStatus.state === "error" || reelStatus.state === "cancelled") ? (
+                          <button
+                            type="button"
+                            onClick={() => setReelReplayNonce((n) => n + 1)}
+                            className="inline-flex items-center gap-1 rounded-md border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold text-violet-100 hover:bg-violet-500/30 transition cursor-pointer"
+                          >
+                            <RotateCcw size={10} aria-hidden />
+                            Replay 3-ad check
+                          </button>
+                        ) : null}
+
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                            !consentGranted
+                              ? "border border-amber-400/40 bg-amber-500/20 text-amber-200"
+                              : reelStatus.state === "emitted"
+                                ? "border border-emerald-400/40 bg-emerald-500/20 text-emerald-200"
+                                : reelStatus.state === "error"
+                                  ? "border border-amber-400/40 bg-amber-500/20 text-amber-200"
+                                  : reelStatus.state === "cancelled"
+                                    ? "border border-rose-400/40 bg-rose-500/20 text-rose-200"
+                                    : reelStatus.state === "watching"
+                                      ? "border border-violet-400/45 bg-violet-500/25 text-violet-100"
+                                      : "border border-white/15 bg-white/10 text-violet-200/80"
+                          }`}
+                        >
+                          {!consentGranted ? (
+                            "Measurement paused"
+                          ) : reelStatus.state === "emitted" ? (
+                            <>
+                              <CheckCircle2 size={11} aria-hidden /> Verified view · 3 ads
+                            </>
+                          ) : reelStatus.state === "error" ? (
+                            <>
+                              <AlertTriangle size={11} aria-hidden /> 3-ad receipt ready (local)
+                            </>
+                          ) : reelStatus.state === "cancelled" ? (
+                            "Cancelled — scrolled early"
+                          ) : reelStatus.state === "watching" ? (
+                            `Verifying 3 ads · ${reelStatus.dwellElapsedMs}/${reelStatus.dwellMs}ms`
+                          ) : (
+                            "Proof of Impression · 3 ads ready"
+                          )}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div
+                      className="h-[3px] w-full bg-white/10"
+                      role="progressbar"
+                      aria-valuenow={
+                        !consentGranted
+                          ? 0
+                          : reelStatus.state === "emitted" || reelStatus.state === "error"
+                            ? 100
+                            : Math.min(100, Math.round((reelStatus.dwellElapsedMs / Math.max(1, reelStatus.dwellMs)) * 100))
+                      }
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-label="3-ad film reel viewability dwell progress"
+                    >
+                      <div
+                        className={`h-full transition-[width] duration-75 ${
+                          !consentGranted
+                            ? "bg-amber-400/50"
+                            : reelStatus.state === "emitted"
+                              ? "bg-emerald-400"
+                              : reelStatus.state === "error"
+                                ? "bg-amber-400"
+                                : reelStatus.state === "cancelled"
+                                  ? "bg-rose-400"
+                                  : "bg-violet-400"
+                        }`}
+                        style={{
+                          width: `${
+                            !consentGranted
+                              ? 0
+                              : reelStatus.state === "emitted" || reelStatus.state === "error"
+                                ? 100
+                                : Math.min(100, Math.round((reelStatus.dwellElapsedMs / Math.max(1, reelStatus.dwellMs)) * 100))
+                          }%`,
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div
+                    ref={filmReelRef}
+                    className={`demo-filmreel demo-filmreel--${filmReel}`}
+                    data-film-reel={filmReel}
+                    aria-label="Live display showcase"
+                  >
+                    <div className="demo-filmreel-track">
+                      <DemoSideAd
+                        href={DEMO_DENIZEN_CLICK_URL}
+                        src={DENIZEN_AD_IMAGE}
+                        alt="Top News Denizen ad creative"
+                      />
+                      <div className="demo-filmreel-slot demo-filmreel-slot--center">{renderAdSlot()}</div>
+                      <DemoSideAd
+                        href={DEMO_DEGEN_CLICK_URL}
+                        src={DEGEN_AD_IMAGE}
+                        alt="Top News Degen ad creative"
+                      />
+                    </div>
                   </div>
                 </div>
               )
