@@ -18,21 +18,42 @@ export const SAAS_TAB_BAR_STYLE: React.CSSProperties = {
   display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10,
 };
 export const SAAS_CARD_STYLE: React.CSSProperties = {
-  border: "1px solid rgba(139, 114, 214, 0.35)", borderRadius: 16, background: "rgba(25, 12, 66, 0.92)", padding: 18,
+  border: "1px solid rgba(243, 235, 221, 0.12)",
+  borderRadius: 18,
+  background: "linear-gradient(180deg, rgba(25, 14, 66, 0.74) 0%, rgba(12, 6, 35, 0.86) 100%)",
+  backdropFilter: "blur(10px)",
+  boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+  padding: 20,
 };
 export const SAAS_FORM_CARD_STYLE: React.CSSProperties = {
-  border: "1px solid rgba(139, 114, 214, 0.4)", borderRadius: 16, background: "rgba(25, 12, 66, 0.94)", padding: 20, display: "grid", gap: 14,
+  border: "1px solid rgba(167, 139, 250, 0.24)",
+  borderRadius: 18,
+  background: "linear-gradient(180deg, rgba(25, 14, 66, 0.78) 0%, rgba(12, 6, 35, 0.88) 100%)",
+  backdropFilter: "blur(10px)",
+  boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+  padding: 22,
+  display: "grid",
+  gap: 14,
 };
 export const SAAS_SUBCARD_STYLE: React.CSSProperties = {
-  border: "1px solid rgba(255,255,255,0.1)", borderRadius: 12, padding: 12, background: "rgba(12, 5, 34, 0.72)", display: "grid", gap: 6,
+  border: "1px solid rgba(255,255,255,0.09)",
+  borderRadius: 12,
+  padding: 12,
+  background: "rgba(8, 4, 28, 0.76)",
+  display: "grid",
+  gap: 6,
 };
 export const SAAS_INPUT_STYLE: React.CSSProperties = {
-  padding: "8px 10px", borderRadius: 8, border: "1px solid #5e499c", background: "#120732", color: "#fff",
+  padding: "9px 11px",
+  borderRadius: 9,
+  border: "1px solid rgba(167, 139, 250, 0.28)",
+  background: "#08041c",
+  color: "#fff",
 };
-export const SAAS_INPUT_LG_STYLE: React.CSSProperties = { ...SAAS_INPUT_STYLE, padding: "9px 11px" };
-export const SAAS_LABEL_STYLE: React.CSSProperties = { display: "grid", gap: 4, fontSize: 12.5, color: "#e8dff7" };
+export const SAAS_INPUT_LG_STYLE: React.CSSProperties = { ...SAAS_INPUT_STYLE, padding: "10px 12px" };
+export const SAAS_LABEL_STYLE: React.CSSProperties = { display: "grid", gap: 5, fontSize: 12.5, color: "#e8dff7" };
 export const SAAS_TABLE_STYLE: React.CSSProperties = { width: "100%", borderCollapse: "collapse", fontSize: 13 };
-export const SAAS_THEAD_ROW_STYLE: React.CSSProperties = { borderBottom: "1px solid #4f3b84", color: "#b8a8e8", textAlign: "left" };
+export const SAAS_THEAD_ROW_STYLE: React.CSSProperties = { borderBottom: "1px solid rgba(255,255,255,0.1)", color: "#a89dc7", textAlign: "left" };
 export const SAAS_TH_STYLE: React.CSSProperties = { padding: "8px 10px" };
 export const SAAS_TR_STYLE: React.CSSProperties = { borderBottom: "1px solid rgba(255,255,255,0.07)" };
 export const SAAS_TD_STYLE: React.CSSProperties = { padding: "10px" };

@@ -7,7 +7,7 @@ import { usePrivy } from "@privy-io/react-auth";
 import { Check, Copy, LogOut, Sparkles, Wallet } from "lucide-react";
 import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
-import { SAAS_PAGE_MAIN_STYLE, SaasRoleIcon } from "@/components/saas/saasUi";
+import { SaasRoleIcon } from "@/components/saas/saasUi";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
 import { useClipboardCopy } from "@/lib/saasApi";
 import {
@@ -79,11 +79,12 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
     <div style={{ display: "grid", gap: 20 }}>
       {/* Top Workspace Bar with Role Switcher + Account Chip */}
       <div
+        className="v2-card"
         style={{
-          border: "1px solid #4f3b84",
-          borderRadius: 16,
-          background: "linear-gradient(135deg, rgba(44, 21, 106, 0.94), rgba(22, 10, 56, 0.96))",
-          padding: "16px 20px",
+          borderRadius: 18,
+          borderColor: "rgba(167, 139, 250, 0.28)",
+          background: "linear-gradient(135deg, rgba(28, 15, 74, 0.85), rgba(11, 6, 33, 0.92))",
+          padding: "18px 22px",
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
@@ -304,17 +305,15 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   const privyConfigured = usePrivyConfigured();
 
   return (
-    <main style={SAAS_PAGE_MAIN_STYLE}>
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <Header activeRole={props.role} />
-      <section style={{ padding: "clamp(16px, 3vw, 24px)" }}>
+      <main className="v2-container" style={{ flex: 1, paddingTop: 28, paddingBottom: 16 }}>
         {privyConfigured ? (
           <AuthenticatedWorkspace {...props} />
         ) : (
           <div
+            className="v2-card"
             style={{
-              border: "1px solid #4f3b84",
-              borderRadius: 12,
-              background: "#231253",
               padding: 20,
               color: "#d8ccec",
             }}
@@ -323,8 +322,8 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
             <code>NEXT_PUBLIC_PRIVY_APP_ID</code> to enable Publisher, Advertiser, and UGC Creator sign-in.
           </div>
         )}
-      </section>
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

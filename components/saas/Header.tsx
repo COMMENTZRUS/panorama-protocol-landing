@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { usePrivy } from "@privy-io/react-auth";
-import SiteNav from "@/app/components/SiteNav";
+import { V2Header } from "@/components/v2/V2Shell";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
 import {
   SAAS_ROLE_MAP,
@@ -47,7 +47,7 @@ function PrivySyncedNav({ activeRole }: { activeRole?: SaasRole }) {
   };
 
   return (
-    <SiteNav
+    <V2Header
       authOverride={
         ready
           ? {
@@ -66,7 +66,7 @@ function PrivySyncedNav({ activeRole }: { activeRole?: SaasRole }) {
 export function Header({ activeRole }: { activeRole?: SaasRole } = {}): JSX.Element {
   const privyConfigured = usePrivyConfigured();
   if (!privyConfigured) {
-    return <SiteNav />;
+    return <V2Header />;
   }
   return <PrivySyncedNav activeRole={activeRole} />;
 }
