@@ -141,9 +141,9 @@ export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      width={size}
+      width={Math.round(size * 0.85)}
       height={size}
-      viewBox="0 0 180 180"
+      viewBox="26 0 126 178"
       aria-hidden="true"
     >
       <defs>
@@ -153,7 +153,7 @@ export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
           <stop offset="100%" stopColor="#A78BFA" />
         </linearGradient>
       </defs>
-      <g fill="url(#v2LogoGrad)" fillRule="evenodd">
+      <g fill="url(#v2LogoGrad)" fillRule="evenodd" transform="rotate(90 88 88)">
         <path d="M28 35 L78 35 L120 108 L104 136 L62 63 L12 63 Z" />
         <path d="M77 107 L160 107 L175 134 L62 134 L45 104 Z" />
         <path d="M30 63 L46 91 L17 141 L1 112 Z" />
