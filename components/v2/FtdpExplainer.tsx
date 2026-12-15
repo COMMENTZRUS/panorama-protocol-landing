@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CheckCircle2, Lock, ShieldCheck, Split, Terminal } from "lucide-react";
 
 type SwitchKey = "stats" | "news" | "ai" | "ads";
 
@@ -20,7 +20,21 @@ const SWITCH_ITEMS: { key: SwitchKey; emoji: string; label: string }[] = [
   { key: "ads", emoji: "🎯", label: "Fair Ads" },
 ];
 
-export function FtdpComicGuide() {
+const FTDP_OWNERSHIP = [
+  "Granular user consent switches (Stats, News, AI, Fair Ads) enforced mathematically—when a switch is OFF, access is blocked at the protocol layer.",
+  "Strict separation between your Locked Private Safe (name, email, IP address—encrypted and never shared) and Anonymous Cohort Signals safe for matching.",
+  "Time-bounded buyer access grants with automatic revocation (auto-snip) the instant a campaign or data license timer expires.",
+  "Open-source privacy & fair-split foundation shared across every connected app so users set preferences once and stay protected everywhere.",
+];
+
+const PANORAMA_OWNERSHIP = [
+  "100% permissionless ad decisioning (GET /v1/display/ads) issuing short-lived, server-signed single-use decisionTokens.",
+  "Browser-edge viewability enforcement (>=45% visible for 750ms on display, or playback quartiles on video) that stops hidden iframes and bot pixels.",
+  "RISC Zero zkVM Proof of Impression (VIEWABILITY_V1 & PLAYBACK_QUARTILES_V1) proving a real human saw the ad without ever storing who watched it.",
+  "Sub-second Solana Mainnet settlement routing 97.5% of ad spend directly to viewers, publishers, and creators with only a 2.5% protocol fee.",
+];
+
+export function FtdpExplainer() {
   const [switches, setSwitches] = useState<Record<SwitchKey, boolean>>(DEFAULT_SWITCHES);
 
   const toggleSwitch = (key: SwitchKey) => {
@@ -30,10 +44,47 @@ export function FtdpComicGuide() {
   const enabledCount = Object.values(switches).filter(Boolean).length;
 
   return (
-    <div style={{ paddingTop: 48, paddingBottom: 32 }}>
-      <div className="v2-container" style={{ display: "grid", gap: 36 }}>
+    <div style={{ paddingTop: 52, paddingBottom: 32 }}>
+      <div className="v2-container" style={{ display: "grid", gap: 44 }}>
         {/* ============================================================
-            FTDP × PANORAMA — HOW THEY WORK TOGETHER PRIVATELY (4 STEPS)
+            HERO INTRO — PLAIN-ENGLISH OVERVIEW OF FTDP × PANORAMA
+           ============================================================ */}
+        <section style={{ maxWidth: 880, display: "grid", gap: 18 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <span className="v2-pill v2-pill--emerald">
+              <span className="v2-live-dot" /> 🛡️ Fair Trade Data Protocol (FTDP) × Panorama
+            </span>
+            <span className="v2-pill">🔒 Zero Tracking · ⚡ Solana Mainnet · 🧮 RISC Zero PoI</span>
+          </div>
+
+          <h1 className="v2-display" style={{ fontSize: "clamp(2.1rem, 4.4vw, 3.6rem)" }}>
+            Fair Trade Data Protocol &amp; Panorama:{" "}
+            <span className="v2-gradient-text">Privacy-First Ads, Fairly Split.</span>
+          </h1>
+
+          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.68, color: "var(--v2-text-muted)" }}>
+            Traditional online advertising forces a broken trade-off: either advertisers fly blind and fund bot traffic,
+            or ad brokers harvest personal browsing histories and take 30%–50% of every dollar.{" "}
+            <strong style={{ color: "#ffffff" }}>Fair Trade Data Protocol (FTDP)</strong> and{" "}
+            <strong style={{ color: "#ffffff" }}>Panorama Protocol</strong> solve this by separating{" "}
+            <strong style={{ color: "#6ee7b7" }}>personal privacy &amp; consent</strong> from{" "}
+            <strong style={{ color: "#c4b5fd" }}>ad delivery &amp; verification</strong>—so neither layer can surveil
+            users or fake results.
+          </p>
+
+          <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.68, color: "var(--v2-text-muted)" }}>
+            Think of <strong style={{ color: "#6ee7b7" }}>FTDP</strong> as the open-source privacy vault and consent
+            switchboard underneath the ecosystem: it locks personal identifiers (name, email, IP address) away in an
+            encrypted safe and only exposes anonymous, opt-in trend signals when a user turns a switch ON.{" "}
+            <strong style={{ color: "#c4b5fd" }}>Panorama Protocol</strong> runs on top as the verifiable ad network—matching
+            campaigns to those anonymous signals, proving real screen visibility through Zero-Knowledge math, and
+            instantly splitting <strong style={{ color: "#fde68a" }}>97.5%</strong> of ad spend across viewers,
+            publishers, and creators on Solana.
+          </p>
+        </section>
+
+        {/* ============================================================
+            NATIVELY CODED 4-STEP INTERACTIVE WALKTHROUGH
            ============================================================ */}
         <section
           aria-labelledby="ftdp-how-it-works"
@@ -53,7 +104,7 @@ export function FtdpComicGuide() {
               borderRadius: 16,
               border: "1px solid rgba(167, 139, 250, 0.35)",
               background: "linear-gradient(135deg, rgba(124, 92, 255, 0.22), rgba(16, 185, 129, 0.12))",
-              padding: "18px 22px",
+              padding: "16px 22px",
               display: "flex",
               flexWrap: "wrap",
               alignItems: "center",
@@ -61,31 +112,25 @@ export function FtdpComicGuide() {
               gap: 14,
             }}
           >
-            <div style={{ display: "grid", gap: 4 }}>
-              <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>
-                🛡️ Fair Trade Data Protocol (FTDP) × Panorama Protocol
-              </div>
-              <h1
-                id="ftdp-how-it-works"
-                className="v2-display"
-                style={{
-                  fontSize: "clamp(1.45rem, 3vw, 2.2rem)",
-                  fontWeight: 900,
-                  letterSpacing: "-0.02em",
-                  display: "flex",
-                  alignItems: "center",
-                  flexWrap: "wrap",
-                  gap: 10,
-                  color: "#ffffff",
-                }}
-              >
-                <span aria-hidden="true">🔒</span>
-                <span>
-                  HOW THEY WORK TOGETHER PRIVATELY{" "}
-                  <span className="v2-gradient-text">(IN 4 EASY STEPS!)</span>
-                </span>
-              </h1>
-            </div>
+            <h2
+              id="ftdp-how-it-works"
+              style={{
+                fontSize: "clamp(1.3rem, 2.5vw, 1.85rem)",
+                fontWeight: 900,
+                letterSpacing: "-0.015em",
+                display: "flex",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 10,
+                color: "#ffffff",
+              }}
+            >
+              <span aria-hidden="true">🔒</span>
+              <span>
+                HOW THEY WORK TOGETHER PRIVATELY{" "}
+                <span style={{ color: "#6ee7b7" }}>(IN 4 EASY STEPS!)</span>
+              </span>
+            </h2>
             <span className="v2-pill v2-pill--emerald">ZERO TRACKING · ZERO PEEPING</span>
           </div>
 
@@ -485,6 +530,193 @@ export function FtdpComicGuide() {
           </div>
         </section>
 
+        {/* ============================================================
+            VERBAL DEEP-DIVE — DIVISION OF RESPONSIBILITIES
+           ============================================================ */}
+        <section style={{ display: "grid", gap: 22 }}>
+          <div style={{ maxWidth: 760, display: "grid", gap: 8 }}>
+            <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>🤝 Two Specialized Layers, One Seamless Experience</div>
+            <h2 style={{ fontSize: "clamp(1.65rem, 3vw, 2.3rem)", fontWeight: 800, color: "#ffffff" }}>
+              What Each Protocol Owns Under the Hood
+            </h2>
+            <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+              By keeping user consent and encrypted personal vaults inside <strong style={{ color: "#ffffff" }}>FTDP</strong>{" "}
+              while running ad delivery, Proof of Impression, and Solana settlement inside{" "}
+              <strong style={{ color: "#ffffff" }}>Panorama Protocol</strong>, every participant gets cryptographic
+              guarantees without trusting a single centralized ad broker.
+            </p>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
+              gap: 18,
+            }}
+          >
+            {/* FTDP Card */}
+            <div
+              className="v2-card"
+              style={{
+                padding: 26,
+                display: "grid",
+                gap: 14,
+                alignContent: "start",
+                borderColor: "rgba(52, 211, 153, 0.35)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 11,
+                    display: "grid",
+                    placeItems: "center",
+                    background: "rgba(16, 185, 129, 0.16)",
+                    border: "1px solid rgba(52, 211, 153, 0.45)",
+                    color: "#34d399",
+                  }}
+                >
+                  <Lock className="w-5 h-5" />
+                </span>
+                <div>
+                  <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>🛡️ Privacy &amp; Consent Foundation</div>
+                  <h3 style={{ fontSize: 19, fontWeight: 800, color: "#ffffff" }}>Fair Trade Data Protocol (FTDP)</h3>
+                </div>
+              </div>
+
+              <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+                FTDP is the 100% open-source trust layer sitting beneath consumer apps like{" "}
+                <strong style={{ color: "#ffffff" }}>TopNews.network</strong>,{" "}
+                <strong style={{ color: "#ffffff" }}>Streamy.rocks</strong>, and{" "}
+                <strong style={{ color: "#ffffff" }}>RateMy.video</strong>. It ensures people—not platforms—decide
+                what anonymous signals can be used and guarantees private data stays permanently locked away.
+              </p>
+
+              <div style={{ display: "grid", gap: 10, paddingTop: 4 }}>
+                {FTDP_OWNERSHIP.map((item) => (
+                  <div key={item} style={{ display: "flex", alignItems: "flex-start", gap: 9, fontSize: 13.5, lineHeight: 1.55, color: "#e5defa" }}>
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-400" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Panorama Card */}
+            <div
+              className="v2-card"
+              style={{
+                padding: 26,
+                display: "grid",
+                gap: 14,
+                alignContent: "start",
+                borderColor: "rgba(167, 139, 250, 0.38)",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <span
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 11,
+                    display: "grid",
+                    placeItems: "center",
+                    background: "rgba(139, 92, 246, 0.18)",
+                    border: "1px solid rgba(167, 139, 250, 0.5)",
+                    color: "#a78bfa",
+                  }}
+                >
+                  <Split className="w-5 h-5" />
+                </span>
+                <div>
+                  <div className="v2-eyebrow" style={{ color: "#c4b5fd" }}>🎯 Verifiable Ad &amp; Payout Engine</div>
+                  <h3 style={{ fontSize: 19, fontWeight: 800, color: "#ffffff" }}>Panorama Protocol</h3>
+                </div>
+              </div>
+
+              <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+                Panorama plugs directly into FTDP&apos;s anonymous cohort signals and consent checks to deliver honest
+                display and video advertising. Advertisers get mathematical proof of real human attention, while
+                publishers, creators, and opt-in viewers receive automated on-chain splits in seconds.
+              </p>
+
+              <div style={{ display: "grid", gap: 10, paddingTop: 4 }}>
+                {PANORAMA_OWNERSHIP.map((item) => (
+                  <div key={item} style={{ display: "flex", alignItems: "flex-start", gap: 9, fontSize: 13.5, lineHeight: 1.55, color: "#e5defa" }}>
+                    <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-violet-400" />
+                    <span>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ============================================================
+            WHY IT MATTERS — ECOSYSTEM NARRATIVE
+           ============================================================ */}
+        <section className="v2-card" style={{ padding: 28, display: "grid", gap: 16 }}>
+          <div className="v2-eyebrow" style={{ color: "#fbbf24" }}>🌍 Why This Matters Across Every App</div>
+          <h2 style={{ fontSize: "clamp(1.45rem, 2.5vw, 2rem)", fontWeight: 800, color: "#ffffff" }}>
+            One Shared Privacy Shield Powers the Whole Ecosystem
+          </h2>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.7, color: "var(--v2-text-muted)" }}>
+            Instead of rebuilding fragile tracking scripts, custom consent pop-ups, and manual payout spreadsheets for
+            every product, apps across the ecosystem—including{" "}
+            <strong style={{ color: "#ffffff" }}>TopNews.network</strong>,{" "}
+            <strong style={{ color: "#ffffff" }}>Streamy.rocks</strong>,{" "}
+            <strong style={{ color: "#ffffff" }}>RateMy.video</strong>, and{" "}
+            <strong style={{ color: "#ffffff" }}>CommentProtocol.com</strong>—inherit the exact same FTDP privacy rules
+            and Panorama settlement rails.
+          </p>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 14,
+              paddingTop: 4,
+            }}
+          >
+            {[
+              {
+                title: "🔐 For Viewers & Communities",
+                body: "Your name, email, and IP never leave your encrypted FTDP vault. Turn any category ON to earn a fair share of verified ad revenue via unlinkable Merkle claims—or flip it OFF anytime.",
+                accent: "#60a5fa",
+              },
+              {
+                title: "📰 For Publishers & Creators",
+                body: "Keep 95%–97.5% of ad spend with zero third-party cookie bloat, custom W×H placements, and automatic O(1) Solana splits across co-ops, video remixers, and curators.",
+                accent: "#34d399",
+              },
+              {
+                title: "📣 For Advertisers & Brands",
+                body: "Reach high-intent, opt-in anonymous cohorts with zero compliance risk, RISC Zero Proof-of-Impression delivery receipts, and automatic access expiration enforced by FTDP.",
+                accent: "#a78bfa",
+              },
+            ].map((card) => (
+              <div
+                key={card.title}
+                style={{
+                  borderRadius: 14,
+                  border: `1px solid ${card.accent}44`,
+                  background: "rgba(9, 4, 28, 0.72)",
+                  padding: 18,
+                  display: "grid",
+                  gap: 8,
+                  alignContent: "start",
+                }}
+              >
+                <div style={{ fontSize: 15, fontWeight: 800, color: card.accent }}>{card.title}</div>
+                <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
+                  {card.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
         {/* CLOSING CTA */}
         <section
           className="v2-card"
@@ -499,7 +731,7 @@ export function FtdpComicGuide() {
             background: "linear-gradient(135deg, rgba(16, 185, 129, 0.12), rgba(18, 10, 48, 0.92))",
           }}
         >
-          <div style={{ maxWidth: 620, display: "grid", gap: 6 }}>
+          <div style={{ maxWidth: 600, display: "grid", gap: 6 }}>
             <div className="v2-eyebrow" style={{ color: "#6ee7b7", display: "inline-flex", alignItems: "center", gap: 6 }}>
               <ShieldCheck className="w-3.5 h-3.5" /> 🛡️ Explore Both Protocols Live
             </div>
@@ -507,8 +739,8 @@ export function FtdpComicGuide() {
               See Privacy-First Ads &amp; Fair Splits in Action 🚀
             </h2>
             <p style={{ margin: 0, fontSize: 14.5, color: "var(--v2-text-muted)", lineHeight: 1.6 }}>
-              Visit Fair Trade Data Protocol, watch a live Proof-of-Impression ad fire on Panorama, or deploy your own
-              O(1) Solana revenue split pool today.
+              Explore Fair Trade Data Protocol, watch a live Proof-of-Impression ad verify on Panorama, or inspect the
+              developer docs and O(1) Solana split pools.
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
@@ -525,9 +757,9 @@ export function FtdpComicGuide() {
               🧪 Try Live Ad Demo
               <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link href="/marketplace/splits" className="v2-btn-primary">
-              🔀 Split Pools
-              <ArrowRight className="w-4 h-4" />
+            <Link href="/docs" className="v2-btn-primary">
+              <Terminal className="w-4 h-4" />
+              Developer Docs
             </Link>
           </div>
         </section>
