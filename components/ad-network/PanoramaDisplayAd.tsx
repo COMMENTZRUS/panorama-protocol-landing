@@ -13,6 +13,14 @@ export type ViewabilityMetrics = {
   creativeHash?: string;
 };
 
+export type PanoramaDisplayStatus = {
+  state: "idle" | "watching" | "cancelled" | "emitted" | "error";
+  visiblePercent: number;
+  dwellElapsedMs: number;
+  dwellMs: number;
+  thresholdPercent: number;
+};
+
 type PanoramaDisplayAdProps = {
   /** IAB-style label for screen readers. */
   label: string;
@@ -26,8 +34,18 @@ type PanoramaDisplayAdProps = {
   customOverride?: boolean;
   /** Show compact mode (hides replay button when embedded in small spots). */
   showReplay?: boolean;
+  /** Hide the top viewability HUD & dwell bar (e.g. when rendered externally above a multi-ad film reel). */
+  hideHeader?: boolean;
   /** Hide the bottom correlation/replay footer bar (e.g. inside compact uniform film reels). */
   hideFooter?: boolean;
+  /** Optional external container ref to measure IntersectionObserver viewability across multiple ads (e.g. full 3-ad film reel). */
+  observeRef?: React.RefObject<HTMLElement | null>;
+  /** Extra structured context merged into the signed Proof of Impression payload (e.g. all 3 ads in a film reel). */
+  extraContext?: Record<string, unknown>;
+  /** Optional external nonce to trigger a viewability & Proof of Impression replay from an outside button. */
+  replayNonce?: number;
+  /** Live status callback so an external HUD bar can mirror viewability % and dwell progress. */
+  onStatusChange?: (status: PanoramaDisplayStatus) => void;
   /** Optional display frame style: horizontal film reel, vertical film reel, or clean (no film reel). */
   filmReel?: FilmReelStyle;
   /** Callback fired once viewability completes and emission runs. */
@@ -46,7 +64,12 @@ export function PanoramaDisplayAd({
   creativeHash,
   customOverride = false,
   showReplay = true,
+  hideHeader = false,
   hideFooter = false,
+  observeRef,
+  extraContext,
+  replayNonce = 0,
+  onStatusChange,
   filmReel = "none",
   onEmitComplete,
   children,
@@ -94,11 +117,21 @@ export function PanoramaDisplayAd({
     clearTimers();
     setState("idle");
     setDwellElapsedMs(0);
-  }, [config.consentGranted, creativeHash, customOverride, runNonce, clearTimers]);
+  }, [config.consentGranted, creativeHash, customOverride, runNonce, replayNonce, clearTimers]);
 
   useEffect(() => {
     setServerImgBroken(false);
   }, [serverCreative?.assetUrl, serverCreative?.id]);
+
+  useEffect(() => {
+    onStatusChange?.({
+      state,
+      visiblePercent,
+      dwellElapsedMs,
+      dwellMs,
+      thresholdPercent,
+    });
+  }, [onStatusChange, state, visiblePercent, dwellElapsedMs, dwellMs, thresholdPercent]);
 
   const runEmit = useCallback(async () => {
     if (emitted.current) return;
@@ -106,7 +139,8 @@ export function PanoramaDisplayAd({
     clearTimers();
     setDwellElapsedMs(dwellMs);
     setState("emitted");
-    const rect = rootRef.current?.getBoundingClientRect();
+    const targetEl = observeRef?.current ?? rootRef.current;
+    const rect = targetEl?.getBoundingClientRect();
     const visibleAtEmit = Math.max(latestVisibleRef.current, thresholdPercent);
     const res = await emitDisplayImpression({
       viewabilityThreshold,
@@ -114,6 +148,7 @@ export function PanoramaDisplayAd({
       dwellMs,
       ...(creativeHash ? { creativeSha256: creativeHash } : {}),
       ...(customOverride ? { sandboxMode: "byoa-client-preview" } : {}),
+      ...(extraContext ?? {}),
       box: rect
         ? { w: Math.round(rect.width), h: Math.round(rect.height), top: Math.round(rect.top) }
         : null,
@@ -134,13 +169,15 @@ export function PanoramaDisplayAd({
     customOverride,
     dwellMs,
     emitDisplayImpression,
+    extraContext,
+    observeRef,
     onEmitComplete,
     thresholdPercent,
     viewabilityThreshold,
   ]);
 
   useEffect(() => {
-    const el = rootRef.current;
+    const el = observeRef?.current ?? rootRef.current;
     if (!el || !config.consentGranted) return;
 
     const io = new IntersectionObserver(
@@ -183,7 +220,7 @@ export function PanoramaDisplayAd({
       io.disconnect();
       clearTimers();
     };
-  }, [config.consentGranted, dwellMs, runEmit, viewabilityThreshold, runNonce, clearTimers]);
+  }, [config.consentGranted, dwellMs, observeRef, runEmit, viewabilityThreshold, runNonce, replayNonce, clearTimers]);
 
   const handleReplay = useCallback(() => {
     emitted.current = false;
@@ -221,64 +258,68 @@ export function PanoramaDisplayAd({
       <span className="absolute h-px w-px overflow-hidden whitespace-nowrap">{label}</span>
 
       {/* Top HUD: live viewability meter + status pill */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/35 px-3.5 py-2 text-[11px]">
-        <span className="inline-flex items-center gap-1.5 text-violet-200">
-          <Eye size={13} aria-hidden />
-          <span>
-            Visible <strong>{visiblePercent}%</strong>{" "}
-            <span className="text-violet-300/75">(need ≥{thresholdPercent}%)</span>
-          </span>
-        </span>
-        <span
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
-            state === "emitted"
-              ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
-              : state === "error"
-                ? "bg-amber-500/20 text-amber-200 border border-amber-400/40"
-                : state === "cancelled"
-                  ? "bg-rose-500/20 text-rose-200 border border-rose-400/40"
-                  : state === "watching"
-                    ? "bg-violet-500/25 text-violet-100 border border-violet-400/45"
-                    : "bg-white/10 text-violet-200/80 border border-white/15"
-          }`}
-        >
-          {state === "emitted" ? (
-            <>
-              <CheckCircle2 size={11} aria-hidden /> Verified view
-            </>
-          ) : state === "error" ? (
-            <>
-              <AlertTriangle size={11} aria-hidden /> Receipt ready (local)
-            </>
-          ) : state === "cancelled" ? (
-            "Cancelled — scrolled early"
-          ) : state === "watching" ? (
-            `Holding ${dwellElapsedMs}/${dwellMs}ms`
-          ) : customOverride ? (
-            "Custom ad · ready"
-          ) : serverCreative && safeAssetUrl ? (
-            "Panorama · served"
-          ) : (
-            "Panorama · ready"
-          )}
-        </span>
-      </div>
+      {!hideHeader ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/35 px-3.5 py-2 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 text-violet-200">
+              <Eye size={13} aria-hidden />
+              <span>
+                Visible <strong>{visiblePercent}%</strong>{" "}
+                <span className="text-violet-300/75">(need ≥{thresholdPercent}%)</span>
+              </span>
+            </span>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                state === "emitted"
+                  ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
+                  : state === "error"
+                    ? "bg-amber-500/20 text-amber-200 border border-amber-400/40"
+                    : state === "cancelled"
+                      ? "bg-rose-500/20 text-rose-200 border border-rose-400/40"
+                      : state === "watching"
+                        ? "bg-violet-500/25 text-violet-100 border border-violet-400/45"
+                        : "bg-white/10 text-violet-200/80 border border-white/15"
+              }`}
+            >
+              {state === "emitted" ? (
+                <>
+                  <CheckCircle2 size={11} aria-hidden /> Verified view
+                </>
+              ) : state === "error" ? (
+                <>
+                  <AlertTriangle size={11} aria-hidden /> Receipt ready (local)
+                </>
+              ) : state === "cancelled" ? (
+                "Cancelled — scrolled early"
+              ) : state === "watching" ? (
+                `Holding ${dwellElapsedMs}/${dwellMs}ms`
+              ) : customOverride ? (
+                "Custom ad · ready"
+              ) : serverCreative && safeAssetUrl ? (
+                "Panorama · served"
+              ) : (
+                "Panorama · ready"
+              )}
+            </span>
+          </div>
 
-      {/* Smooth dwell progress bar */}
-      <div className="h-1 w-full bg-white/10" role="progressbar" aria-valuenow={dwellPct} aria-valuemin={0} aria-valuemax={100} aria-label="Viewability dwell progress">
-        <div
-          className={`h-full transition-[width] duration-75 ${
-            state === "emitted"
-              ? "bg-emerald-400"
-              : state === "error"
-                ? "bg-amber-400"
-                : state === "cancelled"
-                  ? "bg-rose-400"
-                  : "bg-violet-400"
-          }`}
-          style={{ width: `${state === "emitted" || state === "error" ? 100 : dwellPct}%` }}
-        />
-      </div>
+          {/* Smooth dwell progress bar */}
+          <div className="h-1 w-full bg-white/10" role="progressbar" aria-valuenow={dwellPct} aria-valuemin={0} aria-valuemax={100} aria-label="Viewability dwell progress">
+            <div
+              className={`h-full transition-[width] duration-75 ${
+                state === "emitted"
+                  ? "bg-emerald-400"
+                  : state === "error"
+                    ? "bg-amber-400"
+                    : state === "cancelled"
+                      ? "bg-rose-400"
+                      : "bg-violet-400"
+              }`}
+              style={{ width: `${state === "emitted" || state === "error" ? 100 : dwellPct}%` }}
+            />
+          </div>
+        </>
+      ) : null}
 
       <div data-panorama-body="true" className="px-4 py-3.5 sm:px-6 sm:py-4">
         {useAdDecision && displayDecisionLoading ? (
