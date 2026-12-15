@@ -218,12 +218,8 @@ export default function HomePage() {
               </p>
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 4 }}>
-                <Link href="/saas/signup" className="v2-btn-primary">
-                  Start Today
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
-                <Link href="/docs" className="v2-btn-secondary">
-                  <Terminal className="w-4 h-4 text-violet-300" />
+                <Link href="/docs" className="v2-btn-primary">
+                  <Terminal className="w-4 h-4" />
                   Read Developer Docs
                 </Link>
                 <Link href="/demo" className="v2-btn-secondary">
