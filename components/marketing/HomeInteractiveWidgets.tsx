@@ -17,7 +17,7 @@ function formatUsd(n: number): string {
 }
 
 /** Compact live Proof of Impression banner right on the homepage. */
-export function HomeLiveMiniDemo() {
+export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}) {
   const apiUrl = useMemo(() => getApiBaseUrl(), []);
   const [correlationId, setCorrelationId] = useState("");
   useEffect(() => {
@@ -46,25 +46,31 @@ export function HomeLiveMiniDemo() {
 
   return (
     <PanoramaAdProvider config={config}>
-      <section className="copy" aria-label="Live Proof of Impression preview">
+      <section
+        className={compact ? "v2-card p-5" : "copy"}
+        style={compact ? { margin: 0, borderColor: "rgba(167, 139, 250, 0.28)" } : undefined}
+        aria-label="Live Proof of Impression preview"
+      >
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5 m-0">
               <Sparkles size={13} aria-hidden /> Live on this page
             </p>
-            <h3 className="mt-0.5">Watch Proof of Impression check your screen right now</h3>
+            <h3 className="mt-0.5 text-base font-bold text-white" style={{ marginBottom: 0 }}>
+              Watch Proof of Impression check your screen
+            </h3>
           </div>
           <Link
             href="/demo"
             className="inline-flex items-center gap-1.5 rounded-lg bg-violet-400 px-3 py-1.5 text-xs font-bold text-[#14072c] no-underline hover:bg-violet-300 transition"
           >
             <Upload size={13} aria-hidden />
-            Upload your own ad on /demo →
+            Upload your ad →
           </Link>
         </div>
 
-        <div className="grid gap-5 md:grid-cols-5 items-center">
-          <div className="md:col-span-3">
+        <div className={compact ? "grid gap-3.5" : "grid gap-5 md:grid-cols-5 items-center"}>
+          <div className={compact ? "" : "md:col-span-3"}>
             <PanoramaDisplayAd
               label="Homepage live Proof of Impression preview banner"
               viewabilityThreshold={0.45}
@@ -90,28 +96,38 @@ export function HomeLiveMiniDemo() {
             </PanoramaDisplayAd>
           </div>
 
-          <div className="md:col-span-2 space-y-2.5 text-xs text-violet-100/90">
-            <p className="leading-relaxed">
-              Unlike a blind tracking pixel, this banner waits until at least <strong>45%</strong> of the frame stays
-              visible for <strong>750 ms</strong> before issuing a signed impression tied to a{" "}
-              <code>decisionToken</code>.
-            </p>
-            <div className="rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[11px] space-y-1">
+          <div className={compact ? "space-y-2 text-xs text-violet-100/90" : "md:col-span-2 space-y-2.5 text-xs text-violet-100/90"}>
+            {!compact ? (
+              <p className="leading-relaxed">
+                Unlike a blind tracking pixel, this banner waits until at least <strong>45%</strong> of the frame stays
+                visible for <strong>750 ms</strong> before issuing a signed impression tied to a{" "}
+                <code>decisionToken</code>.
+              </p>
+            ) : null}
+            <div
+              className={
+                compact
+                  ? "rounded-lg border border-white/10 bg-black/35 px-3 py-2 font-mono text-[11px] flex flex-wrap items-center justify-between gap-2"
+                  : "rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[11px] space-y-1"
+              }
+            >
               <div>
                 Status:{" "}
                 <strong className={metrics ? "text-emerald-300" : "text-violet-200"}>
-                  {metrics ? `VERIFIED (${metrics.visiblePercent}% · ${metrics.dwellMs}ms)` : "Hold banner in view…"}
+                  {metrics ? `VERIFIED (${metrics.visiblePercent}% · ${metrics.dwellMs}ms)` : "Hold in view…"}
                 </strong>
               </div>
-              <div>PII collected: 0 fields</div>
-              <div>Proof guest: VIEWABILITY_V1</div>
+              <div>PII: 0 fields</div>
+              <div>Guest: VIEWABILITY_V1</div>
             </div>
-            <p className="text-[11px] text-violet-300/80">
-              Want to test your own banner, simulate a hidden bot pixel getting rejected, or inspect the raw JSON proof?{" "}
-              <Link href="/demo" className="underline text-violet-200">
-                Open the full interactive sandbox →
-              </Link>
-            </p>
+            {!compact ? (
+              <p className="text-[11px] text-violet-300/80">
+                Want to test your own banner, simulate a hidden bot pixel getting rejected, or inspect the raw JSON proof?{" "}
+                <Link href="/demo" className="underline text-violet-200">
+                  Open the full interactive sandbox →
+                </Link>
+              </p>
+            ) : null}
           </div>
         </div>
       </section>

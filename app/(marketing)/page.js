@@ -255,16 +255,9 @@ export default function HomePage() {
             </div>
 
             <div>
-              <HeroCodePreview />
+              <HomeLiveMiniDemo compact />
             </div>
           </div>
-        </div>
-      </section>
-
-      {/* LIVE VERIFIED AD DEMO (RIGHT UNDER HERO) */}
-      <section style={{ paddingTop: 4, paddingBottom: 20 }}>
-        <div className="v2-container">
-          <HomeLiveMiniDemo />
         </div>
       </section>
 
@@ -272,6 +265,27 @@ export default function HomePage() {
       <section style={{ paddingBlock: 16 }}>
         <div className="v2-container">
           <LiveProtocolMetricsBar />
+        </div>
+      </section>
+
+      {/* DEVELOPER QUICKSTART CODE BOX (SWAPPED BELOW HERO) */}
+      <section style={{ paddingTop: 28, paddingBottom: 16 }}>
+        <div className="v2-container" style={{ display: "grid", gap: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
+            <div>
+              <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>Drop-In Developer Quickstart</div>
+              <h2 style={{ fontSize: "clamp(1.45rem, 2.5vw, 2rem)", fontWeight: 800, marginTop: 4 }}>
+                Integrate With 1 Line of HTML, REST API, or Solana PDAs
+              </h2>
+            </div>
+            <Link
+              href="/docs"
+              style={{ color: "#a78bfa", textDecoration: "none", fontSize: 13.5, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 5 }}
+            >
+              Open Interactive API Playground <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <HeroCodePreview />
         </div>
       </section>
 
