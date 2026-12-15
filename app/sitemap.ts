@@ -3,6 +3,7 @@ import type { MetadataRoute } from "next";
 const ROUTES = [
   "",
   "/about",
+  "/ftdp",
   "/for-publishers",
   "/for-advertisers",
   "/for-creators",
