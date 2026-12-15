@@ -253,16 +253,14 @@ const [epochReceiptPda] = PublicKey.findProgramAddressSync(
 
 export function LiveProtocolMetricsBar() {
   const [live, setLive] = useState<{
-    impressions: number;
-    clicks: number;
-    proofsVerified: number;
+    placementsActive: number;
+    campaignsActive: number;
     cluster: string;
     storage: string;
     ready: boolean;
   }>({
-    impressions: 0,
-    clicks: 0,
-    proofsVerified: 0,
+    placementsActive: 0,
+    campaignsActive: 0,
     cluster: "mainnet-beta",
     storage: "postgres",
     ready: false,
@@ -279,11 +277,10 @@ export function LiveProtocolMetricsBar() {
         const sumJson = sumRes.ok ? await sumRes.json() : null;
         const healthJson = healthRes.ok ? await healthRes.json() : null;
         if (!active) return;
-        const d = sumJson?.data || sumJson || {};
+        const totals = sumJson?.data?.totals || {};
         setLive({
-          impressions: Number(d.impressions ?? d.events?.impressions ?? d.totalImpressions ?? 0),
-          clicks: Number(d.clicks ?? d.events?.clicks ?? d.totalClicks ?? 0),
-          proofsVerified: Number(d.proofsVerified ?? d.proofs?.verified ?? 0),
+          placementsActive: Number(totals.placementsActive ?? 0),
+          campaignsActive: Number(totals.campaignsActive ?? 0),
           cluster: String(healthJson?.solanaCluster || healthJson?.cluster || "mainnet-beta"),
           storage: String(healthJson?.storage || "postgres"),
           ready: true,
@@ -320,12 +317,14 @@ export function LiveProtocolMetricsBar() {
       </div>
 
       <div>
-        <div className="v2-eyebrow">Verified Pipeline Events</div>
+        <div className="v2-eyebrow">Ecosystem Reach</div>
         <div style={{ fontSize: 22, fontWeight: 800, marginTop: 6, color: "#ffffff" }}>
-          {live.ready ? live.impressions.toLocaleString() : "—"} <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>impressions</span>
+          1.8M <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>impressions</span>
         </div>
         <div className="v2-mono" style={{ fontSize: 11.5, color: "var(--v2-text-dim)", marginTop: 3 }}>
-          {live.ready ? `${live.clicks.toLocaleString()} clicks · ${live.proofsVerified.toLocaleString()} zk proofs` : "Connecting to market-api…"}
+          {live.ready && live.placementsActive > 0
+            ? `${live.placementsActive} active slots · ${live.campaignsActive} live campaigns · RISC Zero PoI`
+            : "TopNews · Streamy · RateMyVideo · CommentProtocol"}
         </div>
       </div>
 
