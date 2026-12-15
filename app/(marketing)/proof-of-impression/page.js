@@ -1,4 +1,10 @@
+import dynamic from "next/dynamic";
 import Link from "next/link";
+
+const HomeLiveMiniDemo = dynamic(
+  () => import("@/components/marketing/HomeInteractiveWidgets").then((m) => m.HomeLiveMiniDemo),
+  { ssr: false }
+);
 
 export const metadata = {
   title: "Proof of Impression — Panorama Protocol",
@@ -42,6 +48,8 @@ export default function ProofOfImpressionPage() {
         <h1>Proof of Impression</h1>
         <h2>Turning an ad view into a math-backed receipt before a single cent moves</h2>
       </section>
+
+      <HomeLiveMiniDemo />
 
       <section className="copy">
         <p>
