@@ -1,176 +1,265 @@
 import Link from "next/link";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Cpu,
+  Eye,
+  Globe,
+  Lock,
+  ShieldCheck,
+  Sparkles,
+  Split,
+  Terminal,
+} from "lucide-react";
 
 export const metadata = {
-  title: "About — Panorama Protocol",
+  title: "About Panorama Protocol — Verifiable Advertising on Solana",
   description:
-    "How Panorama works from ad listing to Solana payout: viewability checks, RISC Zero proofs, and shared receipts for creators, publishers, and advertisers.",
+    "Our mission, core values, RISC Zero Proof-of-Impression architecture, and live Solana Mainnet ecosystem operated by Unstoppable Code LLC.",
 };
+
+const CORE_VALUES = [
+  {
+    icon: Eye,
+    accent: "#34d399",
+    title: "Verify Before Payout",
+    body: "Advertisers shouldn't pay for hidden iframes, instant-fire pixels, or bot farms. Every impression is viewability-gated and backed by RISC Zero Proof-of-Impression before settlement.",
+  },
+  {
+    icon: Lock,
+    accent: "#a78bfa",
+    title: "Zero PII On-Chain",
+    body: "Better measurement should never mean worse privacy. No third-party tracking cookies, no raw viewer emails or profiles in zkVM journals, and zero personal data written to Solana.",
+  },
+  {
+    icon: Split,
+    accent: "#60a5fa",
+    title: "Direct, Programmable Settlement",
+    body: "Publishers, UGC creators, communities, and opt-in Data Unions keep 95–97% of ad spend with sub-second Solana finality and O(1) constant-compute split vaults.",
+  },
+  {
+    icon: Globe,
+    accent: "#fbbf24",
+    title: "100% Permissionless & Open",
+    body: "No sales gatekeepers or opaque spreadsheets. Anyone can create custom ad spaces, bid on live inventory, verify receipts, or connect autonomous AI agents via OpenAPI 3.",
+  },
+];
+
+const LIFECYCLE_STAGES = [
+  {
+    step: "01",
+    title: "Listing & Auction",
+    body: "A publisher creates a custom-dimension ad space with a minimum floor CPM and display frame style. Advertisers bid directly against live slots via dashboard or SIWS API.",
+  },
+  {
+    step: "02",
+    title: "Signed Decision Ticket",
+    body: "When a visitor loads the page, market-api selects the winning campaign and returns the creative, live slot config, and a single-use HMAC-signed decisionToken.",
+  },
+  {
+    step: "03",
+    title: "Viewability & zkVM Proof",
+    body: "Only after the ad stays >=45% visible for 750ms (or video plays past its quartile mark) does the browser redeem the token. RISC Zero proves the delivery rules honestly without exposing viewer PII.",
+  },
+  {
+    step: "04",
+    title: "Solana O(1) Settlement",
+    body: "Verified receipts unlock transparent settlement through panorama-market and panorama-splitter on Solana Mainnet-Beta — routing SOL or USDC directly to publishers, creators, and Data Unions.",
+  },
+];
 
 export default function AboutPage() {
   return (
-    <main className="page">
-      <section className="hero">
-        <p className="eyebrow">How It Works</p>
-        <h1>Following One Ad From Listing to Payout</h1>
-        <h2>How creators, publishers, and advertisers coordinate on Panorama without trusting a black box</h2>
-      </section>
+    <div style={{ paddingTop: 56 }}>
+      <div className="v2-container" style={{ display: "grid", gap: 60 }}>
+        {/* HERO */}
+        <section style={{ maxWidth: 840, display: "grid", gap: 18 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <span className="v2-pill v2-pill--emerald">
+              <span className="v2-live-dot" /> About Panorama Protocol
+            </span>
+            <span className="v2-pill">Operated by Unstoppable Code LLC · Wyoming</span>
+          </div>
 
-      <section className="copy">
-        <p>
-          Think of Panorama as a shared workbench for three groups: <strong>creators and publishers</strong> who have
-          real attention to sell, <strong>advertisers</strong> who want verified reach, and <strong>viewers</strong> who
-          should not have to trade away their privacy just to load a webpage.
-        </p>
-        <p>
-          In normal ad tech, each party stares at a different dashboard and argues when the numbers do not match. On
-          Panorama, one correlation ID follows every ad view from the moment a placement loads to the moment a payout is
-          recorded on Solana.
-        </p>
-      </section>
+          <h1 className="v2-display" style={{ fontSize: "clamp(2.2rem, 4.5vw, 3.8rem)" }}>
+            Rebuilding the Open Web&apos;s Ad Economy{" "}
+            <span className="v2-gradient-text">Without Black Boxes or Surveillance.</span>
+          </h1>
 
-      <section className="copy about-graphic-card">
-        <h3>One impression, four stages</h3>
-        <svg
-          className="about-flow"
-          viewBox="0 0 980 190"
-          preserveAspectRatio="xMidYMid meet"
-          role="img"
-          aria-label="Panorama ad flow from buyers and publishers through Market API, RISC Zero verification, and Solana settlement"
+          <p style={{ margin: 0, fontSize: 17, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+            Online advertising runs on &ldquo;trust me&rdquo; spreadsheets where middlemen take 30%–50%, bots drain
+            campaign budgets, publishers wait 90 days to get paid, and viewers are tracked across the internet. Panorama
+            replaces that broken stack with shared cryptographic receipts and direct Solana settlement.
+          </p>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, paddingTop: 4 }}>
+            <Link href="/saas/signup" className="v2-btn-primary">
+              Start Today
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link href="/demo" className="v2-btn-secondary">
+              Watch a Live Ad Fire
+              <ArrowUpRight className="w-4 h-4 text-emerald-300" />
+            </Link>
+            <Link href="/docs" className="v2-btn-secondary">
+              <Terminal className="w-4 h-4 text-violet-300" />
+              Developer Docs
+            </Link>
+          </div>
+        </section>
+
+        {/* CORE VALUES */}
+        <section style={{ display: "grid", gap: 22 }}>
+          <div style={{ maxWidth: 680 }}>
+            <div className="v2-eyebrow">Our Principles</div>
+            <h2 style={{ fontSize: "clamp(1.65rem, 3vw, 2.35rem)", fontWeight: 800, marginTop: 6 }}>
+              Four Non-Negotiable Values Behind Every Line of Code
+            </h2>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+            {CORE_VALUES.map((v) => {
+              const Icon = v.icon;
+              return (
+                <div key={v.title} className="v2-card v2-card--interactive" style={{ padding: 24, display: "grid", gap: 12, alignContent: "start" }}>
+                  <div
+                    style={{
+                      width: 42,
+                      height: 42,
+                      borderRadius: 11,
+                      display: "grid",
+                      placeItems: "center",
+                      background: "rgba(139,92,246,0.16)",
+                      border: `1px solid ${v.accent}55`,
+                      color: v.accent,
+                    }}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <h3 style={{ fontSize: 18.5, fontWeight: 800, color: "#ffffff" }}>{v.title}</h3>
+                  <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>{v.body}</p>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
+        {/* HOW ONE IMPRESSION TRAVELS */}
+        <section style={{ display: "grid", gap: 22 }}>
+          <div style={{ maxWidth: 720 }}>
+            <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>How It Works</div>
+            <h2 style={{ fontSize: "clamp(1.65rem, 3vw, 2.35rem)", fontWeight: 800, marginTop: 6 }}>
+              Following One Ad From Listing to Solana Payout
+            </h2>
+            <p style={{ margin: "8px 0 0", fontSize: 15, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
+              Instead of each side staring at conflicting dashboards, one correlation ID follows every impression from
+              decision to zkVM receipt to Solana settlement.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
+            {LIFECYCLE_STAGES.map((st) => (
+              <div key={st.step} className="v2-card" style={{ padding: 22, display: "grid", gap: 8, alignContent: "start" }}>
+                <span className="v2-mono" style={{ fontSize: 12, fontWeight: 700, color: "#a78bfa" }}>STAGE {st.step}</span>
+                <h3 style={{ fontSize: 17, fontWeight: 800, color: "#ffffff" }}>{st.title}</h3>
+                <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>{st.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* RISC ZERO EXPLAINER IN PLAIN ENGLISH */}
+        <section className="v2-card" style={{ padding: 28, display: "grid", gap: 14 }}>
+          <div className="v2-eyebrow" style={{ color: "#a78bfa" }}>Plain-English Cryptography</div>
+          <h2 style={{ fontSize: 22, fontWeight: 800 }}>What RISC Zero Actually Does (Without the Math Lecture)</h2>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.68, color: "var(--v2-text-muted)" }}>
+            Think of <strong style={{ color: "#ffffff" }}>RISC Zero</strong> like a tamper-proof notary for software.
+            Normally, if a publisher claims &ldquo;10,000 real people saw your banner for at least one second,&rdquo;
+            the advertiser either takes their word for it or demands invasive user tracking logs — creating a massive
+            privacy problem.
+          </p>
+          <p style={{ margin: 0, fontSize: 15, lineHeight: 1.68, color: "var(--v2-text-muted)" }}>
+            RISC Zero lets Panorama run the viewability check off-chain and output a compact mathematical receipt
+            proving that the exact rules (<code className="v2-mono" style={{ color: "#6ee7b7" }}>VIEWABILITY_V1</code>{" "}
+            and <code className="v2-mono" style={{ color: "#a78bfa" }}>PLAYBACK_QUARTILES_V1</code>) ran on valid
+            inputs and passed. Advertisers get cryptographic proof that views were real, while viewers&apos; personal
+            details stay completely out of the receipt and off the blockchain.
+          </p>
+        </section>
+
+        {/* BUILT FOR EACH AUDIENCE */}
+        <section style={{ display: "grid", gap: 18 }}>
+          <div className="v2-eyebrow" style={{ color: "#fbbf24" }}>Explore By Role</div>
+          <h2 style={{ fontSize: "clamp(1.6rem, 2.8vw, 2.2rem)", fontWeight: 800 }}>
+            Dedicated Studios &amp; Primitives for Every Participant
+          </h2>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
+            {[
+              { label: "For Publishers", href: "/for-publishers", desc: "1-line embeds, custom W×H dimensions, film-reel styles & live pause/floor controls.", accent: "#34d399" },
+              { label: "For Advertisers", href: "/for-advertisers", desc: "Verified impressions, live CTR analytics & direct UGC Creator Request-for-Video briefs.", accent: "#60a5fa" },
+              { label: "For UGC Creators", href: "/for-creators", desc: "Paid brand video briefs, instant approval bounties & ongoing Solana revenue splits.", accent: "#c084fc" },
+              { label: "For Data Unions", href: "/for-data-unions", desc: "Zero-PII opt-in cohorts, Sybil-capped weighting & unlinkable Merkle epoch claims.", accent: "#fbbf24" },
+            ].map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="v2-card v2-card--interactive"
+                style={{ padding: 20, textDecoration: "none", display: "grid", gap: 8, alignContent: "space-between" }}
+              >
+                <div style={{ display: "grid", gap: 6 }}>
+                  <div style={{ fontSize: 16.5, fontWeight: 800, color: item.accent }}>{item.label}</div>
+                  <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>{item.desc}</p>
+                </div>
+                <span style={{ fontSize: 13, fontWeight: 700, color: "#ffffff", display: "inline-flex", alignItems: "center", gap: 4, paddingTop: 4 }}>
+                  Explore <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
+        {/* GOVERNANCE, SECURITY & OPERATOR DISCLOSURE */}
+        <section
+          className="v2-card"
+          style={{
+            padding: "28px 28px",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 20,
+            borderColor: "rgba(167, 139, 250, 0.3)",
+          }}
         >
-          <rect x="20" y="45" width="210" height="100" rx="14" className="about-flow__box" />
-          <rect x="265" y="45" width="210" height="100" rx="14" className="about-flow__box" />
-          <rect x="510" y="45" width="210" height="100" rx="14" className="about-flow__box" />
-          <rect x="755" y="45" width="210" height="100" rx="14" className="about-flow__box" />
-
-          <text x="125" y="83" textAnchor="middle" className="about-flow__title">
-            Buyers &amp; Publishers
-          </text>
-          <text x="125" y="110" textAnchor="middle" className="about-flow__label">
-            list slots &amp; fund ads
-          </text>
-
-          <text x="370" y="83" textAnchor="middle" className="about-flow__title">
-            Market API
-          </text>
-          <text x="370" y="110" textAnchor="middle" className="about-flow__label">
-            serves ad + token
-          </text>
-
-          <text x="615" y="83" textAnchor="middle" className="about-flow__title">
-            RISC Zero + Verifier
-          </text>
-          <text x="615" y="110" textAnchor="middle" className="about-flow__label">
-            proves real delivery
-          </text>
-
-          <text x="860" y="83" textAnchor="middle" className="about-flow__title">
-            Solana Settlement
-          </text>
-          <text x="860" y="110" textAnchor="middle" className="about-flow__label">
-            records verified payout
-          </text>
-
-          <path d="M232 95 L258 95" className="about-flow__arrow" />
-          <path d="M477 95 L503 95" className="about-flow__arrow" />
-          <path d="M722 95 L748 95" className="about-flow__arrow" />
-
-          <path d="M250 95 l-10 -6 v12 z" className="about-flow__arrowhead" />
-          <path d="M495 95 l-10 -6 v12 z" className="about-flow__arrowhead" />
-          <path d="M740 95 l-10 -6 v12 z" className="about-flow__arrowhead" />
-        </svg>
-      </section>
-
-      <section className="grid">
-        <div className="card">
-          <h3>What happens, step by step</h3>
-          <ul>
-            <li>
-              <strong>1) A slot is listed and funded:</strong> A publisher or creator lists an ad placement in the
-              marketplace, and an advertiser funds a campaign against it.
-            </li>
-            <li>
-              <strong>2) The ad loads with a signed ticket:</strong> When a visitor opens the page,{" "}
-              <code>market-api</code> picks an active campaign and returns the creative along with a signed{" "}
-              <code>decisionToken</code>.
-            </li>
-            <li>
-              <strong>3) Delivery is checked, not guessed:</strong> Only after the viewer opts into measurement and the
-              ad stays genuinely visible (or a video plays past its quartile mark) does the browser send a signed event
-              to <code>/ingest/impression</code>.
-            </li>
-            <li>
-              <strong>4) Proof unlocks Solana settlement:</strong> <code>proof-worker</code> proves the delivery checks
-              via RISC Zero, <code>verifier-api</code> validates the receipt, and the settlement worker records the
-              payout on Solana through the <code>panorama-market</code> Anchor program.
-            </li>
-          </ul>
-        </div>
-
-        <div className="card">
-          <h3>What changes for each side</h3>
-          <ul>
-            <li>
-              <span>Advertisers</span>
-              <strong>Pay for checked human views, with one correlation ID tracing every event from load to payout.</strong>
-            </li>
-            <li>
-              <span>Creators &amp; publishers</span>
-              <strong>Keep more of each ad dollar and track earnings against shared receipts—not monthly black boxes.</strong>
-            </li>
-            <li>
-              <span>Viewers</span>
-              <strong>Raw personal identities stay off-chain; proofs only bind hashed, policy-safe delivery facts.</strong>
-            </li>
-            <li>
-              <span>Developers</span>
-              <strong>Integrate with plain HTTP endpoints, Sign-In With Solana (SIWS), and drop-in React or iframe embeds.</strong>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <section className="copy longTerm">
-        <h3>Why this beats screenshots and spreadsheets</h3>
-        <p>
-          Panorama moves ad operations from &quot;send me a screenshot of your analytics tab&quot; to &quot;here is the
-          verified receipt and the Solana settlement record.&quot; Because the listing, impression check, proof, and
-          payout all share the same IDs and schemas, teams spend less time reconciling discrepancies and more time
-          running campaigns.
-        </p>
-      </section>
-
-      <section className="copy">
-        <h3>What RISC Zero actually does (without the math lecture)</h3>
-        <p>
-          Think of <strong>RISC Zero</strong> like a tamper-proof notary for software. Normally, if a publisher claims
-          &quot;10,000 real people saw your banner for at least one second,&quot; the advertiser either takes their word
-          for it or demands raw user logs—which creates a privacy nightmare.
-        </p>
-        <p>
-          RISC Zero lets Panorama run the viewability check off-chain and output a compact math receipt proving that the
-          exact rules ran on valid inputs and passed. The advertiser gets cryptographic confidence that the views were
-          real, while the viewer&apos;s personal details stay out of the receipt and off the blockchain.
-        </p>
-      </section>
-
-      <section className="copy">
-        <h3>See it running</h3>
-        <p>
-          Want to watch a real display unit fire a viewability-checked impression? Try the{" "}
-          <Link href="/demo">live demo</Link>, or check the <Link href="/roadmap">roadmap</Link> for what is live today
-          versus what is shipping next.
-        </p>
-      </section>
-
-      <section className="cta">
-        <Link href="/demo">Watch a Live Ad Fire →</Link>
-        <Link className="cta__secondary" href="/marketplace">
-          Explore Marketplace
-        </Link>
-        <Link className="cta__secondary" href="/#pilot">
-          Run a Pilot
-        </Link>
-      </section>
-    </main>
+          <div style={{ maxWidth: 660, display: "grid", gap: 8 }}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              <span className="v2-pill v2-pill--emerald">
+                <ShieldCheck className="w-3.5 h-3.5" /> Post-Audit Verified (Dec 2026)
+              </span>
+              <span className="v2-pill">
+                <Cpu className="w-3.5 h-3.5" /> Solana Mainnet-Beta
+              </span>
+            </div>
+            <h3 style={{ fontSize: 20, fontWeight: 800 }}>Operated by Unstoppable Code LLC</h3>
+            <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
+              Panorama Protocol&apos;s web portals, self-serve APIs, and Proof-of-Impression services are operated by{" "}
+              <strong style={{ color: "#ffffff" }}>Unstoppable Code LLC</strong> (Wyoming LLC). Review our{" "}
+              <Link href="/terms" style={{ color: "#a78bfa" }}>Terms of Service &amp; Advertising Policy</Link> and{" "}
+              <Link href="/privacy" style={{ color: "#a78bfa" }}>Privacy Policy</Link>, or inspect our live programs on{" "}
+              <Link href="/docs#contracts" style={{ color: "#6ee7b7" }}>Solana Mainnet</Link>.
+            </p>
+          </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <Link href="/#pilot" className="v2-btn-secondary">
+              Run a Pilot
+            </Link>
+            <Link href="/saas/signup" className="v2-btn-emerald">
+              <Sparkles className="w-4 h-4" />
+              Start Today
+            </Link>
+          </div>
+        </section>
+      </div>
+    </div>
   );
 }

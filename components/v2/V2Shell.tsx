@@ -10,24 +10,49 @@ import {
   Database,
   Layers,
   Map,
+  Megaphone,
   Menu,
   MessageSquare,
+  Newspaper,
   Radio,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
-  Terminal,
   Video,
   X,
 } from "lucide-react";
 import { SAAS_AUTH_EVENT, SAAS_ROLE_MAP, getSaasSessionUi } from "@/lib/saasRoles";
 import { sanitizeNavHref } from "@/lib/security";
 
-const PRIMARY_LINKS = [
-  { href: "/", label: "Protocol", exact: true },
-  { href: "/demo", label: "Live Demo" },
-  { href: "/marketplace", label: "Marketplace" },
-  { href: "/docs", label: "Developers" },
+const SOLUTIONS_DROPDOWN = [
+  {
+    href: "/for-publishers",
+    label: "For Publishers",
+    desc: "Keep 95–97% with 1-line embeds, custom W×H & live controls",
+    icon: Newspaper,
+    accent: "#34d399",
+  },
+  {
+    href: "/for-advertisers",
+    label: "For Advertisers",
+    desc: "Verified RISC Zero reach, live CTR & direct UGC RFV briefs",
+    icon: Megaphone,
+    accent: "#60a5fa",
+  },
+  {
+    href: "/for-creators",
+    label: "For UGC Creators",
+    desc: "Paid brand video briefs + ongoing Solana revenue splits",
+    icon: Video,
+    accent: "#c084fc",
+  },
+  {
+    href: "/for-data-unions",
+    label: "For Data Unions",
+    desc: "Zero-PII opt-in cohorts & unlinkable Merkle epoch claims",
+    icon: Database,
+    accent: "#fbbf24",
+  },
 ];
 
 const USE_CASES_DROPDOWN = [
@@ -47,8 +72,8 @@ const USE_CASES_DROPDOWN = [
   },
   {
     href: "/saas/creator",
-    label: "UGC Creators & RFV",
-    desc: "Paid brand video briefs & on-chain rev share",
+    label: "UGC Creators & RFV Hub",
+    desc: "Live brand Request-for-Video marketplace",
     icon: Video,
     accent: "#c084fc",
   },
@@ -131,8 +156,8 @@ export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
 export function V2Shell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const [openMenu, setOpenMenu] = useState<null | "solutions" | "learn">(null);
+  const navRef = useRef<HTMLElement | null>(null);
   const [storedAuth, setStoredAuth] = useState<{ authenticated: boolean; role?: string; label?: string } | null>(null);
 
   useEffect(() => {
@@ -147,19 +172,19 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
   }, [pathname]);
 
   useEffect(() => {
-    setDropdownOpen(false);
+    setOpenMenu(null);
     setMobileOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!dropdownOpen) return;
+    if (!openMenu) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setDropdownOpen(false);
+      if (navRef.current && !navRef.current.contains(e.target as Node)) {
+        setOpenMenu(null);
       }
     };
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setDropdownOpen(false);
+      if (e.key === "Escape") setOpenMenu(null);
     };
     document.addEventListener("pointerdown", onPointerDown);
     document.addEventListener("keydown", onKeyDown);
@@ -167,14 +192,15 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
       document.removeEventListener("pointerdown", onPointerDown);
       document.removeEventListener("keydown", onKeyDown);
     };
-  }, [dropdownOpen]);
+  }, [openMenu]);
 
   const isActive = (href: string, exact?: boolean) => {
     if (exact) return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const isUseCasesDropdownActive = USE_CASES_DROPDOWN.some((item) => isActive(item.href));
+  const isSolutionsActive = SOLUTIONS_DROPDOWN.some((item) => isActive(item.href));
+  const isLearnActive = USE_CASES_DROPDOWN.some((item) => isActive(item.href) && item.href !== "/about");
 
   const roleKey = storedAuth?.role as keyof typeof SAAS_ROLE_MAP | undefined;
   const dashboardHref = sanitizeNavHref(roleKey ? SAAS_ROLE_MAP[roleKey]?.href : "/saas/publisher") || "/saas/publisher";
@@ -192,10 +218,10 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: 16,
+              gap: 14,
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: 26 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
               <Link
                 href="/"
                 style={{
@@ -204,6 +230,7 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
                   gap: 10,
                   textDecoration: "none",
                   color: "#ffffff",
+                  flexShrink: 0,
                 }}
                 aria-label="Panorama Protocol Home"
               >
@@ -221,48 +248,146 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
                 </div>
               </Link>
 
-              <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
+              <nav ref={navRef} aria-label="Primary" className="hidden lg:flex items-center gap-0.5">
                 <Link
-                  href="/"
-                  className={`v2-nav-link ${isActive("/", true) ? "v2-nav-link--active" : ""}`}
+                  href="/about"
+                  className={`v2-nav-link ${isActive("/about") ? "v2-nav-link--active" : ""}`}
                 >
-                  Protocol
+                  About
                 </Link>
 
-                {/* Use Cases & Learn Mega-Dropdown */}
-                <div ref={dropdownRef} style={{ position: "relative" }}>
+                {/* Solutions Dropdown: For Publishers / Advertisers / UGC Creators / Data Unions */}
+                <div style={{ position: "relative" }}>
                   <button
                     type="button"
-                    aria-expanded={dropdownOpen}
+                    aria-expanded={openMenu === "solutions"}
                     aria-haspopup="menu"
-                    onClick={() => setDropdownOpen((v) => !v)}
-                    className={`v2-nav-link ${isUseCasesDropdownActive || dropdownOpen ? "v2-nav-link--active" : ""}`}
+                    onClick={() => setOpenMenu((m) => (m === "solutions" ? null : "solutions"))}
+                    className={`v2-nav-link ${isSolutionsActive || openMenu === "solutions" ? "v2-nav-link--active" : ""}`}
                     style={{
                       display: "inline-flex",
                       alignItems: "center",
                       gap: 5,
                       border: "none",
-                      background: isUseCasesDropdownActive || dropdownOpen ? undefined : "transparent",
+                      background: isSolutionsActive || openMenu === "solutions" ? undefined : "transparent",
                       cursor: "pointer",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Solutions
+                    <ChevronDown
+                      className="w-3.5 h-3.5"
+                      style={{
+                        transform: openMenu === "solutions" ? "rotate(180deg)" : "rotate(0deg)",
+                        transition: "transform 0.15s ease",
+                      }}
+                    />
+                  </button>
+
+                  {openMenu === "solutions" ? (
+                    <div
+                      role="menu"
+                      style={{
+                        position: "absolute",
+                        top: "calc(100% + 10px)",
+                        left: -16,
+                        width: 340,
+                        maxWidth: "calc(100vw - 32px)",
+                        borderRadius: 16,
+                        border: "1px solid rgba(167, 139, 250, 0.28)",
+                        background: "rgba(11, 5, 34, 0.98)",
+                        backdropFilter: "blur(20px)",
+                        boxShadow: "0 24px 64px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255,255,255,0.08)",
+                        padding: 10,
+                        display: "grid",
+                        gap: 4,
+                        zIndex: 80,
+                      }}
+                    >
+                      {SOLUTIONS_DROPDOWN.map((item) => {
+                        const Icon = item.icon;
+                        const active = isActive(item.href);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            role="menuitem"
+                            onClick={() => setOpenMenu(null)}
+                            style={{
+                              display: "flex",
+                              alignItems: "flex-start",
+                              gap: 11,
+                              padding: "10px 11px",
+                              borderRadius: 11,
+                              textDecoration: "none",
+                              background: active ? "rgba(139, 92, 246, 0.18)" : "transparent",
+                              border: active ? "1px solid rgba(167, 139, 250, 0.32)" : "1px solid transparent",
+                              transition: "background-color 0.15s ease",
+                            }}
+                            className="hover:bg-white/5"
+                          >
+                            <span
+                              style={{
+                                width: 32,
+                                height: 32,
+                                borderRadius: 9,
+                                display: "grid",
+                                placeItems: "center",
+                                flexShrink: 0,
+                                background: "rgba(139,92,246,0.14)",
+                                border: `1px solid ${item.accent}44`,
+                                color: item.accent,
+                                marginTop: 1,
+                              }}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </span>
+                            <span style={{ display: "grid", gap: 2 }}>
+                              <span style={{ fontSize: 13.5, fontWeight: 700, color: "#ffffff" }}>{item.label}</span>
+                              <span style={{ fontSize: 11.5, lineHeight: 1.35, color: "#a89dc7" }}>{item.desc}</span>
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Use Cases & Learn Mega-Dropdown */}
+                <div style={{ position: "relative" }}>
+                  <button
+                    type="button"
+                    aria-expanded={openMenu === "learn"}
+                    aria-haspopup="menu"
+                    onClick={() => setOpenMenu((m) => (m === "learn" ? null : "learn"))}
+                    className={`v2-nav-link ${isLearnActive || openMenu === "learn" ? "v2-nav-link--active" : ""}`}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 5,
+                      border: "none",
+                      background: isLearnActive || openMenu === "learn" ? undefined : "transparent",
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
                     }}
                   >
                     Use Cases &amp; Learn
                     <ChevronDown
                       className="w-3.5 h-3.5"
                       style={{
-                        transform: dropdownOpen ? "rotate(180deg)" : "rotate(0deg)",
+                        transform: openMenu === "learn" ? "rotate(180deg)" : "rotate(0deg)",
                         transition: "transform 0.15s ease",
                       }}
                     />
                   </button>
 
-                  {dropdownOpen ? (
+                  {openMenu === "learn" ? (
                     <div
                       role="menu"
                       style={{
                         position: "absolute",
                         top: "calc(100% + 10px)",
-                        left: -24,
+                        left: -40,
                         width: 600,
                         maxWidth: "calc(100vw - 32px)",
                         borderRadius: 16,
@@ -285,7 +410,7 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
                             key={item.href}
                             href={item.href}
                             role="menuitem"
-                            onClick={() => setDropdownOpen(false)}
+                            onClick={() => setOpenMenu(null)}
                             style={{
                               display: "flex",
                               alignItems: "flex-start",
@@ -326,46 +451,46 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
                   ) : null}
                 </div>
 
-                {PRIMARY_LINKS.slice(1).map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`v2-nav-link ${isActive(item.href, item.exact) ? "v2-nav-link--active" : ""}`}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+                <Link
+                  href="/demo"
+                  className={`v2-nav-link ${isActive("/demo") ? "v2-nav-link--active" : ""}`}
+                >
+                  Live Demo
+                </Link>
+                <Link
+                  href="/marketplace"
+                  className={`v2-nav-link ${isActive("/marketplace") ? "v2-nav-link--active" : ""}`}
+                >
+                  Marketplace
+                </Link>
+                <Link
+                  href="/docs"
+                  className={`v2-nav-link ${isActive("/docs") ? "v2-nav-link--active" : ""}`}
+                >
+                  Developers
+                </Link>
               </nav>
             </div>
 
-            <div className="hidden md:flex items-center gap-2.5">
-              <Link
-                href="/docs#api-playground"
-                className="v2-nav-link"
-                style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}
-              >
-                <Terminal className="w-3.5 h-3.5 text-violet-300" />
-                API Playground
-              </Link>
-
+            <div className="hidden lg:flex items-center gap-2">
               {storedAuth?.authenticated ? (
                 <Link
                   href={dashboardHref}
                   className="v2-btn-primary"
-                  style={{ padding: "8px 16px", fontSize: 13.5, borderRadius: 9 }}
+                  style={{ padding: "8px 16px", fontSize: 13.5, borderRadius: 9, whiteSpace: "nowrap" }}
                 >
                   My Dashboard
                   <ArrowUpRight className="w-4 h-4" />
                 </Link>
               ) : (
                 <>
-                  <Link href="/saas/login" className="v2-nav-link" style={{ fontSize: 13 }}>
+                  <Link href="/saas/login" className="v2-nav-link" style={{ fontSize: 13.5 }}>
                     Login
                   </Link>
                   <Link
                     href="/saas/signup"
                     className="v2-btn-primary"
-                    style={{ padding: "8px 16px", fontSize: 13.5, borderRadius: 9 }}
+                    style={{ padding: "8px 16px", fontSize: 13.5, borderRadius: 9, whiteSpace: "nowrap" }}
                   >
                     Start Today
                     <ArrowUpRight className="w-4 h-4" />
@@ -378,7 +503,7 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
               aria-label="Toggle navigation menu"
-              className="md:hidden inline-flex items-center justify-center rounded-lg border border-white/15 bg-white/5 p-2 text-white cursor-pointer"
+              className="lg:hidden inline-flex items-center justify-center rounded-lg border border-white/15 bg-white/5 p-2 text-white cursor-pointer"
             >
               {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -386,7 +511,7 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
 
           {mobileOpen ? (
             <div
-              className="md:hidden border-t border-white/10"
+              className="lg:hidden border-t border-white/10"
               style={{
                 background: "rgba(9, 4, 28, 0.98)",
                 padding: "14px 20px 20px",
@@ -395,19 +520,44 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
               }}
             >
               <div style={{ display: "grid", gap: 6 }}>
-                {PRIMARY_LINKS.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => setMobileOpen(false)}
-                    className={`v2-nav-link ${isActive(item.href, item.exact) ? "v2-nav-link--active" : ""}`}
-                    style={{ padding: "9px 12px" }}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+                  {[
+                    { href: "/", label: "Home" },
+                    { href: "/about", label: "About" },
+                    { href: "/demo", label: "Live Demo" },
+                    { href: "/marketplace", label: "Marketplace" },
+                    { href: "/docs", label: "Developers" },
+                  ].map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`v2-nav-link ${isActive(item.href, item.href === "/") ? "v2-nav-link--active" : ""}`}
+                      style={{ padding: "8px 10px" }}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
 
-                <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 12, fontSize: 10.5, color: "#8c81ad" }}>
+                <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 10, fontSize: 10.5, color: "#6ee7b7" }}>
+                  Solutions
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+                  {SOLUTIONS_DROPDOWN.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      className={`v2-nav-link ${isActive(item.href) ? "v2-nav-link--active" : ""}`}
+                      style={{ padding: "8px 10px", fontSize: 13 }}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+
+                <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 10, fontSize: 10.5, color: "#8c81ad" }}>
                   Use Cases &amp; Learn
                 </div>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
@@ -476,13 +626,13 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
                 gap: 32,
                 paddingBottom: 40,
                 borderBottom: "1px solid rgba(255,255,255,0.07)",
               }}
             >
-              <div style={{ display: "grid", gap: 12, alignContent: "start", maxWidth: 280 }}>
+              <div style={{ display: "grid", gap: 12, alignContent: "start", maxWidth: 270 }}>
                 <div style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
                   <PanoramaLogoMark size={28} />
                   <span style={{ fontSize: 16, fontWeight: 800, color: "#f5efe2" }}>Panorama Protocol</span>
@@ -498,9 +648,17 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
               </div>
 
               <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
+                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Solutions</div>
+                <Link href="/for-publishers" className="v2-nav-link" style={{ padding: 0 }}>For Publishers</Link>
+                <Link href="/for-advertisers" className="v2-nav-link" style={{ padding: 0 }}>For Advertisers</Link>
+                <Link href="/for-creators" className="v2-nav-link" style={{ padding: 0 }}>For UGC Creators</Link>
+                <Link href="/for-data-unions" className="v2-nav-link" style={{ padding: 0 }}>For Data Unions</Link>
+                <Link href="/about" className="v2-nav-link" style={{ padding: 0 }}>About Panorama</Link>
+              </div>
+
+              <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
                 <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Use Cases &amp; Learn</div>
                 <Link href="/use-cases" className="v2-nav-link" style={{ padding: 0 }}>Use Cases &amp; Case Studies</Link>
-                <Link href="/about" className="v2-nav-link" style={{ padding: 0 }}>How It Works</Link>
                 <Link href="/user-journey" className="v2-nav-link" style={{ padding: 0 }}>User Journey</Link>
                 <Link href="/ad-network" className="v2-nav-link" style={{ padding: 0 }}>Ad Network</Link>
                 <Link href="/proof-of-impression" className="v2-nav-link" style={{ padding: 0 }}>Proof of Impression</Link>
@@ -510,22 +668,13 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
               </div>
 
               <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Developers</div>
+                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Developers &amp; Studios</div>
                 <Link href="/docs" className="v2-nav-link" style={{ padding: 0 }}>Developer Docs</Link>
-                <Link href="/docs#embed-sdk" className="v2-nav-link" style={{ padding: 0 }}>1-Line Embed SDK</Link>
-                <Link href="/docs#contracts" className="v2-nav-link" style={{ padding: 0 }}>Solana Programs</Link>
                 <Link href="/docs#api-playground" className="v2-nav-link" style={{ padding: 0 }}>API Playground</Link>
-                <Link href="/docs#security" className="v2-nav-link" style={{ padding: 0 }}>Security &amp; Audits</Link>
-                <Link href="/integrations/comment-protocol" className="v2-nav-link" style={{ padding: 0 }}>Comment Protocol Guide</Link>
-              </div>
-
-              <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Studios &amp; Apps</div>
                 <Link href="/saas/publisher" className="v2-nav-link" style={{ padding: 0 }}>Publisher Studio</Link>
                 <Link href="/saas/advertiser" className="v2-nav-link" style={{ padding: 0 }}>Advertiser Console</Link>
                 <Link href="/saas/creator" className="v2-nav-link" style={{ padding: 0 }}>UGC Creator RFV Hub</Link>
                 <Link href="/marketplace/splits" className="v2-nav-link" style={{ padding: 0 }}>Solana Split Pools</Link>
-                <Link href="/demo" className="v2-nav-link" style={{ padding: 0 }}>Live Sandbox Demo</Link>
               </div>
 
               <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
