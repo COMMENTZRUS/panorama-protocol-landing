@@ -101,6 +101,13 @@ const USE_CASES_DROPDOWN = [
     accent: "#f5efe2",
   },
   {
+    href: "/ftdp",
+    label: "🛡️ FTDP × Panorama",
+    desc: "Simple 3-part emoji guide to Fair Trade Data Protocol",
+    icon: ShieldCheck,
+    accent: "#34d399",
+  },
+  {
     href: "/proof-of-impression",
     label: "🛡️ Proof of Impression",
     desc: "RISC Zero zkVM viewability & quartile proofs",
@@ -209,7 +216,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
   };
 
   const isSolutionsActive = SOLUTIONS_DROPDOWN.some((item) => isActive(item.href));
-  const isLearnActive = USE_CASES_DROPDOWN.some((item) => isActive(item.href) && item.href !== "/about");
+  const isLearnActive = USE_CASES_DROPDOWN.some((item) => isActive(item.href) && item.href !== "/about" && item.href !== "/ftdp");
 
   const resolvedAuth: V2AuthOverride =
     authOverride !== null
@@ -277,6 +284,12 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
               className={`v2-nav-link ${isActive("/about") ? "v2-nav-link--active" : ""}`}
             >
               About
+            </Link>
+            <Link
+              href="/ftdp"
+              className={`v2-nav-link ${isActive("/ftdp") ? "v2-nav-link--active" : ""}`}
+            >
+              FTDP
             </Link>
 
             {/* Solutions Dropdown: For Publishers / Advertisers / UGC Creators / Data Unions */}
@@ -561,6 +574,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
               {[
                 { href: "/", label: "Home" },
                 { href: "/about", label: "About" },
+                { href: "/ftdp", label: "FTDP" },
                 { href: "/demo", label: "Live Demo" },
                 { href: "/marketplace", label: "Marketplace" },
                 { href: "/docs", label: "Developers" },
@@ -711,6 +725,7 @@ export function V2Footer() {
             <Link href="/for-creators" className="v2-nav-link" style={{ padding: 0 }}>For UGC Creators</Link>
             <Link href="/for-data-unions" className="v2-nav-link" style={{ padding: 0 }}>For Data Unions</Link>
             <Link href="/about" className="v2-nav-link" style={{ padding: 0 }}>About Panorama</Link>
+            <Link href="/ftdp" className="v2-nav-link" style={{ padding: 0 }}>FTDP × Panorama</Link>
           </div>
 
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
