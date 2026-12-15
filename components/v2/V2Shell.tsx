@@ -103,7 +103,7 @@ const USE_CASES_DROPDOWN = [
   {
     href: "/ftdp",
     label: "🛡️ FTDP × Panorama",
-    desc: "Simple 3-part emoji guide to Fair Trade Data Protocol",
+    desc: "4 easy steps: how FTDP & Panorama protect privacy",
     icon: ShieldCheck,
     accent: "#34d399",
   },
