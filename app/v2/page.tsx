@@ -10,7 +10,6 @@ import {
   Layers,
   Lock,
   Minus,
-  Radio,
   ShieldCheck,
   Sparkles,
   Split,
@@ -554,5 +553,3 @@ export default function V2HomePage() {
     </div>
   );
 }
-
-export { Radio };
