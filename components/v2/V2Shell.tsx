@@ -1,14 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, BookOpen, Layers, Menu, Sparkles, Terminal, X } from "lucide-react";
+import { ArrowUpRight, Menu, Terminal, X } from "lucide-react";
+import { SAAS_AUTH_EVENT, SAAS_ROLE_MAP, getSaasSessionUi } from "@/lib/saasRoles";
+import { sanitizeNavHref } from "@/lib/security";
 
 const NAV_ITEMS = [
-  { href: "/v2", label: "Protocol", exact: true },
-  { href: "/v2/use-cases", label: "Use Cases" },
-  { href: "/v2/docs", label: "Developers" },
+  { href: "/", label: "Protocol", exact: true },
+  { href: "/use-cases", label: "Use Cases" },
+  { href: "/docs", label: "Developers" },
   { href: "/demo", label: "Live Demo" },
   { href: "/marketplace", label: "Marketplace" },
 ];
@@ -39,44 +41,33 @@ export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
 }
 
 export function V2Shell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname() || "/v2";
+  const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [storedAuth, setStoredAuth] = useState<{ authenticated: boolean; role?: string; label?: string } | null>(null);
+
+  useEffect(() => {
+    const sync = () => setStoredAuth(getSaasSessionUi());
+    sync();
+    window.addEventListener(SAAS_AUTH_EVENT, sync);
+    window.addEventListener("storage", sync);
+    return () => {
+      window.removeEventListener(SAAS_AUTH_EVENT, sync);
+      window.removeEventListener("storage", sync);
+    };
+  }, [pathname]);
 
   const isActive = (href: string, exact?: boolean) => {
     if (exact) return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  const roleKey = storedAuth?.role as keyof typeof SAAS_ROLE_MAP | undefined;
+  const dashboardHref = sanitizeNavHref(roleKey ? SAAS_ROLE_MAP[roleKey]?.href : "/saas/publisher") || "/saas/publisher";
+
   return (
     <div className="v2-root">
       <div className="v2-grid-bg" aria-hidden="true" />
       <div className="v2-shell-content">
-        {/* Preview Banner */}
-        <div
-          style={{
-            borderBottom: "1px solid rgba(167, 139, 250, 0.22)",
-            background: "linear-gradient(90deg, rgba(124, 92, 255, 0.16), rgba(16, 185, 129, 0.12), rgba(124, 92, 255, 0.16))",
-            padding: "7px 16px",
-            fontSize: 12,
-            color: "#e6ddf7",
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "center",
-            gap: 10,
-            textAlign: "center",
-          }}
-        >
-          <span className="v2-live-dot" />
-          <span>
-            <strong>Solana Mainnet-Beta Live</strong> · Previewing the redesigned Panorama Protocol experience (your classic site remains untouched at{" "}
-            <Link href="/" style={{ color: "#a7f3d0", textDecoration: "underline", fontWeight: 600 }}>
-              panoramaprotocol.com/
-            </Link>
-            )
-          </span>
-        </div>
-
         {/* Sticky Navigation */}
         <header className="v2-header">
           <div
@@ -91,7 +82,7 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
           >
             <div style={{ display: "flex", alignItems: "center", gap: 28 }}>
               <Link
-                href="/v2"
+                href="/"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
@@ -130,28 +121,38 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
 
             <div className="hidden md:flex items-center gap-2.5">
               <Link
-                href="/v2/docs"
+                href="/docs#api-playground"
                 className="v2-nav-link"
                 style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13 }}
               >
                 <Terminal className="w-3.5 h-3.5 text-violet-300" />
-                API Docs
+                API Playground
               </Link>
-              <Link
-                href="/saas/login"
-                className="v2-nav-link"
-                style={{ fontSize: 13 }}
-              >
-                Sign In
-              </Link>
-              <Link
-                href="/saas/signup"
-                className="v2-btn-primary"
-                style={{ padding: "8px 16px", fontSize: 13.5, borderRadius: 9 }}
-              >
-                Launch App
-                <ArrowUpRight className="w-4 h-4" />
-              </Link>
+
+              {storedAuth?.authenticated ? (
+                <Link
+                  href={dashboardHref}
+                  className="v2-btn-primary"
+                  style={{ padding: "8px 16px", fontSize: 13.5, borderRadius: 9 }}
+                >
+                  My Dashboard
+                  <ArrowUpRight className="w-4 h-4" />
+                </Link>
+              ) : (
+                <>
+                  <Link href="/saas/login" className="v2-nav-link" style={{ fontSize: 13 }}>
+                    Login
+                  </Link>
+                  <Link
+                    href="/saas/signup"
+                    className="v2-btn-primary"
+                    style={{ padding: "8px 16px", fontSize: 13.5, borderRadius: 9 }}
+                  >
+                    Start Today
+                    <ArrowUpRight className="w-4 h-4" />
+                  </Link>
+                </>
+              )}
             </div>
 
             <button
@@ -181,23 +182,36 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
                     {item.label}
                   </Link>
                 ))}
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 10 }}>
-                  <Link
-                    href="/saas/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="v2-btn-secondary"
-                    style={{ padding: "10px 14px", fontSize: 13.5 }}
-                  >
-                    Sign In
-                  </Link>
-                  <Link
-                    href="/saas/signup"
-                    onClick={() => setMobileOpen(false)}
-                    className="v2-btn-primary"
-                    style={{ padding: "10px 14px", fontSize: 13.5 }}
-                  >
-                    Launch App
-                  </Link>
+                <div style={{ display: "grid", gridTemplateColumns: storedAuth?.authenticated ? "1fr" : "1fr 1fr", gap: 8, marginTop: 10 }}>
+                  {storedAuth?.authenticated ? (
+                    <Link
+                      href={dashboardHref}
+                      onClick={() => setMobileOpen(false)}
+                      className="v2-btn-primary"
+                      style={{ padding: "10px 14px", fontSize: 13.5 }}
+                    >
+                      My Dashboard →
+                    </Link>
+                  ) : (
+                    <>
+                      <Link
+                        href="/saas/login"
+                        onClick={() => setMobileOpen(false)}
+                        className="v2-btn-secondary"
+                        style={{ padding: "10px 14px", fontSize: 13.5 }}
+                      >
+                        Login
+                      </Link>
+                      <Link
+                        href="/saas/signup"
+                        onClick={() => setMobileOpen(false)}
+                        className="v2-btn-primary"
+                        style={{ padding: "10px 14px", fontSize: 13.5 }}
+                      >
+                        Start Today
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
             </div>
@@ -220,7 +234,7 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(185px, 1fr))",
                 gap: 32,
                 paddingBottom: 40,
                 borderBottom: "1px solid rgba(255,255,255,0.07)",
@@ -243,8 +257,8 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
 
               <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
                 <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Protocol</div>
-                <Link href="/v2" className="v2-nav-link" style={{ padding: 0 }}>Overview</Link>
-                <Link href="/v2/use-cases" className="v2-nav-link" style={{ padding: 0 }}>Use Cases</Link>
+                <Link href="/" className="v2-nav-link" style={{ padding: 0 }}>Overview</Link>
+                <Link href="/use-cases" className="v2-nav-link" style={{ padding: 0 }}>Use Cases</Link>
                 <Link href="/proof-of-impression" className="v2-nav-link" style={{ padding: 0 }}>Proof of Impression</Link>
                 <Link href="/data-unions" className="v2-nav-link" style={{ padding: 0 }}>Data Unions</Link>
                 <Link href="/roadmap" className="v2-nav-link" style={{ padding: 0 }}>Roadmap</Link>
@@ -252,15 +266,15 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
 
               <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
                 <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Developers</div>
-                <Link href="/v2/docs" className="v2-nav-link" style={{ padding: 0 }}>Developer Docs</Link>
-                <Link href="/v2/docs#embed-sdk" className="v2-nav-link" style={{ padding: 0 }}>1-Line Embed SDK</Link>
-                <Link href="/v2/docs#contracts" className="v2-nav-link" style={{ padding: 0 }}>Solana Programs</Link>
-                <Link href="/v2/docs#api-playground" className="v2-nav-link" style={{ padding: 0 }}>API Playground</Link>
-                <Link href="/v2/docs#security" className="v2-nav-link" style={{ padding: 0 }}>Security &amp; Audits</Link>
+                <Link href="/docs" className="v2-nav-link" style={{ padding: 0 }}>Developer Docs</Link>
+                <Link href="/docs#embed-sdk" className="v2-nav-link" style={{ padding: 0 }}>1-Line Embed SDK</Link>
+                <Link href="/docs#contracts" className="v2-nav-link" style={{ padding: 0 }}>Solana Programs</Link>
+                <Link href="/docs#api-playground" className="v2-nav-link" style={{ padding: 0 }}>API Playground</Link>
+                <Link href="/docs#security" className="v2-nav-link" style={{ padding: 0 }}>Security &amp; Audits</Link>
               </div>
 
               <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Apps &amp; Studios</div>
+                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Studios &amp; Apps</div>
                 <Link href="/saas/publisher" className="v2-nav-link" style={{ padding: 0 }}>Publisher Studio</Link>
                 <Link href="/saas/advertiser" className="v2-nav-link" style={{ padding: 0 }}>Advertiser Console</Link>
                 <Link href="/saas/creator" className="v2-nav-link" style={{ padding: 0 }}>UGC Creator RFV Hub</Link>
@@ -269,7 +283,7 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
               </div>
 
               <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Live Ecosystem</div>
+                <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Ecosystem &amp; Legal</div>
                 <a href="https://topnews.network" target="_blank" rel="noopener noreferrer" className="v2-nav-link" style={{ padding: 0 }}>
                   TopNews.network ↗
                 </a>
@@ -279,9 +293,12 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
                 <a href="https://ratemy.video" target="_blank" rel="noopener noreferrer" className="v2-nav-link" style={{ padding: 0 }}>
                   RateMy.video ↗
                 </a>
-                <a href="https://commentprotocol.com" target="_blank" rel="noopener noreferrer" className="v2-nav-link" style={{ padding: 0 }}>
-                  CommentProtocol.com ↗
-                </a>
+                <Link href="/terms" className="v2-nav-link" style={{ padding: 0, color: "#dcd4f4" }}>
+                  Terms of Service &amp; Ad Policy
+                </Link>
+                <Link href="/privacy" className="v2-nav-link" style={{ padding: 0, color: "#dcd4f4" }}>
+                  Privacy Policy
+                </Link>
               </div>
             </div>
 
@@ -297,11 +314,11 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
                 color: "var(--v2-text-dim)",
               }}
             >
-              <div>© {new Date().getFullYear()} Panorama Protocol · Open Verifiable Advertising on Solana</div>
+              <div>© {new Date().getFullYear()} Panorama Protocol · Operated by Unstoppable Code LLC</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 18 }}>
-                <Link href="/terms" style={{ color: "inherit", textDecoration: "none" }}>Terms</Link>
-                <Link href="/privacy" style={{ color: "inherit", textDecoration: "none" }}>Privacy</Link>
-                <Link href="/" style={{ color: "#a78bfa", textDecoration: "none" }}>Classic Site</Link>
+                <Link href="/terms" style={{ color: "#c8bee2", textDecoration: "none" }}>Terms of Service</Link>
+                <Link href="/privacy" style={{ color: "#c8bee2", textDecoration: "none" }}>Privacy Policy</Link>
+                <Link href="/about" style={{ color: "inherit", textDecoration: "none" }}>About</Link>
               </div>
             </div>
           </div>
@@ -310,5 +327,3 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-
-export { BookOpen, Layers, Sparkles };

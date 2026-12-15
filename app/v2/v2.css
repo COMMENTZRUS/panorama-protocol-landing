@@ -128,6 +128,41 @@
   color: var(--v2-text);
 }
 
+/* Harmonize legacy .page subpages (/terms, /privacy, /demo, /about, /roadmap, etc.) inside the v2 shell */
+.v2-root .page h1 {
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.08;
+}
+
+.v2-root .page .hero h2 {
+  margin: 14px auto 0;
+  max-width: 780px;
+  font-size: clamp(1rem, 1.8vw, 1.3rem);
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--v2-text-muted);
+}
+
+.v2-root .page .copy,
+.v2-root .page .card {
+  border-color: var(--v2-border);
+  background: linear-gradient(180deg, rgba(25, 14, 66, 0.72) 0%, rgba(12, 6, 35, 0.84) 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.v2-root .page .copy h3 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: #ffffff;
+}
+
+.v2-root .page .copy a {
+  color: var(--v2-violet-bright);
+}
+
 .v2-display {
   font-size: clamp(2.5rem, 5.2vw, 4.35rem);
   line-height: 1.04;

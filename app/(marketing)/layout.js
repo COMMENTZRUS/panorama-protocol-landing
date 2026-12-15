@@ -1,14 +1,12 @@
-import SiteNav from "../components/SiteNav";
-import SiteFooter from "../components/SiteFooter";
+import "../v2/v2.css";
+import { V2Shell } from "@/components/v2/V2Shell";
 import { MotionEnhancer } from "@/components/marketing/MotionEnhancer";
 
 export default function MarketingLayout({ children }) {
   return (
-    <div className="site-shell">
+    <V2Shell>
       <MotionEnhancer />
-      <SiteNav />
       {children}
-      <SiteFooter />
-    </div>
+    </V2Shell>
   );
 }

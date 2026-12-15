@@ -63,7 +63,7 @@ const USE_CASES: UseCaseItem[] = [
       { label: "Settlement", value: "Solana Mainnet (~400ms)" },
     ],
     cta: { label: "Open Publisher Studio", href: "/saas/publisher" },
-    secondaryCta: { label: "1-Line Embed Docs", href: "/v2/docs#embed-sdk" },
+    secondaryCta: { label: "1-Line Embed Docs", href: "/docs#embed-sdk" },
   },
   {
     id: "ecommerce-advertisers",
@@ -204,8 +204,8 @@ const USE_CASES: UseCaseItem[] = [
       { label: "Auth", value: "Ed25519 SIWS JWT" },
       { label: "Auditability", value: "Full Correlation Lineage" },
     ],
-    cta: { label: "Open API Playground", href: "/v2/docs#api-playground" },
-    secondaryCta: { label: "SIWS Auth Guide", href: "/v2/docs#siws-auth" },
+    cta: { label: "Open API Playground", href: "/docs#api-playground" },
+    secondaryCta: { label: "SIWS Auth Guide", href: "/docs#siws-auth" },
   },
 ];
 

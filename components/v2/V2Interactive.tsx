@@ -241,7 +241,7 @@ const [epochReceiptPda] = PublicKey.findProgramAddressSync(
       >
         <span className="v2-mono">{active.filename} · {active.lang}</span>
         <Link
-          href="/v2/docs"
+          href="/docs"
           style={{ color: "#a78bfa", textDecoration: "none", fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 4 }}
         >
           Open Full Docs <ArrowRight className="w-3.5 h-3.5" />
