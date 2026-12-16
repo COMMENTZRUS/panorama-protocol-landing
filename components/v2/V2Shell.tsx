@@ -276,12 +276,6 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             >
               About
             </Link>
-            <Link
-              href="/ftdp"
-              className={`v2-nav-link ${isActive("/ftdp") ? "v2-nav-link--active" : ""}`}
-            >
-              FTDP
-            </Link>
 
             {/* Solutions Dropdown: For Publishers / Advertisers / UGC Creators / Data Unions */}
             <div style={{ position: "relative" }}>
@@ -496,6 +490,12 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             >
               Developers
             </Link>
+            <Link
+              href="/ftdp"
+              className={`v2-nav-link ${isActive("/ftdp") ? "v2-nav-link--active" : ""}`}
+            >
+              FTDP
+            </Link>
           </nav>
         </div>
 
@@ -565,10 +565,10 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
               {[
                 { href: "/", label: "Home" },
                 { href: "/about", label: "About" },
-                { href: "/ftdp", label: "FTDP" },
                 { href: "/demo", label: "Live Demo" },
                 { href: "/marketplace", label: "Marketplace" },
                 { href: "/docs", label: "Developers" },
+                { href: "/ftdp", label: "FTDP" },
               ].map((item) => (
                 <Link
                   key={item.href}
