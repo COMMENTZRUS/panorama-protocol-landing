@@ -33,7 +33,14 @@ export interface V2AuthOverride {
   onLogout?: (() => void | Promise<void>) | null;
 }
 
-const SOLUTIONS_DROPDOWN = [
+const ABOUT_DROPDOWN = [
+  {
+    href: "/about",
+    label: "🏛️ About Panorama",
+    desc: "Our mission, architecture & transparent ad economics",
+    icon: Layers,
+    accent: "#a78bfa",
+  },
   {
     href: "/for-publishers",
     label: "📰 For Publishers",
@@ -172,7 +179,7 @@ export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
 export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverride | null } = {}) {
   const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openMenu, setOpenMenu] = useState<null | "solutions" | "learn">(null);
+  const [openMenu, setOpenMenu] = useState<null | "about" | "learn">(null);
   const navRef = useRef<HTMLElement | null>(null);
   const [storedAuth, setStoredAuth] = useState<{ authenticated: boolean; role?: string; label?: string } | null>(null);
 
@@ -215,7 +222,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
-  const isSolutionsActive = SOLUTIONS_DROPDOWN.some((item) => isActive(item.href));
+  const isAboutActive = ABOUT_DROPDOWN.some((item) => isActive(item.href));
   const isLearnActive = USE_CASES_DROPDOWN.some((item) => isActive(item.href) && item.href !== "/about" && item.href !== "/ftdp");
 
   const resolvedAuth: V2AuthOverride =
@@ -270,42 +277,35 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
           </Link>
 
           <nav ref={navRef} aria-label="Primary" className="v2-desktop-nav">
-            <Link
-              href="/about"
-              className={`v2-nav-link ${isActive("/about") ? "v2-nav-link--active" : ""}`}
-            >
-              About
-            </Link>
-
-            {/* Solutions Dropdown: For Publishers / Advertisers / UGC Creators / Data Unions */}
+            {/* About Dropdown: About Panorama + For Publishers / Advertisers / UGC Creators / Data Unions */}
             <div style={{ position: "relative" }}>
               <button
                 type="button"
-                aria-expanded={openMenu === "solutions"}
+                aria-expanded={openMenu === "about"}
                 aria-haspopup="menu"
-                onClick={() => setOpenMenu((m) => (m === "solutions" ? null : "solutions"))}
-                className={`v2-nav-link ${isSolutionsActive || openMenu === "solutions" ? "v2-nav-link--active" : ""}`}
+                onClick={() => setOpenMenu((m) => (m === "about" ? null : "about"))}
+                className={`v2-nav-link ${isAboutActive || openMenu === "about" ? "v2-nav-link--active" : ""}`}
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
                   gap: 5,
                   border: "none",
-                  background: isSolutionsActive || openMenu === "solutions" ? undefined : "transparent",
+                  background: isAboutActive || openMenu === "about" ? undefined : "transparent",
                   cursor: "pointer",
                   whiteSpace: "nowrap",
                 }}
               >
-                Solutions
+                About
                 <ChevronDown
                   className="w-3.5 h-3.5"
                   style={{
-                    transform: openMenu === "solutions" ? "rotate(180deg)" : "rotate(0deg)",
+                    transform: openMenu === "about" ? "rotate(180deg)" : "rotate(0deg)",
                     transition: "transform 0.15s ease",
                   }}
                 />
               </button>
 
-              {openMenu === "solutions" ? (
+              {openMenu === "about" ? (
                 <div
                   role="menu"
                   style={{
@@ -325,7 +325,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
                     zIndex: 80,
                   }}
                 >
-                  {SOLUTIONS_DROPDOWN.map((item) => {
+                  {ABOUT_DROPDOWN.map((item) => {
                     const Icon = item.icon;
                     const active = isActive(item.href);
                     return (
@@ -564,7 +564,6 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
               {[
                 { href: "/", label: "Home" },
-                { href: "/about", label: "About" },
                 { href: "/demo", label: "Live Demo" },
                 { href: "/marketplace", label: "Marketplace" },
                 { href: "/docs", label: "Developers" },
@@ -583,10 +582,10 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             </div>
 
             <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 10, fontSize: 10.5, color: "#6ee7b7" }}>
-              Solutions
+              About
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
-              {SOLUTIONS_DROPDOWN.map((item) => (
+              {ABOUT_DROPDOWN.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
