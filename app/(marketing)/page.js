@@ -198,7 +198,7 @@ export default function HomePage() {
               </div>
 
               <h1 className="v2-display">
-                Verifiable Adtech{" "}
+                Open Source Adtech{" "}
                 <span className="v2-gradient-text">with RISC Zero and Solana</span>
               </h1>
 
