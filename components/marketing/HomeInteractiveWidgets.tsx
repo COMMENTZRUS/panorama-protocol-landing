@@ -85,39 +85,31 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
             </PanoramaDisplayAd>
           </div>
 
-          <div className={compact ? "w-full space-y-2 text-xs text-violet-100/90" : "md:col-span-2 space-y-2.5 text-xs text-violet-100/90"}>
-            {!compact ? (
+          {!compact ? (
+            <div className="md:col-span-2 space-y-2.5 text-xs text-violet-100/90">
               <p className="leading-relaxed">
                 Unlike a blind tracking pixel, this banner waits until at least <strong>45%</strong> of the frame stays
                 visible for <strong>750 ms</strong> before issuing a signed impression tied to a{" "}
                 <code>decisionToken</code>.
               </p>
-            ) : null}
-            <div
-              className={
-                compact
-                  ? "w-full rounded-lg border border-violet-400/25 bg-[#0c0524]/85 px-3.5 py-2.5 font-mono text-[11px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
-                  : "rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[11px] space-y-1"
-              }
-            >
-              <div>
-                Status:{" "}
-                <strong className={metrics ? "text-emerald-300" : "text-violet-200"}>
-                  {metrics ? `VERIFIED (${metrics.visiblePercent}% · ${metrics.dwellMs}ms)` : "Hold in view…"}
-                </strong>
+              <div className="rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[11px] space-y-1">
+                <div>
+                  Status:{" "}
+                  <strong className={metrics ? "text-emerald-300" : "text-violet-200"}>
+                    {metrics ? `VERIFIED (${metrics.visiblePercent}% · ${metrics.dwellMs}ms)` : "Hold in view…"}
+                  </strong>
+                </div>
+                <div>PII: 0 fields</div>
+                <div>Guest: VIEWABILITY_V1</div>
               </div>
-              <div>PII: 0 fields</div>
-              <div>Guest: VIEWABILITY_V1</div>
-            </div>
-            {!compact ? (
               <p className="text-[11px] text-violet-300/80">
                 Want to test your own banner, simulate a hidden bot pixel getting rejected, or inspect the raw JSON proof?{" "}
                 <Link href="/demo" className="underline text-violet-200">
                   Open the full interactive sandbox →
                 </Link>
               </p>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
         </div>
       </section>
     </PanoramaAdProvider>
