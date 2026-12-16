@@ -550,7 +550,7 @@ export default function HomePage() {
             </div>
 
             <h2 style={{ fontSize: "clamp(1.9rem, 3.8vw, 3rem)", fontWeight: 800, maxWidth: 760, lineHeight: 1.1 }}>
-              Ready to Plug Into Verifiable Solana Advertising? 🚀
+              Ready to Deploy Proof of Impression on Your Website? 🚀
             </h2>
 
             <p style={{ margin: 0, maxWidth: 620, fontSize: 16, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
