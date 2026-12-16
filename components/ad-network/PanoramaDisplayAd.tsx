@@ -260,16 +260,16 @@ export function PanoramaDisplayAd({
       {/* Top HUD: live viewability meter + status pill */}
       {!hideHeader ? (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/35 px-3.5 py-2 text-[11px]">
-            <span className="inline-flex items-center gap-1.5 text-violet-200">
-              <Eye size={13} aria-hidden />
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-black/35 px-3 py-1.5 text-[10.5px]">
+            <span className="inline-flex items-center gap-1.5 text-violet-200 whitespace-nowrap">
+              <Eye size={12} aria-hidden />
               <span>
                 Visible <strong>{visiblePercent}%</strong>{" "}
                 <span className="text-violet-300/75">(need ≥{thresholdPercent}%)</span>
               </span>
             </span>
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide whitespace-nowrap ${
                 state === "emitted"
                   ? "bg-emerald-500/20 text-emerald-200 border border-emerald-400/40"
                   : state === "error"

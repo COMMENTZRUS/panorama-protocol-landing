@@ -175,17 +175,10 @@ export default function HomePage() {
   return (
     <div>
       {/* HERO SECTION */}
-      <section style={{ paddingTop: 64, paddingBottom: 40 }}>
+      <section style={{ paddingTop: 30, paddingBottom: 24 }}>
         <div className="v2-container">
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(330px, 1fr))",
-              gap: 36,
-              alignItems: "center",
-            }}
-          >
-            <div style={{ display: "grid", gap: 20 }}>
+          <div className="v2-hero-grid">
+            <div style={{ display: "grid", gap: 15 }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 <span className="v2-pill v2-pill--emerald">
                   <span className="v2-live-dot" />
@@ -205,10 +198,10 @@ export default function HomePage() {
               <p
                 style={{
                   margin: 0,
-                  fontSize: 17,
-                  lineHeight: 1.65,
+                  fontSize: 14.5,
+                  lineHeight: 1.6,
                   color: "var(--v2-text-muted)",
-                  maxWidth: 560,
+                  maxWidth: 520,
                 }}
               >
                 Panorama replaces black-box ad-tech with an open protocol where every impression is
@@ -217,14 +210,14 @@ export default function HomePage() {
                 zero personal data on-chain.
               </p>
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 4 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 2 }}>
                 <Link href="/docs" className="v2-btn-primary">
-                  <Terminal className="w-4 h-4" />
+                  <Terminal className="w-3.5 h-3.5" />
                   📚 Read Developer Docs
                 </Link>
                 <Link href="/demo" className="v2-btn-secondary">
                   🧪 Test Your Ad Live
-                  <ArrowUpRight className="w-4 h-4 text-emerald-300" />
+                  <ArrowUpRight className="w-3.5 h-3.5 text-emerald-300" />
                 </Link>
               </div>
 
@@ -232,9 +225,9 @@ export default function HomePage() {
                 style={{
                   display: "flex",
                   flexWrap: "wrap",
-                  gap: 18,
-                  paddingTop: 6,
-                  fontSize: 12.5,
+                  gap: 14,
+                  paddingTop: 2,
+                  fontSize: 11.5,
                   color: "var(--v2-text-dim)",
                 }}
               >

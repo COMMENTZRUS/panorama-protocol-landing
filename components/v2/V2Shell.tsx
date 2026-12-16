@@ -244,41 +244,41 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
       <div
         className="v2-container"
         style={{
-          height: 68,
+          height: 58,
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: 14,
+          gap: 10,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
           <Link
             href="/"
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 10,
+              gap: 8,
               textDecoration: "none",
               color: "#ffffff",
               flexShrink: 0,
             }}
             aria-label="Panorama Protocol Home"
           >
-            <PanoramaLogoMark size={32} />
+            <PanoramaLogoMark size={27} />
             <div style={{ display: "grid", lineHeight: 1.05 }}>
-              <span style={{ fontSize: 17, fontWeight: 800, letterSpacing: "-0.02em", color: "#f5efe2" }}>
+              <span style={{ fontSize: 15.5, fontWeight: 800, letterSpacing: "-0.02em", color: "#f5efe2" }}>
                 Panorama
               </span>
               <span
                 className="v2-mono"
-                style={{ fontSize: 9.5, fontWeight: 600, letterSpacing: "0.22em", color: "#a78bfa" }}
+                style={{ fontSize: 8.5, fontWeight: 600, letterSpacing: "0.2em", color: "#a78bfa" }}
               >
                 PROTOCOL
               </span>
             </div>
           </Link>
 
-          <nav ref={navRef} aria-label="Primary" className="hidden lg:flex items-center gap-0.5">
+          <nav ref={navRef} aria-label="Primary" className="v2-desktop-nav">
             <Link
               href="/about"
               className={`v2-nav-link ${isActive("/about") ? "v2-nav-link--active" : ""}`}
@@ -508,13 +508,13 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
           </nav>
         </div>
 
-        <div className="hidden lg:flex items-center gap-2">
+        <div className="v2-desktop-auth">
           {resolvedAuth.authenticated ? (
             <>
               <Link
                 href={dashboardHref}
                 className="v2-btn-primary"
-                style={{ padding: "8px 14px", fontSize: 13, borderRadius: 9, whiteSpace: "nowrap" }}
+                style={{ padding: "6px 12px", fontSize: 12.5, borderRadius: 8, whiteSpace: "nowrap" }}
                 title={resolvedAuth.displayLabel || "Open Dashboard"}
               >
                 {isActive("/saas") ? shortLabel : "My Dashboard"}
@@ -525,7 +525,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
                   type="button"
                   onClick={() => void resolvedAuth.onLogout?.()}
                   className="v2-btn-secondary"
-                  style={{ padding: "7px 12px", fontSize: 12.5, borderRadius: 9, whiteSpace: "nowrap" }}
+                  style={{ padding: "6px 10px", fontSize: 12, borderRadius: 8, whiteSpace: "nowrap" }}
                 >
                   <LogOut className="w-3.5 h-3.5" />
                   Log out
@@ -534,16 +534,16 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             </>
           ) : (
             <>
-              <Link href="/saas/login" className="v2-nav-link" style={{ fontSize: 13.5 }}>
+              <Link href="/saas/login" className="v2-nav-link" style={{ fontSize: 12.5 }}>
                 Login
               </Link>
               <Link
                 href="/saas/signup"
                 className="v2-btn-primary"
-                style={{ padding: "8px 16px", fontSize: 13.5, borderRadius: 9, whiteSpace: "nowrap" }}
+                style={{ padding: "6px 13px", fontSize: 12.5, borderRadius: 8, whiteSpace: "nowrap" }}
               >
                 Start Today
-                <ArrowUpRight className="w-4 h-4" />
+                <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             </>
           )}
@@ -553,7 +553,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
           aria-label="Toggle navigation menu"
-          className="lg:hidden inline-flex items-center justify-center rounded-lg border border-white/15 bg-white/5 p-2 text-white cursor-pointer"
+          className="v2-mobile-toggle items-center justify-center rounded-lg border border-white/15 bg-white/5 p-2 text-white cursor-pointer"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -561,11 +561,11 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
 
       {mobileOpen ? (
         <div
-          className="lg:hidden border-t border-white/10"
+          className="v2-mobile-drawer border-t border-white/10"
           style={{
             background: "rgba(9, 4, 28, 0.98)",
             padding: "14px 20px 20px",
-            maxHeight: "calc(100vh - 68px)",
+            maxHeight: "calc(100vh - 58px)",
             overflowY: "auto",
           }}
         >

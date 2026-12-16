@@ -47,24 +47,24 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
   return (
     <PanoramaAdProvider config={config}>
       <section
-        className={compact ? "v2-card p-5" : "copy"}
+        className={compact ? "v2-card p-4" : "copy"}
         style={compact ? { margin: 0, borderColor: "rgba(167, 139, 250, 0.28)" } : undefined}
         aria-label="Live Proof of Impression preview"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5 m-0">
-              <Sparkles size={13} aria-hidden /> Live on this page
+            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5 m-0">
+              <Sparkles size={12} aria-hidden /> Live on this page
             </p>
-            <h3 className="mt-0.5 text-base font-bold text-white" style={{ marginBottom: 0 }}>
+            <h3 className="mt-0.5 text-sm font-bold text-white" style={{ marginBottom: 0 }}>
               How Proof of Impression Works
             </h3>
           </div>
         </div>
 
         <div
-          className={compact ? "flex flex-col gap-3.5" : "grid gap-5 md:grid-cols-5 items-center"}
-          style={compact ? { display: "flex", flexDirection: "column", gap: 14 } : undefined}
+          className={compact ? "flex flex-col gap-3" : "grid gap-5 md:grid-cols-5 items-center"}
+          style={compact ? { display: "flex", flexDirection: "column", gap: 12 } : undefined}
         >
           <div className={compact ? "w-full" : "md:col-span-3"}>
             <PanoramaDisplayAd
@@ -86,7 +86,11 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
                   height={250}
                   loading="lazy"
                   decoding="async"
-                  className="mx-auto block w-full max-h-[340px] rounded-lg object-contain shadow-sm"
+                  className={
+                    compact
+                      ? "mx-auto block w-full max-h-[250px] rounded-lg object-contain shadow-sm"
+                      : "mx-auto block w-full max-h-[340px] rounded-lg object-contain shadow-sm"
+                  }
                 />
               </a>
             </PanoramaDisplayAd>
