@@ -252,18 +252,27 @@ export default function HomeContent() {
   );
 
   return (
-    <div className="w-full min-w-0 max-w-full xl:w-[1220px] space-y-6">
-      {/* Vibrant Solana Marketplace Hero */}
-      <div className="rounded-2xl border border-violet-400/35 bg-gradient-to-r from-[#1c0c4a]/95 via-[#13184a]/95 to-[#09243d]/95 p-5 sm:p-6 shadow-2xl shadow-violet-950/50 space-y-4">
+    <div className="w-full min-w-0 max-w-full space-y-6">
+      {/* V2 Obsidian-Indigo Glass Solana Marketplace Hero */}
+      <div
+        className="v2-card space-y-5"
+        style={{
+          padding: "clamp(20px, 3vw, 28px)",
+          borderColor: "rgba(167, 139, 250, 0.32)",
+          background:
+            "radial-gradient(ellipse 75% 85% at 15% 0%, rgba(124, 92, 255, 0.24), rgba(13, 7, 38, 0.94) 68%)",
+        }}
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-              <Sparkles size={12} /> Proof-of-Impression · Solana {solanaCluster}
+          <div className="space-y-2">
+            <div className="v2-pill v2-pill--emerald">
+              <span className="v2-live-dot" />
+              ⚡ Proof-of-Impression · Solana {solanaCluster}
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Panorama Ad &amp; Data Union Marketplace
+            <h1 className="v2-display" style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)" }}>
+              Panorama Ad &amp; <span className="v2-gradient-text">Data Union Marketplace</span> 🛒
             </h1>
-            <p className="text-xs sm:text-sm text-violet-200/90 max-w-3xl">
+            <p className="text-sm text-violet-200/85 max-w-3xl leading-relaxed">
               Explore live partner inventory from{" "}
               <a
                 className="text-emerald-300 font-semibold underline hover:text-emerald-200"
@@ -287,27 +296,29 @@ export default function HomeContent() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[11px] font-mono text-cyan-200 bg-cyan-950/60 border border-cyan-400/35 rounded-full px-3 py-1">
+            <span className="v2-pill v2-mono" style={{ fontSize: 11.5 }}>
               Market: {panoramaMarketProgramId.slice(0, 6)}…{panoramaMarketProgramId.slice(-4)}
             </span>
             <Link
               href="/marketplace/splits"
-              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/20 px-3.5 py-1.5 text-xs font-bold text-emerald-100 hover:bg-emerald-500/35 transition"
+              className="v2-btn-emerald"
+              style={{ padding: "8px 14px", fontSize: 12.5, borderRadius: 999 }}
             >
-              <GitFork size={13} /> 7-Archetype Split Hub
+              <GitFork size={13} /> 🔀 7-Archetype Split Hub
             </Link>
             <Link
               href="/demo"
-              className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/40 bg-violet-500/20 px-3.5 py-1.5 text-xs font-bold text-violet-100 hover:bg-violet-500/35 transition"
+              className="v2-btn-secondary"
+              style={{ padding: "8px 14px", fontSize: 12.5, borderRadius: 999 }}
             >
-              Live Demo <ExternalLink size={12} />
+              🧪 Live Demo <ExternalLink size={12} />
             </Link>
           </div>
         </div>
 
         {lastTxUrl ? (
           <div className="rounded-xl border border-emerald-400/45 bg-emerald-950/45 px-4 py-2.5 text-xs text-emerald-200 flex items-center justify-between">
-            <span>Purchase confirmed on Solana {solanaCluster}</span>
+            <span>✅ Purchase confirmed on Solana {solanaCluster}</span>
             <a
               href={lastTxUrl}
               target="_blank"
@@ -319,12 +330,18 @@ export default function HomeContent() {
           </div>
         ) : null}
 
-        {/* 4 Colorful KPI Cards with Inline SVG Mini-Visuals */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        {/* 4 V2 Glass KPI Cards with Inline SVG Mini-Visuals */}
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+            gap: 12,
+          }}
+        >
           {/* KPI 1: Emerald Sparkline */}
           <div className="rounded-xl border border-emerald-400/30 bg-emerald-950/25 p-3.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-emerald-200/80">Active Campaigns</p>
+              <p className="text-[11px] font-semibold text-emerald-200/80">📈 Active Campaigns</p>
               <p className="text-2xl font-extrabold text-white tabular-nums">42</p>
               <span className="text-[10px] font-mono text-emerald-300">+18.4% 7d verified</span>
             </div>
@@ -340,36 +357,36 @@ export default function HomeContent() {
             </svg>
           </div>
 
-          {/* KPI 2: Cyan Bar Histogram */}
-          <div className="rounded-xl border border-cyan-400/30 bg-cyan-950/25 p-3.5 flex items-center justify-between gap-2">
+          {/* KPI 2: Sky Bar Histogram */}
+          <div className="rounded-xl border border-sky-400/30 bg-sky-950/25 p-3.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-cyan-200/80">Daily Verified Events</p>
+              <p className="text-[11px] font-semibold text-sky-200/80">👁️ Daily Verified Events</p>
               <p className="text-2xl font-extrabold text-white tabular-nums">1.84M</p>
-              <span className="text-[10px] font-mono text-cyan-300">94.2% viewability</span>
+              <span className="text-[10px] font-mono text-sky-300">94.2% viewability</span>
             </div>
             <svg viewBox="0 0 76 40" className="w-20 h-10 shrink-0" aria-hidden="true">
               {[16, 22, 19, 28, 33, 38].map((h, i) => (
-                <rect key={i} x={i * 12 + 2} y={40 - h} width="8" height={h} rx="3" fill={i === 5 ? "#38bdf8" : "rgba(56,189,248,0.5)"} />
+                <rect key={i} x={i * 12 + 2} y={40 - h} width="8" height={h} rx="3" fill={i === 5 ? "#60a5fa" : "rgba(96,165,250,0.48)"} />
               ))}
             </svg>
           </div>
 
-          {/* KPI 3: Fuchsia Latency Wave */}
-          <div className="rounded-xl border border-pink-400/30 bg-pink-950/25 p-3.5 flex items-center justify-between gap-2">
+          {/* KPI 3: Electric Violet Latency Wave */}
+          <div className="rounded-xl border border-violet-400/35 bg-violet-950/30 p-3.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-pink-200/80">Avg Proof Latency</p>
+              <p className="text-[11px] font-semibold text-violet-200/80">🛡️ Avg Proof Latency</p>
               <p className="text-2xl font-extrabold text-white tabular-nums">420 ms</p>
-              <span className="text-[10px] font-mono text-pink-300">RISC Zero receipts</span>
+              <span className="text-[10px] font-mono text-violet-300">RISC Zero receipts</span>
             </div>
             <svg viewBox="0 0 80 40" className="w-20 h-10 shrink-0" aria-hidden="true">
-              <path d="M2,24 L16,24 L24,10 L32,32 L40,18 L50,24 L62,14 L78,22" fill="none" stroke="#f472b6" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M2,24 L16,24 L24,10 L32,32 L40,18 L50,24 L62,14 L78,22" fill="none" stroke="#a78bfa" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
 
           {/* KPI 4: Amber Mini Donut */}
           <div className="rounded-xl border border-amber-400/30 bg-amber-950/25 p-3.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-amber-200/80">SOL Split Vaults</p>
+              <p className="text-[11px] font-semibold text-amber-200/80">🔀 SOL Split Vaults</p>
               <p className="text-2xl font-extrabold text-white tabular-nums">7 Pools</p>
               <span className="text-[10px] font-mono text-amber-300">O(1) u128 · 1 tx</span>
             </div>
@@ -478,11 +495,11 @@ export default function HomeContent() {
       <div className="flex flex-wrap items-center gap-2">
         {(
           [
-            { id: "all", label: "All Offerings", activeCls: "bg-white text-[#140836]" },
-            { id: "comment", label: "Comment Protocol", activeCls: "bg-emerald-400 text-[#051d1a]" },
-            { id: "topnews", label: "TopNews Network", activeCls: "bg-amber-400 text-[#1d0d04]" },
-            { id: "streamy", label: "Streamy OS / CTV", activeCls: "bg-sky-400 text-[#041426]" },
-            { id: "ugc", label: "UGC & dCommerce", activeCls: "bg-pink-400 text-[#22061c]" },
+            { id: "all", label: "✨ All Offerings", activeCls: "bg-white text-[#140836]" },
+            { id: "comment", label: "💬 Comment Protocol", activeCls: "bg-emerald-400 text-[#051d1a]" },
+            { id: "topnews", label: "📰 TopNews Network", activeCls: "bg-amber-400 text-[#1d0d04]" },
+            { id: "streamy", label: "📺 Streamy OS / CTV", activeCls: "bg-sky-400 text-[#041426]" },
+            { id: "ugc", label: "🎬 UGC & dCommerce", activeCls: "bg-violet-400 text-[#14072c]" },
           ] as const
         ).map((tab) => (
           <button
@@ -507,13 +524,19 @@ export default function HomeContent() {
               <div className="pt-2">
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
-                  Comment Protocol &amp; TopNews Partner Catalog
+                  📰 Comment Protocol &amp; TopNews Partner Catalog
                 </h2>
-                <p className="text-xs text-slate-400 mt-1 max-w-3xl">
+                <p className="text-xs text-violet-200/70 mt-1 max-w-3xl">
                   Live partner surfaces with embedded viewability, split ratios, and thread-union telemetry.
                 </p>
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+                  gap: 22,
+                }}
+              >
                 {partnerOffers.map((offer) => {
                   const ring = placement === offer.id;
                   return (
@@ -543,15 +566,21 @@ export default function HomeContent() {
             <>
               <div className="pt-6">
                 <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-pink-400" />
-                  Streamy OS · CTV Quartiles, UGC &amp; dCommerce Demos
+                  <span className="h-2.5 w-2.5 rounded-full bg-violet-400" />
+                  🎬 Streamy OS · CTV Quartiles, UGC &amp; dCommerce Demos
                 </h2>
-                <p className="text-xs text-slate-400 mt-1 max-w-3xl">
+                <p className="text-xs text-violet-200/70 mt-1 max-w-3xl">
                   Interactive demo cohorts showing playback quartiles, creator velocity curves, dCommerce funnels,
                   and live Solana Market program offers.
                 </p>
               </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+                  gap: 22,
+                }}
+              >
                 {streamyUgcAndChainOffers.map((offer) => {
                   const ring = placement === offer.id;
                   return (
