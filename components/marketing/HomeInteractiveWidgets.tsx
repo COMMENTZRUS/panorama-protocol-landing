@@ -47,7 +47,7 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
   return (
     <PanoramaAdProvider config={config}>
       <section
-        className={compact ? "v2-card p-4" : "copy"}
+        className={compact ? "v2-card v2-hero-demo-card p-4" : "copy"}
         style={compact ? { margin: 0, borderColor: "rgba(167, 139, 250, 0.28)" } : undefined}
         aria-label="Live Proof of Impression preview"
       >
