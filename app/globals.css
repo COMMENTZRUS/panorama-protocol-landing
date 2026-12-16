@@ -790,70 +790,84 @@ li {
   }
 }
 
-/* —— Demo page v3 (pipeline-style) —— */
+/* —— Demo page v3 (pipeline-style, calibrated for crisp 100% zoom density) —— */
 .demo-v3-page {
   display: grid;
-  gap: clamp(22px, 3vw, 28px);
+  gap: 16px;
   min-width: 0;
-  max-width: 100%;
+  width: 100%;
+  max-width: 780px;
+  margin-left: auto;
+  margin-right: auto;
+  padding: 18px 14px 36px;
+  box-sizing: border-box;
+  font-size: 0.84rem;
 }
 
 .demo-v3-page .hero {
-  margin-bottom: 6px;
-  padding-left: clamp(18px, 4.5vw, 32px);
-  padding-right: clamp(18px, 4.5vw, 32px);
+  margin-bottom: 2px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 .demo-v3-page .hero .eyebrow {
-  font-size: 0.78rem;
+  font-size: 0.68rem;
+  margin-bottom: 4px;
 }
 
 .demo-v3-page .hero h1 {
-  font-size: clamp(1.65rem, 4vw, 2.3rem);
+  font-size: clamp(1.3rem, 2.6vw, 1.72rem);
   text-transform: uppercase;
+  line-height: 1.15;
+  margin-bottom: 6px;
 }
 
 .demo-v3-page .hero h2 {
-  font-size: clamp(0.95rem, 1.7vw, 1.15rem);
-  max-width: 860px;
+  font-size: clamp(0.8rem, 1.25vw, 0.92rem);
+  max-width: 660px;
+  line-height: 1.5;
 }
 
-/* Demo /demo — comfortable horizontal inset so copy never kisses the card edge */
+/* Demo /demo — compact proportional inset across all cards */
 .demo-v3-section-pad {
-  padding-left: clamp(18px, 4.5vw, 32px);
-  padding-right: clamp(18px, 4.5vw, 32px);
+  padding: 16px 20px;
+  max-width: 100% !important;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .demo-v3-live-ad-card {
   box-sizing: border-box;
   width: 100%;
-  max-width: min(56rem, calc(100vw - clamp(24px, 6vw, 48px)));
-  margin-top: 4px;
-  margin-bottom: 4px;
+  max-width: 100%;
+  margin-top: 2px;
+  margin-bottom: 2px;
   margin-left: auto;
   margin-right: auto;
-  border: 1px solid rgba(227, 211, 255, 0.28);
-  border-radius: 16px;
+  border: 1px solid rgba(227, 211, 255, 0.26);
+  border-radius: 13px;
   background: linear-gradient(165deg, rgba(20, 8, 63, 0.58), rgba(8, 4, 34, 0.78));
-  padding: clamp(22px, 3.4vw, 32px) clamp(22px, 3.8vw, 36px) clamp(26px, 3.6vw, 34px);
+  padding: 16px 20px 18px;
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.04),
-    0 12px 40px rgba(0, 0, 0, 0.28);
+    0 10px 30px rgba(0, 0, 0, 0.28);
 }
 
 .demo-v3-live-ad__title {
-  margin: 0 0 12px;
-  font-size: clamp(1.08rem, 2.1vw, 1.28rem);
+  margin: 0 0 3px;
+  font-size: clamp(0.95rem, 1.5vw, 1.08rem);
   color: #f2e8ff;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.02em;
 }
 
 .demo-filmreel {
   width: 100%;
   max-width: 100%;
   position: relative;
-  border-radius: 14px;
-  padding: 18px 14px;
+  border-radius: 11px;
+  padding: 13px 10px;
   box-sizing: border-box;
   display: flex;
   justify-content: center;
@@ -878,61 +892,61 @@ li {
 .demo-filmreel--horizontal::after {
   content: "";
   position: absolute;
-  left: 10px;
-  right: 10px;
-  height: 8px;
+  left: 8px;
+  right: 8px;
+  height: 6px;
   pointer-events: none;
   z-index: 2;
   background-image: repeating-linear-gradient(
     90deg,
     transparent 0px,
-    transparent 10px,
-    rgba(6, 2, 16, 0.82) 10px,
-    rgba(6, 2, 16, 0.82) 19px
+    transparent 8px,
+    rgba(6, 2, 16, 0.82) 8px,
+    rgba(6, 2, 16, 0.82) 15px
   );
   border-radius: 2px;
 }
 
 .demo-filmreel--horizontal::before {
-  top: 5px;
+  top: 3.5px;
 }
 
 .demo-filmreel--horizontal::after {
-  bottom: 5px;
+  bottom: 3.5px;
 }
 
 .demo-filmreel--vertical {
-  max-width: 540px;
+  max-width: 390px;
   margin-left: auto;
   margin-right: auto;
-  padding: 18px 30px;
+  padding: 13px 24px;
 }
 
 .demo-filmreel--vertical::before,
 .demo-filmreel--vertical::after {
   content: "";
   position: absolute;
-  top: 10px;
-  bottom: 10px;
-  width: 10px;
+  top: 8px;
+  bottom: 8px;
+  width: 7px;
   pointer-events: none;
   z-index: 2;
   background-image: repeating-linear-gradient(
     180deg,
     transparent 0px,
-    transparent 10px,
-    rgba(6, 2, 16, 0.82) 10px,
-    rgba(6, 2, 16, 0.82) 19px
+    transparent 8px,
+    rgba(6, 2, 16, 0.82) 8px,
+    rgba(6, 2, 16, 0.82) 15px
   );
   border-radius: 2px;
 }
 
 .demo-filmreel--vertical::before {
-  left: 10px;
+  left: 8px;
 }
 
 .demo-filmreel--vertical::after {
-  right: 10px;
+  right: 8px;
 }
 
 .demo-filmreel--none {
@@ -940,15 +954,15 @@ li {
   background-image: none;
   border: 0;
   box-shadow: none;
-  padding: 4px 0;
+  padding: 2px 0;
 }
 
 .demo-filmreel-track {
   width: 100%;
-  max-width: 1180px;
+  max-width: 100%;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
   align-items: stretch;
   position: relative;
   z-index: 3;
@@ -958,17 +972,17 @@ li {
 
 .demo-filmreel--vertical .demo-filmreel-track {
   grid-template-columns: minmax(0, 1fr);
-  max-width: 420px;
-  gap: 10px;
+  max-width: 310px;
+  gap: 8px;
 }
 
 .demo-filmreel-slot {
   border: 1px solid rgba(151, 134, 214, 0.35);
-  border-radius: 8px;
+  border-radius: 7px;
   overflow: hidden;
   background: #ffffff;
-  height: 176px;
-  min-height: 176px;
+  height: 128px;
+  min-height: 128px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -978,7 +992,7 @@ li {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 10px;
+  padding: 5px 8px;
   background: #ffffff;
   transition: transform 140ms ease, border-color 140ms ease;
 }
@@ -991,7 +1005,7 @@ li {
 .demo-filmreel-slot--side img {
   width: 100%;
   height: 100%;
-  max-height: 162px;
+  max-height: 116px;
   object-fit: contain;
   border-radius: 4px;
   display: block;
@@ -999,8 +1013,8 @@ li {
 
 .demo-filmreel-slot--center {
   padding: 0;
-  height: 176px;
-  min-height: 176px;
+  height: 128px;
+  min-height: 128px;
   display: flex;
   align-items: stretch;
   justify-content: center;
@@ -1028,7 +1042,7 @@ li {
 }
 
 .demo-filmreel-slot--center .panorama-ad-display [data-panorama-body="true"] {
-  padding: 6px 10px !important;
+  padding: 5px 8px !important;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1051,10 +1065,99 @@ li {
 .demo-filmreel-slot--center .panorama-ad-display img {
   width: 100%;
   height: 100%;
-  max-height: 162px;
+  max-height: 116px;
   object-fit: contain;
   border-radius: 4px !important;
   background: #ffffff !important;
+}
+
+/* Uniform 70%-zoom-matched density for all secondary cards/tables on /demo */
+.demo-v3-page .demo-analytics {
+  max-width: 100% !important;
+  padding: 16px 20px;
+  border-radius: 13px;
+}
+
+.demo-v3-page .demo-analytics__title {
+  font-size: 0.96rem;
+}
+
+.demo-v3-page .demo-analytics__subtitle {
+  font-size: 0.74rem;
+}
+
+.demo-v3-page .demo-analytics__stat {
+  padding: 10px 12px;
+}
+
+.demo-v3-page .demo-analytics__stat-value {
+  font-size: 1.15rem;
+}
+
+.demo-v3-page .demo-analytics__table th,
+.demo-v3-page .demo-analytics__table td {
+  padding: 6px 8px;
+  font-size: 0.74rem;
+}
+
+.demo-v3-page .demo-v3-compare__title {
+  font-size: 0.98rem;
+  margin-bottom: 6px;
+}
+
+.demo-v3-page .demo-v3-compare-table th,
+.demo-v3-page .demo-v3-compare-table td {
+  padding: 8px 10px;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+.demo-v3-page .demo-partner-card {
+  padding: 14px 16px;
+}
+
+.demo-v3-page .demo-partner-card h3 {
+  font-size: 0.9rem;
+}
+
+.demo-v3-page .demo-partner-card p,
+.demo-v3-page .demo-partner-card__meta,
+.demo-v3-page .demo-partner-card__actions a {
+  font-size: 0.75rem;
+}
+
+.demo-v3-page .demo-v3-stage {
+  max-width: 100% !important;
+  padding: 16px 18px;
+  margin-top: 8px;
+}
+
+.demo-v3-page .demo-v3-segment {
+  padding: 12px 10px;
+}
+
+.demo-v3-page .demo-v3-segment h3 {
+  font-size: 0.82rem;
+}
+
+.demo-v3-page .demo-v3-segment p {
+  font-size: 0.72rem;
+  line-height: 1.4;
+}
+
+.demo-v3-page .demo-v3-trustline {
+  font-size: 0.74rem;
+  padding: 8px 12px;
+}
+
+.demo-v3-page .cta {
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.demo-v3-page .cta a {
+  padding: 8px 14px;
+  font-size: 0.78rem;
 }
 
 /* Single-unit optional film reel frame wrappers for PanoramaDisplayAd */

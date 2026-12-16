@@ -451,13 +451,13 @@ export default function DemoLivePage() {
 
       {/* Bring Your Own Ad (BYOA) Upload Panel */}
       <section
-        className="copy demo-v3-section-pad mx-auto max-w-4xl"
+        className="copy demo-v3-section-pad mx-auto w-full"
         aria-label="Upload your own ad to test"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
           <div>
-            <h2 className="text-lg font-semibold text-[#f2e8ff]">Test your own ad (runs 100% in your browser)</h2>
-            <p className="text-xs text-violet-200/80">
+            <h2 className="text-[15px] font-semibold text-[#f2e8ff]">Test your own ad (runs 100% in your browser)</h2>
+            <p className="text-[11px] text-violet-200/80">
               Drop a PNG, JPG, WebP (≤ 2 MB) or MP4/WebM clip (≤ 10 MB). Your file never leaves your device—we compute
               its SHA-256 hash locally and bind it straight into the Proof of Impression receipt below.
             </p>
@@ -466,15 +466,15 @@ export default function DemoLivePage() {
             <button
               type="button"
               onClick={clearCustomCreative}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/40 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-100 hover:bg-rose-500/25 cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-semibold text-rose-100 hover:bg-rose-500/25 cursor-pointer"
             >
-              <Trash2 size={13} aria-hidden />
+              <Trash2 size={12} aria-hidden />
               Back to default ad
             </button>
           ) : null}
         </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2">
           <div
             onDragOver={(e) => {
               e.preventDefault();
@@ -487,17 +487,17 @@ export default function DemoLivePage() {
               const file = e.dataTransfer.files?.[0] ?? null;
               void handleFile(file);
             }}
-            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition ${
+            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-3.5 text-center transition ${
               isDragging
                 ? "border-violet-300 bg-violet-500/20"
                 : "border-violet-400/35 bg-black/25 hover:border-violet-300/60"
             }`}
           >
-            <Upload size={22} className="mb-2 text-violet-300" aria-hidden />
-            <p className="text-sm font-medium text-violet-100">
+            <Upload size={18} className="mb-1.5 text-violet-300" aria-hidden />
+            <p className="text-xs font-medium text-violet-100">
               {customCreative ? `Loaded: ${customCreative.fileName}` : "Drag & drop your banner or video here"}
             </p>
-            <p className="mt-1 text-xs text-violet-300/80">
+            <p className="mt-1 text-[11px] text-violet-300/80">
               {customCreative
                 ? `${(customCreative.sizeBytes / 1024).toFixed(1)} KB · sha256:${customCreative.sha256.slice(0, 14)}…`
                 : "PNG, JPG, WebP (max 2 MB) or MP4, WebM (max 10 MB) · SVG blocked for safety"}
@@ -585,62 +585,62 @@ export default function DemoLivePage() {
 
       <PanoramaAdProvider config={config}>
         <section className="copy demo-v3-live-ad-card" aria-label="Live display ad demo">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
               <h2 className="demo-v3-live-ad__title">Live verifiable unit</h2>
-              <p className="text-xs text-violet-200/85">
+              <p className="text-[11px] text-violet-200/85 m-0">
                 Watch the visibility % meter and 750 ms dwell bar fill up—or scroll away early to see it cancel.
               </p>
             </div>
             {/* Publisher Context Switcher */}
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Publisher preview layout">
+            <div className="flex flex-wrap gap-1" role="group" aria-label="Publisher preview layout">
               <button
                 type="button"
                 onClick={() => setPublisherFrame("showcase")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold cursor-pointer transition ${
                   publisherFrame === "showcase"
                     ? "bg-violet-400 text-[#14072c]"
                     : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
                 }`}
               >
-                <Film size={13} aria-hidden /> Showcase
+                <Film size={11} aria-hidden /> Showcase
               </button>
               <button
                 type="button"
                 onClick={() => setPublisherFrame("news")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold cursor-pointer transition ${
                   publisherFrame === "news"
                     ? "bg-violet-400 text-[#14072c]"
                     : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
                 }`}
               >
-                <Newspaper size={13} aria-hidden /> News Article
+                <Newspaper size={11} aria-hidden /> News Article
               </button>
               <button
                 type="button"
                 onClick={() => setPublisherFrame("stars")}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold cursor-pointer transition ${
+                className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold cursor-pointer transition ${
                   publisherFrame === "stars"
                     ? "bg-violet-400 text-[#14072c]"
                     : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
                 }`}
               >
-                <Sparkles size={13} aria-hidden /> Starfield Hero
+                <Sparkles size={11} aria-hidden /> Starfield Hero
               </button>
             </div>
           </div>
 
           {/* Demo controls + Film Reel style selector + Bot fraud simulator button */}
-          <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-3 text-sm border-y border-white/10 py-3">
-            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Display film reel style">
-              <span className="text-xs font-medium text-violet-300/90 mr-1">Ad frame:</span>
+          <div className="mb-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-[11px] border-y border-white/10 py-2">
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Display film reel style">
+              <span className="text-[11px] font-medium text-violet-300/90 mr-0.5">Ad frame:</span>
               {FILM_REEL_OPTIONS.map((opt) => (
                 <button
                   key={opt.value}
                   type="button"
                   onClick={() => setFilmReel(opt.value)}
                   title={opt.description}
-                  className={`rounded-lg px-2.5 py-1 text-xs font-semibold cursor-pointer transition ${
+                  className={`rounded-md px-2 py-0.5 text-[11px] font-semibold cursor-pointer transition ${
                     filmReel === opt.value
                       ? "bg-emerald-400 text-[#0c1a14]"
                       : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
@@ -650,21 +650,21 @@ export default function DemoLivePage() {
                 </button>
               ))}
             </div>
-            <label className="flex cursor-pointer items-center gap-2 text-[#e6dbf5]">
+            <label className="flex cursor-pointer items-center gap-1.5 text-[#e6dbf5] text-[11px]">
               <input
                 type="checkbox"
                 checked={consentGranted}
                 onChange={(e) => setConsentGranted(e.target.checked)}
-                className="h-4 w-4 rounded border-violet-400/50"
+                className="h-3.5 w-3.5 rounded border-violet-400/50"
               />
               Allow measurement
             </label>
-            <label className="flex items-center gap-2 text-[#e6dbf5]">
+            <label className="flex items-center gap-1.5 text-[#e6dbf5] text-[11px]">
               <span className="text-violet-300/90">RISC Zero</span>
               <select
                 value={riscZeroMode}
                 onChange={(e) => setRiscZeroMode(e.target.value as "sim" | "exec")}
-                className="rounded-md border border-violet-400/40 bg-[#1a0d45] px-2 py-1 text-violet-100"
+                className="rounded-md border border-violet-400/40 bg-[#1a0d45] px-2 py-0.5 text-[11px] text-violet-100"
               >
                 <option value="sim">sim — preview journal digest here</option>
                 <option value="exec">exec — server-side prover service</option>
@@ -673,44 +673,44 @@ export default function DemoLivePage() {
             <button
               type="button"
               onClick={triggerBotSimulation}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-rose-400/45 bg-rose-500/15 px-3 py-1 text-xs font-semibold text-rose-100 hover:bg-rose-500/25 transition cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-md border border-rose-400/45 bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-100 hover:bg-rose-500/25 transition cursor-pointer"
             >
-              <Bot size={14} aria-hidden />
+              <Bot size={12} aria-hidden />
               Simulate bot / hidden pixel (0 ms)
             </button>
-            <Link className="text-violet-300 underline text-xs ml-auto" href="/ad-network">
+            <Link className="text-violet-300 underline text-[11px] ml-auto" href="/ad-network">
               All 4 ad formats →
             </Link>
           </div>
 
           {/* Publisher Frame Wrapper */}
-          <div className="mx-auto flex w-full flex-col items-center gap-6">
+          <div className="mx-auto flex w-full flex-col items-center gap-4">
             {publisherFrame === "showcase" ? (
               customCreative ? (
-                <div className={`w-full mx-auto ${displaySize === "728x90" ? "max-w-2xl" : "max-w-md"}`}>
+                <div className={`w-full mx-auto ${displaySize === "728x90" ? "max-w-xl" : "max-w-sm"}`}>
                   {renderAdSlot()}
                 </div>
               ) : (
-                <div className="w-full space-y-2.5">
+                <div className="w-full space-y-2">
                   {/* External Proof-of-Impression HUD covering all 3 ads in the film reel */}
-                  <div className="demo-filmreel-poi-bar overflow-hidden rounded-xl border border-violet-300/25 bg-[#12082d]/90">
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 text-[11px]">
-                      <div className="flex flex-wrap items-center gap-3">
-                        <span className="inline-flex items-center gap-1.5 text-violet-100">
-                          <Eye size={13} className="text-violet-300" aria-hidden />
+                  <div className="demo-filmreel-poi-bar overflow-hidden rounded-lg border border-violet-300/25 bg-[#12082d]/90">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 px-2.5 py-1.5 text-[10px]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1 text-violet-100">
+                          <Eye size={11} className="text-violet-300" aria-hidden />
                           <span>
                             Visible <strong>{consentGranted ? reelStatus.visiblePercent : 0}%</strong>{" "}
                             <span className="text-violet-300/75">(need ≥{reelStatus.thresholdPercent}%)</span>
                           </span>
                         </span>
-                        <div className="hidden sm:flex items-center gap-1.5 text-[10px]">
+                        <div className="hidden sm:flex items-center gap-1 text-[9.5px]">
                           {["Denizen", "Crypto · Ostium", "Degen"].map((slotName) => {
                             const verified = consentGranted && (reelStatus.state === "emitted" || reelStatus.state === "error");
                             const watching = consentGranted && reelStatus.state === "watching";
                             return (
                               <span
                                 key={slotName}
-                                className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-medium ${
+                                className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-medium ${
                                   verified
                                     ? "border-emerald-400/35 bg-emerald-500/12 text-emerald-200"
                                     : watching
@@ -731,21 +731,21 @@ export default function DemoLivePage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         {consentGranted &&
                         (reelStatus.state === "emitted" || reelStatus.state === "error" || reelStatus.state === "cancelled") ? (
                           <button
                             type="button"
                             onClick={() => setReelReplayNonce((n) => n + 1)}
-                            className="inline-flex items-center gap-1 rounded-md border border-violet-400/40 bg-violet-500/15 px-2 py-0.5 text-[10px] font-semibold text-violet-100 hover:bg-violet-500/30 transition cursor-pointer"
+                            className="inline-flex items-center gap-1 rounded border border-violet-400/40 bg-violet-500/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-violet-100 hover:bg-violet-500/30 transition cursor-pointer"
                           >
-                            <RotateCcw size={10} aria-hidden />
+                            <RotateCcw size={9} aria-hidden />
                             Replay 3-ad check
                           </button>
                         ) : null}
 
                         <span
-                          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide ${
                             !consentGranted
                               ? "border border-amber-400/40 bg-amber-500/20 text-amber-200"
                               : reelStatus.state === "emitted"
@@ -1083,17 +1083,17 @@ export default function DemoLivePage() {
 
       <section
         id="splitter-demo"
-        className="mx-auto mt-12 max-w-5xl px-4"
+        className="mx-auto mt-6 w-full px-1"
         aria-label="Real-time Solana revenue splitter visual demo"
       >
-        <div className="mb-4 text-center space-y-1.5">
-          <p className="text-xs font-bold uppercase tracking-widest text-emerald-300">
+        <div className="mb-3 text-center space-y-1">
+          <p className="text-[10.5px] font-bold uppercase tracking-widest text-emerald-300">
             Live Settlement &amp; Payout Demo
           </p>
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#f2e8ff]">
+          <h2 className="text-lg sm:text-xl font-bold text-[#f2e8ff]">
             Watch verified ad revenue split in real time on Solana
           </h2>
-          <p className="mx-auto max-w-2xl text-sm text-violet-200/85">
+          <p className="mx-auto max-w-xl text-xs text-violet-200/85">
             Switch across all 7 Panorama splitter archetypes below—drop live SOL/USDC settlement batches, watch the{" "}
             <code>O(1)</code> fixed-point accumulator update the pie chart and revenue pipes, test referral expiry, or
             claim Zero-PII Merkle proofs.
