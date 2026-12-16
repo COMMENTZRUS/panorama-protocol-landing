@@ -175,17 +175,17 @@ export default function HomePage() {
   return (
     <div>
       {/* HERO SECTION */}
-      <section style={{ paddingTop: 30, paddingBottom: 24 }}>
+      <section className="v2-hero-section">
         <div className="v2-container">
           <div className="v2-hero-grid">
-            <div style={{ display: "grid", gap: 15 }}>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <div className="v2-hero-copy">
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>
                 <span className="v2-pill v2-pill--emerald">
                   <span className="v2-live-dot" />
                   ⚡ Live on Solana Mainnet-Beta
                 </span>
                 <span className="v2-pill">
-                  <ShieldCheck className="w-3.5 h-3.5 text-violet-300" />
+                  <ShieldCheck className="w-3 h-3 text-violet-300" />
                   ✅ Post-Audit Verified · Dec 2026
                 </span>
               </div>
@@ -195,22 +195,14 @@ export default function HomePage() {
                 <span className="v2-gradient-text">with RISC Zero and Solana</span>
               </h1>
 
-              <p
-                style={{
-                  margin: 0,
-                  fontSize: 14.5,
-                  lineHeight: 1.6,
-                  color: "var(--v2-text-muted)",
-                  maxWidth: 520,
-                }}
-              >
+              <p className="v2-hero-sub">
                 Panorama replaces black-box ad-tech with an open protocol where every impression is
                 cryptographically proven via <strong style={{ color: "#ffffff" }}>RISC Zero</strong> and settled
                 transparently through <strong style={{ color: "#ffffff" }}>O(1) Solana split vaults</strong> — with
                 zero personal data on-chain.
               </p>
 
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 2 }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, paddingTop: 2 }}>
                 <Link href="/docs" className="v2-btn-primary">
                   <Terminal className="w-3.5 h-3.5" />
                   📚 Read Developer Docs
@@ -221,16 +213,7 @@ export default function HomePage() {
                 </Link>
               </div>
 
-              <div
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 14,
-                  paddingTop: 2,
-                  fontSize: 11.5,
-                  color: "var(--v2-text-dim)",
-                }}
-              >
+              <div className="v2-hero-checks">
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
                   <Check className="w-3.5 h-3.5 text-emerald-400" /> 🔓 100% Permissionless
                 </span>

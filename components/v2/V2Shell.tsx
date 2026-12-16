@@ -241,37 +241,28 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
 
   return (
     <header className="v2-header">
-      <div
-        className="v2-container"
-        style={{
-          height: 58,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 10,
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: 12, minWidth: 0 }}>
+      <div className="v2-container v2-header-inner">
+        <div className="v2-header-left">
           <Link
             href="/"
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 8,
+              gap: 7,
               textDecoration: "none",
               color: "#ffffff",
               flexShrink: 0,
             }}
             aria-label="Panorama Protocol Home"
           >
-            <PanoramaLogoMark size={27} />
+            <PanoramaLogoMark size={25} />
             <div style={{ display: "grid", lineHeight: 1.05 }}>
-              <span style={{ fontSize: 15.5, fontWeight: 800, letterSpacing: "-0.02em", color: "#f5efe2" }}>
+              <span style={{ fontSize: 14.5, fontWeight: 800, letterSpacing: "-0.02em", color: "#f5efe2" }}>
                 Panorama
               </span>
               <span
                 className="v2-mono"
-                style={{ fontSize: 8.5, fontWeight: 600, letterSpacing: "0.2em", color: "#a78bfa" }}
+                style={{ fontSize: 8, fontWeight: 600, letterSpacing: "0.2em", color: "#a78bfa" }}
               >
                 PROTOCOL
               </span>

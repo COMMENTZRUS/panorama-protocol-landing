@@ -71,6 +71,21 @@
   -webkit-backdrop-filter: blur(16px);
 }
 
+.v2-header-inner {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.v2-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
 .v2-desktop-nav {
   display: flex;
   align-items: center;
@@ -89,7 +104,7 @@
   display: none;
 }
 
-@media (max-width: 840px) {
+@media (max-width: 680px) {
   .v2-desktop-nav,
   .v2-desktop-auth {
     display: none;
@@ -102,17 +117,138 @@
   }
 }
 
+.v2-hero-section {
+  padding-top: 30px;
+  padding-bottom: 24px;
+}
+
 .v2-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
   gap: 28px;
   align-items: center;
 }
 
-@media (max-width: 780px) {
+.v2-hero-copy {
+  display: grid;
+  gap: 15px;
+}
+
+.v2-hero-sub {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--v2-text-muted);
+  max-width: 520px;
+}
+
+.v2-hero-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  padding-top: 2px;
+  font-size: 11.5px;
+  color: var(--v2-text-dim);
+}
+
+/* Compact laptop / DPI-scaled 100%-zoom calibration (681px–1040px CSS viewports) */
+@media (max-width: 1040px) {
+  .v2-container {
+    padding-inline: 14px;
+  }
+  .v2-header-inner {
+    height: 50px;
+    gap: 6px;
+  }
+  .v2-header-left {
+    gap: 8px;
+  }
+  .v2-nav-link {
+    font-size: 11px !important;
+    padding: 4px 5px !important;
+  }
+  .v2-desktop-auth {
+    gap: 5px;
+  }
+  .v2-desktop-auth .v2-btn-primary,
+  .v2-desktop-auth .v2-btn-secondary {
+    font-size: 11px !important;
+    padding: 5px 9px !important;
+    border-radius: 7px !important;
+  }
+  .v2-hero-section {
+    padding-top: 20px;
+    padding-bottom: 18px;
+  }
+  .v2-hero-grid {
+    gap: 20px;
+  }
+  .v2-hero-copy {
+    gap: 11px;
+  }
+  .v2-display {
+    font-size: clamp(1.75rem, 3.7vw, 2.55rem) !important;
+    line-height: 1.06 !important;
+  }
+  .v2-hero-sub {
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+  .v2-hero-checks {
+    font-size: 10.5px;
+    gap: 10px;
+  }
+  .v2-pill {
+    font-size: 10px !important;
+    padding: 3px 8px !important;
+    gap: 5px !important;
+  }
+  .v2-btn-primary,
+  .v2-btn-emerald,
+  .v2-btn-secondary {
+    font-size: 11.5px !important;
+    padding: 7px 12px !important;
+    border-radius: 8px !important;
+  }
+}
+
+@media (max-width: 680px) {
   .v2-hero-grid {
     grid-template-columns: 1fr;
-    gap: 22px;
+    gap: 20px;
+  }
+}
+
+/* Hero Live Proof-of-Impression compact card proportionality */
+.v2-hero-demo-card .panorama-frame {
+  max-width: 100% !important;
+}
+
+.v2-hero-demo-card .panorama-ad-display [data-panorama-body="true"] {
+  padding: 10px 12px !important;
+}
+
+.v2-hero-demo-card .panorama-ad-display img {
+  width: 100% !important;
+  height: auto !important;
+  max-height: 270px !important;
+  object-fit: contain !important;
+}
+
+@media (max-width: 1040px) {
+  .v2-hero-demo-card {
+    padding: 12px !important;
+  }
+  .v2-hero-demo-card .panorama-ad-display [data-panorama-body="true"] {
+    padding: 8px 10px !important;
+  }
+  .v2-hero-demo-card .panorama-ad-display img {
+    max-height: 215px !important;
+  }
+  .v2-hero-demo-card .panorama-ad-display > div:first-of-type,
+  .v2-hero-demo-card .panorama-ad-display > div:last-of-type {
+    padding: 5px 9px !important;
+    font-size: 9.5px !important;
   }
 }
 
