@@ -106,58 +106,21 @@ export const PANORAMAAvatarIcon = ({
       <svg
         width={width}
         height={height}
-        viewBox="0 0 100 100"
+        viewBox="26 0 126 178"
         xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
       >
-        <g>
-          <title>Layer 1</title>
-          {gradient && (
-            <defs>
-              <linearGradient
-                id="grad1"
-                gradientUnits="userSpaceOnUse"
-                x1="100"
-                y1="55"
-                x2="0"
-                y2="2"
-              >
-                <stop
-                  offset="0%"
-                  style={{ stopColor: gradients[gradient].main }}
-                />
-                <stop
-                  offset="100%"
-                  style={{ stopColor: gradients[gradient].state }}
-                />
-              </linearGradient>
-            </defs>
-          )}
-
-          <polyline
-            stroke={gradient ? "url(#grad1)" : color || "white"}
-            strokeWidth="8"
-            fill="none"
-            // fill="url(#grad1)"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-            // 100,${mid}
-            points={`
-
-           8,54
-           20,${mid - amp}
-           30,${mid}
-           40,${mid + amp}
-           50,${mid}
-           60,${mid - amp}
-           70,${mid}
-           80,${mid + amp}
-           90,46
-
-
-
-           `}
-            //  900,${mid}
-          />
+        <defs>
+          <linearGradient id="panoramaAvatarGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="65%" stopColor="#E4DCFF" />
+            <stop offset="100%" stopColor="#A78BFA" />
+          </linearGradient>
+        </defs>
+        <g fill={color || "url(#panoramaAvatarGrad)"} fillRule="evenodd" transform="rotate(90 88 88)">
+          <path d="M28 35 L78 35 L120 108 L104 136 L62 63 L12 63 Z" />
+          <path d="M77 107 L160 107 L175 134 L62 134 L45 104 Z" />
+          <path d="M30 63 L46 91 L17 141 L1 112 Z" />
         </g>
       </svg>
     </MDAvatar>

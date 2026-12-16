@@ -112,26 +112,71 @@ export default function Header() {
     }
   }, [publicKey, address, resolveDeploymentId]);
 
+  const marketTabs = [
+    { href: "/marketplace", label: "🛒 Exchange", exact: true },
+    { href: "/marketplace/splits", label: "🔀 Split Pools", exact: false },
+    { href: "/marketplace/self-serve", label: "🚀 Self-Serve", exact: false },
+    { href: "/marketplace/protocol-status", label: "📡 Status", exact: false },
+    ...(isConnected
+      ? [
+          { href: "/marketplace/offers", label: "📋 My Offers", exact: false },
+          { href: "/marketplace/purchases", label: "📦 Purchases", exact: false },
+        ]
+      : []),
+  ];
+
   return (
-    <header className="sticky top-0 z-50 w-full flex justify-between items-center bg-main_background/[.50] backdrop-blur transition-colors duration-500 border-b border-slate-300/10 py-5 px-10">
-      <Box display="flex" alignItems="center">
-        <Link
-          href="/marketplace"
-          style={{
-            color: "#f4ecd8",
-            fontWeight: 700,
-            fontSize: "1.05rem",
-            textDecoration: "none",
-            letterSpacing: "0.02em",
-          }}
-        >
-          Panorama Protocol
-        </Link>
-      </Box>
-      <Box display="flex" alignItems="center">
-        <ConnectWalletBtn />
-        {isConnected && <NavMenu />}
-      </Box>
-    </header>
+    <div
+      className="w-full border-b"
+      style={{
+        borderColor: "rgba(167, 139, 250, 0.16)",
+        background: "rgba(10, 5, 30, 0.78)",
+        backdropFilter: "blur(14px)",
+      }}
+    >
+      <div
+        className="v2-container"
+        style={{
+          paddingBlock: 10,
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 12,
+        }}
+      >
+        <nav aria-label="Marketplace sections" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6 }}>
+          {marketTabs.map((tab) => {
+            const active = tab.exact
+              ? pathname === tab.href
+              : pathname === tab.href || pathname?.startsWith(`${tab.href}/`);
+            return (
+              <Link
+                key={tab.href}
+                href={tab.href}
+                style={{
+                  borderRadius: 999,
+                  padding: "6px 13px",
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  border: active ? "1px solid rgba(52, 211, 153, 0.55)" : "1px solid rgba(243, 235, 221, 0.12)",
+                  background: active ? "rgba(16, 185, 129, 0.16)" : "rgba(19, 10, 52, 0.65)",
+                  color: active ? "#6ee7b7" : "#dcd4f4",
+                  transition: "all 0.15s ease",
+                }}
+              >
+                {tab.label}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <Box display="flex" alignItems="center">
+          <ConnectWalletBtn />
+          {isConnected && <NavMenu />}
+        </Box>
+      </div>
+    </div>
   );
 }
