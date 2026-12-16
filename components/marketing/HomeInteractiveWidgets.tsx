@@ -69,8 +69,11 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
           </Link>
         </div>
 
-        <div className={compact ? "grid gap-3.5" : "grid gap-5 md:grid-cols-5 items-center"}>
-          <div className={compact ? "" : "md:col-span-3"}>
+        <div
+          className={compact ? "flex flex-col gap-3.5" : "grid gap-5 md:grid-cols-5 items-center"}
+          style={compact ? { display: "flex", flexDirection: "column", gap: 14 } : undefined}
+        >
+          <div className={compact ? "w-full" : "md:col-span-3"}>
             <PanoramaDisplayAd
               label="Homepage live Proof of Impression preview banner"
               viewabilityThreshold={0.45}
@@ -90,13 +93,13 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
                   height={250}
                   loading="lazy"
                   decoding="async"
-                  className="mx-auto block max-h-[240px] w-auto rounded-lg object-contain shadow-sm"
+                  className="mx-auto block w-full max-h-[340px] rounded-lg object-contain shadow-sm"
                 />
               </a>
             </PanoramaDisplayAd>
           </div>
 
-          <div className={compact ? "space-y-2 text-xs text-violet-100/90" : "md:col-span-2 space-y-2.5 text-xs text-violet-100/90"}>
+          <div className={compact ? "w-full space-y-2 text-xs text-violet-100/90" : "md:col-span-2 space-y-2.5 text-xs text-violet-100/90"}>
             {!compact ? (
               <p className="leading-relaxed">
                 Unlike a blind tracking pixel, this banner waits until at least <strong>45%</strong> of the frame stays
@@ -107,7 +110,7 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
             <div
               className={
                 compact
-                  ? "rounded-lg border border-white/10 bg-black/35 px-3 py-2 font-mono text-[11px] flex flex-wrap items-center justify-between gap-2"
+                  ? "w-full rounded-lg border border-violet-400/25 bg-[#0c0524]/85 px-3.5 py-2.5 font-mono text-[11px] flex flex-wrap items-center justify-between gap-x-4 gap-y-1"
                   : "rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[11px] space-y-1"
               }
             >
