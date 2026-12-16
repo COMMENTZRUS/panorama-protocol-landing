@@ -108,6 +108,82 @@ export default function AboutPage() {
           </div>
         </section>
 
+        {/* THE "WHY" OF PANORAMA IN PLAIN ENGLISH FOR CREATORS */}
+        <section
+          className="v2-card"
+          style={{
+            padding: 28,
+            display: "grid",
+            gap: 18,
+            borderColor: "rgba(192, 132, 252, 0.34)",
+            background: "linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(16, 185, 129, 0.06))",
+          }}
+        >
+          <div style={{ maxWidth: 760, display: "grid", gap: 10 }}>
+            <div className="v2-eyebrow" style={{ color: "#c084fc" }}>💡 Why We Built Panorama (In Plain English)</div>
+            <h2 style={{ fontSize: "clamp(1.5rem, 2.8vw, 2.15rem)", fontWeight: 800, margin: 0 }}>
+              Because Creators Do the Work — Yet Middlemen Take Half the Paycheck
+            </h2>
+            <p style={{ margin: 0, fontSize: 15.5, lineHeight: 1.68, color: "var(--v2-text-muted)" }}>
+              If you make videos, write articles, run a podcast, or build an online community, you already know how
+              unfair today&apos;s ad system feels. Brands spend billions to reach your audience, but by the time that
+              money passes through Big Tech platforms, ad exchanges, and talent agencies,{" "}
+              <strong style={{ color: "#ffffff" }}>up to half of it vanishes before it reaches you</strong>. Worse, a
+              black-box algorithm can cut your payouts or demonetize you without warning — and if you shoot a viral ad
+              for a brand, you usually only get paid one flat fee while the brand keeps all the upside.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
+            {[
+              {
+                title: "💰 Keep 95–97% of Ad Revenue",
+                body: "No bloated ad-tech middlemen or 30% agency cuts. Brands pay straight into open payout vaults that send almost every dollar to creators and publishers.",
+              },
+              {
+                title: "🔁 Paid Upfront + Ongoing Royalties",
+                body: "Earn an upfront bounty when a brand approves your video, then keep earning automatically every time real viewers watch it.",
+              },
+              {
+                title: "🤝 Built for Co-Creators & Clippers",
+                body: "Worked with an editor, co-host, or community clipper? Split revenue automatically the moment money arrives — no manual invoicing.",
+              },
+              {
+                title: "✉️ Zero Crypto Headaches",
+                body: "You don't need to know anything about blockchains or seed phrases. Sign in with your email and Panorama sets up your payout account automatically.",
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                style={{
+                  padding: 18,
+                  borderRadius: 12,
+                  background: "rgba(11, 5, 34, 0.55)",
+                  border: "1px solid rgba(167, 139, 250, 0.2)",
+                  display: "grid",
+                  gap: 6,
+                  alignContent: "start",
+                }}
+              >
+                <div style={{ fontSize: 15, fontWeight: 800, color: "#ffffff" }}>{item.title}</div>
+                <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.58, color: "var(--v2-text-muted)" }}>
+                  {item.body}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <Link href="/for-creators" className="v2-btn-primary">
+              🎬 Read the Creator Breakdown
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link href="/saas/signup" className="v2-btn-secondary">
+              ✉️ Create a Free Creator Account
+            </Link>
+          </div>
+        </section>
+
         {/* CORE VALUES */}
         <section style={{ display: "grid", gap: 22 }}>
           <div style={{ maxWidth: 680 }}>

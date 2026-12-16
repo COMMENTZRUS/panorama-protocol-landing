@@ -31,6 +31,37 @@ const HomeLiveMiniDemo = dynamic(
   { ssr: false }
 );
 
+const CREATOR_WHY_CARDS = [
+  {
+    emoji: "💰",
+    accent: "#34d399",
+    eyebrow: "KEEP WHAT YOU EARN",
+    title: "95–97% Goes to You, Not Middlemen",
+    body: "When a brand spends $1.00 on traditional ad platforms or talent agencies, middlemen quietly take 30¢–50¢ before you ever see a dime. Panorama connects brands straight to creators and publishers so almost every dollar stays with the people who actually made the content.",
+  },
+  {
+    emoji: "🔁",
+    accent: "#c084fc",
+    eyebrow: "UPFRONT + VIRAL UPSIDE",
+    title: "Stop Selling Viral Videos for a Flat One-Time Fee",
+    body: "Normally a brand pays you $200 once, runs your video for millions of views, and you earn $0 more. On Panorama, you get paid upfront when your video is approved — and keep earning automatic payouts every time real people watch it.",
+  },
+  {
+    emoji: "🧾",
+    accent: "#60a5fa",
+    eyebrow: "NO MYSTERY CUTS OR 90-DAY WAITS",
+    title: "Honest View Counts & Instant Payouts",
+    body: "Big Tech platforms can slash your ad rate, shave views, or demonetize your account overnight with zero explanation — and still make you wait 30–90 days to get paid. Panorama verifies every real view with open, tamper-proof math and pays straight to your account fast.",
+  },
+  {
+    emoji: "🤝",
+    accent: "#fbbf24",
+    eyebrow: "AUTOMATIC TEAM SPLITS",
+    title: "Co-Hosts, Editors & Clippers Get Paid Automatically",
+    body: "Collaborate with an editor, co-host, or clipper who turns your stream into a viral short? Set the percentages once and Panorama splits incoming ad money automatically for everyone — no spreadsheets, awkward Venmos, or chasing invoices.",
+  },
+];
+
 const ECOSYSTEM_APPS = [
   {
     name: "📰 TopNews.network",
@@ -237,6 +268,99 @@ export default function HomePage() {
       <section style={{ paddingBlock: 16 }}>
         <div className="v2-container">
           <LiveProtocolMetricsBar />
+        </div>
+      </section>
+
+      {/* THE "WHY" OF PANORAMA IN PLAIN ENGLISH — BUILT FOR CREATORS */}
+      <section style={{ paddingTop: 44, paddingBottom: 24 }}>
+        <div className="v2-container" style={{ display: "grid", gap: 24 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
+            <div style={{ maxWidth: 760 }}>
+              <div className="v2-eyebrow" style={{ color: "#c084fc" }}>💡 The &ldquo;Why&rdquo; in Plain English</div>
+              <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.45rem)", fontWeight: 800, marginTop: 6, lineHeight: 1.15 }}>
+                Why Panorama Exists — and Why It&apos;s{" "}
+                <span className="v2-gradient-text">Way Better for Creators</span>
+              </h2>
+              <p style={{ margin: "12px 0 0", fontSize: 15.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+                Creators and independent publishers bring the audience, do the creative work, and build the trust — yet
+                Big Tech ad networks keep nearly half the money, hide the real numbers, lock you into flat one-time
+                brand deals, and can shut off your income overnight. <strong style={{ color: "#ffffff" }}>Panorama flips the script</strong>{" "}
+                so you keep almost all of the ad money, earn ongoing royalties when your videos take off, and never need
+                to understand crypto to get started (just sign in with your email).
+              </p>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              <Link href="/for-creators" className="v2-btn-primary">
+                🎬 See Why Creators Switch
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link href="/saas/signup" className="v2-btn-secondary">
+                ✉️ Start Free With Email
+              </Link>
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+            {CREATOR_WHY_CARDS.map((card) => (
+              <div
+                key={card.title}
+                className="v2-card v2-card--interactive"
+                style={{ padding: 24, display: "grid", gap: 10, alignContent: "start" }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <span
+                    style={{
+                      width: 40,
+                      height: 40,
+                      borderRadius: 11,
+                      display: "grid",
+                      placeItems: "center",
+                      fontSize: 20,
+                      background: "rgba(139,92,246,0.16)",
+                      border: `1px solid ${card.accent}55`,
+                      flexShrink: 0,
+                    }}
+                    aria-hidden="true"
+                  >
+                    {card.emoji}
+                  </span>
+                  <div className="v2-eyebrow" style={{ color: card.accent, margin: 0 }}>{card.eyebrow}</div>
+                </div>
+                <h3 style={{ fontSize: 18, fontWeight: 800, color: "#ffffff", margin: "4px 0 0" }}>{card.title}</h3>
+                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.62, color: "var(--v2-text-muted)" }}>{card.body}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* PLAIN-ENGLISH BEFORE VS AFTER STRIP */}
+          <div
+            className="v2-card"
+            style={{
+              padding: 24,
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+              gap: 20,
+              borderColor: "rgba(192, 132, 252, 0.3)",
+              background: "linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(16, 185, 129, 0.06))",
+            }}
+          >
+            <div style={{ display: "grid", gap: 8, alignContent: "start" }}>
+              <div className="v2-eyebrow" style={{ color: "#fda4af" }}>❌ The Old Creator Deal</div>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+                Pitch brands in cold DMs, lose 30%–50% to platforms or agencies, take a flat fee once, wait 60–90 days
+                for a wire, and watch your video get millions of views while you earn nothing extra — all while apps
+                spy on your fans with creepy tracking cookies.
+              </p>
+            </div>
+            <div style={{ display: "grid", gap: 8, alignContent: "start" }}>
+              <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>✅ The Panorama Deal</div>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: "#e9e2ff" }}>
+                Pick open paid brand briefs directly, get paid upfront on approval <em>plus</em> ongoing automatic
+                payouts as real views roll in, split earnings automatically with editors or clippers, and respect your
+                audience&apos;s privacy — all with simple email sign-in.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
