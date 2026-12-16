@@ -709,12 +709,12 @@ export function V2Footer() {
           </div>
 
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-            <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Solutions</div>
+            <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>About</div>
+            <Link href="/about" className="v2-nav-link" style={{ padding: 0 }}>About Panorama</Link>
             <Link href="/for-publishers" className="v2-nav-link" style={{ padding: 0 }}>For Publishers</Link>
             <Link href="/for-advertisers" className="v2-nav-link" style={{ padding: 0 }}>For Advertisers</Link>
             <Link href="/for-creators" className="v2-nav-link" style={{ padding: 0 }}>For UGC Creators</Link>
             <Link href="/for-data-unions" className="v2-nav-link" style={{ padding: 0 }}>For Data Unions</Link>
-            <Link href="/about" className="v2-nav-link" style={{ padding: 0 }}>About Panorama</Link>
             <Link href="/ftdp" className="v2-nav-link" style={{ padding: 0 }}>FTDP × Panorama</Link>
           </div>
 
