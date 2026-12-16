@@ -3,90 +3,90 @@ import { AudienceLandingTemplate } from "@/components/v2/AudienceLandingTemplate
 export const metadata = {
   title: "For UGC Creators — Panorama Protocol",
   description:
-    "Browse paid brand Request-for-Video (RFV) briefs, earn upfront USDC approval bounties, and unlock recurring Solana performance royalties via O(1) split pools.",
+    "Why Panorama is better for creators: keep 95–97% of ad revenue, get paid upfront for brand videos plus ongoing automatic royalties, and sign up with just your email.",
 };
 
 export default function ForCreatorsPage() {
   return (
     <AudienceLandingTemplate
       spec={{
-        badge: "🎬 For UGC Creators & Video Clippers",
+        badge: "🎬 For UGC Creators, Filmmakers & Clippers",
         accent: "#c084fc",
-        headline: "Earn Upfront Video Bounties Plus",
-        gradientHighlight: "Ongoing On-Chain Royalties.",
+        headline: "Keep What You Earn — Upfront Brand Pay Plus",
+        gradientHighlight: "Ongoing Royalties When Your Video Pops.",
         subtitle:
-          "Browse live Request-for-Video (RFV) briefs posted directly by brands, submit your video deliverables, get paid fast on approval, and share in verifiable ad performance through Solana split vaults.",
+          "Big platforms and talent agencies take 30%–50% of brand ad budgets, pay flat one-time fees even when your video goes viral, and make you wait months to get paid. Panorama connects you directly to paid brand video requests so you get paid upfront on approval — and keep earning automatically every time real people watch. Just sign in with your email.",
         primaryCta: { label: "🎥 Open Creator RFV Hub", href: "/saas/creator" },
-        secondaryCta: { label: "🔀 Explore Solana Split Pools", href: "/marketplace/splits" },
+        secondaryCta: { label: "🔀 See How Team Splits Work", href: "/marketplace/splits" },
         stats: [
-          { label: "💸 Monetization", value: "Bounty + Rev Share", sub: "Upfront USDC + ongoing BPS splits" },
-          { label: "🎥 Video Proof", value: "QUARTILES_V1", sub: "Verifiable playback milestone tracking" },
-          { label: "🎞️ Remix Credit", value: "Streamy Chain", sub: "Primary, collaborators & clippers paid" },
-          { label: "✉️ Onboarding", value: "Email → Wallet", sub: "Privy auto-creates your Solana wallet" },
+          { label: "💰 Your Share", value: "95–97%", sub: "No 30–50% platform or agency cut" },
+          { label: "🔁 How You Earn", value: "Upfront + Royalties", sub: "Paid on approval + every real view" },
+          { label: "🤝 Team Payouts", value: "Auto-Split", sub: "Co-hosts, editors & clippers paid automatically" },
+          { label: "✉️ Easy Sign-Up", value: "Email Only", sub: "No crypto knowledge or seed phrases needed" },
         ],
-        featuresHeading: "Stop Selling Viral Creatives for Flat One-Time Fees",
+        featuresHeading: "Why Everyday Creators Are Ditching Flat-Fee Deals & Middlemen",
         featuresSub:
-          "Panorama aligns creators, remixers, and brands with transparent briefs and programmable Solana payouts.",
+          "No jargon, no black-box algorithms, and no chasing invoices — just fair, transparent pay for your creative work.",
         features: [
           {
-            eyebrow: "📋 OPEN BRAND RFV BOARD",
-            title: "Direct Access to Paid Brand Briefs",
-            body: "Filter live brand Request-for-Video campaigns by category, aspect ratio, duration, bounty size, and rev-share bps. No cold pitching or 30% talent-agency cuts.",
+            eyebrow: "📋 DIRECT BRAND VIDEO REQUESTS",
+            title: "Pick Paid Brand Briefs Without Cold Pitching",
+            body: "Browse open Request-for-Video (RFV) jobs posted directly by brands — see the exact budget, deadline, video length, and ongoing revenue share upfront. No awkward cold DMs and no 30% agency fees.",
             accent: "#c084fc",
           },
           {
-            eyebrow: "💸 UGC CREATIVE SPLIT POOL",
-            title: "Earn as Your Ad Performs",
-            body: "Panorama's UGC Creative Pool (Engine 1) weights ongoing campaign payouts across approved creators strictly by verified impressions and clicks — settled in SOL or USDC.",
+            eyebrow: "🔁 EARN AS YOUR VIDEO PERFORMS",
+            title: "Don't Settle for $200 on a Million-View Ad",
+            body: "With traditional UGC deals, a brand pays you once and keeps 100% of the results forever. On Panorama, you earn an upfront payout when your video is approved AND continue earning automatic performance royalties as real viewers watch and click.",
             accent: "#34d399",
           },
           {
-            eyebrow: "🎞️ STREAMY REMIX CHAIN",
-            title: "Automatic Attribution for Collaborators & Clippers",
-            body: "Built for modern video ecosystems like Streamy.rocks and RateMy.video: split ad revenue automatically across the primary creator, collaborators, and verified quartile clippers.",
+            eyebrow: "🎞️ AUTOMATIC CO-CREATOR & CLIPPER SPLITS",
+            title: "Everyone Who Helped Gets Paid Instantly",
+            body: "Filmed with a friend, hired an editor, or had a clipper turn your stream into a viral short on Streamy.rocks or RateMy.video? Panorama splits incoming ad money automatically by agreed percentages — no spreadsheets or waiting on PayPal.",
             accent: "#60a5fa",
           },
           {
             eyebrow: "⚡ ZERO CRYPTO FRICTION",
-            title: "Sign Up With Just Your Email",
-            body: "No seed phrases required to start. Sign in with your email and Privy automatically provisions an embedded Solana payout wallet — or link Phantom/Solflare anytime.",
+            title: "Start in 30 Seconds With Just Your Email",
+            body: "You never have to touch a crypto wallet or memorize a seed phrase to use Panorama. Sign up with your email and your payout account is created behind the scenes automatically — or connect Phantom/Solflare if you already have one.",
             accent: "#fbbf24",
           },
         ],
-        stepsHeading: "From Brand Brief to Solana Payout",
+        stepsHeading: "How It Works (4 Simple Steps)",
         steps: [
           {
             num: "01",
-            title: "Sign In to Creator Hub",
-            desc: "Join with email or Solana wallet and set your creator bio, portfolio link, and payout wallet.",
+            title: "Sign Up With Your Email",
+            desc: "Create your free creator account in 30 seconds — add your bio and portfolio link, with zero crypto setup required.",
           },
           {
             num: "02",
-            title: "Pick an Open Brand RFV",
-            desc: "Review deliverables, aspect ratio, deadline, upfront USDC bounty, and ongoing rev-share bps.",
+            title: "Pick an Open Brand Brief",
+            desc: "See the exact upfront payout, ongoing revenue share, video style, and deadline before you ever hit record.",
           },
           {
             num: "03",
-            title: "Submit Your Video Creative",
-            desc: "Upload or link your video deliverable directly on the brief and track live brand review status.",
+            title: "Upload Your Video",
+            desc: "Submit your finished video right in the dashboard and watch live approval status directly from the brand.",
           },
           {
             num: "04",
-            title: "Get Approved & Claim Splits",
-            desc: "Earn your approval bounty and claim ongoing O(1) Solana performance royalties as your ad runs.",
+            title: "Get Paid Fast & Keep Earning",
+            desc: "Collect your upfront payout on approval, then claim ongoing automatic royalties every time verified viewers watch your ad.",
           },
         ],
         proofBanner: {
-          eyebrow: "Live Video Ecosystem",
-          title: "Connected to Streamy.rocks & RateMy.video",
-          body: "Creator videos across Streamy and RateMyVideo plug straight into Panorama's PLAYBACK_QUARTILES_V1 proof pipeline and automated Remix Chain split vaults.",
+          eyebrow: "Built for Real Video Creators",
+          title: "Live Across Streamy.rocks & RateMy.video",
+          body: "Creator videos on Streamy and RateMyVideo connect straight into Panorama's honest view verification and automatic creator/clipper revenue splits — without tracking or spying on your fans.",
           linkLabel: "Explore Streamy.rocks",
           linkHref: "https://streamy.rocks",
           external: true,
         },
-        closingTitle: "Turn Your Creative Output Into On-Chain Cash Flow",
+        closingTitle: "Ready to Keep What Your Creativity Earns?",
         closingBody:
-          "Browse open brand Request-for-Video briefs right now and claim your creator workspace in seconds.",
+          "Browse open paid brand video briefs right now and launch your free creator workspace in 30 seconds.",
       }}
     />
   );
