@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Calculator, Check, Copy, Mail, Sparkles, Upload } from "lucide-react";
+import { Calculator, Check, Copy, Mail, Sparkles } from "lucide-react";
 import { PanoramaAdProvider, PanoramaDisplayAd } from "@/components/ad-network";
 import type { ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
@@ -57,16 +57,9 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
               <Sparkles size={13} aria-hidden /> Live on this page
             </p>
             <h3 className="mt-0.5 text-base font-bold text-white" style={{ marginBottom: 0 }}>
-              Watch Proof of Impression check your screen
+              How Proof of Impression Works
             </h3>
           </div>
-          <Link
-            href="/demo"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-violet-400 px-3 py-1.5 text-xs font-bold text-[#14072c] no-underline hover:bg-violet-300 transition"
-          >
-            <Upload size={13} aria-hidden />
-            Upload your ad →
-          </Link>
         </div>
 
         <div
