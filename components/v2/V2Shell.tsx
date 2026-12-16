@@ -251,7 +251,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
           gap: 14,
         }}
       >
-        <div style={{ display: "flex", alignItems: "center", gap: 22 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, minWidth: 0 }}>
           <Link
             href="/"
             style={{

@@ -83,7 +83,7 @@ export default function AboutPage() {
 
           <h1 className="v2-display" style={{ fontSize: "clamp(2.2rem, 4.5vw, 3.8rem)" }}>
             Rebuilding the Open Web&apos;s Ad Economy{" "}
-            <span className="v2-gradient-text">Without Black Boxes or Surveillance.</span>
+            <span className="v2-gradient-text">Without Black Boxes or Creepy Surveillance.</span>
           </h1>
 
           <p style={{ margin: 0, fontSize: 17, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
