@@ -264,19 +264,12 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* LIVE MAINNET TELEMETRY & PROGRAM IDS */}
-      <section style={{ paddingBlock: 16 }}>
-        <div className="v2-container">
-          <LiveProtocolMetricsBar />
-        </div>
-      </section>
-
-      {/* THE "WHY" OF PANORAMA IN PLAIN ENGLISH — BUILT FOR CREATORS */}
-      <section style={{ paddingTop: 44, paddingBottom: 24 }}>
+      {/* WHY PANORAMA — RIGHT UNDER THE HERO */}
+      <section id="why-panorama" style={{ paddingTop: 28, paddingBottom: 28 }}>
         <div className="v2-container" style={{ display: "grid", gap: 24 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
             <div style={{ maxWidth: 760 }}>
-              <div className="v2-eyebrow" style={{ color: "#c084fc" }}>💡 The &ldquo;Why&rdquo; in Plain English</div>
+              <div className="v2-eyebrow" style={{ color: "#c084fc" }}>💡 Why Panorama?</div>
               <h2 style={{ fontSize: "clamp(1.7rem, 3.2vw, 2.45rem)", fontWeight: 800, marginTop: 6, lineHeight: 1.15 }}>
                 Why Panorama Exists — and Why It&apos;s{" "}
                 <span className="v2-gradient-text">Way Better for Creators</span>
@@ -361,6 +354,13 @@ export default function HomePage() {
               </p>
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* LIVE MAINNET TELEMETRY & PROGRAM IDS */}
+      <section style={{ paddingBlock: 16 }}>
+        <div className="v2-container">
+          <LiveProtocolMetricsBar />
         </div>
       </section>
 
