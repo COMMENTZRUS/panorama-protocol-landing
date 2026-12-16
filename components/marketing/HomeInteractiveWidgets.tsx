@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Calculator, Check, Copy, Mail, Sparkles } from "lucide-react";
+import { Calculator, Check, Copy, Mail } from "lucide-react";
 import { PanoramaAdProvider, PanoramaDisplayAd } from "@/components/ad-network";
 import type { ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
@@ -51,17 +51,6 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
         style={compact ? { margin: 0, borderColor: "rgba(167, 139, 250, 0.28)" } : undefined}
         aria-label="Live Proof of Impression preview"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <div>
-            <p className="text-[10.5px] font-semibold uppercase tracking-wider text-violet-300 flex items-center gap-1.5 m-0">
-              <Sparkles size={12} aria-hidden /> Live on this page
-            </p>
-            <h3 className="mt-0.5 text-sm font-bold text-white" style={{ marginBottom: 0 }}>
-              How Proof of Impression Works
-            </h3>
-          </div>
-        </div>
-
         <div
           className={compact ? "flex flex-col gap-3" : "grid gap-5 md:grid-cols-5 items-center"}
           style={compact ? { display: "flex", flexDirection: "column", gap: 12 } : undefined}
