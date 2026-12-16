@@ -198,8 +198,8 @@ export default function HomePage() {
               </div>
 
               <h1 className="v2-display">
-                Verifiable Advertising{" "}
-                <span className="v2-gradient-text">Infrastructure for Solana.</span>
+                Verifiable Adtech{" "}
+                <span className="v2-gradient-text">with RISC Zero and Solana</span>
               </h1>
 
               <p
