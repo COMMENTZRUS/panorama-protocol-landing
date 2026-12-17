@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   ArrowUpRight,
+  Bot,
   ChevronDown,
   Compass,
   Database,
@@ -58,7 +59,7 @@ const ABOUT_DROPDOWN = [
   {
     href: "/for-creators",
     label: "🎬 For UGC Creators",
-    desc: "Paid brand video briefs + ongoing Solana revenue splits",
+    desc: "Paid brand briefs, BYO AI image/video studio & Solana splits",
     icon: Video,
     accent: "#c084fc",
   },
@@ -68,6 +69,13 @@ const ABOUT_DROPDOWN = [
     desc: "Zero-PII opt-in cohorts & unlinkable Merkle epoch claims",
     icon: Database,
     accent: "#fbbf24",
+  },
+  {
+    href: "/agentic-ad-commerce",
+    label: "🤖 Agentic Ad Commerce",
+    desc: "BYO AI agents, MCP server, native agent ads & x402 USDC",
+    icon: Bot,
+    accent: "#34d399",
   },
 ];
 
@@ -715,6 +723,7 @@ export function V2Footer() {
             <Link href="/for-advertisers" className="v2-nav-link" style={{ padding: 0 }}>For Advertisers</Link>
             <Link href="/for-creators" className="v2-nav-link" style={{ padding: 0 }}>For UGC Creators</Link>
             <Link href="/for-data-unions" className="v2-nav-link" style={{ padding: 0 }}>For Data Unions</Link>
+            <Link href="/agentic-ad-commerce" className="v2-nav-link" style={{ padding: 0 }}>Agentic Ad Commerce</Link>
             <Link href="/ftdp" className="v2-nav-link" style={{ padding: 0 }}>FTDP × Panorama</Link>
           </div>
 

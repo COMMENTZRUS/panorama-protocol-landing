@@ -47,9 +47,9 @@ export default function ForPublishersPage() {
             accent: "#a78bfa",
           },
           {
-            eyebrow: "🤝 PUBLISHER CO-OP SYNDICATES",
-            title: "Pool Inventory With O(1) Solana Splits",
-            body: "Team up with partner sites, editors, or columnists using panorama-splitter (Engine 4) to route verified ad payouts pro-rata across wallets in constant O(1) compute.",
+            eyebrow: "🤖 AI YIELD AGENTS & CO-OP SPLITS",
+            title: "Autonomous Floor CPM Tuning + O(1) Solana Splits",
+            body: "Connect built-in Panorama Quant or your own LLM agent inside Publisher Studio to tune floor CPMs and framing within strict guardrails — and split payouts across partner sites or editors via panorama-splitter in constant O(1) compute.",
             accent: "#fbbf24",
           },
         ],

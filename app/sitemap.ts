@@ -8,6 +8,7 @@ const ROUTES = [
   "/for-advertisers",
   "/for-creators",
   "/for-data-unions",
+  "/agentic-ad-commerce",
   "/use-cases",
   "/demo",
   "/user-journey",

@@ -47,9 +47,9 @@ export default function ForCreatorsPage() {
             accent: "#60a5fa",
           },
           {
-            eyebrow: "⚡ ZERO CRYPTO FRICTION",
-            title: "Start in 30 Seconds With Just Your Email",
-            body: "You never have to touch a crypto wallet or memorize a seed phrase to use Panorama. Sign up with your email and your payout account is created behind the scenes automatically — or connect Phantom/Solflare if you already have one.",
+            eyebrow: "✨ BUILT-IN AI IMAGE & VIDEO STUDIO",
+            title: "Connect Your Own Generative AI Models Right Inside Studio",
+            body: "Bring your own OpenAI (GPT Image & Sora), Google (Imagen 3 & Veo), fal.ai (Flux, Kling, Wan), Runway Gen-4, Replicate, Luma Ray 2, or custom HTTPS endpoint. Auto-fill prompts from any open brand RFV, animate stills to video, and attach to your pitch in one click.",
             accent: "#fbbf24",
           },
         ],

@@ -149,17 +149,17 @@ const USE_CASE_PREVIEWS = [
   },
   {
     tag: "🎬 UGC Creators",
-    title: "Instant Bounties + Ongoing On-Chain Rev Share",
-    metric: "SOL / USDC · Merkle Claims",
-    desc: "Submit videos to open brand briefs and earn both upfront approval bounties and recurring performance royalties as your creative generates verified views.",
-    href: "/use-cases#creators",
+    title: "Upfront Bounties + BYO AI Image & Video Studio",
+    metric: "SOL / USDC · 9 Gen-AI Providers",
+    desc: "Pitch open brand RFVs, connect your own AI image & video models (OpenAI, Veo, fal.ai, Runway, Kling, Luma) inside your creator studio, and earn upfront bounties plus ongoing Solana splits.",
+    href: "/for-creators",
   },
   {
-    tag: "🤖 AI Agents & Data Unions",
-    title: "Autonomous Media Buying & Privacy-Safe Cohorts",
-    metric: "OpenAPI 3 · Zero PII",
-    desc: "Let software agents bid programmatically with verifiable zkVM receipts, and let communities pool zero-PII attention signals into Sybil-capped Data Unions.",
-    href: "/use-cases#ai-data",
+    tag: "🤖 Agentic Ad Commerce",
+    title: "BYO AI Agents, MCP Server & x402 USDC Settlement",
+    metric: "MCP · A2A · HTTP 402 · Zero PII",
+    desc: "Connect built-in Quant or your own Claude/GPT/Gemini/Grok agents under strict spend mandates, serve zero-PII native ads inside AI apps, and settle verified impressions via x402 Solana USDC.",
+    href: "/agentic-ad-commerce",
   },
 ];
 
