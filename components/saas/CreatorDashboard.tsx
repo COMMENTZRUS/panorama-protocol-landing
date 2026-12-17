@@ -473,9 +473,9 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         },
         {
           title: "Film or generate with AI",
-          detail: "Shoot your clip — or connect your own image & video models in AI Studio.",
+          detail: "Shoot your clip — or connect your own image & video models in Generative AI Studio.",
           done: tab === "studio",
-          actionLabel: "Open AI Studio",
+          actionLabel: "Open Generative AI Studio",
           onAction: () => setTab("studio"),
         },
         {
@@ -500,7 +500,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               accentColor="#092119"
               onClick={() => setTab("studio")}
             >
-              <Sparkles className="w-3.5 h-3.5" /> Open AI Studio
+              <Sparkles className="w-3.5 h-3.5" /> Open Generative AI Studio
             </SaasButton>
           ) : null}
           <SaasRefreshButton onClick={() => void loadData()} label="Refresh" loading={loading} />
