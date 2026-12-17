@@ -624,8 +624,13 @@
   max-height: calc(100vh - 104px);
   overflow-y: auto;
   display: grid;
-  gap: 16px;
-  padding-right: 4px;
+  gap: 12px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.saas-dashboard-sidebar::-webkit-scrollbar {
+  display: none;
 }
 
 .saas-dashboard-main {
