@@ -33,7 +33,6 @@ import {
   SAAS_KPI_GRID_STYLE,
   SAAS_LABEL_STYLE,
   SAAS_SUBCARD_STYLE,
-  SAAS_TAB_BAR_STYLE,
   SAAS_TWO_COL_GRID_STYLE,
   SaasBanner,
   SaasButton,
@@ -41,9 +40,9 @@ import {
   SaasFilterPill,
   SaasRangeControl,
   SaasRefreshButton,
+  SaasSidebarLayout,
+  SaasSidebarNavGroup,
   SaasStatusBadge,
-  SaasTabButton,
-  SaasToolsStrip,
   saasDrawerStyle,
 } from "@/components/saas/saasUi";
 import {
@@ -373,166 +372,247 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
   const hasActiveFilters = Boolean(search.trim() || category !== "All" || formatFilter !== "All");
 
-  return (
-    <div style={{ display: "grid", gap: 20 }}>
-      {/* KPI Glow Strip */}
-      <div style={SAAS_KPI_GRID_STYLE}>
-        <KpiGlowCard
-          icon={<Film className="w-4 h-4" />}
-          label="Open Brand RFVs"
-          value={`${openRfvs.length}`}
-          subtext="Active paid video briefs ready for pitches"
-          accent="#f472b6"
-          pill="Live Briefs"
-        />
-        <KpiGlowCard
-          icon={<DollarSign className="w-4 h-4" />}
-          label="Open Bounty Pool"
-          value={`$${totalOpenBounty.toLocaleString()}`}
-          subtext="Upfront bounties + ongoing Solana revenue splits"
-          accent="#34d399"
-          pill="USDC / SOL"
-        />
-        <KpiGlowCard
-          icon={<Video className="w-4 h-4" />}
-          label="My Submitted Videos"
-          value={`${submissions.length}`}
-          subtext={`${submissions.filter((s) => s.status === "submitted").length} currently in brand review`}
-          accent="#60a5fa"
-          pill="Your Pipeline"
-        />
-        <KpiGlowCard
-          icon={<CheckCircle2 className="w-4 h-4" />}
-          label="My Approved Payouts"
-          value={`$${approvedEarnings.toLocaleString()}`}
-          subtext={
-            <Link href="/marketplace/splits" style={{ color: "#93c5fd", textDecoration: "underline" }}>
-              Claim on-chain creator splits →
-            </Link>
+  const sidebarGroups: SaasSidebarNavGroup<"rfv" | "studio" | "submissions" | "profile" | "agents">[] = [
+    {
+      heading: "Create & Earn",
+      items: [
+        {
+          id: "rfv",
+          label: "Brand RFV Board",
+          hint: "Paid briefs, bounties & estimator",
+          badge: openRfvs.length,
+          icon: <Film className="w-4 h-4" />,
+        },
+        {
+          id: "studio",
+          label: "AI Image & Video Studio",
+          hint: "Connect your own gen AI models",
+          badge: "BYO",
+          accent: "#34d399",
+          icon: <Sparkles className="w-4 h-4" />,
+        },
+        {
+          id: "submissions",
+          label: "My Submissions",
+          hint: "Track brand reviews & payouts",
+          badge: submissions.length,
+          icon: <Video className="w-4 h-4" />,
+        },
+      ],
+    },
+    {
+      heading: "Automation & Account",
+      items: [
+        {
+          id: "agents",
+          label: "AI Agents",
+          hint: "Opportunity scouts & MCP keys",
+          badge: "AI",
+          accent: "#a78bfa",
+          icon: <Activity className="w-4 h-4" />,
+        },
+        ...(ctx.isAuthenticated
+          ? [
+              {
+                id: "profile" as const,
+                label: "Profile & Payouts",
+                hint: "Handle, portfolio & Solana wallet",
+                icon: <UserCheck className="w-4 h-4" />,
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
+
+  const sectionMeta =
+    tab === "studio"
+      ? {
+          title: "AI Image & Video Studio",
+          instruction:
+            "Connect your own OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma, or custom models to generate visuals and attach them to any RFV pitch.",
+        }
+      : tab === "submissions"
+        ? {
+            title: "My Submissions & Review Pipeline",
+            instruction:
+              "Track every pitch you sent to brands, respond to revision requests, and see approved bounties queued for Solana payout.",
           }
-          accent="#fbbf24"
-          pill="Instant Split"
-        />
-      </div>
+        : tab === "profile"
+          ? {
+              title: "Creator Profile & Solana Payout Wallet",
+              instruction:
+                "Save your handle, niche, portfolio link, and payout wallet once so they auto-fill on every brand RFV submission.",
+            }
+          : tab === "agents"
+            ? {
+                title: "Creator AI Agents",
+                instruction:
+                  "Launch autonomous agents that scan new brand briefs, match your niche, and surface top-paying opportunities.",
+              }
+            : {
+                title: "Brand Request for Video (RFV) Board",
+                instruction:
+                  "Browse active paid video briefs from advertisers, estimate your upfront bounty + Solana rev-share, and pitch directly or generate with AI.",
+              };
 
-      {/* Visual Row: Bounty Pool Breakdown + Interactive Earnings Estimator */}
-      <div style={SAAS_TWO_COL_GRID_STYLE}>
-        <SaasCard style={{ display: "grid", gap: 12, alignContent: "start" }}>
-          <div>
-            <h2 style={{ margin: 0, fontSize: 16.5, color: "#ffffff" }}>Brand Bounty Pool by Category</h2>
-            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
-              Hover any slice to see where advertisers are offering the highest creator payouts
-            </p>
-          </div>
-          {!loading && categoryDonutSlices.length === 0 ? (
-            <div style={{ color: "#c9bce9", fontSize: 13, padding: "18px 0" }}>
-              No open brand bounties right now. Check back soon or refresh the board.
-            </div>
-          ) : (
-            <DonutBreakdownChart
-              slices={categoryDonutSlices}
-              centerValue={`$${totalOpenBounty.toLocaleString()}`}
-              centerLabel="Open Pool"
-            />
-          )}
-        </SaasCard>
-
-        <div
-          style={{
-            border: "1px solid rgba(244, 114, 182, 0.38)",
-            borderRadius: 16,
-            background: "linear-gradient(155deg, rgba(46, 16, 86, 0.94), rgba(18, 8, 46, 0.96))",
-            padding: 18,
-            display: "grid",
-            gap: 11,
-            alignContent: "space-between",
-          }}
-        >
-          <div>
-            <h2 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", display: "flex", alignItems: "center", gap: 7 }}>
-              <Calculator className="w-4 h-4 text-pink-400" /> Creator Payout &amp; Rev-Share Estimator
-            </h2>
-            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
-              Estimate your upfront bounty plus ongoing Solana split royalties
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gap: 8, fontSize: 12.5, color: "#e5dcf5" }}>
-            <SaasRangeControl label="Upfront Video Bounty" valueDisplay={`$${calcBounty}`} valueColor="#f9a8d4" min={100} max={2000} step={25} value={calcBounty} onChange={setCalcBounty} />
-            <SaasRangeControl label="Creator Revenue Share" valueDisplay={`${calcRevPct}%`} valueColor="#6ee7b7" min={0} max={25} step={1} value={calcRevPct} onChange={setCalcRevPct} />
-            <SaasRangeControl label="Verified Ad Views" valueDisplay={`${calcViewsK.toLocaleString()}k views`} valueColor="#93c5fd" min={10} max={500} step={10} value={calcViewsK} onChange={setCalcViewsK} />
-          </div>
-
-          <div style={{ display: "grid", gap: 6 }}>
-            <div style={{ height: 10, borderRadius: 999, overflow: "hidden", display: "flex", background: "rgba(255,255,255,0.1)" }}>
-              <div style={{ width: `${bountyShareBar}%`, background: "#f472b6" }} />
-              <div style={{ flex: 1, background: "#34d399" }} />
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
-              <span style={{ color: "#fbcfe8" }}>Upfront: <strong>${calcBounty}</strong></span>
-              <span style={{ color: "#a7f3d0" }}>Solana Split: <strong>+${projectedSplitUsd}</strong></span>
-              <span style={{ color: "#ffffff", fontWeight: 800 }}>Total: ${projectedTotalUsd.toLocaleString()}</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div style={SAAS_TAB_BAR_STYLE}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <SaasTabButton
-            active={tab === "rfv"}
-            accent="#f472b6"
-            activeBg="rgba(236, 72, 153, 0.24)"
-            onClick={() => setTab("rfv")}
-          >
-            Request for Video (RFV) Board ({openRfvs.length})
-          </SaasTabButton>
-          <SaasTabButton
-            active={tab === "studio"}
-            accent="#34d399"
-            activeBg="rgba(16, 185, 129, 0.24)"
-            onClick={() => setTab("studio")}
-          >
-            ✨ AI Image &amp; Video Studio
-          </SaasTabButton>
-          <SaasTabButton
-            active={tab === "submissions"}
-            accent="#f472b6"
-            activeBg="rgba(236, 72, 153, 0.24)"
-            onClick={() => setTab("submissions")}
-          >
-            My Submissions &amp; Pipeline ({submissions.length})
-          </SaasTabButton>
-          {ctx.isAuthenticated ? (
-            <SaasTabButton
-              active={tab === "profile"}
-              accent="#f472b6"
-              activeBg="rgba(236, 72, 153, 0.24)"
-              onClick={() => setTab("profile")}
-              icon={<UserCheck className="w-4 h-4" />}
+  return (
+    <SaasSidebarLayout
+      accent="#f472b6"
+      groups={sidebarGroups}
+      activeId={tab}
+      onSelect={(next) => setTab(next)}
+      quickGuideTitle="Creator Quick Start"
+      quickSteps={[
+        {
+          title: "Browse paid brand briefs",
+          detail: "Filter open RFVs by category, format (9:16, 16:9, 1:1), and bounty.",
+          done: openRfvs.length > 0,
+          actionLabel: tab === "rfv" ? undefined : "Open RFV Board",
+          onAction: tab === "rfv" ? undefined : () => setTab("rfv"),
+        },
+        {
+          title: "Film or generate with AI",
+          detail: "Shoot your clip — or connect your own image & video models in AI Studio.",
+          done: tab === "studio",
+          actionLabel: "Open AI Studio",
+          onAction: () => setTab("studio"),
+        },
+        {
+          title: "Submit & claim Solana splits",
+          detail: "Send your video link to the brand and receive upfront bounty + ongoing splits.",
+          done: submissions.length > 0,
+          actionLabel: submissions.length > 0 ? "View my pipeline" : undefined,
+          onAction: submissions.length > 0 ? () => setTab("submissions") : undefined,
+        },
+      ]}
+      toolLinks={CREATOR_TOOL_LINKS}
+      toolsHeading="On-Chain Creator Tools"
+      sectionTitle={sectionMeta.title}
+      sectionInstruction={sectionMeta.instruction}
+      sectionActions={
+        <>
+          {tab !== "studio" ? (
+            <SaasButton
+              variant="primary"
+              size="md"
+              accentBg="#34d399"
+              accentColor="#092119"
+              onClick={() => setTab("studio")}
             >
-              Creator Profile &amp; Payouts
-            </SaasTabButton>
+              <Sparkles className="w-3.5 h-3.5" /> Open AI Studio
+            </SaasButton>
           ) : null}
-          <SaasTabButton
-            active={tab === "agents"}
-            accent="#a78bfa"
-            activeBg="rgba(139, 92, 246, 0.24)"
-            onClick={() => setTab("agents")}
-          >
-            🤖 AI Agents
-          </SaasTabButton>
-        </div>
-
-        <SaasRefreshButton onClick={() => void loadData()} label="Refresh Board" loading={loading} />
-      </div>
-
+          <SaasRefreshButton onClick={() => void loadData()} label="Refresh" loading={loading} />
+        </>
+      }
+    >
       <SaasBanner variant="success" message={submitSuccess} />
       <SaasBanner variant="error" message={error} />
 
       {tab === "rfv" ? (
-        <div style={{ display: "grid", gap: 14 }}>
+        <div style={{ display: "grid", gap: 22 }}>
+          {/* KPI Glow Strip */}
+          <div style={SAAS_KPI_GRID_STYLE}>
+            <KpiGlowCard
+              icon={<Film className="w-4 h-4" />}
+              label="Open Brand RFVs"
+              value={`${openRfvs.length}`}
+              subtext="Active paid video briefs ready for pitches"
+              accent="#f472b6"
+              pill="Live Briefs"
+            />
+            <KpiGlowCard
+              icon={<DollarSign className="w-4 h-4" />}
+              label="Open Bounty Pool"
+              value={`$${totalOpenBounty.toLocaleString()}`}
+              subtext="Upfront bounties + ongoing Solana revenue splits"
+              accent="#34d399"
+              pill="USDC / SOL"
+            />
+            <KpiGlowCard
+              icon={<Video className="w-4 h-4" />}
+              label="My Submitted Videos"
+              value={`${submissions.length}`}
+              subtext={`${submissions.filter((s) => s.status === "submitted").length} currently in brand review`}
+              accent="#60a5fa"
+              pill="Your Pipeline"
+            />
+            <KpiGlowCard
+              icon={<CheckCircle2 className="w-4 h-4" />}
+              label="My Approved Payouts"
+              value={`$${approvedEarnings.toLocaleString()}`}
+              subtext={
+                <Link href="/marketplace/splits" style={{ color: "#93c5fd", textDecoration: "underline" }}>
+                  Claim on-chain creator splits →
+                </Link>
+              }
+              accent="#fbbf24"
+              pill="Instant Split"
+            />
+          </div>
+
+          {/* Visual Row: Bounty Pool Breakdown + Interactive Earnings Estimator */}
+          <div style={SAAS_TWO_COL_GRID_STYLE}>
+            <SaasCard style={{ display: "grid", gap: 12, alignContent: "start" }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff" }}>Brand Bounty Pool by Category</h3>
+                <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
+                  Hover any slice to see where advertisers are offering the highest creator payouts
+                </p>
+              </div>
+              {!loading && categoryDonutSlices.length === 0 ? (
+                <div style={{ color: "#c9bce9", fontSize: 13, padding: "18px 0" }}>
+                  No open brand bounties right now. Check back soon or refresh the board.
+                </div>
+              ) : (
+                <DonutBreakdownChart
+                  slices={categoryDonutSlices}
+                  centerValue={`$${totalOpenBounty.toLocaleString()}`}
+                  centerLabel="Open Pool"
+                />
+              )}
+            </SaasCard>
+
+            <div
+              style={{
+                border: "1px solid rgba(244, 114, 182, 0.38)",
+                borderRadius: 18,
+                background: "linear-gradient(155deg, rgba(46, 16, 86, 0.94), rgba(18, 8, 46, 0.96))",
+                padding: 22,
+                display: "grid",
+                gap: 12,
+                alignContent: "space-between",
+              }}
+            >
+              <div>
+                <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", display: "flex", alignItems: "center", gap: 7 }}>
+                  <Calculator className="w-4 h-4 text-pink-400" /> Creator Payout &amp; Rev-Share Estimator
+                </h3>
+                <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
+                  Estimate your upfront bounty plus ongoing Solana split royalties
+                </p>
+              </div>
+
+              <div style={{ display: "grid", gap: 8, fontSize: 12.5, color: "#e5dcf5" }}>
+                <SaasRangeControl label="Upfront Video Bounty" valueDisplay={`$${calcBounty}`} valueColor="#f9a8d4" min={100} max={2000} step={25} value={calcBounty} onChange={setCalcBounty} />
+                <SaasRangeControl label="Creator Revenue Share" valueDisplay={`${calcRevPct}%`} valueColor="#6ee7b7" min={0} max={25} step={1} value={calcRevPct} onChange={setCalcRevPct} />
+                <SaasRangeControl label="Verified Ad Views" valueDisplay={`${calcViewsK.toLocaleString()}k views`} valueColor="#93c5fd" min={10} max={500} step={10} value={calcViewsK} onChange={setCalcViewsK} />
+              </div>
+
+              <div style={{ display: "grid", gap: 6 }}>
+                <div style={{ height: 10, borderRadius: 999, overflow: "hidden", display: "flex", background: "rgba(255,255,255,0.1)" }}>
+                  <div style={{ width: `${bountyShareBar}%`, background: "#f472b6" }} />
+                  <div style={{ flex: 1, background: "#34d399" }} />
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
+                  <span style={{ color: "#fbcfe8" }}>Upfront: <strong>${calcBounty}</strong></span>
+                  <span style={{ color: "#a7f3d0" }}>Solana Split: <strong>+${projectedSplitUsd}</strong></span>
+                  <span style={{ color: "#ffffff", fontWeight: 800 }}>Total: ${projectedTotalUsd.toLocaleString()}</span>
+                </div>
+              </div>
+            </div>
+          </div>
           {/* Search + Category + Format Filters */}
           <div style={{ display: "grid", gap: 10 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
@@ -1034,10 +1114,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           onDataMutated={loadData}
         />
       ) : null}
-
-      {/* Original Platform Tools Strip — Zero Functionality Lost */}
-      <SaasToolsStrip heading="Full On-Chain & Original Creator Tools:" links={CREATOR_TOOL_LINKS} />
-    </div>
+    </SaasSidebarLayout>
   );
 }
 

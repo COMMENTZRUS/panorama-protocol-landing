@@ -307,7 +307,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <Header activeRole={props.role} />
-      <main className="v2-container" style={{ flex: 1, paddingTop: 28, paddingBottom: 16 }}>
+      <main className="saas-dashboard-container" style={{ flex: 1, paddingTop: 26, paddingBottom: 32 }}>
         {privyConfigured ? (
           <AuthenticatedWorkspace {...props} />
         ) : (

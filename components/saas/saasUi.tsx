@@ -2,20 +2,20 @@
 
 import React from "react";
 import Link from "next/link";
-import { BarChart3, Clapperboard, Globe, Megaphone, RefreshCw } from "lucide-react";
+import { BarChart3, CheckCircle2, Clapperboard, Globe, Megaphone, RefreshCw } from "lucide-react";
 import type { SaasRole } from "@/lib/saasRoles";
 
 export const SAAS_PAGE_MAIN_STYLE: React.CSSProperties = {
   padding: 0, maxWidth: 1180, width: "100%", minWidth: 0, margin: "0 auto", minHeight: "100vh", boxSizing: "border-box",
 };
 export const SAAS_KPI_GRID_STYLE: React.CSSProperties = {
-  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12,
+  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16,
 };
 export const SAAS_TWO_COL_GRID_STYLE: React.CSSProperties = {
-  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14,
+  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 20,
 };
 export const SAAS_TAB_BAR_STYLE: React.CSSProperties = {
-  display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 10,
+  display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12,
 };
 export const SAAS_CARD_STYLE: React.CSSProperties = {
   border: "1px solid rgba(243, 235, 221, 0.12)",
@@ -23,7 +23,7 @@ export const SAAS_CARD_STYLE: React.CSSProperties = {
   background: "linear-gradient(180deg, rgba(25, 14, 66, 0.74) 0%, rgba(12, 6, 35, 0.86) 100%)",
   backdropFilter: "blur(10px)",
   boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)",
-  padding: 20,
+  padding: 24,
 };
 export const SAAS_FORM_CARD_STYLE: React.CSSProperties = {
   border: "1px solid rgba(167, 139, 250, 0.24)",
@@ -31,9 +31,9 @@ export const SAAS_FORM_CARD_STYLE: React.CSSProperties = {
   background: "linear-gradient(180deg, rgba(25, 14, 66, 0.78) 0%, rgba(12, 6, 35, 0.88) 100%)",
   backdropFilter: "blur(10px)",
   boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)",
-  padding: 22,
+  padding: 24,
   display: "grid",
-  gap: 14,
+  gap: 16,
 };
 export const SAAS_SUBCARD_STYLE: React.CSSProperties = {
   border: "1px solid rgba(255,255,255,0.09)",
@@ -317,6 +317,305 @@ export function SaasToolsStrip({ heading, links }: { heading: string; links: Saa
             {item.label}
           </Link>
         ))}
+      </div>
+    </div>
+  );
+}
+
+export interface SaasSidebarNavItem<T extends string = string> {
+  id: T;
+  label: string;
+  hint?: string;
+  badge?: string | number;
+  icon?: React.ReactNode;
+  accent?: string;
+}
+
+export interface SaasSidebarNavGroup<T extends string = string> {
+  heading: string;
+  items: SaasSidebarNavItem<T>[];
+}
+
+export interface SaasQuickStep {
+  title: string;
+  detail: string;
+  done?: boolean;
+  actionLabel?: string;
+  onAction?: () => void;
+}
+
+export function SaasSidebarLayout<T extends string>({
+  accent,
+  groups,
+  activeId,
+  onSelect,
+  quickSteps,
+  quickGuideTitle = "Quick Start Guide",
+  toolLinks,
+  toolsHeading = "On-Chain & Protocol Tools",
+  sectionTitle,
+  sectionInstruction,
+  sectionActions,
+  children,
+}: {
+  accent: string;
+  groups: SaasSidebarNavGroup<T>[];
+  activeId: T;
+  onSelect: (id: T) => void;
+  quickSteps?: SaasQuickStep[];
+  quickGuideTitle?: string;
+  toolLinks?: SaasToolLinkItem[];
+  toolsHeading?: string;
+  sectionTitle: string;
+  sectionInstruction: string;
+  sectionActions?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="saas-dashboard-layout">
+      {/* LEFT STICKY SIDEBAR — matches /docs navigation clarity */}
+      <aside className="saas-dashboard-sidebar" aria-label="Dashboard navigation">
+        <div
+          style={{
+            border: "1px solid rgba(243, 235, 221, 0.12)",
+            borderRadius: 16,
+            background: "linear-gradient(180deg, rgba(24, 13, 62, 0.88) 0%, rgba(11, 5, 34, 0.94) 100%)",
+            padding: 14,
+            display: "grid",
+            gap: 16,
+          }}
+        >
+          {groups.map((group) => (
+            <div key={group.heading} style={{ display: "grid", gap: 5 }}>
+              <div
+                style={{
+                  fontSize: 10.5,
+                  fontWeight: 800,
+                  textTransform: "uppercase",
+                  letterSpacing: "0.09em",
+                  color: "#9a8cc2",
+                  padding: "2px 8px",
+                }}
+              >
+                {group.heading}
+              </div>
+
+              {group.items.map((item) => {
+                const isActive = item.id === activeId;
+                const itemAccent = item.accent || accent;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => onSelect(item.id)}
+                    className="saas-sidebar-nav-btn"
+                    style={{
+                      border: isActive
+                        ? `1px solid ${itemAccent}`
+                        : "1px solid transparent",
+                      background: isActive
+                        ? "rgba(139, 92, 246, 0.2)"
+                        : "transparent",
+                      color: isActive ? "#ffffff" : "#d8ccec",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "flex-start", gap: 9, minWidth: 0 }}>
+                      {item.icon ? (
+                        <span
+                          style={{
+                            color: isActive ? itemAccent : "#9f90c9",
+                            marginTop: 2,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {item.icon}
+                        </span>
+                      ) : null}
+                      <div style={{ display: "grid", gap: 2, minWidth: 0 }}>
+                        <span style={{ fontSize: 13.5, fontWeight: isActive ? 800 : 600, lineHeight: 1.25 }}>
+                          {item.label}
+                        </span>
+                        {item.hint ? (
+                          <span style={{ fontSize: 11.2, color: isActive ? "#d8ccec" : "#9789bf", lineHeight: 1.3 }}>
+                            {item.hint}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    {item.badge !== undefined && item.badge !== "" ? (
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 800,
+                          padding: "2px 7px",
+                          borderRadius: 999,
+                          background: isActive ? itemAccent : "rgba(255,255,255,0.08)",
+                          color: isActive ? "#120829" : "#d8ccec",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+        </div>
+
+        {/* Simple 3-Step Quick Guide */}
+        {quickSteps && quickSteps.length > 0 ? (
+          <div
+            style={{
+              border: "1px solid rgba(167, 139, 250, 0.22)",
+              borderRadius: 16,
+              background: "rgba(18, 9, 50, 0.86)",
+              padding: 15,
+              display: "grid",
+              gap: 11,
+            }}
+          >
+            <div style={{ fontSize: 12, fontWeight: 800, color: "#f4ecd8", letterSpacing: "0.03em" }}>
+              🧭 {quickGuideTitle}
+            </div>
+            <ol style={{ margin: 0, padding: 0, listStyle: "none", display: "grid", gap: 10 }}>
+              {quickSteps.map((step, idx) => (
+                <li key={step.title} style={{ display: "flex", gap: 9, alignItems: "flex-start" }}>
+                  <span
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: 999,
+                      flexShrink: 0,
+                      display: "grid",
+                      placeItems: "center",
+                      fontSize: 11,
+                      fontWeight: 800,
+                      marginTop: 1,
+                      background: step.done ? "rgba(16, 185, 129, 0.22)" : "rgba(255,255,255,0.08)",
+                      color: step.done ? "#6ee7b7" : accent,
+                      border: step.done ? "1px solid rgba(52, 211, 153, 0.45)" : "1px solid rgba(255,255,255,0.12)",
+                    }}
+                  >
+                    {step.done ? <CheckCircle2 className="w-3 h-3" /> : idx + 1}
+                  </span>
+                  <div style={{ display: "grid", gap: 2 }}>
+                    <span
+                      style={{
+                        fontSize: 12.2,
+                        fontWeight: 700,
+                        color: step.done ? "#a7f3d0" : "#ffffff",
+                        lineHeight: 1.25,
+                      }}
+                    >
+                      {step.title}
+                    </span>
+                    <span style={{ fontSize: 11.3, color: "#b4a5dc", lineHeight: 1.38 }}>
+                      {step.detail}
+                    </span>
+                    {step.actionLabel && step.onAction ? (
+                      <button
+                        type="button"
+                        onClick={step.onAction}
+                        style={{
+                          justifySelf: "start",
+                          marginTop: 2,
+                          border: "none",
+                          padding: 0,
+                          background: "transparent",
+                          color: accent,
+                          fontSize: 11.5,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          textDecoration: "underline",
+                        }}
+                      >
+                        {step.actionLabel} →
+                      </button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+
+        {/* On-Chain & Advanced Protocol Links */}
+        {toolLinks && toolLinks.length > 0 ? (
+          <div
+            style={{
+              border: "1px solid rgba(139, 114, 214, 0.22)",
+              borderRadius: 16,
+              background: "rgba(14, 7, 40, 0.84)",
+              padding: 14,
+              display: "grid",
+              gap: 8,
+            }}
+          >
+            <div style={{ fontSize: 10.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#9a8cc2" }}>
+              {toolsHeading}
+            </div>
+            <div style={{ display: "grid", gap: 6 }}>
+              {toolLinks.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  style={{
+                    color: item.color,
+                    textDecoration: "none",
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "4px 6px",
+                    borderRadius: 8,
+                  }}
+                >
+                  {item.icon}
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </aside>
+
+      {/* RIGHT FOCUSED MAIN WORKSPACE */}
+      <div className="saas-dashboard-main">
+        {/* Crisp Section Header + Plain-English Guidance */}
+        <div
+          style={{
+            border: "1px solid rgba(243, 235, 221, 0.12)",
+            borderRadius: 16,
+            background: "linear-gradient(135deg, rgba(28, 15, 74, 0.72), rgba(12, 6, 36, 0.86))",
+            padding: "16px 20px",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 14,
+          }}
+        >
+          <div style={{ display: "grid", gap: 4, maxWidth: 680 }}>
+            <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800, color: "#ffffff", letterSpacing: "-0.01em" }}>
+              {sectionTitle}
+            </h2>
+            <p style={{ margin: 0, fontSize: 13.2, color: "#cfc3ec", lineHeight: 1.48 }}>
+              {sectionInstruction}
+            </p>
+          </div>
+          {sectionActions ? (
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+              {sectionActions}
+            </div>
+          ) : null}
+        </div>
+
+        {children}
       </div>
     </div>
   );
