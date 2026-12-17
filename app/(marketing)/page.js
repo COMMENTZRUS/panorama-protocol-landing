@@ -276,8 +276,8 @@ export default function HomePage() {
               </h2>
               <p style={{ margin: "12px 0 0", fontSize: 15.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
                 Creators and independent publishers bring the audience, do the creative work, and build the trust — yet
-                Big Tech ad networks keep nearly half the money, hide the real numbers, lock you into flat one-time
-                brand deals, and can shut off your income overnight. <strong style={{ color: "#ffffff" }}>Panorama flips the script</strong>{" "}
+                black box ad networks and shady data brokers keep nearly half the money, hide the real numbers, lock
+                you into flat one-time brand deals, and can shut off your income overnight. <strong style={{ color: "#ffffff" }}>Panorama flips the script</strong>{" "}
                 so you keep almost all of the ad money, earn ongoing royalties when your videos take off, and never need
                 to understand crypto to get started (just sign in with your email).
               </p>
