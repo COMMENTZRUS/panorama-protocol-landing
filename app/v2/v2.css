@@ -633,6 +633,17 @@
   display: none;
 }
 
+.saas-3d-kpi {
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saas-3d-kpi {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
 .saas-dashboard-main {
   display: grid;
   gap: 22px;

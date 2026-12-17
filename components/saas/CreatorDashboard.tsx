@@ -601,9 +601,32 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               </div>
 
               <div style={{ display: "grid", gap: 6 }}>
-                <div style={{ height: 10, borderRadius: 999, overflow: "hidden", display: "flex", background: "rgba(255,255,255,0.1)" }}>
-                  <div style={{ width: `${bountyShareBar}%`, background: "#f472b6" }} />
-                  <div style={{ flex: 1, background: "#34d399" }} />
+                <div
+                  style={{
+                    height: 14,
+                    borderRadius: 999,
+                    overflow: "hidden",
+                    display: "flex",
+                    background: "rgba(10, 4, 28, 0.85)",
+                    border: "1px solid rgba(255,255,255,0.14)",
+                    boxShadow: "inset 0 2px 6px rgba(0,0,0,0.6), 0 4px 12px rgba(0,0,0,0.35)",
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${bountyShareBar}%`,
+                      background: "linear-gradient(180deg, #f9a8d4 0%, #f472b6 52%, #be185d 100%)",
+                      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.45)",
+                      transition: "width 180ms ease",
+                    }}
+                  />
+                  <div
+                    style={{
+                      flex: 1,
+                      background: "linear-gradient(180deg, #6ee7b7 0%, #34d399 52%, #047857 100%)",
+                      boxShadow: "inset 0 1px 0 rgba(255,255,255,0.4)",
+                    }}
+                  />
                 </div>
                 <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12.5 }}>
                   <span style={{ color: "#fbcfe8" }}>Upfront: <strong>${calcBounty}</strong></span>
