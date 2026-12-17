@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
 import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
+import { CreatorGenStudioPanel, GenOutputItem } from "@/components/saas/CreatorGenStudioPanel";
 import {
   AspectRatioFrameBadge,
   DonutBreakdownChart,
@@ -92,7 +93,8 @@ function statusMeta(status: string): { bg: string; color: string; label: string;
 
 function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
-  const [tab, setTab] = useState<"rfv" | "submissions" | "profile" | "agents">("rfv");
+  const [tab, setTab] = useState<"rfv" | "studio" | "submissions" | "profile" | "agents">("rfv");
+  const [studioTargetRfv, setStudioTargetRfv] = useState<RfvRequestItem | null>(null);
   const [rfvs, setRfvs] = useState<RfvRequestItem[]>([]);
   const [submissions, setSubmissions] = useState<RfvSubmissionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -487,6 +489,14 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             Request for Video (RFV) Board ({openRfvs.length})
           </SaasTabButton>
           <SaasTabButton
+            active={tab === "studio"}
+            accent="#34d399"
+            activeBg="rgba(16, 185, 129, 0.24)"
+            onClick={() => setTab("studio")}
+          >
+            ✨ AI Image &amp; Video Studio
+          </SaasTabButton>
+          <SaasTabButton
             active={tab === "submissions"}
             accent="#f472b6"
             activeBg="rgba(236, 72, 153, 0.24)"
@@ -588,15 +598,27 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   </span>
                   <h3 style={{ margin: "2px 0 0", fontSize: 18, color: "#ffffff" }}>{selectedRfv.title}</h3>
                 </div>
-                <SaasButton
-                  variant="ghost"
-                  onClick={() => {
-                    setSelectedRfv(null);
-                    setSubmitError(null);
-                  }}
-                >
-                  Cancel
-                </SaasButton>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <SaasButton
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setStudioTargetRfv(selectedRfv);
+                      setTab("studio");
+                    }}
+                  >
+                    <Sparkles className="w-3.5 h-3.5" /> Generate with AI Studio
+                  </SaasButton>
+                  <SaasButton
+                    variant="ghost"
+                    onClick={() => {
+                      setSelectedRfv(null);
+                      setSubmitError(null);
+                    }}
+                  >
+                    Cancel
+                  </SaasButton>
+                </div>
               </div>
 
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
@@ -791,20 +813,33 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                         ) : null}
                       </div>
 
-                      <SaasButton
-                        variant="cream"
-                        size="md"
-                        onClick={() => {
-                          setSelectedRfv(rfv);
-                          setCalcBounty(rfv.bountyUsd);
-                          setCalcRevPct(Math.round((rfv.revShareBps || 0) / 100));
-                          setSubmitError(null);
-                          setSubmitSuccess(null);
-                        }}
-                      >
-                        <Sparkles className="w-3.5 h-3.5" />
-                        Submit Video →
-                      </SaasButton>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                        <SaasButton
+                          variant="ghost"
+                          size="md"
+                          onClick={() => {
+                            setStudioTargetRfv(rfv);
+                            setTab("studio");
+                          }}
+                        >
+                          <Sparkles className="w-3.5 h-3.5" />
+                          Generate with AI
+                        </SaasButton>
+                        <SaasButton
+                          variant="cream"
+                          size="md"
+                          onClick={() => {
+                            setSelectedRfv(rfv);
+                            setCalcBounty(rfv.bountyUsd);
+                            setCalcRevPct(Math.round((rfv.revShareBps || 0) / 100));
+                            setSubmitError(null);
+                            setSubmitSuccess(null);
+                          }}
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          Submit Video →
+                        </SaasButton>
+                      </div>
                     </div>
                   </article>
                 );
@@ -954,6 +989,42 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         </form>
       ) : null}
 
+      {tab === "studio" ? (
+        <CreatorGenStudioPanel
+          ctx={ctx}
+          apiUrl={apiUrl}
+          openRfvs={openRfvs}
+          initialRfv={studioTargetRfv}
+          onUseAssetForRfv={(asset: GenOutputItem, preferredRfvId?: string | null) => {
+            if (!asset.outputUrl) return;
+            const target =
+              (preferredRfvId && openRfvs.find((r) => r.id === preferredRfvId)) ||
+              selectedRfv ||
+              openRfvs[0] ||
+              null;
+            setVideoUrl(asset.outputUrl);
+            setPitchNote(
+              `Generated with ${asset.provider} (${asset.model}, ${asset.aspectRatio}): ${asset.prompt.slice(0, 260)}`
+            );
+            if (target) {
+              setSelectedRfv(target);
+              setCalcBounty(target.bountyUsd);
+              setCalcRevPct(Math.round((target.revShareBps || 0) / 100));
+              setTab("rfv");
+              setSubmitError(null);
+              setSubmitSuccess(
+                `Attached your AI-generated ${asset.mediaType} to "${target.brandName} · ${target.title}". Review and click Submit Video!`
+              );
+            } else {
+              setSubmitSuccess(
+                "Copied your AI asset URL! Once a brand posts an RFV brief, you can submit it immediately."
+              );
+              setTab("rfv");
+            }
+          }}
+        />
+      ) : null}
+
       {tab === "agents" ? (
         <AgentManagerPanel
           role="creator"
@@ -974,8 +1045,8 @@ export function CreatorDashboard() {
   return (
     <WorkspaceShell
       role="creator"
-      title="UGC Creator RFV Board"
-      subtitle="Browse paid brand Requests for Video (RFVs), estimate your upfront bounty + Solana rev-share, manage your creator profile, and track submissions."
+      title="UGC Creator RFV Board & AI Studio"
+      subtitle="Browse paid brand Requests for Video (RFVs), connect your own AI image & video models, estimate upfront bounty + Solana rev-share, and submit pitches."
     >
       {(ctx) => <CreatorWorkspaceBody ctx={ctx} />}
     </WorkspaceShell>
