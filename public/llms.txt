@@ -1,0 +1,31 @@
+# Panorama Protocol — Agentic Ad Commerce on Solana & RISC Zero
+
+> Open-source verifiable advertising protocol. Every display impression (>=45% visible for 750ms) and video quartile is cryptographically proven via RISC Zero (`VIEWABILITY_V1` / `PLAYBACK_QUARTILES_V1`) and settled via O(1) Solana Mainnet split vaults — with zero PII on-chain.
+
+## Key URLs
+- Website: https://panoramaprotocol.com
+- Developer Docs & Playground: https://panoramaprotocol.com/docs
+- Agentic Commerce & MCP Guide: https://panoramaprotocol.com/docs#agents
+- A2A Agent Card: https://panoramaprotocol.com/.well-known/agent.json
+- Live API Base URL: https://panorama-market-api-production.up.railway.app
+- Self-Serve Studios (Advertiser / Publisher / Creator + AI Agents tab): https://panoramaprotocol.com/saas
+
+## Solana Mainnet-Beta Programs
+- panorama-market: ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA
+- panorama-splitter: BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ
+
+## Connecting an AI Agent via MCP
+Users mint a scoped `pan_agt_...` key with hard protocol CPM & spend guardrails in `/saas` -> **AI Agents**:
+- Package: `@panorama-protocol/mcp-server`
+- Auth header: `x-panorama-agent-key: pan_agt_...`
+- Whoami: `GET /v1/agents/key/whoami`
+- Verified Telemetry: `GET /v1/agents/tools/telemetry`
+- Guardrailed Action Execution: `POST /v1/agents/tools/execute`
+
+## Native Ads for AI Apps & Chatbots (Zero PII)
+- Fetch sponsored JSON card: `GET /v1/agent-ads/decision?surface=<app>&topic=<category>`
+- Report impression/click with single-use HMAC `decisionToken`: `POST /v1/agent-ads/events`
+
+## Autonomous Micro-Buying via HTTP 402 (`x402` Solana USDC)
+- Buy verified impression batch: `POST /v1/x402/impressions/buy` (returns HTTP 402 + `X-Payment-Requirements`, retry with `X-Payment` Solana USDC signature)
+- Fund & publish a Creator RFV video brief: `POST /v1/x402/rfv/fund`

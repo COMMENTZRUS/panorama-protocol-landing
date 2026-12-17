@@ -20,6 +20,7 @@ import {
   Video,
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
+import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
 import {
   AspectRatioFrameBadge,
   DonutBreakdownChart,
@@ -91,7 +92,7 @@ function statusMeta(status: string): { bg: string; color: string; label: string;
 
 function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
-  const [tab, setTab] = useState<"rfv" | "submissions" | "profile">("rfv");
+  const [tab, setTab] = useState<"rfv" | "submissions" | "profile" | "agents">("rfv");
   const [rfvs, setRfvs] = useState<RfvRequestItem[]>([]);
   const [submissions, setSubmissions] = useState<RfvSubmissionItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -504,6 +505,14 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               Creator Profile &amp; Payouts
             </SaasTabButton>
           ) : null}
+          <SaasTabButton
+            active={tab === "agents"}
+            accent="#a78bfa"
+            activeBg="rgba(139, 92, 246, 0.24)"
+            onClick={() => setTab("agents")}
+          >
+            🤖 AI Agents
+          </SaasTabButton>
         </div>
 
         <SaasRefreshButton onClick={() => void loadData()} label="Refresh Board" loading={loading} />
@@ -883,7 +892,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </div>
           )}
         </SaasCard>
-      ) : (
+      ) : tab === "profile" ? (
         /* Creator Profile & Payout Wallet Tab */
         <form onSubmit={handleSaveProfile} style={{ ...SAAS_FORM_CARD_STYLE, padding: 22, maxWidth: 680 }}>
           <div>
@@ -943,7 +952,17 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </SaasButton>
           </div>
         </form>
-      )}
+      ) : null}
+
+      {tab === "agents" ? (
+        <AgentManagerPanel
+          role="creator"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          accent="#f472b6"
+          onDataMutated={loadData}
+        />
+      ) : null}
 
       {/* Original Platform Tools Strip — Zero Functionality Lost */}
       <SaasToolsStrip heading="Full On-Chain & Original Creator Tools:" links={CREATOR_TOOL_LINKS} />

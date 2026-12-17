@@ -54,6 +54,7 @@ const SIDEBAR_GROUPS = [
       { id: "siws-auth", label: "🔑 SIWS Wallet Auth" },
       { id: "poi-zkvm", label: "🛡️ Proof of Impression (zkVM)" },
       { id: "splitter", label: "🔀 O(1) Revenue Splitter" },
+      { id: "agents", label: "🤖 AI Agents, MCP & x402" },
     ],
   },
   {
@@ -102,6 +103,24 @@ const PLAYGROUND_PRESETS = [
     label: "GET /v1/rfv/requests",
     desc: "List open brand Request-for-Video (RFV) briefs for UGC creators.",
     path: "/v1/rfv/requests",
+  },
+  {
+    id: "agent-card",
+    label: "GET /.well-known/agent.json",
+    desc: "Inspect Panorama's machine-readable A2A Agent Card, MCP tools, and x402 endpoints.",
+    path: "/.well-known/agent.json",
+  },
+  {
+    id: "agent-models",
+    label: "GET /v1/agents/models",
+    desc: "List supported BYO LLM providers (Claude, OpenAI, Gemini, Grok, OpenRouter, Custom) and Panorama Quant.",
+    path: "/v1/agents/models",
+  },
+  {
+    id: "agent-ad",
+    label: "GET /v1/agent-ads/decision",
+    desc: "Fetch a native zero-PII JSON sponsored card for AI assistants, chatbots, and MCP tools.",
+    path: "/v1/agent-ads/decision?surface=docs-playground&topic=crypto",
   },
 ];
 
@@ -918,6 +937,101 @@ let leaf = keccak::hash(inner.as_ref());`,
                 </tbody>
               </table>
             </div>
+          </section>
+
+          {/* AI AGENTS, MCP & X402 AGENTIC AD COMMERCE */}
+          <section id="agents" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
+            <div className="v2-eyebrow" style={{ color: "#c084fc" }}>🤖 Agentic Ad Commerce</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>AI Agents, MCP Server, Native Agent Ads &amp; x402</h2>
+            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+              Panorama is built from the ground up for autonomous ad commerce. Advertisers, publishers, and creators can
+              deploy built-in or Bring-Your-Own-Model agents (Claude, OpenAI, Gemini, Grok, OpenRouter, or custom
+              endpoints) directly inside <Link href="/saas" style={{ color: "#a78bfa" }}>/saas</Link> with hard
+              protocol-enforced CPM/spend guardrails, connect external agents via our official{" "}
+              <code className="v2-mono" style={{ color: "#6ee7b7" }}>@panorama-protocol/mcp-server</code>, monetize AI
+              apps with zero-PII native ads, or transact autonomously via HTTP <code className="v2-mono">402</code>{" "}
+              (<code className="v2-mono">x402</code>) Solana USDC micro-buying.
+            </p>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
+              {[
+                {
+                  title: "🔍 Machine Discovery",
+                  desc: "Serve /.well-known/agent.json (A2A Agent Card) and /llms.txt so autonomous buying agents discover inventory and Solana programs instantly.",
+                },
+                {
+                  title: "🔑 Scoped Keys & Mandates",
+                  desc: "Mint pan_agt_... keys scoped to read:analytics, write:bids, write:status, write:floors, or write:rfv — clamped to hard CPM & spend caps.",
+                },
+                {
+                  title: "💬 Native Agent-Surface Ads",
+                  desc: "AI assistants call GET /v1/agent-ads/decision for labeled sponsored: true JSON cards and redeem HMAC tokens via POST /v1/agent-ads/events.",
+                },
+                {
+                  title: "💸 x402 Solana USDC",
+                  desc: "POST /v1/x402/impressions/buy and /v1/x402/rfv/fund return HTTP 402 payment instructions and settle live campaigns on signed Solana USDC transfer.",
+                },
+              ].map((card) => (
+                <div key={card.title} className="v2-card" style={{ padding: 16 }}>
+                  <div style={{ fontSize: 14, fontWeight: 700, color: "#ffffff", marginBottom: 5 }}>{card.title}</div>
+                  <div style={{ fontSize: 13, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>{card.desc}</div>
+                </div>
+              ))}
+            </div>
+
+            <CodeTabs
+              tabs={[
+                {
+                  id: "mcp",
+                  label: "MCP Client Config",
+                  filename: "claude_desktop_config.json",
+                  code: `{
+  "mcpServers": {
+    "panorama-protocol": {
+      "command": "npx",
+      "args": ["-y", "@panorama-protocol/mcp-server"],
+      "env": {
+        "PANORAMA_API_URL": "${API_URL}",
+        "PANORAMA_AGENT_KEY": "pan_agt_YOUR_SCOPED_KEY"
+      }
+    }
+  }
+}`,
+                },
+                {
+                  id: "agent-ad",
+                  label: "Native Agent Ad (AI Apps)",
+                  filename: "agent-ad-surface.ts",
+                  code: `// 1. Fetch a zero-PII sponsored card for your AI assistant
+const { data: ad } = await fetch(
+  "${API_URL}/v1/agent-ads/decision?surface=my-ai-app&topic=defi"
+).then((r) => r.json());
+
+// 2. Render with explicit sponsored disclosure, then report verified delivery
+await fetch("${API_URL}/v1/agent-ads/events", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    type: "impression",
+    decisionToken: ad.decisionToken,
+    sponsoredDisclosureRendered: true,
+  }),
+});`,
+                },
+                {
+                  id: "x402",
+                  label: "x402 Solana USDC Buy",
+                  filename: "x402-buy.sh",
+                  code: `# Step 1: Request 5,000 verified impressions -> receives HTTP 402 + Solana USDC instructions
+curl -i -X POST "${API_URL}/v1/x402/impressions/buy" \\
+  -H "Content-Type: application/json" \\
+  -d '{"campaignName":"Agent Run #1","impressionsCount":5000,"bidCpm":2.0,"clickUrl":"https://yourapp.com"}'
+
+# Step 2: Transfer exact USDC base units on Solana, then retry with base64 X-Payment header
+# X-Payment: base64({"nonce":"x402_...","signature":"<solana_tx_sig>","payer":"<pubkey>"})`,
+                },
+              ]}
+            />
           </section>
 
           {/* SECURITY & AUDIT */}

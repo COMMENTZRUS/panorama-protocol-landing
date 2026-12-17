@@ -24,6 +24,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
+import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
 import {
   AdDimensionBlueprint,
   AreaTrendChart,
@@ -100,7 +101,7 @@ const PUBLISHER_TOOL_LINKS = [
 function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
   const { isCopied, copy } = useClipboardCopy();
-  const [tab, setTab] = useState<"overview" | "designer" | "settings">("overview");
+  const [tab, setTab] = useState<"overview" | "designer" | "settings" | "agents">("overview");
   const [dataPayload, setDataPayload] = useState<PublisherSpacesPayload | null>(null);
   const [networkBenchmarks, setNetworkBenchmarks] = useState<PublisherSpacesPayload | null>(null);
   const [loadingBenchmarks, setLoadingBenchmarks] = useState(false);
@@ -595,6 +596,14 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               Payout &amp; Site Settings
             </SaasTabButton>
           ) : null}
+          <SaasTabButton
+            active={tab === "agents"}
+            accent="#a78bfa"
+            activeBg="rgba(139, 92, 246, 0.24)"
+            onClick={() => setTab("agents")}
+          >
+            🤖 AI Agents
+          </SaasTabButton>
         </div>
 
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
@@ -1261,7 +1270,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             ) : null}
           </div>
         </div>
-      ) : (
+      ) : tab === "settings" ? (
         /* Publisher Profile & Payout Wallet Settings Tab */
         <form onSubmit={handleSaveProfile} style={{ ...SAAS_FORM_CARD_STYLE, padding: 22, maxWidth: 680 }}>
           <div>
@@ -1317,7 +1326,17 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </SaasButton>
           </div>
         </form>
-      )}
+      ) : null}
+
+      {tab === "agents" ? (
+        <AgentManagerPanel
+          role="publisher"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          accent="#34d399"
+          onDataMutated={loadWorkspace}
+        />
+      ) : null}
 
       {/* Original Platform Tools Strip — Zero Functionality Lost */}
       <SaasToolsStrip heading="Full On-Chain & Original Publisher Tools:" links={PUBLISHER_TOOL_LINKS} />
