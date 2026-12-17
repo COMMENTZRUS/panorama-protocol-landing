@@ -38,7 +38,6 @@ import {
   SAAS_INPUT_STYLE,
   SAAS_KPI_GRID_STYLE,
   SAAS_LABEL_STYLE,
-  SAAS_TAB_BAR_STYLE,
   SAAS_TABLE_STYLE,
   SAAS_TD_STYLE,
   SAAS_THEAD_ROW_STYLE,
@@ -50,9 +49,9 @@ import {
   SaasButton,
   SaasCard,
   SaasRefreshButton,
+  SaasSidebarLayout,
+  SaasSidebarNavGroup,
   SaasStatusBadge,
-  SaasTabButton,
-  SaasToolsStrip,
   saasDrawerStyle,
 } from "@/components/saas/saasUi";
 import {
@@ -523,125 +522,169 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const previewW = clampDimension(customWidth || 300, 100, 1200);
   const previewH = clampDimension(customHeight || 250, 50, 1200);
 
-  return (
-    <div style={{ display: "grid", gap: 20 }}>
-      {/* KPI Glow Strip — strictly scoped to user's own spaces when logged in */}
-      <div style={SAAS_KPI_GRID_STYLE}>
-        <KpiGlowCard
-          icon={<DollarSign className="w-4 h-4" />}
-          label={ctx.isAuthenticated ? "My Estimated Revenue" : "Network Est. Revenue"}
-          value={`$${estRevenueUsd.toFixed(2)}`}
-          subtext={`≈ ${estRevenueSol.toFixed(4)} SOL · Based on $${effectiveAvgCpm.toFixed(2)} avg CPM`}
-          accent="#34d399"
-          pill={ctx.isAuthenticated ? "Your Account" : "Network Preview"}
-        />
-        <KpiGlowCard
-          icon={<Eye className="w-4 h-4" />}
-          label={ctx.isAuthenticated ? "My Live Impressions" : "Network Impressions"}
-          value={totals.impressions.toLocaleString()}
-          subtext={`${totals.clicks.toLocaleString()} verified clicks · ${avgCtrPct}% avg CTR`}
-          accent="#60a5fa"
-          pill="Live Feed"
-        />
-        <KpiGlowCard
-          icon={<Layers className="w-4 h-4" />}
-          label={ctx.isAuthenticated ? "My Ad Spaces" : "Network Ad Spaces"}
-          value={`${activeSlotsCount} active`}
-          subtext={
-            activeSlotsCount > 0
-              ? `${utilizedSlotsCount} receiving traffic (${spaceUtilizationPct}% active fill)`
-              : "Create your first custom-size ad space"
+  const sidebarGroups: SaasSidebarNavGroup<"overview" | "designer" | "settings" | "agents">[] = [
+    {
+      heading: "Publisher Workspace",
+      items: [
+        {
+          id: "overview",
+          label: ctx.isAuthenticated ? "My Ad Spaces & Stats" : "Live Network Spaces",
+          hint: "Revenue, impressions & embed codes",
+          badge: placements.length,
+          icon: <Layers className="w-4 h-4" />,
+        },
+        {
+          id: "designer",
+          label: "Create Custom Ad Space",
+          hint: "Set W×H size, reel frame & floor CPM",
+          icon: <Maximize2 className="w-4 h-4" />,
+        },
+      ],
+    },
+    {
+      heading: "Automation & Account",
+      items: [
+        {
+          id: "agents",
+          label: "AI Agents",
+          hint: "Yield-floor optimizers & MCP keys",
+          badge: "AI",
+          accent: "#a78bfa",
+          icon: <Sparkles className="w-4 h-4" />,
+        },
+        ...(ctx.isAuthenticated
+          ? [
+              {
+                id: "settings" as const,
+                label: "Site & Payout Settings",
+                hint: "Domain & Solana payout wallet",
+                icon: <Settings className="w-4 h-4" />,
+              },
+            ]
+          : []),
+      ],
+    },
+  ];
+
+  const sectionMeta =
+    tab === "designer"
+      ? {
+          title: "Custom Ad Space & Dimension Builder",
+          instruction:
+            "Pick any pixel width × height, choose Clean or Film Reel framing, and set your floor CPM to publish an embeddable slot.",
+        }
+      : tab === "settings"
+        ? {
+            title: "Publisher Site & Payout Settings",
+            instruction:
+              "Save your website name, primary domain, and Solana wallet address where verified impression payouts settle.",
           }
-          accent="#fbbf24"
-          pill={`${placements.length} total`}
-        />
-        <KpiGlowCard
-          icon={<ShieldCheck className="w-4 h-4" />}
-          label="Proof of Impression"
-          value={`${totals.proofsVerified}`}
-          subtext={`${totals.proofsPending.toLocaleString()} impressions queued for PoI`}
-          accent="#a78bfa"
-          pill="RISC Zero PoI"
-        />
-      </div>
+        : tab === "agents"
+          ? {
+              title: "Publisher AI Yield Agents",
+              instruction:
+                "Connect built-in Panorama Quant or your own LLM to optimize floor CPMs and framing inside strict guardrails.",
+            }
+          : {
+              title: ctx.isAuthenticated ? "Overview & Active Ad Spaces" : "Live Network Ad Spaces",
+              instruction:
+                "Track verified impressions, estimated revenue, and grab your 1-line embed script for any active placement below.",
+            };
 
-      {/* Navigation Tabs + Quick Actions */}
-      <div style={SAAS_TAB_BAR_STYLE}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <SaasTabButton
-            active={tab === "overview"}
-            accent="#34d399"
-            activeBg="rgba(16, 185, 129, 0.22)"
-            onClick={() => setTab("overview")}
-          >
-            {ctx.isAuthenticated ? `My Ad Spaces & Stats (${placements.length})` : `Live Network Spaces (${placements.length})`}
-          </SaasTabButton>
-          <SaasTabButton
-            active={tab === "designer"}
-            accent="#34d399"
-            activeBg="rgba(16, 185, 129, 0.22)"
-            onClick={() => setTab("designer")}
-            icon={<Maximize2 className="w-4 h-4" />}
-          >
-            Custom Dimension Builder
-          </SaasTabButton>
-          {ctx.isAuthenticated ? (
-            <SaasTabButton
-              active={tab === "settings"}
-              accent="#34d399"
-              activeBg="rgba(16, 185, 129, 0.22)"
-              onClick={() => setTab("settings")}
-              icon={<Settings className="w-4 h-4" />}
-            >
-              Payout &amp; Site Settings
-            </SaasTabButton>
-          ) : null}
-          <SaasTabButton
-            active={tab === "agents"}
-            accent="#a78bfa"
-            activeBg="rgba(139, 92, 246, 0.24)"
-            onClick={() => setTab("agents")}
-          >
-            🤖 AI Agents
-          </SaasTabButton>
-        </div>
-
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          {ctx.isAuthenticated ? (
+  return (
+    <SaasSidebarLayout
+      accent="#34d399"
+      groups={sidebarGroups}
+      activeId={tab}
+      onSelect={(next) => setTab(next)}
+      quickGuideTitle="Publisher Quick Start"
+      quickSteps={[
+        {
+          title: "Sign in to your account",
+          detail: "Use email or your Solana wallet to save your own ad spaces.",
+          done: ctx.isAuthenticated,
+          actionLabel: ctx.isAuthenticated ? undefined : "Sign in now",
+          onAction: ctx.isAuthenticated ? undefined : ctx.openLogin,
+        },
+        {
+          title: "Create a custom ad space",
+          detail: "Choose your exact pixel dimensions and Clean or Film Reel frame.",
+          done: ctx.isAuthenticated && placements.length > 0,
+          actionLabel: "Open Dimension Builder",
+          onAction: () => setTab("designer"),
+        },
+        {
+          title: "Paste 1-line embed & earn",
+          detail: "Drop the script tag on your site — impressions verify via RISC Zero and pay out on Solana.",
+          done: totals.impressions > 0,
+        },
+      ]}
+      toolLinks={PUBLISHER_TOOL_LINKS}
+      toolsHeading="On-Chain Publisher Tools"
+      sectionTitle={sectionMeta.title}
+      sectionInstruction={sectionMeta.instruction}
+      sectionActions={
+        <>
+          {tab === "overview" && ctx.isAuthenticated ? (
             <SaasBenchmarksToggle
               active={showBenchmarks}
               onClick={() => setShowBenchmarks((v) => !v)}
-              inactiveLabel="Compare Network Benchmarks"
+              inactiveLabel="Compare Benchmarks"
             />
           ) : null}
-          <Link
-            href="/marketplace/splits"
-            style={{
-              borderRadius: 9,
-              border: "1px solid #34d399",
-              padding: "8px 13px",
-              background: "rgba(16, 185, 129, 0.14)",
-              color: "#6ee7b7",
-              textDecoration: "none",
-              fontSize: 13,
-              fontWeight: 700,
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            <Split className="w-4 h-4" />
-            Claim Solana Splits →
-          </Link>
+          {tab !== "designer" ? (
+            <SaasButton variant="primary" size="md" onClick={() => setTab("designer")}>
+              <Plus className="w-3.5 h-3.5" /> New Ad Space
+            </SaasButton>
+          ) : null}
           <SaasRefreshButton onClick={handleRefreshAll} loading={loading} />
-        </div>
-      </div>
-
+        </>
+      }
+    >
       <SaasBanner variant="success" message={actionNotice} />
       <SaasBanner variant="error" message={error} />
 
       {tab === "overview" ? (
-        <div style={{ display: "grid", gap: 18 }}>
+        <div style={{ display: "grid", gap: 22 }}>
+          {/* KPI Glow Strip — strictly scoped to user's own spaces when logged in */}
+          <div style={SAAS_KPI_GRID_STYLE}>
+            <KpiGlowCard
+              icon={<DollarSign className="w-4 h-4" />}
+              label={ctx.isAuthenticated ? "My Estimated Revenue" : "Network Est. Revenue"}
+              value={`$${estRevenueUsd.toFixed(2)}`}
+              subtext={`≈ ${estRevenueSol.toFixed(4)} SOL · Based on $${effectiveAvgCpm.toFixed(2)} avg CPM`}
+              accent="#34d399"
+              pill={ctx.isAuthenticated ? "Your Account" : "Network Preview"}
+            />
+            <KpiGlowCard
+              icon={<Eye className="w-4 h-4" />}
+              label={ctx.isAuthenticated ? "My Live Impressions" : "Network Impressions"}
+              value={totals.impressions.toLocaleString()}
+              subtext={`${totals.clicks.toLocaleString()} verified clicks · ${avgCtrPct}% avg CTR`}
+              accent="#60a5fa"
+              pill="Live Feed"
+            />
+            <KpiGlowCard
+              icon={<Layers className="w-4 h-4" />}
+              label={ctx.isAuthenticated ? "My Ad Spaces" : "Network Ad Spaces"}
+              value={`${activeSlotsCount} active`}
+              subtext={
+                activeSlotsCount > 0
+                  ? `${utilizedSlotsCount} receiving traffic (${spaceUtilizationPct}% active fill)`
+                  : "Create your first custom-size ad space"
+              }
+              accent="#fbbf24"
+              pill={`${placements.length} total`}
+            />
+            <KpiGlowCard
+              icon={<ShieldCheck className="w-4 h-4" />}
+              label="Proof of Impression"
+              value={`${totals.proofsVerified}`}
+              subtext={`${totals.proofsPending.toLocaleString()} impressions queued for PoI`}
+              accent="#a78bfa"
+              pill="RISC Zero PoI"
+            />
+          </div>
           {/* Brand-new signed-in Publisher First-Run Onboarding (Zero Demo Data!) */}
           {isEmptyNewPublisher ? (
             <div
@@ -1337,10 +1380,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           onDataMutated={loadWorkspace}
         />
       ) : null}
-
-      {/* Original Platform Tools Strip — Zero Functionality Lost */}
-      <SaasToolsStrip heading="Full On-Chain & Original Publisher Tools:" links={PUBLISHER_TOOL_LINKS} />
-    </div>
+    </SaasSidebarLayout>
   );
 }
 

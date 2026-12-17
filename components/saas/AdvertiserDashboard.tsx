@@ -36,7 +36,6 @@ import {
   SAAS_KPI_GRID_STYLE,
   SAAS_LABEL_STYLE,
   SAAS_SUBCARD_STYLE,
-  SAAS_TAB_BAR_STYLE,
   SAAS_TABLE_STYLE,
   SAAS_TD_STYLE,
   SAAS_THEAD_ROW_STYLE,
@@ -50,9 +49,9 @@ import {
   SaasFilterPill,
   SaasRangeControl,
   SaasRefreshButton,
+  SaasSidebarLayout,
+  SaasSidebarNavGroup,
   SaasStatusBadge,
-  SaasTabButton,
-  SaasToolsStrip,
   saasDrawerStyle,
 } from "@/components/saas/saasUi";
 import {
@@ -684,140 +683,111 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const previewBidW = clampDimension(bidWidth || 300, 100, 1200);
   const previewBidH = clampDimension(bidHeight || 250, 50, 1200);
 
+  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "agents">[] = [
+    {
+      heading: "Campaigns & Buying",
+      items: [
+        {
+          id: "ctr",
+          label: ctx.isAuthenticated ? "Overview & Campaigns" : "Network CTR & Reach",
+          hint: "Live clicks, impressions & budgets",
+          badge: myCampaigns.length,
+          icon: <TrendingUp className="w-4 h-4" />,
+        },
+        {
+          id: "spaces",
+          label: "Bid on Open Spaces",
+          hint: "Browse publisher slots & launch ads",
+          badge: allBiddableSpaces.length,
+          icon: <Gavel className="w-4 h-4" />,
+        },
+        {
+          id: "rfv",
+          label: "Request UGC Videos",
+          hint: "Post paid briefs to creator database",
+          badge: myRfvs.length,
+          accent: "#22c55e",
+          icon: <Clapperboard className="w-4 h-4" />,
+        },
+      ],
+    },
+    {
+      heading: "Automation",
+      items: [
+        {
+          id: "agents",
+          label: "AI Agents",
+          hint: "Bid optimizers, fatigue RFV & MCP",
+          badge: "AI",
+          accent: "#a78bfa",
+          icon: <Sparkles className="w-4 h-4" />,
+        },
+      ],
+    },
+  ];
+
+  const sectionMeta =
+    tab === "spaces"
+      ? {
+          title: "Open Publisher Ad Spaces",
+          instruction:
+            "Pick any live publisher slot (or target all sites), upload your ad banner, set your CPM bid & budget, and go live immediately.",
+        }
+      : tab === "rfv"
+        ? {
+            title: "Request for Video (RFV) — Creator Database",
+            instruction:
+              "Publish a paid UGC video brief with your format and bounty — creators pitch directly and you approve winners for payout.",
+          }
+        : tab === "agents"
+          ? {
+              title: "Advertiser AI Campaign Agents",
+              instruction:
+                "Connect Panorama Quant or your own LLM to adjust CPM bids and flag creative fatigue inside hard spend limits.",
+            }
+          : {
+              title: ctx.isAuthenticated ? "Campaign Overview & Live CTR" : "Network Click-Through Preview",
+              instruction:
+                "Monitor RISC Zero verified impressions, verified clicks, and active campaign spend — or launch a new ad or UGC brief.",
+            };
+
   return (
-    <div style={{ display: "grid", gap: 20 }}>
-      {/* KPI Glow Strip — strictly scoped to user's campaigns when logged in */}
-      <div style={SAAS_KPI_GRID_STYLE}>
-        <KpiGlowCard
-          icon={<MousePointerClick className="w-4 h-4" />}
-          label={ctx.isAuthenticated ? "My Click-Through Rate" : "Network CTR Preview"}
-          value={`${avgCtr}%`}
-          subtext={`${activeTotals.clicks.toLocaleString()} verified clicks across ${
-            ctx.isAuthenticated ? `${myTotals.activeCampaigns} active campaigns` : "network placements"
-          }`}
-          accent="#60a5fa"
-          pill={ctx.isAuthenticated ? "Your Account" : "Network Preview"}
-        />
-        <KpiGlowCard
-          icon={<TrendingUp className="w-4 h-4" />}
-          label={ctx.isAuthenticated ? "My Impressions Delivered" : "Network Impressions"}
-          value={activeTotals.impressions.toLocaleString()}
-          subtext={`${activeTotals.proofsVerified} PoI verified · ${activeTotals.proofsPending} queued`}
-          accent="#34d399"
-          pill="PoI Tracked"
-        />
-        <KpiGlowCard
-          icon={<Gavel className="w-4 h-4" />}
-          label="Open Ad Spaces to Bid"
-          value={`${allBiddableSpaces.length}`}
-          subtext="Standard & custom publisher slots ready now"
-          accent="#fbbf24"
-          pill="Live Auction"
-        />
-        <KpiGlowCard
-          icon={<Clapperboard className="w-4 h-4" />}
-          label={ctx.isAuthenticated ? "My Creator RFVs" : "Active Brand RFVs"}
-          value={`${myRfvs.length}`}
-          subtext={`${incomingSubs.length} creator video pitches to review`}
-          accent="#f472b6"
-          pill="UGC Studio"
-        />
-      </div>
-
-      {/* Prominent Green CTA Banner for Request for Video (RFV) Ads -> Creator Database */}
-      {tab !== "rfv" ? (
-        <div
-          style={{
-            border: "1px solid rgba(34, 197, 94, 0.55)",
-            borderRadius: 16,
-            background: "linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(20, 12, 58, 0.94) 65%)",
-            padding: "16px 20px",
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 14,
-            boxShadow: "0 10px 28px rgba(16, 185, 129, 0.14)",
-          }}
-        >
-          <div style={{ display: "grid", gap: 4, maxWidth: 680 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 800,
-                  textTransform: "uppercase",
-                  letterSpacing: "0.08em",
-                  color: "#6ee7b7",
-                  background: "rgba(16, 185, 129, 0.2)",
-                  border: "1px solid rgba(52, 211, 153, 0.45)",
-                  borderRadius: 999,
-                  padding: "2px 9px",
-                }}
-              >
-                UGC Creator Database
-              </span>
-              <span style={{ fontSize: 12, color: "#bbf7d0" }}>Direct brand brief → verified creators</span>
-            </div>
-            <h2 style={{ margin: 0, fontSize: 18, color: "#ffffff" }}>
-              Need custom UGC video ads? Send a Request for Video (RFV) straight to our Creator Database
-            </h2>
-            <p style={{ margin: 0, fontSize: 13.5, color: "#d8ccec", lineHeight: 1.45 }}>
-              Fill out a 60-second creative brief with your budget, video format, and deliverables — creators see it
-              immediately and submit ready-to-run video ads for your approval.
-            </p>
-          </div>
-          <SaasButton
-            variant="primary"
-            size="lg"
-            accentBg="#22c55e"
-            accentColor="#052e16"
-            onClick={openRfvComposer}
-            style={{
-              boxShadow: "0 6px 20px rgba(34, 197, 94, 0.35)",
-              whiteSpace: "nowrap",
-            }}
-          >
-            <Clapperboard className="w-4 h-4" />
-            Request Video Ads (RFV) →
-          </SaasButton>
-        </div>
-      ) : null}
-
-      {/* Navigation Tabs */}
-      <div style={SAAS_TAB_BAR_STYLE}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {[
-            {
-              id: "ctr" as const,
-              label: ctx.isAuthenticated
-                ? `My Campaigns & CTR (${myCampaigns.length})`
-                : "Click-Through Data & Reach",
-            },
-            { id: "spaces" as const, label: `Bid on Available Space (${allBiddableSpaces.length})` },
-            { id: "rfv" as const, label: `Request UGC Videos / RFV (${myRfvs.length})` },
-            { id: "agents" as const, label: "🤖 AI Agents" },
-          ].map((t) => (
-            <SaasTabButton
-              key={t.id}
-              active={tab === t.id}
-              accent={t.id === "rfv" ? "#22c55e" : t.id === "agents" ? "#a78bfa" : "#60a5fa"}
-              activeBg={
-                t.id === "rfv"
-                  ? "rgba(34, 197, 94, 0.22)"
-                  : t.id === "agents"
-                    ? "rgba(139, 92, 246, 0.26)"
-                    : "rgba(59, 130, 246, 0.24)"
-              }
-              onClick={() => setTab(t.id)}
-            >
-              {t.label}
-            </SaasTabButton>
-          ))}
-        </div>
-
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-          {ctx.isAuthenticated ? (
+    <SaasSidebarLayout
+      accent="#60a5fa"
+      groups={sidebarGroups}
+      activeId={tab}
+      onSelect={(next) => setTab(next)}
+      quickGuideTitle="Advertiser Quick Start"
+      quickSteps={[
+        {
+          title: "Sign in to your account",
+          detail: "Log in with email or Solana wallet to launch and manage campaigns.",
+          done: ctx.isAuthenticated,
+          actionLabel: ctx.isAuthenticated ? undefined : "Sign in now",
+          onAction: ctx.isAuthenticated ? undefined : ctx.openLogin,
+        },
+        {
+          title: "Upload banner & bid on space",
+          detail: "Choose an open publisher space (or network-wide) and set your CPM bid.",
+          done: ctx.isAuthenticated && myCampaigns.length > 0,
+          actionLabel: "Browse open spaces",
+          onAction: () => setTab("spaces"),
+        },
+        {
+          title: "Need custom UGC video ads?",
+          detail: "Send a 60-second Request for Video brief straight to Panorama creators.",
+          done: ctx.isAuthenticated && myRfvs.length > 0,
+          actionLabel: "Request video ads",
+          onAction: openRfvComposer,
+        },
+      ]}
+      toolLinks={ADVERTISER_TOOL_LINKS}
+      toolsHeading="On-Chain Advertiser Tools"
+      sectionTitle={sectionMeta.title}
+      sectionInstruction={sectionMeta.instruction}
+      sectionActions={
+        <>
+          {tab === "ctr" && ctx.isAuthenticated ? (
             <SaasBenchmarksToggle active={showBenchmarks} onClick={() => setShowBenchmarks((v) => !v)} />
           ) : null}
           {tab !== "rfv" ? (
@@ -839,17 +809,111 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               setTab("spaces");
             }}
           >
-            <Plus className="w-4 h-4" /> Launch New Ad Campaign
+            <Plus className="w-4 h-4" /> Launch Campaign
           </SaasButton>
           <SaasRefreshButton onClick={() => void loadData()} loading={loading} />
-        </div>
-      </div>
-
+        </>
+      }
+    >
       <SaasBanner variant="success" message={actionNotice} />
       <SaasBanner variant="error" message={error} />
 
       {tab === "ctr" ? (
-        <div style={{ display: "grid", gap: 18 }}>
+        <div style={{ display: "grid", gap: 22 }}>
+          {/* KPI Glow Strip — strictly scoped to user's campaigns when logged in */}
+          <div style={SAAS_KPI_GRID_STYLE}>
+            <KpiGlowCard
+              icon={<MousePointerClick className="w-4 h-4" />}
+              label={ctx.isAuthenticated ? "My Click-Through Rate" : "Network CTR Preview"}
+              value={`${avgCtr}%`}
+              subtext={`${activeTotals.clicks.toLocaleString()} verified clicks across ${
+                ctx.isAuthenticated ? `${myTotals.activeCampaigns} active campaigns` : "network placements"
+              }`}
+              accent="#60a5fa"
+              pill={ctx.isAuthenticated ? "Your Account" : "Network Preview"}
+            />
+            <KpiGlowCard
+              icon={<TrendingUp className="w-4 h-4" />}
+              label={ctx.isAuthenticated ? "My Impressions Delivered" : "Network Impressions"}
+              value={activeTotals.impressions.toLocaleString()}
+              subtext={`${activeTotals.proofsVerified} PoI verified · ${activeTotals.proofsPending} queued`}
+              accent="#34d399"
+              pill="PoI Tracked"
+            />
+            <KpiGlowCard
+              icon={<Gavel className="w-4 h-4" />}
+              label="Open Ad Spaces to Bid"
+              value={`${allBiddableSpaces.length}`}
+              subtext="Standard & custom publisher slots ready now"
+              accent="#fbbf24"
+              pill="Live Auction"
+            />
+            <KpiGlowCard
+              icon={<Clapperboard className="w-4 h-4" />}
+              label={ctx.isAuthenticated ? "My Creator RFVs" : "Active Brand RFVs"}
+              value={`${myRfvs.length}`}
+              subtext={`${incomingSubs.length} creator video pitches to review`}
+              accent="#f472b6"
+              pill="UGC Studio"
+            />
+          </div>
+
+          {/* Prominent Green CTA Banner for Request for Video (RFV) Ads -> Creator Database */}
+          <div
+            style={{
+              border: "1px solid rgba(34, 197, 94, 0.55)",
+              borderRadius: 16,
+              background: "linear-gradient(135deg, rgba(16, 185, 129, 0.18), rgba(20, 12, 58, 0.94) 65%)",
+              padding: "18px 22px",
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 14,
+              boxShadow: "0 10px 28px rgba(16, 185, 129, 0.14)",
+            }}
+          >
+            <div style={{ display: "grid", gap: 4, maxWidth: 620 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span
+                  style={{
+                    fontSize: 11,
+                    fontWeight: 800,
+                    textTransform: "uppercase",
+                    letterSpacing: "0.08em",
+                    color: "#6ee7b7",
+                    background: "rgba(16, 185, 129, 0.2)",
+                    border: "1px solid rgba(52, 211, 153, 0.45)",
+                    borderRadius: 999,
+                    padding: "2px 9px",
+                  }}
+                >
+                  UGC Creator Database
+                </span>
+                <span style={{ fontSize: 12, color: "#bbf7d0" }}>Direct brand brief → verified creators</span>
+              </div>
+              <h3 style={{ margin: 0, fontSize: 17, color: "#ffffff" }}>
+                Need custom UGC video ads? Send a Request for Video (RFV) to our Creator Database
+              </h3>
+              <p style={{ margin: 0, fontSize: 13.2, color: "#d8ccec", lineHeight: 1.45 }}>
+                Post a 60-second brief with your budget, format, and deliverables — creators submit ready-to-run ads for your approval.
+              </p>
+            </div>
+            <SaasButton
+              variant="primary"
+              size="lg"
+              accentBg="#22c55e"
+              accentColor="#052e16"
+              onClick={openRfvComposer}
+              style={{
+                boxShadow: "0 6px 20px rgba(34, 197, 94, 0.35)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              <Clapperboard className="w-4 h-4" />
+              Request Video Ads (RFV) →
+            </SaasButton>
+          </div>
           {/* Brand-new signed-in Advertiser First-Run Empty State */}
           {isEmptyNewAdvertiser ? (
             <div
@@ -1723,10 +1787,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           onDataMutated={loadData}
         />
       ) : null}
-
-      {/* Original Platform Tools Strip — Zero Functionality Lost */}
-      <SaasToolsStrip heading="Full On-Chain & Original Advertiser Tools:" links={ADVERTISER_TOOL_LINKS} />
-    </div>
+    </SaasSidebarLayout>
   );
 }
 
