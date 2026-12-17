@@ -94,12 +94,14 @@ export function KpiGlowCard({
         {pill ? (
           <span
             style={{
-              fontSize: 11,
+              fontSize: 10.5,
               fontWeight: 700,
               padding: "2px 8px",
               borderRadius: 999,
               background: "rgba(255,255,255,0.08)",
               color: accent,
+              whiteSpace: "nowrap",
+              flexShrink: 0,
             }}
           >
             {pill}
@@ -405,7 +407,7 @@ export function DonutBreakdownChart({
   const activeSlice = arcs.find((a) => a.id === hoveredId) || null;
 
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 18 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 18, width: "100%", minWidth: 0, overflow: "hidden" }}>
       <div style={{ position: "relative", width: 148, height: 148, flexShrink: 0 }}>
         <svg viewBox="0 0 148 148" style={{ width: 148, height: 148, transform: "rotate(-90deg)" }}>
           <circle
@@ -455,7 +457,7 @@ export function DonutBreakdownChart({
         </div>
       </div>
 
-      <div style={{ display: "grid", gap: 7, flex: "1 1 170px", minWidth: 0 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 7, flex: "1 1 180px", minWidth: 0, maxWidth: "100%", overflow: "hidden" }}>
         {slices.map((s) => {
           const pct = total > 0 ? Math.round((s.value / total) * 100) : 0;
           const isHot = hoveredId === s.id;
@@ -474,13 +476,16 @@ export function DonutBreakdownChart({
                 background: isHot ? "rgba(255,255,255,0.09)" : "rgba(255,255,255,0.03)",
                 fontSize: 12.5,
                 cursor: "default",
+                minWidth: 0,
+                maxWidth: "100%",
+                overflow: "hidden",
               }}
             >
-              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, minWidth: 0, color: "#e9e2fb" }}>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: 7, minWidth: 0, flex: "1 1 auto", overflow: "hidden", color: "#e9e2fb" }}>
                 <span style={{ width: 9, height: 9, borderRadius: 999, background: s.color, flexShrink: 0 }} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.label}</span>
+                <span title={s.label} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.label}</span>
               </span>
-              <span style={{ color: "#ffffff", fontWeight: 700, flexShrink: 0, fontVariantNumeric: "tabular-nums" }}>
+              <span style={{ color: "#ffffff", fontWeight: 700, flexShrink: 0, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
                 {s.detail || `${pct}%`}
               </span>
             </div>
