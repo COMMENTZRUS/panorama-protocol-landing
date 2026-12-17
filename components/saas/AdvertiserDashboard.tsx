@@ -23,6 +23,7 @@ import {
   Upload,
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
+import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
 import {
   AdDimensionBlueprint,
   AreaTrendChart,
@@ -99,7 +100,7 @@ const NETWORK_WIDE_TARGET = {
 
 function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
-  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv">("ctr");
+  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "agents">("ctr");
 
   // User-scoped campaigns (when signed in) + network placements directory
   const [myCampaigns, setMyCampaigns] = useState<AdvertiserCampaignItem[]>([]);
@@ -795,12 +796,19 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             },
             { id: "spaces" as const, label: `Bid on Available Space (${allBiddableSpaces.length})` },
             { id: "rfv" as const, label: `Request UGC Videos / RFV (${myRfvs.length})` },
+            { id: "agents" as const, label: "🤖 AI Agents" },
           ].map((t) => (
             <SaasTabButton
               key={t.id}
               active={tab === t.id}
-              accent={t.id === "rfv" ? "#22c55e" : "#60a5fa"}
-              activeBg={t.id === "rfv" ? "rgba(34, 197, 94, 0.22)" : "rgba(59, 130, 246, 0.24)"}
+              accent={t.id === "rfv" ? "#22c55e" : t.id === "agents" ? "#a78bfa" : "#60a5fa"}
+              activeBg={
+                t.id === "rfv"
+                  ? "rgba(34, 197, 94, 0.22)"
+                  : t.id === "agents"
+                    ? "rgba(139, 92, 246, 0.26)"
+                    : "rgba(59, 130, 246, 0.24)"
+              }
               onClick={() => setTab(t.id)}
             >
               {t.label}
@@ -1472,7 +1480,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </div>
           )}
         </div>
-      ) : (
+      ) : tab === "rfv" ? (
         /* Request UGC Videos (RFV) Tab — strictly scoped to logged-in advertiser's own RFVs */
         <div style={{ ...SAAS_TWO_COL_GRID_STYLE, gap: 16, alignItems: "start" }}>
           <form
@@ -1704,7 +1712,17 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </SaasCard>
           </div>
         </div>
-      )}
+      ) : null}
+
+      {tab === "agents" ? (
+        <AgentManagerPanel
+          role="advertiser"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          accent="#a78bfa"
+          onDataMutated={loadData}
+        />
+      ) : null}
 
       {/* Original Platform Tools Strip — Zero Functionality Lost */}
       <SaasToolsStrip heading="Full On-Chain & Original Advertiser Tools:" links={ADVERTISER_TOOL_LINKS} />
