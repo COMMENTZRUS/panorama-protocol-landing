@@ -56,13 +56,13 @@ export const SAAS_ROLES: SaasRoleMeta[] = [
     id: "creator",
     label: "🎬 UGC Creator",
     shortLabel: "🎬 Creator",
-    tagline: "Browse brand Requests for Video (RFV)",
+    tagline: "RFV bounties + BYO AI Image & Video Studio",
     description:
-      "Pick paid brand video briefs from advertisers, submit your short-form or long-form clips, and earn.",
+      "Pick paid brand video briefs, connect your own AI image & video models (OpenAI, Veo, fal.ai, Runway, Kling, Luma), and submit pitches.",
     highlights: [
       "🎥 Live Request for Video (RFV) board from brands",
-      "💸 Upfront bounties + optional revenue splits",
-      "⚡ Track submissions & automatic payout wallet",
+      "✨ Connect your own AI image & video models right inside studio",
+      "💸 Upfront bounties + instant on-chain Solana rev-splits",
     ],
     href: "/saas/creator",
     accent: "#f472b6",
