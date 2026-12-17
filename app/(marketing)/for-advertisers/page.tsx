@@ -47,9 +47,9 @@ export default function ForAdvertisersPage() {
             accent: "#a78bfa",
           },
           {
-            eyebrow: "🤖 AGENT & API READY",
-            title: "Programmatic Bidding via OpenAPI 3",
-            body: "Connect growth teams or autonomous AI media-buying agents using Sign-In With Solana (SIWS) JWTs, live campaign analytics, and full correlation lineage inspection.",
+            eyebrow: "🤖 BUILT-IN AI AGENTS & MCP",
+            title: "Autonomous Optimization Under Hard Spend Mandates",
+            body: "Launch Panorama's free Quant Engine or connect your own Claude, OpenAI, Gemini, or Grok model right in the Advertiser Console — plus scoped MCP keys & x402 Solana USDC buying with Co-Pilot approvals, rollback, and instant kill-switch.",
             accent: "#fbbf24",
           },
         ],
