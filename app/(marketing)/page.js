@@ -617,6 +617,52 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ANIMATED 3D STABLECOIN ARCHITECTURE VISUAL BREAK */}
+      <section id="stablecoin-flow-visual" style={{ paddingTop: 64, paddingBottom: 16 }}>
+        <div className="v2-container" style={{ display: "grid", gap: 16 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>
+            <div style={{ maxWidth: 680 }}>
+              <div className="v2-eyebrow" style={{ color: "#c084fc" }}>✨ Visual Stablecoin Architecture</div>
+              <h2 style={{ fontSize: "clamp(1.65rem, 3vw, 2.35rem)", fontWeight: 800, marginTop: 6 }}>
+                Watch How Real USDC Flows Through Panorama
+              </h2>
+            </div>
+            <Link href="/stablecoin-flows" className="v2-btn-secondary" style={{ padding: "9px 15px", fontSize: 13 }}>
+              🎬 Full 6-Slide Animated Playbook <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div
+            className="v2-card"
+            style={{
+              padding: 10,
+              borderRadius: 22,
+              borderColor: "rgba(167, 139, 250, 0.48)",
+              background: "linear-gradient(155deg, rgba(36, 16, 94, 0.9), rgba(16, 8, 46, 0.96))",
+              boxShadow: "0 20px 56px rgba(6, 2, 22, 0.55)",
+            }}
+          >
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster="/media/panorama-master-flow-poster.png"
+              aria-label="Animated 3D diagram showing how USDC flows through Panorama Protocol across Publishers, UGC Creators, FTDP Data Unions, Click Bounties, Brands, and AI Agents"
+              style={{
+                width: "100%",
+                height: "auto",
+                borderRadius: 15,
+                display: "block",
+                background: "#16093b",
+              }}
+            >
+              <source src="/media/panorama-master-flow.mp4" type="video/mp4" />
+            </video>
+          </div>
+        </div>
+      </section>
+
       {/* PROTOCOL COMPARISON MATRIX */}
       <section style={{ paddingTop: 72, paddingBottom: 24 }}>
         <div className="v2-container">
