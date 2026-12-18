@@ -127,6 +127,8 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [customHeight, setCustomHeight] = useState<number>(250);
   const [filmReel, setFilmReel] = useState<FilmReelStyle>("none");
   const [floorCpm, setFloorCpm] = useState<string>("3.50");
+  const [ftdpEnabled, setFtdpEnabled] = useState<boolean>(true);
+  const [ftdpUnionId, setFtdpUnionId] = useState<string>("du_topnews_crypto_pulse");
   const [creatingSpace, setCreatingSpace] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
   const [createdSnippet, setCreatedSnippet] = useState<{
@@ -355,6 +357,8 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           height: safeH,
           filmReel,
           floorOverride: parsedFloor,
+          ftdpEnabled,
+          ftdpUnionId,
           payoutWallet: payoutWallet.trim() || ctx.solanaWallet,
         },
         fallbackError: "Failed to create ad space",
@@ -368,16 +372,17 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         width: created.width,
         height: created.height,
         filmReel: createdReel,
-        snippet:
-          json?.data?.embedSnippet ||
-          buildEmbedSnippet({
-            publisherId: created.publisherId,
-            placementId: created.id,
-            apiUrl,
-            width: created.width,
-            height: created.height,
-            filmReel: createdReel,
-          }),
+        snippet: buildEmbedSnippet({
+          publisherId: created.publisherId,
+          placementId: created.id,
+          apiUrl,
+          width: created.width,
+          height: created.height,
+          filmReel: createdReel,
+          ftdpEnabled,
+          ftdpUnionId,
+          ftdpCategory: category,
+        }),
       });
       setSiteName("");
       setActionNotice(`Created live ad space "${created.name}"! Copy your embed code below or manage it in My Ad Spaces.`);
@@ -915,16 +920,17 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                             ? p.estimatedRevenueUsd
                             : (p.impressions / 1000) * slotCpm;
                         const ctrDisplay = `${formatCtrPct(p.clicks, p.impressions)}%`;
-                        const snippet =
-                          p.embedSnippet ||
-                          buildEmbedSnippet({
-                            publisherId: p.publisherId || "pub_panorama",
-                            placementId: p.placementId,
-                            apiUrl,
-                            width: w,
-                            height: h,
-                            filmReel: slotFilmReel,
-                          });
+                        const snippet = buildEmbedSnippet({
+                          publisherId: p.publisherId || "pub_panorama",
+                          placementId: p.placementId,
+                          apiUrl,
+                          width: w,
+                          height: h,
+                          filmReel: slotFilmReel,
+                          ftdpEnabled,
+                          ftdpUnionId,
+                          ftdpCategory: category,
+                        });
                         const emailOwnerKey = ctx.email ? `email:${ctx.email.trim().toLowerCase()}` : "";
                         const isOwned =
                           ctx.isAuthenticated &&
@@ -1216,6 +1222,57 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   style={SAAS_INPUT_LG_STYLE}
                 />
               </label>
+            </div>
+
+            {/* Automatic FTDP Data Union Integration (1-Snippet Complete) */}
+            <div
+              style={{
+                borderRadius: 12,
+                border: ftdpEnabled ? "1px solid rgba(52, 211, 153, 0.45)" : "1px solid rgba(139, 114, 214, 0.28)",
+                background: ftdpEnabled ? "rgba(16, 185, 129, 0.08)" : "rgba(14, 7, 40, 0.65)",
+                padding: 14,
+                display: "grid",
+                gap: 10,
+              }}
+            >
+              <label style={{ display: "flex", alignItems: "flex-start", gap: 10, cursor: "pointer" }}>
+                <input
+                  type="checkbox"
+                  checked={ftdpEnabled}
+                  onChange={(e) => setFtdpEnabled(e.target.checked)}
+                  style={{ marginTop: 3, width: 16, height: 16, accentColor: "#34d399" }}
+                />
+                <div style={{ display: "grid", gap: 2 }}>
+                  <span style={{ fontSize: 13.2, fontWeight: 800, color: "#ffffff" }}>
+                    Contribute zero-PII trends to an FTDP Data Union (earn 96.5% of AI &amp; brand queries)
+                  </span>
+                  <span style={{ fontSize: 12, color: "#cfc3ec", lineHeight: 1.45 }}>
+                    Automatic inside this single ad-space snippet — strictly gated on FTDP user consent, sending zero
+                    cookies, zero IPs, and zero personal data.
+                  </span>
+                </div>
+              </label>
+
+              {ftdpEnabled ? (
+                <label style={SAAS_LABEL_STYLE}>
+                  Target FTDP Data Union
+                  <select
+                    value={ftdpUnionId}
+                    onChange={(e) => setFtdpUnionId(e.target.value)}
+                    style={SAAS_INPUT_LG_STYLE}
+                  >
+                    <option value="du_topnews_crypto_pulse">
+                      TopNews Verified Crypto &amp; Web3 Pulse ($0.01 USDC / AI query · 96.5% split)
+                    </option>
+                    <option value="du_web3_ctr_benchmarks">
+                      Panorama RISC Zero CTR &amp; CPM Benchmarks ($0.025 USDC / AI query · 96.5% split)
+                    </option>
+                    <option value="du_ugc_creator_trends">
+                      UGC Creator Video &amp; RFV Demand Index ($0.015 USDC / AI query · 96.5% split)
+                    </option>
+                  </select>
+                </label>
+              ) : null}
             </div>
 
             {/* Display Frame Style Selector: No Film Reel / Horizontal / Vertical */}
