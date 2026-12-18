@@ -10,6 +10,7 @@ import {
   DollarSign,
   ExternalLink,
   Film,
+  MousePointerClick,
   Save,
   Search,
   Send,
@@ -21,6 +22,7 @@ import {
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
 import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
+import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
 import { CreatorGenStudioPanel, GenOutputItem } from "@/components/saas/CreatorGenStudioPanel";
 import {
   AspectRatioFrameBadge,
@@ -95,7 +97,15 @@ function statusMeta(status: string): { bg: string; color: string; label: string;
 
 function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
-  const [tab, setTab] = useState<"rfv" | "studio" | "submissions" | "profile" | "agents">("rfv");
+  const [tab, setTab] = useState<"rfv" | "bounties" | "studio" | "submissions" | "profile" | "agents">("rfv");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested === "bounties" || requested === "rfv" || requested === "studio" || requested === "submissions" || requested === "agents") {
+      setTab(requested);
+    }
+  }, []);
   const [studioTargetRfv, setStudioTargetRfv] = useState<RfvRequestItem | null>(null);
   const [rfvs, setRfvs] = useState<RfvRequestItem[]>([]);
   const [submissions, setSubmissions] = useState<RfvSubmissionItem[]>([]);
@@ -390,7 +400,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
   const hasActiveFilters = Boolean(search.trim() || category !== "All" || formatFilter !== "All");
 
-  const sidebarGroups: SaasSidebarNavGroup<"rfv" | "studio" | "submissions" | "profile" | "agents">[] = [
+  const sidebarGroups: SaasSidebarNavGroup<"rfv" | "bounties" | "studio" | "submissions" | "profile" | "agents">[] = [
     {
       heading: "Create & Earn",
       items: [
@@ -400,6 +410,14 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           hint: "Paid briefs, bounties & estimator",
           badge: openRfvs.length,
           icon: <Film className="w-4 h-4" />,
+        },
+        {
+          id: "bounties",
+          label: "Click Bounties",
+          hint: "Drive clicks solo or with AI agents",
+          badge: "NEW",
+          accent: "#34d399",
+          icon: <MousePointerClick className="w-4 h-4" />,
         },
         {
           id: "studio",
@@ -444,7 +462,13 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   ];
 
   const sectionMeta =
-    tab === "studio"
+    tab === "bounties"
+      ? {
+          title: "Click Bounties — Earn USDC Per Verified Click",
+          instruction:
+            "Claim a tracked bounty link solo or pair up with an AI distribution agent (automatic 60/40 or custom USDC split) and earn on every verified human click.",
+        }
+      : tab === "studio"
       ? {
           title: "AI Image & Video Studio",
           instruction:
@@ -1180,6 +1204,15 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               })();
             }
           }}
+        />
+      ) : null}
+
+      {tab === "bounties" ? (
+        <ClickBountiesPanel
+          role="creator"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          accent="#f472b6"
         />
       ) : null}
 

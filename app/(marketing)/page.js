@@ -234,6 +234,10 @@ export default function HomePage() {
               </p>
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, paddingTop: 2 }}>
+                <Link href="/saas/advertiser?tab=bounties" className="v2-btn-emerald">
+                  🎯 Start Your First Click Bounty
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
                 <Link href="/docs" className="v2-btn-primary">
                   <Terminal className="w-3.5 h-3.5" />
                   📚 Read Developer Docs
@@ -259,6 +263,52 @@ export default function HomePage() {
 
             <div>
               <HomeLiveMiniDemo compact />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* PROMINENT CLICK BOUNTIES CTA STRIP */}
+      <section id="click-bounties" style={{ paddingTop: 12, paddingBottom: 8 }}>
+        <div className="v2-container">
+          <div
+            className="v2-card"
+            style={{
+              padding: "24px 26px",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 18,
+              borderColor: "rgba(52, 211, 153, 0.42)",
+              background:
+                "linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(139, 92, 246, 0.14) 55%, rgba(15, 10, 42, 0.92))",
+            }}
+          >
+            <div style={{ display: "grid", gap: 7, maxWidth: 690 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <span className="v2-pill v2-pill--emerald">🎯 NEW · Click Bounties</span>
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#a7f3d0" }}>
+                  Zero-PII Anti-Bot Shield · 96.5% Creator/Agent Split · x402 &amp; MCP Ready
+                </span>
+              </div>
+              <h2 style={{ margin: 0, fontSize: "clamp(1.25rem, 2.2vw, 1.65rem)", fontWeight: 800, color: "#ffffff", lineHeight: 1.2 }}>
+                Set a Bounty for X Verified Clicks for Y USDC — Creators &amp; AI Agents Drive the Traffic Together
+              </h2>
+              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55, color: "#dcd4f4" }}>
+                Any brand can post a fixed-price Click Bounty in 30 seconds (e.g. 500 verified clicks for $250 USDC).
+                Creators, publishers, and autonomous AI agents claim tracked links solo or as a split-revenue team —
+                bots &amp; duplicate clicks are blocked automatically, and payouts split on Solana.
+              </p>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center" }}>
+              <Link href="/saas/advertiser?tab=bounties" className="v2-btn-emerald">
+                🎯 Start Your First Click Bounty
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link href="/saas/creator?tab=bounties" className="v2-btn-secondary">
+                🤝 Claim &amp; Earn Bounties
+              </Link>
             </div>
           </div>
         </div>

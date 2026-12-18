@@ -35,7 +35,9 @@
       "panorama_get_agent_ad_decision",
       "panorama_list_data_unions",
       "panorama_get_kya_reputation",
-      "panorama_list_a2a_rfps"
+      "panorama_list_a2a_rfps",
+      "panorama_list_click_bounties",
+      "panorama_join_click_bounty"
     ]
   },
   "sdks": {
@@ -80,6 +82,14 @@
     "a2aDealRoom": {
       "rfpsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/a2a/rfps"
     },
+    "clickBounties": {
+      "listAndCreateEndpoint": "https://panorama-market-api-production.up.railway.app/v1/bounties",
+      "joinEndpoint": "https://panorama-market-api-production.up.railway.app/v1/bounties/{id}/join",
+      "redirectTrackerEndpoint": "https://panorama-market-api-production.up.railway.app/v1/bounties/r/{linkCode}",
+      "x402FundEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/bounties/fund",
+      "protocolFeeBps": 350,
+      "teamSplitsSupported": true
+    },
     "cpaOutcomes": {
       "campaignsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/cpa/campaigns",
       "conversionsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/cpa/conversions"
@@ -91,8 +101,9 @@
       "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       "buyImpressions": "https://panorama-market-api-production.up.railway.app/v1/x402/impressions/buy",
       "fundRfv": "https://panorama-market-api-production.up.railway.app/v1/x402/rfv/fund",
+      "fundClickBounty": "https://panorama-market-api-production.up.railway.app/v1/x402/bounties/fund",
       "dataUnionQuery": "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions/{id}/query",
-      "endpoints": ["/v1/x402/impressions/buy", "/v1/x402/rfv/fund", "/v1/x402/data-unions/{id}/query"]
+      "endpoints": ["/v1/x402/impressions/buy", "/v1/x402/rfv/fund", "/v1/x402/bounties/fund", "/v1/x402/data-unions/{id}/query"]
     }
   }
 }

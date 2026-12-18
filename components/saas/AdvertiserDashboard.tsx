@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
 import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
+import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
 import {
   AdDimensionBlueprint,
   AreaTrendChart,
@@ -100,7 +101,15 @@ const NETWORK_WIDE_TARGET = {
 
 function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
-  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "agents">("ctr");
+  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "bounties" | "agents">("ctr");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested === "bounties" || requested === "spaces" || requested === "rfv" || requested === "agents" || requested === "ctr") {
+      setTab(requested);
+    }
+  }, []);
 
   // User-scoped campaigns (when signed in) + network placements directory
   const [myCampaigns, setMyCampaigns] = useState<AdvertiserCampaignItem[]>([]);
@@ -691,7 +700,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const previewBidW = clampDimension(bidWidth || 300, 100, 1200);
   const previewBidH = clampDimension(bidHeight || 250, 50, 1200);
 
-  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "agents">[] = [
+  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "bounties" | "agents">[] = [
     {
       heading: "Campaigns & Buying",
       items: [
@@ -701,6 +710,14 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           hint: "Live clicks, impressions & budgets",
           badge: myCampaigns.length,
           icon: <TrendingUp className="w-4 h-4" />,
+        },
+        {
+          id: "bounties",
+          label: "Click Bounties",
+          hint: "X verified clicks for Y USDC",
+          badge: "NEW",
+          accent: "#34d399",
+          icon: <MousePointerClick className="w-4 h-4" />,
         },
         {
           id: "spaces",
@@ -735,7 +752,13 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   ];
 
   const sectionMeta =
-    tab === "spaces"
+    tab === "bounties"
+      ? {
+          title: "Click Bounties — Pay Only for Verified Clicks",
+          instruction:
+            "Set a fixed USDC bounty for an exact number of verified human clicks. Creators, publishers, and AI agents team up to drive traffic — bots & duplicates are blocked automatically.",
+        }
+      : tab === "spaces"
       ? {
           title: "Open Publisher Ad Spaces",
           instruction:
@@ -1784,6 +1807,15 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </SaasCard>
           </div>
         </div>
+      ) : null}
+
+      {tab === "bounties" ? (
+        <ClickBountiesPanel
+          role="advertiser"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          accent="#34d399"
+        />
       ) : null}
 
       {tab === "agents" ? (

@@ -36,7 +36,8 @@
 - List FTDP Data Union feeds (96.5% Publishers / 3.5% Protocol): `GET /v1/x402/data-unions`
 - Query zero-PII Data Union cohort trends per-query via HTTP 402: `GET /v1/x402/data-unions/:id/query`
 
-## Pay-Per-Outcome (CPA), Creative Self-Healing Bandit, Creator Twins & A2A Deal Room
+## Pay-Per-Outcome (CPA), Click Bounties, Creative Self-Healing Bandit, Creator Twins & A2A Deal Room
+- Click Bounties (X verified clicks for Y USDC, solo or Creator+Agent team splits, anti-bot shield): `GET/POST /v1/bounties`, `POST /v1/bounties/:id/join`, `GET /v1/bounties/r/:linkCode`, `POST /v1/x402/bounties/fund`
 - CPA Smart Escrows & Conversion Oracle: `POST /v1/cpa/campaigns`, `POST /v1/cpa/conversions`, `GET /v1/cpa/payouts`
 - Thompson Sampling Creative Self-Healing: `POST /v1/campaigns/:id/bandit/variants`, `/select`, `/self-heal`
 - Creator Agent Twins (RFV auto-pitch + storyboard): `POST /v1/creator/agent-twin/scan`, `/proposals/:id/approve`

@@ -16,12 +16,12 @@ export default function ForAdvertisersPage() {
         gradientHighlight: "Never Hidden Iframes or Bots.",
         subtitle:
           "Launch self-serve display campaigns directly on open publisher slots with exact pixel dimensions, track real clicks & CTR live, and commission authentic UGC video ads straight from Panorama's creator database.",
-        primaryCta: { label: "🚀 Open Advertiser Console", href: "/saas/advertiser" },
-        secondaryCta: { label: "🧪 Test Your Ad Live on /demo", href: "/demo" },
+        primaryCta: { label: "🎯 Start Your First Click Bounty", href: "/saas/advertiser?tab=bounties" },
+        secondaryCta: { label: "🚀 Open Advertiser Console", href: "/saas/advertiser" },
         stats: [
-          { label: "👁️ Viewability Gate", value: ">=45% / 750ms", sub: "Enforced before impression counts" },
+          { label: "🎯 Click Bounties", value: "X Clicks / Y USDC", sub: "Creators + AI agents drive verified clicks" },
           { label: "🛡️ Proof Backend", value: "RISC Zero zkVM", sub: "VIEWABILITY_V1 & QUARTILES_V1" },
-          { label: "🔐 Replay Defense", value: "Single-Use JTI", sub: "1 impression + 1 click per token" },
+          { label: "🔐 Bot & Replay Shield", value: "24h Dedupe + JTI", sub: "Headless bots & repeat clicks blocked" },
           { label: "🎬 Creative Pipeline", value: "Direct UGC RFV", sub: "Post paid video briefs to creators" },
         ],
         featuresHeading: "Transparent Media Buying Meets On-Demand Creator Video",
@@ -35,9 +35,9 @@ export default function ForAdvertisersPage() {
             accent: "#34d399",
           },
           {
-            eyebrow: "🎯 CPA OUTCOMES & A2A DEAL ROOM",
-            title: "Pay-Per-Outcome Escrows + Autonomous Multi-Party RFPs",
-            body: "Launch Pay-Per-Outcome (CPA) escrows verified by HMAC webhooks or Solana txs (auto-splitting 65% Publisher / 25% Creator / 6.5% Data Union / 3.5% Protocol), or broadcast RFPs in the A2A Deal Room so publisher & creator agents quote and clear atomically.",
+            eyebrow: "🎯 CLICK BOUNTIES, CPA OUTCOMES & A2A DEAL ROOM",
+            title: "Set a Click Bounty (X Clicks for Y USDC) or CPA Escrow",
+            body: "Post a fixed-budget Click Bounty where creators, publishers, and AI agents team up to drive verified human clicks (zero-PII 24h dedupe + bot shield), launch Pay-Per-Outcome (CPA) escrows, or broadcast RFPs in the A2A Deal Room.",
             accent: "#60a5fa",
           },
           {
