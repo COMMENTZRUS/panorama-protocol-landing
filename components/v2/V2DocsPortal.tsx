@@ -20,6 +20,7 @@ import {
   Split,
   Terminal,
 } from "lucide-react";
+import { useClipboardCopy } from "@/lib/saasApi";
 
 const API_URL = "https://panorama-market-api-production.up.railway.app";
 
@@ -138,11 +139,35 @@ const API_ENDPOINTS = [
   { method: "PATCH / DELETE", path: "/v1/publishers/spaces/:placementId", category: "Publishers", auth: "Owner", desc: "Resize W×H, switch filmReel style, adjust floor CPM, pause/resume (live 204), or delete slot." },
   { method: "GET", path: "/v1/self-serve/placements", category: "Publishers", auth: "Public", desc: "Discover active open publisher ad spaces and dimensions available for bidding." },
   { method: "GET / POST", path: "/v1/advertiser/campaigns", category: "Advertisers", auth: "Owner/JWT", desc: "List advertiser campaigns + CTR or launch a campaign with magic-byte-verified PNG/JPEG/WebP/GIF banner." },
-  { method: "PATCH / DELETE", path: "/v1/advertiser/campaigns/:lineItemId", category: "Advertisers", auth: "Owner", desc: "Update CPM bid, budget, click URL, pause/resume, or remove campaign & orphaned creative." },
+  { method: "PATCH / DELETE", path: "/v1/advertiser/campaigns/:lineItemId", category: "Advertisers", auth: "Owner", desc: "Update CPM bid, budget, pause/resume, or remove campaign & orphaned creative." },
   { method: "POST", path: "/v1/self-serve/ads", category: "Advertisers", auth: "SIWS JWT", desc: "Atomic wallet-authenticated ad launcher targeting '*' or a specific self-serve placement." },
   { method: "GET / POST", path: "/v1/rfv/requests", category: "UGC RFV", auth: "Public/Owner", desc: "List open creator Request-for-Video briefs or publish a paid brand brief with USDC bounty & revShareBps." },
-  { method: "GET / POST", path: "/v1/rfv/submissions", category: "UGC RFV", auth: "Creator/Brand", desc: "Submit UGC video deliverables to a brief or review creator submissions." },
-  { method: "PATCH", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "Brand/Creator", desc: "Approve, request revision, reject, or withdraw a UGC video submission." },
+  { method: "GET", path: "/v1/rfv/submissions", category: "UGC RFV", auth: "Creator/Brand", desc: "List UGC video submissions scoped to a creator account or brand RFV owner." },
+  { method: "POST", path: "/v1/rfv/requests/:id/submissions", category: "UGC RFV", auth: "Creator", desc: "Submit UGC video deliverables and pitch notes to an open brand RFV brief." },
+  { method: "PATCH", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "RFV Owner", desc: "Brand RFV owner approves, requests revision on, or rejects a UGC video submission." },
+  { method: "DELETE", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "Creator", desc: "Creator withdraws an unapproved UGC video submission." },
+  { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with OpenAPI URL, MCP tools, native agent ads, and x402 Solana USDC endpoints." },
+  { method: "GET", path: "/v1/agents/models", category: "Agents", auth: "Public", desc: "List supported built-in Quant & BYO LLM providers (Claude, OpenAI, Gemini, Grok, OpenRouter, Custom) and role templates." },
+  { method: "GET / POST", path: "/v1/agents", category: "Agents", auth: "Owner/JWT", desc: "List or deploy a role-scoped optimization agent with hard CPM/spend mandate guardrails and AES-256-GCM or ephemeral keys." },
+  { method: "PATCH / DELETE", path: "/v1/agents/:id", category: "Agents", auth: "Owner/JWT", desc: "Toggle kill-switch, switch Co-Pilot/Autopilot mode, update guardrails, or delete an agent and revoke its keys." },
+  { method: "POST", path: "/v1/agents/:id/run", category: "Agents", auth: "Owner/JWT", desc: "Trigger an optimization run on verified RISC Zero telemetry (proposes in Co-Pilot or executes within guardrails in Autopilot)." },
+  { method: "GET", path: "/v1/agents/:id/runs", category: "Agents", auth: "Owner/JWT", desc: "Inspect recent optimization runs, guardrail evaluations, and proposed/executed actions for an agent." },
+  { method: "POST", path: "/v1/agents/runs/:runId/actions/:actionId/:verb", category: "Agents", auth: "Owner/JWT", desc: "Approve, reject, or rollback (1-click Undo) a proposed or executed agent optimization action." },
+  { method: "POST / DELETE", path: "/v1/agents/:id/keys", category: "Agents", auth: "Owner/JWT", desc: "Mint or revoke scoped pan_agt_... API keys for external MCP clients (Claude Desktop, Cursor, ChatGPT)." },
+  { method: "POST / DELETE", path: "/v1/agents/:id/webhooks", category: "Agents", auth: "Owner/JWT", desc: "Register or remove HMAC-SHA256 signed outbound agent webhooks." },
+  { method: "GET", path: "/v1/agents/key/whoami", category: "Agents", auth: "Agent Key", desc: "Verify a scoped pan_agt_... key and inspect its role, scopes, and protocol guardrails." },
+  { method: "GET", path: "/v1/agents/tools/telemetry", category: "Agents", auth: "Agent Key", desc: "Fetch RISC Zero verified campaign, placement, and RFV telemetry for MCP / external agents." },
+  { method: "POST", path: "/v1/agents/tools/execute", category: "Agents", auth: "Agent Key", desc: "Execute a guardrailed MCP optimization tool action (bids, floors, status, film-reel, RFV briefs)." },
+  { method: "GET", path: "/v1/agent-ads/decision", category: "Agent Ads", auth: "Public", desc: "Fetch a labeled zero-PII JSON sponsored recommendation card and single-use HMAC decisionToken for AI apps." },
+  { method: "POST", path: "/v1/agent-ads/events", category: "Agent Ads", auth: "decisionToken", desc: "Report verified sponsored impression or click delivery from an AI assistant or MCP surface." },
+  { method: "POST", path: "/v1/x402/impressions/buy", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous impression micro-buying: returns HTTP 402 + X-Payment-Requirements, launches campaign on Solana USDC settlement." },
+  { method: "POST", path: "/v1/x402/rfv/fund", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous Creator RFV funding: returns HTTP 402 instructions and publishes a funded brief on Solana USDC settlement." },
+  { method: "GET", path: "/v1/creator/gen/providers", category: "Creator AI", auth: "Public", desc: "List supported BYO generative image & video providers (OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma, Stability, xAI, Custom)." },
+  { method: "GET / POST", path: "/v1/creator/gen/connections", category: "Creator AI", auth: "Owner/JWT", desc: "List or save creator generative AI provider connections (AES-256-GCM encrypted or ephemeral per-run keys)." },
+  { method: "PATCH / DELETE", path: "/v1/creator/gen/connections/:id", category: "Creator AI", auth: "Owner/JWT", desc: "Update default models/keys or disconnect a saved generative AI model connection." },
+  { method: "POST", path: "/v1/creator/gen/generate", category: "Creator AI", auth: "Owner/JWT", desc: "Generate an AI image or async video clip (text-to-video or image-to-video) linked to an optional RFV brief." },
+  { method: "GET / DELETE", path: "/v1/creator/gen/generations", category: "Creator AI", auth: "Owner/JWT", desc: "List creator AI media gallery outputs or delete a generated asset." },
+  { method: "POST", path: "/v1/creator/gen/generations/:id/poll", category: "Creator AI", auth: "Owner/JWT", desc: "Poll an async video rendering job until completion and persist the resulting creative asset." },
   { method: "GET / POST", path: "/v1/splits", category: "Splits", auth: "Public/SIWS", desc: "List Solana split pools or deploy a new pool across the 7 supported revenue split engines." },
   { method: "POST", path: "/v1/splits/:id/compute-epoch", category: "Splits", auth: "Pool Owner", desc: "Compute verifiable Merkle epoch weights (BigInt micro-units, Sybil caps) for on-chain claiming." },
   { method: "GET", path: "/proof/status/:eventId", category: "Proofs", auth: "Service/Read", desc: "Inspect RISC Zero proof status (pending/verified) and receipt hash for an event." },
@@ -159,20 +184,12 @@ const AUDIT_CHECKS = [
 ];
 
 function CopyBtn({ text, label }: { text: string; label?: string }) {
-  const [copied, setCopied] = useState(false);
-  const onCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      /* ignore */
-    }
-  };
+  const { isCopied, copy } = useClipboardCopy(1800);
+  const copied = isCopied("btn");
   return (
     <button
       type="button"
-      onClick={() => void onCopy()}
+      onClick={() => void copy(text, "btn")}
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -1029,6 +1046,19 @@ curl -i -X POST "${API_URL}/v1/x402/impressions/buy" \\
 
 # Step 2: Transfer exact USDC base units on Solana, then retry with base64 X-Payment header
 # X-Payment: base64({"nonce":"x402_...","signature":"<solana_tx_sig>","payer":"<pubkey>"})`,
+                },
+                {
+                  id: "creator-gen-custom",
+                  label: "Creator Gen-AI Custom Endpoint",
+                  filename: "custom-gen-endpoint.json",
+                  code: `// Self-hosted ComfyUI / GPU gateway contract for /saas/creator AI Studio ("custom" provider):
+// Image generation: POST <customBaseUrl>/images/generations
+//   Body: { "model": "flux-1.1-pro", "prompt": "...", "n": 1, "size": "1024x1024" }
+//   Response: { "data": [{ "url": "https://..." }] } (or { "data": [{ "b64_json": "..." }] })
+//
+// Video generation: POST <customBaseUrl>/videos/generations
+//   Body: { "model": "kling-v2", "prompt": "...", "aspect_ratio": "9:16", "duration": 5 }
+//   Response: { "url": "https://..." } or async { "id": "job_123", "status": "processing", "poll_url": "https://..." }`,
                 },
               ]}
             />

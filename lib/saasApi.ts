@@ -118,20 +118,37 @@ export interface RfvRequestItem {
   brandName: string;
   title: string;
   category: string;
-  format: string;
-  durationSec: number;
-  bountyUsd: number;
-  revShareBps: number;
-  currency: string;
-  brief: string;
-  deliverables: string[];
-  referenceUrl: string | null;
-  deadline: string;
-  slotsAvailable: number;
+  format?: string;
+  aspectRatio?: string;
+  durationSec?: number;
+  bountyUsd?: number;
+  bountyUsdc?: number;
+  revShareBps?: number;
+  currency?: string;
+  brief?: string;
+  description?: string;
+  deliverables?: string[];
+  referenceUrl?: string | null;
+  deadline?: string;
+  slotsAvailable?: number;
   status: string;
   ownerKey: string;
-  submissionCount: number;
+  submissionCount?: number;
   createdAt: string;
+}
+
+export function getRfvBountyUsd(rfv: Pick<RfvRequestItem, "bountyUsd" | "bountyUsdc">): number {
+  const raw = rfv.bountyUsd ?? rfv.bountyUsdc ?? 0;
+  const num = Number(raw);
+  return Number.isFinite(num) ? num : 0;
+}
+
+export function getRfvBrief(rfv: Pick<RfvRequestItem, "brief" | "description">): string {
+  return String(rfv.brief || rfv.description || "");
+}
+
+export function getRfvFormat(rfv: Pick<RfvRequestItem, "format" | "aspectRatio">, fallback = "9:16"): string {
+  return String(rfv.format || rfv.aspectRatio || fallback);
 }
 
 export interface RfvSubmissionItem {

@@ -71,6 +71,7 @@ import {
   extractDailySeries,
   formatCtrPct,
   getErrorMessage,
+  getRfvBountyUsd,
   resolvePlacementDimensions,
   saasFetchJson,
 } from "@/lib/saasApi";
@@ -187,6 +188,9 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setMyCampaigns([]);
       setMyTotals(EMPTY_ADVERTISER_TOTALS);
       setMyDaily([]);
+      setIncomingSubs([]);
+      setBidTarget(null);
+      setUploadedBanner(null);
       setEditingCampaign(null);
       setShowBenchmarks(false);
     }
@@ -209,9 +213,11 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       saasFetchJson<{ data?: RfvRequestItem[] }>(`${apiUrl}/v1/rfv/requests${rfvQuery}`, {
         fallbackError: "Failed to load brand RFVs",
       }),
-      saasFetchJson<{ data?: RfvSubmissionItem[] }>(`${apiUrl}/v1/rfv/submissions${rfvQuery}`, {
-        fallbackError: "Failed to load creator submissions",
-      }),
+      hasOwner
+        ? saasFetchJson<{ data?: RfvSubmissionItem[] }>(`${apiUrl}/v1/rfv/submissions${rfvQuery}`, {
+            fallbackError: "Failed to load creator submissions",
+          })
+        : Promise.resolve(null),
       hasOwner
         ? saasFetchJson<{ data?: AdvertiserCampaignsPayload }>(`${apiUrl}/v1/advertiser/campaigns${ownerQuery}`, {
             fallbackError: "Failed to load your campaigns",
@@ -243,7 +249,9 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       errors.push(getErrorMessage(rfvRes.reason, "Could not load RFV requests"));
     }
 
-    if (subRes.status === "fulfilled") {
+    if (!hasOwner) {
+      setIncomingSubs([]);
+    } else if (subRes.status === "fulfilled") {
       setIncomingSubs(Array.isArray(subRes.value?.data) ? subRes.value.data : []);
     }
 
@@ -1318,7 +1326,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                 background: "rgba(24, 15, 76, 0.96)",
                 padding: 20,
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 300px), 1fr))",
                 gap: 18,
                 alignItems: "start",
               }}
@@ -1342,7 +1350,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   </SaasButton>
                 </div>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 10 }}>
                   <label style={SAAS_LABEL_STYLE}>
                     Your Bid (CPM $)
                     <input required type="number" step="0.01" min="0.1" max="10000" value={bidCpm} onChange={(e) => setBidCpm(e.target.value)} style={SAAS_INPUT_STYLE} />
@@ -1487,7 +1495,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               ) : null}
             </SaasCard>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: 14 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: 14 }}>
               {filteredSpaces.map((space) => (
                 <div
                   key={space.id}
@@ -1581,7 +1589,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               </p>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 180px), 1fr))", gap: 10 }}>
               <label style={SAAS_LABEL_STYLE}>
                 Brand Name *
                 <input required type="text" value={brandName} onChange={(e) => setBrandName(e.target.value)} placeholder="e.g. Luma Botanics" style={SAAS_INPUT_STYLE} />
@@ -1603,7 +1611,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               <input required type="text" value={rfvTitle} onChange={(e) => setRfvTitle(e.target.value)} placeholder="e.g. 45-Second Unboxing + Honest First Impression" style={SAAS_INPUT_STYLE} />
             </label>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 130px), 1fr))", gap: 10 }}>
               <label style={SAAS_LABEL_STYLE}>
                 Upfront Bounty ($) *
                 <input required type="number" min="10" max="100000" value={rfvBounty} onChange={(e) => setRfvBounty(e.target.value)} style={SAAS_INPUT_STYLE} />
@@ -1681,7 +1689,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                       <div key={rfv.id} style={SAAS_SUBCARD_STYLE}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                           <strong style={{ color: "#ffffff", fontSize: 14 }}>{rfv.title}</strong>
-                          <span style={{ fontSize: 12, fontWeight: 700, color: "#6ee7b7" }}>${rfv.bountyUsd}</span>
+                          <span style={{ fontSize: 12, fontWeight: 700, color: "#6ee7b7" }}>${getRfvBountyUsd(rfv)}</span>
                         </div>
                         <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", flexWrap: "wrap", gap: 10 }}>
                           <span>{rfv.brandName}</span>
@@ -1689,7 +1697,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                             Status:{" "}
                             <strong style={{ color: rfv.status === "open" ? "#6ee7b7" : "#fcd34d" }}>{rfv.status}</strong>
                           </span>
-                          <span>{rfv.submissionCount} creator pitches</span>
+                          <span>{rfv.submissionCount ?? 0} creator pitches</span>
                         </div>
                         {isOwned ? (
                           <div style={{ display: "flex", gap: 6, marginTop: 2 }}>

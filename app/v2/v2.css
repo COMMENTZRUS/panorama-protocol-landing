@@ -104,7 +104,7 @@
   display: none;
 }
 
-@media (max-width: 680px) {
+@media (max-width: 900px) {
   .v2-desktop-nav,
   .v2-desktop-auth {
     display: none;

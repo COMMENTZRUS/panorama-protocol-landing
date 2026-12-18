@@ -1,9 +1,10 @@
 {
   "schemaVersion": "1.0",
-  "name": "Panorama Protocol",
-  "description": "Open-source verifiable ad network on Solana Mainnet-Beta with RISC Zero Proof-of-Impression, O(1) revenue splits, BYO-model campaign optimization agents, MCP tools, native agent-surface ads, and HTTP 402 (x402) Solana USDC micro-buying.",
+  "name": "Panorama Protocol Ad Commerce Network",
+  "description": "Open-source verifiable ad network on Solana Mainnet-Beta with RISC Zero Proof-of-Impression, O(1) revenue splits, BYO-model campaign optimization agents, Creator Generative AI Studio, MCP tools, native agent-surface ads, and HTTP 402 (x402) Solana USDC micro-buying. Zero PII on-chain.",
   "url": "https://panoramaprotocol.com",
   "documentationUrl": "https://panoramaprotocol.com/docs#agents",
+  "openapiUrl": "https://panorama-market-api-production.up.railway.app/openapi.json",
   "llmsTxtUrl": "https://panoramaprotocol.com/llms.txt",
   "apiBaseUrl": "https://panorama-market-api-production.up.railway.app",
   "authentication": {
@@ -15,6 +16,11 @@
   "mcp": {
     "package": "@panorama-protocol/mcp-server",
     "transport": ["stdio", "http"],
+    "authHeader": "x-panorama-agent-key",
+    "keyPrefix": "pan_agt_",
+    "whoamiEndpoint": "/v1/agents/key/whoami",
+    "telemetryEndpoint": "/v1/agents/tools/telemetry",
+    "executeEndpoint": "/v1/agents/tools/execute",
     "tools": [
       "panorama_whoami",
       "panorama_get_verified_telemetry",
@@ -28,28 +34,43 @@
       "panorama_get_agent_ad_decision"
     ]
   },
+  "solana": {
+    "cluster": "mainnet-beta",
+    "programs": {
+      "panoramaMarket": "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA",
+      "panoramaSplitter": "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ",
+      "panoramaMarketDevnet": "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY",
+      "panoramaSplitterDevnet": "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf"
+    }
+  },
   "capabilities": {
     "proofOfImpression": {
+      "system": "risc0",
       "prover": "risc0-zkvm-3.2",
       "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1"],
       "zeroPiiOnChain": true
     },
-    "nativeAgentAds": {
-      "decision": "https://panorama-market-api-production.up.railway.app/v1/agent-ads/decision",
-      "events": "https://panorama-market-api-production.up.railway.app/v1/agent-ads/events"
+    "agents": {
+      "modelsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agents/models",
+      "agentsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agents"
+    },
+    "creatorGenAi": {
+      "providersEndpoint": "https://panorama-market-api-production.up.railway.app/v1/creator/gen/providers",
+      "generateEndpoint": "https://panorama-market-api-production.up.railway.app/v1/creator/gen/generate"
+    },
+    "agentSurfaces": {
+      "decisionEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agent-ads/decision",
+      "eventsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agent-ads/events",
+      "zeroPii": true
     },
     "x402": {
+      "enabled": true,
       "network": "solana:mainnet-beta",
       "asset": "USDC",
       "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       "buyImpressions": "https://panorama-market-api-production.up.railway.app/v1/x402/impressions/buy",
-      "fundRfv": "https://panorama-market-api-production.up.railway.app/v1/x402/rfv/fund"
-    },
-    "solanaPrograms": {
-      "panoramaMarketMainnet": "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA",
-      "panoramaSplitterMainnet": "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ",
-      "panoramaMarketDevnet": "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY",
-      "panoramaSplitterDevnet": "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf"
+      "fundRfv": "https://panorama-market-api-production.up.railway.app/v1/x402/rfv/fund",
+      "endpoints": ["/v1/x402/impressions/buy", "/v1/x402/rfv/fund"]
     }
   }
 }

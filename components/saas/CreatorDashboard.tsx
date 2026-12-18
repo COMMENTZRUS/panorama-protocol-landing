@@ -52,6 +52,9 @@ import {
   buildOwnerBody,
   buildOwnerQuery,
   getErrorMessage,
+  getRfvBountyUsd,
+  getRfvBrief,
+  getRfvFormat,
   saasFetchJson,
 } from "@/lib/saasApi";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
@@ -129,8 +132,9 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [submitSuccess, setSubmitSuccess] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [busySubId, setBusySubId] = useState<string | null>(null);
+  const submitDrawerRef = useRef<HTMLFormElement | null>(null);
 
-  // Reset auth-only state on logout; initialize payout wallet & handle once per account without clobbering edits
+  // Reset auth-only state on logout; initialize payout wallet & handle cleanly on account switch
   useEffect(() => {
     if (!ctx.isAuthenticated) {
       syncedOwnerRef.current = "";
@@ -140,12 +144,20 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setPortfolioUrl("");
       setBio("");
       setPayoutWallet("");
+      setSelectedRfv(null);
+      setStudioTargetRfv(null);
+      setVideoUrl("");
+      setPitchNote("");
+      setSubmissions([]);
       return;
     }
     if (ctx.ownerKey && syncedOwnerRef.current !== ctx.ownerKey) {
       syncedOwnerRef.current = ctx.ownerKey;
-      if (ctx.solanaWallet) setPayoutWallet((prev) => prev || ctx.solanaWallet);
-      if (ctx.email) setCreatorHandle((prev) => prev || `@${ctx.email.split("@")[0]}`);
+      setDisplayName("");
+      setPortfolioUrl("");
+      setBio("");
+      setPayoutWallet(ctx.solanaWallet || "");
+      setCreatorHandle(ctx.email ? `@${ctx.email.split("@")[0]}` : "");
     }
   }, [ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email]);
 
@@ -215,24 +227,29 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const filteredRfvs = useMemo(() => {
     const q = search.trim().toLowerCase();
     return openRfvs.filter((item) => {
-      if (category !== "All" && !item.category.toLowerCase().includes(category.toLowerCase())) {
+      const cat = String(item.category || "").toLowerCase();
+      const fmt = getRfvFormat(item, "").toLowerCase();
+      const brief = getRfvBrief(item).toLowerCase();
+      const brand = String(item.brandName || "").toLowerCase();
+      const title = String(item.title || "").toLowerCase();
+      if (category !== "All" && !cat.includes(category.toLowerCase())) {
         return false;
       }
-      if (formatFilter !== "All" && !item.format.toLowerCase().includes(formatFilter.toLowerCase())) {
+      if (formatFilter !== "All" && !fmt.includes(formatFilter.toLowerCase())) {
         return false;
       }
       if (!q) return true;
       return (
-        item.brandName.toLowerCase().includes(q) ||
-        item.title.toLowerCase().includes(q) ||
-        item.brief.toLowerCase().includes(q) ||
-        item.format.toLowerCase().includes(q)
+        brand.includes(q) ||
+        title.includes(q) ||
+        brief.includes(q) ||
+        fmt.includes(q)
       );
     });
   }, [openRfvs, search, category, formatFilter]);
 
   const totalOpenBounty = useMemo(
-    () => openRfvs.reduce((acc, r) => acc + Number(r.bountyUsd || 0), 0),
+    () => openRfvs.reduce((acc, r) => acc + getRfvBountyUsd(r), 0),
     [openRfvs]
   );
   const approvedEarnings = useMemo(
@@ -246,7 +263,8 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const categoryDonutSlices = useMemo(() => {
     const map = new Map<string, number>();
     for (const r of openRfvs) {
-      map.set(r.category, (map.get(r.category) || 0) + Number(r.bountyUsd || 0));
+      const cat = r.category || "Other";
+      map.set(cat, (map.get(cat) || 0) + getRfvBountyUsd(r));
     }
     return Array.from(map.entries()).map(([cat, amount], idx) => ({
       id: cat,
@@ -461,7 +479,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       accent="#f472b6"
       groups={sidebarGroups}
       activeId={tab}
-      onSelect={(next) => setTab(next)}
+      onSelect={(next) => {
+        if (next === "studio") setStudioTargetRfv(null);
+        setTab(next);
+      }}
       quickGuideTitle="Creator Quick Start"
       quickSteps={[
         {
@@ -476,7 +497,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           detail: "Shoot your clip — or connect your own image & video models in Generative AI Studio.",
           done: tab === "studio",
           actionLabel: "Open Generative AI Studio",
-          onAction: () => setTab("studio"),
+          onAction: () => {
+            setStudioTargetRfv(null);
+            setTab("studio");
+          },
         },
         {
           title: "Submit & claim Solana splits",
@@ -498,7 +522,10 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               size="md"
               accentBg="#34d399"
               accentColor="#092119"
-              onClick={() => setTab("studio")}
+              onClick={() => {
+                setStudioTargetRfv(null);
+                setTab("studio");
+              }}
             >
               <Sparkles className="w-3.5 h-3.5" /> Open Generative AI Studio
             </SaasButton>
@@ -693,11 +720,11 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
           {/* Inline Submission Drawer */}
           {selectedRfv ? (
-            <form onSubmit={handleSubmitPitch} style={{ ...saasDrawerStyle("#f472b6", "rgba(38, 16, 94, 0.96)"), borderRadius: 16, padding: 20 }}>
+            <form ref={submitDrawerRef} onSubmit={handleSubmitPitch} style={{ ...saasDrawerStyle("#f472b6", "rgba(38, 16, 94, 0.96)"), borderRadius: 16, padding: 20 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
                 <div>
                   <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", color: "#f9a8d4" }}>
-                    Submit Video for {selectedRfv.brandName} · ${selectedRfv.bountyUsd} Bounty
+                    Submit Video for {selectedRfv.brandName} · ${getRfvBountyUsd(selectedRfv)} Bounty
                   </span>
                   <h3 style={{ margin: "2px 0 0", fontSize: 18, color: "#ffffff" }}>{selectedRfv.title}</h3>
                 </div>
@@ -846,10 +873,14 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               ) : null}
             </div>
           ) : (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 14 }}>
               {filteredRfvs.map((rfv) => {
                 const safeRef = sanitizeExternalUrl(rfv.referenceUrl);
-                const revSharePct = (Number(rfv.revShareBps || 0) / 100).toFixed(1).replace(/\.0$/, "");
+                const bountyUsd = getRfvBountyUsd(rfv);
+                const rfvFormat = getRfvFormat(rfv, "9:16");
+                const rfvBrief = getRfvBrief(rfv);
+                const revShareBps = Number(rfv.revShareBps || 0);
+                const revSharePct = (revShareBps / 100).toFixed(1).replace(/\.0$/, "");
                 return (
                   <article
                     key={rfv.id}
@@ -868,7 +899,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                         <div>
                           <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 5 }}>
                             <SaasStatusBadge tone="pink">
-                              {rfv.brandName} · {rfv.category}
+                              {rfv.brandName} · {rfv.category || "General"}
                             </SaasStatusBadge>
                             <SaasStatusBadge tone="active" style={{ fontSize: 10.5, padding: "2px 7px" }}>
                               Live Advertiser Brief
@@ -877,22 +908,26 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                           <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", lineHeight: 1.3 }}>{rfv.title}</h3>
                         </div>
                         <div style={{ textAlign: "right", flexShrink: 0 }}>
-                          <div style={{ fontSize: 22, fontWeight: 800, color: "#6ee7b7", lineHeight: 1.1 }}>${rfv.bountyUsd}</div>
-                          {rfv.revShareBps > 0 ? (
+                          <div style={{ fontSize: 22, fontWeight: 800, color: "#6ee7b7", lineHeight: 1.1 }}>${bountyUsd}</div>
+                          {revShareBps > 0 ? (
                             <div style={{ fontSize: 11, color: "#a7f3d0", fontWeight: 600 }}>+ {revSharePct}% split</div>
                           ) : null}
                         </div>
                       </div>
 
                       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, fontSize: 12, color: "#c9bce9" }}>
-                        <AspectRatioFrameBadge format={rfv.format} />
-                        <span>~{rfv.durationSec}s</span>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-                          <Clock className="w-3.5 h-3.5" /> Due {rfv.deadline}
-                        </span>
+                        <AspectRatioFrameBadge format={rfvFormat} />
+                        <span>~{rfv.durationSec || 30}s</span>
+                        {rfv.deadline ? (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                            <Clock className="w-3.5 h-3.5" /> Due {rfv.deadline}
+                          </span>
+                        ) : null}
                       </div>
 
-                      <p style={{ margin: 0, fontSize: 13.2, lineHeight: 1.5, color: "#e5dcf5" }}>{rfv.brief}</p>
+                      {rfvBrief ? (
+                        <p style={{ margin: 0, fontSize: 13.2, lineHeight: 1.5, color: "#e5dcf5" }}>{rfvBrief}</p>
+                      ) : null}
 
                       {rfv.deliverables?.length ? (
                         <div style={{ borderRadius: 10, background: "rgba(12, 5, 34, 0.72)", padding: "9px 11px", fontSize: 12, color: "#d8ccec" }}>
@@ -908,7 +943,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, paddingTop: 8, borderTop: "1px solid rgba(255,255,255,0.08)" }}>
                       <div style={{ fontSize: 12, color: "#b8a8e8", display: "flex", alignItems: "center", gap: 10 }}>
-                        <span>{rfv.slotsAvailable} slots · {rfv.submissionCount} pitches</span>
+                        <span>{rfv.slotsAvailable ?? 1} slots · {rfv.submissionCount ?? 0} pitches</span>
                         {safeRef ? (
                           <a href={safeRef} target="_blank" rel="noopener noreferrer" style={{ color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 3 }}>
                             Brief <ExternalLink className="w-3 h-3" />
@@ -933,10 +968,13 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                           size="md"
                           onClick={() => {
                             setSelectedRfv(rfv);
-                            setCalcBounty(rfv.bountyUsd);
-                            setCalcRevPct(Math.round((rfv.revShareBps || 0) / 100));
+                            setCalcBounty(bountyUsd || 350);
+                            setCalcRevPct(Math.round(revShareBps / 100));
                             setSubmitError(null);
                             setSubmitSuccess(null);
+                            setTimeout(() => {
+                              submitDrawerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+                            }, 50);
                           }}
                         >
                           <Send className="w-3.5 h-3.5" />
@@ -1040,7 +1078,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </p>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10 }}>
             <label style={SAAS_LABEL_STYLE}>
               Display Name
               <input type="text" value={displayName} onChange={(e) => setDisplayName(e.target.value)} placeholder="e.g. Maya Chen" style={SAAS_INPUT_LG_STYLE} />
@@ -1051,7 +1089,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </label>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))", gap: 10 }}>
             <label style={SAAS_LABEL_STYLE}>
               Specialty / Niche
               <input type="text" value={niche} onChange={(e) => setNiche(e.target.value)} placeholder="e.g. Ecommerce Unboxings & Fintech" style={SAAS_INPUT_LG_STYLE} />
@@ -1111,18 +1149,35 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             );
             if (target) {
               setSelectedRfv(target);
-              setCalcBounty(target.bountyUsd);
+              setCalcBounty(getRfvBountyUsd(target) || 350);
               setCalcRevPct(Math.round((target.revShareBps || 0) / 100));
               setTab("rfv");
               setSubmitError(null);
               setSubmitSuccess(
                 `Attached your AI-generated ${asset.mediaType} to "${target.brandName} · ${target.title}". Review and click Submit Video!`
               );
+              setTimeout(() => {
+                submitDrawerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+              }, 60);
             } else {
-              setSubmitSuccess(
-                "Copied your AI asset URL! Once a brand posts an RFV brief, you can submit it immediately."
-              );
-              setTab("rfv");
+              const outUrl = asset.outputUrl;
+              void (async () => {
+                let copied = false;
+                try {
+                  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+                    await navigator.clipboard.writeText(outUrl);
+                    copied = true;
+                  }
+                } catch {
+                  copied = false;
+                }
+                setSubmitSuccess(
+                  copied
+                    ? "Copied your AI asset URL! Once a brand posts an RFV brief, you can submit it immediately."
+                    : "Your AI asset is ready! Once a brand posts an RFV brief, you can paste its URL to submit immediately."
+                );
+                setTab("rfv");
+              })();
             }
           }}
         />

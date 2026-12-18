@@ -4,15 +4,23 @@
 
 ## Key URLs
 - Website: https://panoramaprotocol.com
+- Agentic Ad Commerce Overview: https://panoramaprotocol.com/agentic-ad-commerce
 - Developer Docs & Playground: https://panoramaprotocol.com/docs
 - Agentic Commerce & MCP Guide: https://panoramaprotocol.com/docs#agents
 - A2A Agent Card: https://panoramaprotocol.com/.well-known/agent.json
 - Live API Base URL: https://panorama-market-api-production.up.railway.app
-- Self-Serve Studios (Advertiser / Publisher / Creator + AI Agents tab): https://panoramaprotocol.com/saas
+- OpenAPI 3 Specification: https://panorama-market-api-production.up.railway.app/openapi.json
+- Self-Serve Studios (Advertiser / Publisher / Creator + AI Agents & Gen-AI Studio): https://panoramaprotocol.com/saas
 
 ## Solana Mainnet-Beta Programs
 - panorama-market: ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA
 - panorama-splitter: BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ
+
+## Discovery & Catalog Endpoints (Public)
+- Open Self-Serve Publisher Inventory: `GET /v1/self-serve/placements`
+- Optimization Agent Model Catalog & Role Templates: `GET /v1/agents/models`
+- Creator BYO Generative AI Image & Video Providers: `GET /v1/creator/gen/providers`
+- Open Creator Request-for-Video (RFV) Briefs: `GET /v1/rfv/requests`
 
 ## Connecting an AI Agent via MCP
 Users mint a scoped `pan_agt_...` key with hard protocol CPM & spend guardrails in `/saas` -> **AI Agents**:
