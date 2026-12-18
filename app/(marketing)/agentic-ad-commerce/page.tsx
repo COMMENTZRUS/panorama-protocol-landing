@@ -109,7 +109,7 @@ const ROLE_WORKFLOWS = [
     accent: "#a78bfa",
     title: "Hosted Remote MCP (/mcp), x402 Auto-Pay Client & Sponsor Widget",
     points: [
-      "Connect directly to https://panorama-market-api-production.up.railway.app/mcp (12 MCP tools) or install @panorama-protocol/agent-sdk and @panorama-protocol/x402-client.",
+      "Connect directly to https://panorama-market-api-production.up.railway.app/mcp (14 MCP tools including Click Bounties) or install @panorama-protocol/agent-sdk and @panorama-protocol/x402-client.",
       "Monetize AI chat & search UIs in 5 minutes with <PanoramaAgentSponsor /> and zero-PII AGENT_CITATION_V1 proofs.",
       "License live zero-PII FTDP Data Union cohort feeds per query via GET /v1/x402/data-unions/:id/query.",
     ],
@@ -121,7 +121,12 @@ const LIVE_ENDPOINTS = [
   {
     label: "Hosted Remote MCP (Streamable HTTP)",
     url: "https://panorama-market-api-production.up.railway.app/mcp",
-    desc: "Zero-install remote MCP endpoint (12 tools, 3 resources) for Claude, Cursor, LangGraph & custom agents",
+    desc: "Zero-install remote MCP endpoint (14 tools, 3 resources) for Claude, Cursor, LangGraph & custom agents",
+  },
+  {
+    label: "Click Bounties Marketplace API",
+    url: "https://panorama-market-api-production.up.railway.app/v1/bounties",
+    desc: "Fixed-price USDC Click Bounties (X verified clicks for Y USDC) with Creator+Agent team splits & anti-bot shield",
   },
   {
     label: "A2A Agent Card",
@@ -180,6 +185,10 @@ export default function AgenticAdCommercePage() {
           </p>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10, paddingTop: 4 }}>
+            <Link href="/saas/advertiser?tab=bounties" className="v2-btn-emerald">
+              🎯 Start Your First Click Bounty
+              <ArrowUpRight className="w-4 h-4" />
+            </Link>
             <Link href="/saas/signup" className="v2-btn-primary">
               <Sparkles className="w-4 h-4" />
               Launch Your AI Studio

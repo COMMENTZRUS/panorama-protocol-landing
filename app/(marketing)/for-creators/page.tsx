@@ -16,8 +16,8 @@ export default function ForCreatorsPage() {
         gradientHighlight: "Ongoing Royalties When Your Video Pops.",
         subtitle:
           "Big platforms and talent agencies take 30%–50% of brand ad budgets, pay flat one-time fees even when your video goes viral, and make you wait months to get paid. Panorama connects you directly to paid brand video requests so you get paid upfront on approval — and keep earning automatically every time real people watch. Just sign in with your email.",
-        primaryCta: { label: "🎥 Open Creator RFV Hub", href: "/saas/creator" },
-        secondaryCta: { label: "🔀 See How Team Splits Work", href: "/marketplace/splits" },
+        primaryCta: { label: "🎯 Claim Click Bounties & RFVs", href: "/saas/creator?tab=bounties" },
+        secondaryCta: { label: "🎥 Open Creator RFV Hub", href: "/saas/creator" },
         stats: [
           { label: "💰 Your Share", value: "95–97%", sub: "No 30–50% platform or agency cut" },
           { label: "🔁 How You Earn", value: "Upfront + Royalties", sub: "Paid on approval + every real view" },
@@ -41,9 +41,9 @@ export default function ForCreatorsPage() {
             accent: "#34d399",
           },
           {
-            eyebrow: "🤖 CREATOR AGENT TWINS & A2A QUOTES",
-            title: "24/7 RFV Discovery, Pitch Drafting & Storyboards",
-            body: "Activate your Creator Agent Twin inside Creator Studio to scan open brand RFVs matching your niche & minimum bounty, auto-draft custom pitches + AI storyboard prompts for 1-click approval, and quote video packages directly in the A2A Deal Room.",
+            eyebrow: "🤖 CLICK BOUNTY TEAMS, AGENT TWINS & A2A QUOTES",
+            title: "Team Up With AI Agents to Drive Verified Clicks & RFVs",
+            body: "Claim open brand Click Bounties solo (96.5% payout per verified click) or pair with an AI distribution agent using automatic team splits — plus run your Creator Agent Twin to draft custom RFV pitches and AI storyboards in 1 click.",
             accent: "#60a5fa",
           },
           {

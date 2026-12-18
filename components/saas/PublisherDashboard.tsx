@@ -11,6 +11,7 @@ import {
   Eye,
   Layers,
   Maximize2,
+  MousePointerClick,
   Pause,
   Play,
   Plus,
@@ -25,6 +26,7 @@ import {
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
 import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
+import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
 import {
   AdDimensionBlueprint,
   AreaTrendChart,
@@ -100,7 +102,15 @@ const PUBLISHER_TOOL_LINKS = [
 function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
   const { isCopied, copy } = useClipboardCopy();
-  const [tab, setTab] = useState<"overview" | "designer" | "settings" | "agents">("overview");
+  const [tab, setTab] = useState<"overview" | "designer" | "bounties" | "settings" | "agents">("overview");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("tab");
+    if (requested === "bounties" || requested === "overview" || requested === "designer" || requested === "agents") {
+      setTab(requested);
+    }
+  }, []);
   const [dataPayload, setDataPayload] = useState<PublisherSpacesPayload | null>(null);
   const [networkBenchmarks, setNetworkBenchmarks] = useState<PublisherSpacesPayload | null>(null);
   const [loadingBenchmarks, setLoadingBenchmarks] = useState(false);
@@ -533,7 +543,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const previewW = clampDimension(customWidth || 300, 100, 1200);
   const previewH = clampDimension(customHeight || 250, 50, 1200);
 
-  const sidebarGroups: SaasSidebarNavGroup<"overview" | "designer" | "settings" | "agents">[] = [
+  const sidebarGroups: SaasSidebarNavGroup<"overview" | "designer" | "bounties" | "settings" | "agents">[] = [
     {
       heading: "Publisher Workspace",
       items: [
@@ -549,6 +559,14 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           label: "Create Custom Ad Space",
           hint: "Set W×H size, reel frame & floor CPM",
           icon: <Maximize2 className="w-4 h-4" />,
+        },
+        {
+          id: "bounties",
+          label: "Click Bounties",
+          hint: "Promote brand links & earn USDC",
+          badge: "NEW",
+          accent: "#34d399",
+          icon: <MousePointerClick className="w-4 h-4" />,
         },
       ],
     },
@@ -578,7 +596,13 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   ];
 
   const sectionMeta =
-    tab === "designer"
+    tab === "bounties"
+      ? {
+          title: "Click Bounties — Monetize High-Intent Editorial Links",
+          instruction:
+            "Claim a verified tracking link for any open brand Click Bounty and drop it into articles, newsletters, or widgets to earn per-click USDC alongside display CPM.",
+        }
+      : tab === "designer"
       ? {
           title: "Custom Ad Space & Dimension Builder",
           instruction:
@@ -1432,6 +1456,15 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </SaasButton>
           </div>
         </form>
+      ) : null}
+
+      {tab === "bounties" ? (
+        <ClickBountiesPanel
+          role="publisher"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          accent="#34d399"
+        />
       ) : null}
 
       {tab === "agents" ? (

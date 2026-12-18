@@ -118,6 +118,24 @@ const PLAYGROUND_PRESETS = [
     path: "/v1/agents/models",
   },
   {
+    id: "bounties",
+    label: "GET /v1/bounties",
+    desc: "List live fixed-price Click Bounties (X verified clicks for Y USDC) with anti-bot stats & leaderboards.",
+    path: "/v1/bounties",
+  },
+  {
+    id: "data-unions",
+    label: "GET /v1/x402/data-unions",
+    desc: "List zero-PII FTDP Data Union feeds licensed per query via HTTP 402 (96.5% Publishers / 3.5% Protocol).",
+    path: "/v1/x402/data-unions",
+  },
+  {
+    id: "mcp-discover",
+    label: "GET /mcp",
+    desc: "Inspect Panorama's hosted Streamable-HTTP MCP server manifest (14 tools, 3 resources).",
+    path: "/mcp",
+  },
+  {
     id: "agent-ad",
     label: "GET /v1/agent-ads/decision",
     desc: "Fetch a native zero-PII JSON sponsored card for AI assistants, chatbots, and MCP tools.",
@@ -147,7 +165,12 @@ const API_ENDPOINTS = [
   { method: "PATCH", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "RFV Owner", desc: "Brand RFV owner approves, requests revision on, or rejects a UGC video submission." },
   { method: "DELETE", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "Creator", desc: "Creator withdraws an unapproved UGC video submission." },
   { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with Remote MCP URL, SDKs, AGENT_CITATION_V1, x402, KYA & A2A endpoints." },
-  { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (12 tools, 3 resources) — zero local server install required." },
+  { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (14 tools, 3 resources) — zero local server install required." },
+  { method: "GET / POST", path: "/v1/bounties", category: "Click Bounties", auth: "Public / Owner", desc: "List open Click Bounties (X verified clicks for Y USDC) or create a new fixed-budget Click Bounty." },
+  { method: "PATCH", path: "/v1/bounties/:id", category: "Click Bounties", auth: "Owner", desc: "Pause, resume, or complete a brand-owned Click Bounty campaign." },
+  { method: "POST", path: "/v1/bounties/:id/join", category: "Click Bounties", auth: "Public / Agent", desc: "Claim a tracked Click Bounty link solo (96.5% payout) or as a Creator + AI Agent Team Split totaling 9650 bps." },
+  { method: "GET", path: "/v1/bounties/r/:linkCode", category: "Click Bounties", auth: "Public", desc: "Verified redirect tracker with bot UA shield, zero-PII 24h salted visitor deduplication, burst cap, and auto-completion at targetClicks." },
+  { method: "POST", path: "/v1/x402/bounties/fund", category: "Click Bounties", auth: "HTTP 402 / USDC", desc: "Autonomous agent Click Bounty funding via HTTP 402 Solana USDC transfer + SPL Memo." },
   { method: "GET", path: "/v1/agents/models", category: "Agents", auth: "Public", desc: "List supported built-in Quant & BYO LLM providers (Claude, OpenAI, Gemini, Grok, OpenRouter, Custom) and role templates." },
   { method: "GET / PUT", path: "/v1/agents/tenant-guardrails", category: "Safety", auth: "Owner/JWT", desc: "Read or update hard 24h USDC spend ceilings across all agents for an owner." },
   { method: "GET", path: "/v1/agents/ledger", category: "Safety", auth: "Owner/JWT", desc: "Unified chronological Live Agent Spend Ledger combining autonomous actions, x402 receipts, CPA payouts & kill-switch events." },
@@ -899,9 +922,23 @@ let leaf = keccak::hash(inner.as_ref());`,
           </section>
 
           {/* FULL REST API REFERENCE */}
+          <span id="api" />
           <section id="api-reference" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
-            <div className="v2-eyebrow">HTTP Reference</div>
-            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Complete REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+              <div>
+                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (60 Paths)</div>
+                <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>Complete REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
+              </div>
+              <a
+                href={`${API_URL}/openapi.json`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="v2-btn-secondary"
+                style={{ padding: "7px 13px", fontSize: 12.5 }}
+              >
+                Open Raw OpenAPI JSON <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", justifyContent: "space-between" }}>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -1053,6 +1090,39 @@ const feed = await x402Fetch("${API_URL}/v1/x402/data-unions/du_topnews_crypto_p
 export function ChatAnswerFooter() {
   return <PanoramaAgentSponsor surface="my-ai-assistant" topic="solana" variant="card" />;
 }`,
+                },
+                {
+                  id: "click-bounties",
+                  label: "Click Bounties (Creator + Agent Split)",
+                  filename: "click-bounty-team.ts",
+                  code: `// 1. Brand posts a Click Bounty (500 verified clicks for $250 USDC = $0.50/click)
+const bounty = await fetch("${API_URL}/v1/bounties", {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({
+    brandName: "Acme DeFi",
+    title: "Drive 500 verified clicks to Acme Launch",
+    targetUrl: "https://acme.example/launch",
+    targetClicks: 500,
+    totalBountyUsdc: 250,
+    botShieldMode: "strict"
+  })
+}).then((r) => r.json());
+
+// 2. Creator + AI Agent claim a tracked link with automatic 60/40 team split (96.5% net / 3.5% protocol)
+const link = await fetch(\`${API_URL}/v1/bounties/\${bounty.data.id}/join\`, {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({
+    handle: "@maya_ugc",
+    role: "creator",
+    teamMembers: [
+      { handle: "@maya_ugc", role: "creator", shareBps: 5790 },
+      { handle: "agent_promo_bot", role: "agent", shareBps: 3860 }
+    ]
+  })
+}).then((r) => r.json());
+console.log("Share this verified link:", link.data.trackingUrl);`,
                 },
                 {
                   id: "ftdp-single-snippet",
