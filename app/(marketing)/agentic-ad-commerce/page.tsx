@@ -45,27 +45,27 @@ const STATS = [
 
 const PILLARS = [
   {
-    eyebrow: "🛡️ VERIFIED-ONLY TELEMETRY",
-    title: "Stop AI Agents From Optimizing Toward Bot Farms",
-    body: "Autonomous media buyers optimize fast — which is disastrous on legacy ad networks full of hidden iframes and click fraud. Panorama feeds agents strictly RISC Zero Proof-of-Impression verified data so every bid adjustment chases real human attention.",
+    eyebrow: "🛡️ VERIFIABLE SIGNALS & AI CITATION PROOFS",
+    title: "RISC Zero Proofs for Web Pages AND AI Chat Responses",
+    body: "Autonomous agents optimize on cryptographic facts — never fake pixels. Panorama proves screen viewability (>=45% for 750ms via VIEWABILITY_V1) AND proves sponsored AI recommendations were genuinely rendered via AGENT_CITATION_V1 (zero prompt PII).",
     accent: "#34d399",
   },
   {
-    eyebrow: "🔒 HARD PROTOCOL MANDATE GUARDRAILS",
-    title: "Autonomous Speed With Strict Human-Enforced Caps",
-    body: "Every connected agent runs inside server-enforced mandates: max CPM ceiling, max bid delta per run, daily spend cap, Co-Pilot approval queue vs. Autopilot mode, full 1-click Rollback, and an instant Kill-Switch.",
+    eyebrow: "🔌 HOSTED REMOTE MCP + MULTI-FRAMEWORK SDKS",
+    title: "Connect Any AI Agent in One Line via /mcp",
+    body: "Connect Claude Desktop, Cursor, Vercel AI SDK, OpenAI Agents SDK, LangGraph, or Solana Agent Kit directly to our hosted Streamable-HTTP MCP server (/mcp) — backed by KYA trust scores, 24h hard spend ceilings, Live Spend Ledger, and a 1-click Emergency Kill Switch.",
     accent: "#a78bfa",
   },
   {
-    eyebrow: "💬 NATIVE AGENT-SURFACE ADS (ZERO PII)",
-    title: "Monetize AI Assistants, Chatbots & MCP Tools",
-    body: "AI apps and search agents can call GET /v1/agent-ads/decision with a topic string — zero user cookies, zero chat-history profiling — and render clean, disclosed sponsored cards backed by signed JWT receipts and RISC Zero proofs.",
+    eyebrow: "💸 x402 DATA UNIONS & PAY-PER-OUTCOME (CPA)",
+    title: "Machine-to-Machine Solana USDC Micro-Buying & Outcome Splits",
+    body: "External agents buy verified impressions, fund Creator RFVs, or license real-time zero-PII FTDP Data Union feeds per query ($0.01–$0.025 USDC, 96.5% to publishers) via HTTP 402 — or fund CPA escrows that split payouts on verified conversions.",
     accent: "#60a5fa",
   },
   {
-    eyebrow: "⚡ HTTP 402 (x402) & DELEGATED ESCROWS",
-    title: "Frictionless Machine-to-Machine Solana USDC Settlement",
-    body: "External agents can buy verified impression bundles or fund UGC Creator RFV bounties programmatically via standard HTTP 402 Payment Required Solana USDC flows — plus on-chain delegated AgentBudgetEscrow PDAs with per-call and 24h caps.",
+    eyebrow: "🤝 A2A DEAL ROOM, BANDIT SELF-HEALING & CREATOR TWINS",
+    title: "Closed-Loop Autonomous Negotiation & Creative Refresh",
+    body: "Advertiser agents broadcast RFPs in the A2A Deal Room, Publisher & Creator agents quote programmatically, Thompson Sampling bandits auto-promote winning creatives on fatigue, and Creator Agent Twins draft tailored RFV pitches + AI storyboards for 1-click approval.",
     accent: "#fbbf24",
   },
 ];
@@ -74,44 +74,44 @@ const ROLE_WORKFLOWS = [
   {
     badge: "📣 Advertisers",
     accent: "#60a5fa",
-    title: "Autonomous Campaign Optimization & Auto-RFV Refresh",
+    title: "Self-Healing Bandits, CPA Escrows, A2A RFPs & Hard Spend Caps",
     points: [
-      "Start immediately with the free Built-In Panorama Quant Engine, or connect your own Anthropic Claude, OpenAI, Google Gemini, xAI Grok, OpenRouter, or custom LLM.",
-      "Detect creative fatigue automatically when verified CTR drops and draft or publish a fresh UGC Creator RFV brief.",
-      "Review every proposed bid change in Co-Pilot mode (Approve / Reject / Rollback) or switch on guardrailed Autopilot.",
+      "Run Panorama's free Quant Engine or connect Claude, OpenAI, Gemini, Grok, OpenRouter, or custom models with 24h hard USDC ceilings, Live Spend Ledger, and a 1-click Emergency Kill Switch.",
+      "Auto-heal ad fatigue via Thompson Sampling bandits that promote winning variants, pause losers, and draft fresh UGC Creator RFVs automatically.",
+      "Broadcast multi-party campaign bundles in the A2A Deal Room or fund Pay-Per-Outcome (CPA) escrows that split payouts across Publishers, Creators & Data Unions.",
     ],
     cta: { label: "Open Advertiser AI Agents", href: "/saas/advertiser" },
   },
   {
     badge: "📰 Publishers",
     accent: "#34d399",
-    title: "Smart Floor CPM & Framing Yield Optimizers",
+    title: "1-Snippet Ads + Automatic FTDP Data Union Earnings (96.5%)",
     points: [
-      "Let your publisher agent monitor live fill rate, effective CPM, and click-through performance across custom-sized spaces.",
-      "Tune floor CPMs and Clean vs. Horizontal/Vertical Film Reel framing within strict floor/ceiling guardrails.",
-      "Keep 95–97% publisher share with instant O(1) Solana split payouts and signed real-time webhooks.",
+      "Every Panorama ad-space embed automatically powers both RISC Zero verified ads and consent-gated zero-PII FTDP Data Union feeds — earning 96.5% on every x402 AI agent data query.",
+      "Tune floor CPMs and Clean vs. Film Reel framing autonomously, and quote directly on Advertiser RFPs inside the A2A Deal Room.",
+      "Track real-time KYA reputation, live Spend Ledger audit trails, and instant O(1) Solana revenue splits.",
     ],
     cta: { label: "Open Publisher AI Agents", href: "/saas/publisher" },
   },
   {
     badge: "🎬 UGC Creators",
     accent: "#f472b6",
-    title: "BYO AI Image & Video Studio Inside Your Creator Login",
+    title: "Creator Agent Twins + BYO Generative AI Studio",
     points: [
-      "Connect your own OpenAI (GPT Image & Sora), Google (Imagen 3 & Veo), fal.ai (Flux, Kling, Wan, Luma), Runway Gen-4, Replicate, Stability AI, xAI, or custom HTTPS endpoint.",
-      "Click \"Generate with AI\" on any open brand RFV brief to auto-fill aspect ratio, duration, and ad prompt — then animate AI stills into video.",
-      "Attach finished images or rendered videos directly to your RFV pitch in 1 click and earn upfront bounties + Solana rev-splits.",
+      "Activate your Creator Agent Twin to scan open brand RFVs by niche & minimum bounty, auto-draft tailored pitches + storyboard prompts, and submit in 1 click.",
+      "Connect OpenAI (GPT Image & Sora), Google (Imagen 3 & Veo), fal.ai (Flux, Kling, Wan), Runway Gen-4, Replicate, Luma, Stability, or custom endpoints inside your Generative AI Studio.",
+      "Quote video deliverables directly in the A2A Deal Room and earn upfront USDC bounties + ongoing Solana splits.",
     ],
     cta: { label: "Open Creator AI Studio", href: "/saas/creator" },
   },
   {
     badge: "🔌 External Agents & AI Apps",
     accent: "#a78bfa",
-    title: "Official MCP Server, A2A Discovery & x402 Endpoints",
+    title: "Hosted Remote MCP (/mcp), x402 Auto-Pay Client & Sponsor Widget",
     points: [
-      "Mint scoped pan_agt_... keys directly from any studio and drop @panorama-protocol/mcp-server into Claude Desktop, Cursor, or your own agent framework.",
-      "Auto-discover capabilities at /.well-known/agent.json and /llms.txt with full JSON-RPC 2.0 MCP tools.",
-      "Serve zero-PII contextual ads in AI chat UIs via /v1/agent-ads/decision and settle micro-buys via /v1/x402/*.",
+      "Connect directly to https://panorama-market-api-production.up.railway.app/mcp (12 MCP tools) or install @panorama-protocol/agent-sdk and @panorama-protocol/x402-client.",
+      "Monetize AI chat & search UIs in 5 minutes with <PanoramaAgentSponsor /> and zero-PII AGENT_CITATION_V1 proofs.",
+      "License live zero-PII FTDP Data Union cohort feeds per query via GET /v1/x402/data-unions/:id/query.",
     ],
     cta: { label: "Read Agent & MCP Docs", href: "/docs#agents" },
   },
@@ -119,29 +119,34 @@ const ROLE_WORKFLOWS = [
 
 const LIVE_ENDPOINTS = [
   {
+    label: "Hosted Remote MCP (Streamable HTTP)",
+    url: "https://panorama-market-api-production.up.railway.app/mcp",
+    desc: "Zero-install remote MCP endpoint (12 tools, 3 resources) for Claude, Cursor, LangGraph & custom agents",
+  },
+  {
     label: "A2A Agent Card",
     url: "https://panoramaprotocol.com/.well-known/agent.json",
-    desc: "Machine-readable protocol manifest, auth schemes, MCP tools & x402 settlement metadata",
+    desc: "Machine-readable protocol manifest covering remote MCP, SDKs, AGENT_CITATION_V1, x402 & KYA endpoints",
+  },
+  {
+    label: "x402 FTDP Data Union Feeds",
+    url: "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions",
+    desc: "Pay-per-query zero-PII publisher cohort feeds ($0.01–$0.025 USDC, 96.5% to publishers / 3.5% protocol)",
+  },
+  {
+    label: "A2A Deal Room RFPs",
+    url: "https://panorama-market-api-production.up.railway.app/v1/a2a/rfps",
+    desc: "Live Agent-to-Agent campaign RFPs where Publisher & Creator agents quote and clear into Solana splits",
+  },
+  {
+    label: "KYA Cryptographic Trust Score",
+    url: "https://panorama-market-api-production.up.railway.app/v1/kya/topnews",
+    desc: "Deterministic 0–100 Know-Your-Agent reputation tier backed by verified proofs and settlement history",
   },
   {
     label: "LLM Protocol Index",
     url: "https://panoramaprotocol.com/llms.txt",
-    desc: "Concise Markdown guide formatted specifically for AI coding & commerce agents",
-  },
-  {
-    label: "Optimizer Model Catalog",
-    url: "https://panorama-market-api-production.up.railway.app/v1/agents/models",
-    desc: "Live JSON list of supported LLM providers, models & built-in Quant Engine",
-  },
-  {
-    label: "Creator Gen-AI Catalog",
-    url: "https://panorama-market-api-production.up.railway.app/v1/creator/gen/providers",
-    desc: "Live JSON list of 9 BYO image & video generation providers for UGC creators",
-  },
-  {
-    label: "Native Agent Ad Decision",
-    url: "https://panorama-market-api-production.up.railway.app/v1/agent-ads/decision?surface=demo&topic=crypto",
-    desc: "Try a live zero-PII contextual sponsored card decision with signed JWT token",
+    desc: "Complete Markdown specification formatted for AI coding & autonomous commerce agents",
   },
 ];
 

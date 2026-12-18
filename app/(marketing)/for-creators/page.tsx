@@ -41,13 +41,13 @@ export default function ForCreatorsPage() {
             accent: "#34d399",
           },
           {
-            eyebrow: "🎞️ AUTOMATIC CO-CREATOR & CLIPPER SPLITS",
-            title: "Everyone Who Helped Gets Paid Instantly",
-            body: "Filmed with a friend, hired an editor, or had a clipper turn your stream into a viral short on Streamy.rocks or RateMy.video? Panorama splits incoming ad money automatically by agreed percentages — no spreadsheets or waiting on PayPal.",
+            eyebrow: "🤖 CREATOR AGENT TWINS & A2A QUOTES",
+            title: "24/7 RFV Discovery, Pitch Drafting & Storyboards",
+            body: "Activate your Creator Agent Twin inside Creator Studio to scan open brand RFVs matching your niche & minimum bounty, auto-draft custom pitches + AI storyboard prompts for 1-click approval, and quote video packages directly in the A2A Deal Room.",
             accent: "#60a5fa",
           },
           {
-            eyebrow: "✨ BUILT-IN AI IMAGE & VIDEO STUDIO",
+            eyebrow: "✨ GENERATIVE AI STUDIO (9 PROVIDERS)",
             title: "Connect Your Own Generative AI Models Right Inside Studio",
             body: "Bring your own OpenAI (GPT Image & Sora), Google (Imagen 3 & Veo), fal.ai (Flux, Kling, Wan), Runway Gen-4, Replicate, Luma Ray 2, or custom HTTPS endpoint. Auto-fill prompts from any open brand RFV, animate stills to video, and attach to your pitch in one click.",
             accent: "#fbbf24",
