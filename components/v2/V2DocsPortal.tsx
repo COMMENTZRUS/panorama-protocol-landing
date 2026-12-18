@@ -146,22 +146,36 @@ const API_ENDPOINTS = [
   { method: "POST", path: "/v1/rfv/requests/:id/submissions", category: "UGC RFV", auth: "Creator", desc: "Submit UGC video deliverables and pitch notes to an open brand RFV brief." },
   { method: "PATCH", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "RFV Owner", desc: "Brand RFV owner approves, requests revision on, or rejects a UGC video submission." },
   { method: "DELETE", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "Creator", desc: "Creator withdraws an unapproved UGC video submission." },
-  { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with OpenAPI URL, MCP tools, native agent ads, and x402 Solana USDC endpoints." },
+  { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with Remote MCP URL, SDKs, AGENT_CITATION_V1, x402, KYA & A2A endpoints." },
+  { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (12 tools, 3 resources) — zero local server install required." },
   { method: "GET", path: "/v1/agents/models", category: "Agents", auth: "Public", desc: "List supported built-in Quant & BYO LLM providers (Claude, OpenAI, Gemini, Grok, OpenRouter, Custom) and role templates." },
+  { method: "GET / PUT", path: "/v1/agents/tenant-guardrails", category: "Safety", auth: "Owner/JWT", desc: "Read or update hard 24h USDC spend ceilings across all agents for an owner." },
+  { method: "GET", path: "/v1/agents/ledger", category: "Safety", auth: "Owner/JWT", desc: "Unified chronological Live Agent Spend Ledger combining autonomous actions, x402 receipts, CPA payouts & kill-switch events." },
+  { method: "POST", path: "/v1/agents/kill-switch", category: "Safety", auth: "Owner/JWT", desc: "1-click Global Emergency Kill Switch — immediately pauses or resumes all autonomous agents across API, MCP & Railway worker." },
+  { method: "GET", path: "/v1/kya/:actorId", category: "KYA Trust", auth: "Public", desc: "Zero-PII Know-Your-Agent (KYA) cryptographic trust score (0–100), tier & fast-lane privileges." },
   { method: "GET / POST", path: "/v1/agents", category: "Agents", auth: "Owner/JWT", desc: "List or deploy a role-scoped optimization agent with hard CPM/spend mandate guardrails and AES-256-GCM or ephemeral keys." },
   { method: "PATCH / DELETE", path: "/v1/agents/:id", category: "Agents", auth: "Owner/JWT", desc: "Toggle kill-switch, switch Co-Pilot/Autopilot mode, update guardrails, or delete an agent and revoke its keys." },
   { method: "POST", path: "/v1/agents/:id/run", category: "Agents", auth: "Owner/JWT", desc: "Trigger an optimization run on verified RISC Zero telemetry (proposes in Co-Pilot or executes within guardrails in Autopilot)." },
   { method: "GET", path: "/v1/agents/:id/runs", category: "Agents", auth: "Owner/JWT", desc: "Inspect recent optimization runs, guardrail evaluations, and proposed/executed actions for an agent." },
   { method: "POST", path: "/v1/agents/runs/:runId/actions/:actionId/:verb", category: "Agents", auth: "Owner/JWT", desc: "Approve, reject, or rollback (1-click Undo) a proposed or executed agent optimization action." },
-  { method: "POST / DELETE", path: "/v1/agents/:id/keys", category: "Agents", auth: "Owner/JWT", desc: "Mint or revoke scoped pan_agt_... API keys for external MCP clients (Claude Desktop, Cursor, ChatGPT)." },
+  { method: "POST / DELETE", path: "/v1/agents/:id/keys", category: "Agents", auth: "Owner/JWT", desc: "Mint or revoke scoped pan_agt_... API keys for Hosted Remote MCP (/mcp) or local MCP clients." },
   { method: "POST / DELETE", path: "/v1/agents/:id/webhooks", category: "Agents", auth: "Owner/JWT", desc: "Register or remove HMAC-SHA256 signed outbound agent webhooks." },
   { method: "GET", path: "/v1/agents/key/whoami", category: "Agents", auth: "Agent Key", desc: "Verify a scoped pan_agt_... key and inspect its role, scopes, and protocol guardrails." },
   { method: "GET", path: "/v1/agents/tools/telemetry", category: "Agents", auth: "Agent Key", desc: "Fetch RISC Zero verified campaign, placement, and RFV telemetry for MCP / external agents." },
   { method: "POST", path: "/v1/agents/tools/execute", category: "Agents", auth: "Agent Key", desc: "Execute a guardrailed MCP optimization tool action (bids, floors, status, film-reel, RFV briefs)." },
   { method: "GET", path: "/v1/agent-ads/decision", category: "Agent Ads", auth: "Public", desc: "Fetch a labeled zero-PII JSON sponsored recommendation card and single-use HMAC decisionToken for AI apps." },
+  { method: "POST", path: "/v1/agent-ads/citation-proof", category: "Agent Ads", auth: "Public", desc: "Commit a zero-PII SHA-256 AGENT_CITATION_V1 proof receipt proving a sponsored card rendered in an AI response." },
   { method: "POST", path: "/v1/agent-ads/events", category: "Agent Ads", auth: "decisionToken", desc: "Report verified sponsored impression or click delivery from an AI assistant or MCP surface." },
   { method: "POST", path: "/v1/x402/impressions/buy", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous impression micro-buying: returns HTTP 402 + X-Payment-Requirements, launches campaign on Solana USDC settlement." },
   { method: "POST", path: "/v1/x402/rfv/fund", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous Creator RFV funding: returns HTTP 402 instructions and publishes a funded brief on Solana USDC settlement." },
+  { method: "GET", path: "/v1/x402/data-unions", category: "FTDP x402", auth: "Public", desc: "List zero-PII FTDP Data Union feeds licensed per query (96.5% Publishers / 3.5% Protocol)." },
+  { method: "POST", path: "/v1/x402/data-unions/:id/signals", category: "FTDP x402", auth: "Consent Gated", desc: "Automatic zero-PII signal bridge called by panorama-display-loader.js when FTDP consent is ON (fail-closed on PII)." },
+  { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "HTTP 402 / USDC", desc: "Pay-per-query ($0.01–$0.025 USDC) zero-PII Data Union trends crediting 96.5% straight to contributing sites." },
+  { method: "POST / GET", path: "/v1/cpa/campaigns", category: "CPA Outcomes", auth: "Owner/JWT", desc: "Launch or list Pay-Per-Outcome (CPA) smart escrow campaigns with 4-way Publisher/Creator/Data Union/Protocol splits." },
+  { method: "POST", path: "/v1/cpa/conversions", category: "CPA Outcomes", auth: "HMAC / Solana Tx", desc: "Submit verified conversion proof to atomically release CPA payout splits with replay protection." },
+  { method: "POST", path: "/v1/campaigns/:id/bandit/self-heal", category: "Bandit AI", auth: "Owner/JWT", desc: "Run Thompson Sampling creative evaluation + fatigue detection to promote winners, pause losers, and draft refresh RFVs." },
+  { method: "POST", path: "/v1/creator/agent-twin/scan", category: "Creator Twins", auth: "Owner/JWT", desc: "Scan open brand RFVs by niche & min bounty, drafting tailored pitches and AI storyboard prompts for 1-click submission." },
+  { method: "GET / POST", path: "/v1/a2a/rfps", category: "A2A Deal Room", auth: "Public / Owner", desc: "Broadcast structured Agent-to-Agent campaign RFPs, collect Publisher/Creator quotes, and clear into Solana Split Vaults." },
   { method: "GET", path: "/v1/creator/gen/providers", category: "Creator AI", auth: "Public", desc: "List supported BYO generative image & video providers (OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma, Stability, xAI, Custom)." },
   { method: "GET / POST", path: "/v1/creator/gen/connections", category: "Creator AI", auth: "Owner/JWT", desc: "List or save creator generative AI provider connections (AES-256-GCM encrypted or ephemeral per-run keys)." },
   { method: "PATCH / DELETE", path: "/v1/creator/gen/connections/:id", category: "Creator AI", auth: "Owner/JWT", desc: "Update default models/keys or disconnect a saved generative AI model connection." },
@@ -1000,65 +1014,65 @@ let leaf = keccak::hash(inner.as_ref());`,
               tabs={[
                 {
                   id: "mcp",
-                  label: "MCP Client Config",
-                  filename: "claude_desktop_config.json",
+                  label: "Hosted Remote MCP (/mcp)",
+                  filename: "mcp_client_config.json",
                   code: `{
   "mcpServers": {
-    "panorama-protocol": {
-      "command": "npx",
-      "args": ["-y", "@panorama-protocol/mcp-server"],
-      "env": {
-        "PANORAMA_API_URL": "${API_URL}",
-        "PANORAMA_AGENT_KEY": "pan_agt_YOUR_SCOPED_KEY"
+    "panorama-protocol-remote": {
+      "url": "${API_URL}/mcp",
+      "headers": {
+        "Authorization": "Bearer pan_agt_YOUR_SCOPED_KEY"
       }
     }
   }
 }`,
                 },
                 {
+                  id: "x402-client",
+                  label: "10-Line x402 Auto-Pay SDK",
+                  filename: "x402-agent-buy.ts",
+                  code: `import { createX402Fetch, createSolanaWeb3Signer } from "@panorama-protocol/x402-client";
+import * as web3 from "@solana/web3.js";
+
+const x402Fetch = createX402Fetch({
+  signer: createSolanaWeb3Signer({ web3, connection, keypair }),
+  maxUsdcPerRequest: 10, // hard safety cap per call
+});
+
+// Automatically catches HTTP 402 -> signs Solana USDC + SPL Memo -> retries
+const feed = await x402Fetch("${API_URL}/v1/x402/data-unions/du_topnews_crypto_pulse/query").then((r) => r.json());`,
+                },
+                {
                   id: "agent-ad",
-                  label: "Native Agent Ad (AI Apps)",
-                  filename: "agent-ad-surface.ts",
-                  code: `// 1. Fetch a zero-PII sponsored card for your AI assistant
-const { data: ad } = await fetch(
-  "${API_URL}/v1/agent-ads/decision?surface=my-ai-app&topic=defi"
-).then((r) => r.json());
+                  label: "AI Sponsor + AGENT_CITATION_V1",
+                  filename: "ai-sponsor-widget.tsx",
+                  code: `import { PanoramaAgentSponsor } from "@/components/v2/PanoramaAgentSponsor";
 
-// 2. Render with explicit sponsored disclosure, then report verified delivery
-await fetch("${API_URL}/v1/agent-ads/events", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    type: "impression",
-    decisionToken: ad.decisionToken,
-    sponsoredDisclosureRendered: true,
-  }),
-});`,
+// Renders a labeled zero-PII sponsored card and commits a SHA-256 AGENT_CITATION_V1
+// proof receipt without ever sending the user's prompt:
+export function ChatAnswerFooter() {
+  return <PanoramaAgentSponsor surface="my-ai-assistant" topic="solana" variant="card" />;
+}`,
                 },
                 {
-                  id: "x402",
-                  label: "x402 Solana USDC Buy",
-                  filename: "x402-buy.sh",
-                  code: `# Step 1: Request 5,000 verified impressions -> receives HTTP 402 + Solana USDC instructions
-curl -i -X POST "${API_URL}/v1/x402/impressions/buy" \\
-  -H "Content-Type: application/json" \\
-  -d '{"campaignName":"Agent Run #1","impressionsCount":5000,"bidCpm":2.0,"clickUrl":"https://yourapp.com"}'
-
-# Step 2: Transfer exact USDC base units on Solana, then retry with base64 X-Payment header
-# X-Payment: base64({"nonce":"x402_...","signature":"<solana_tx_sig>","payer":"<pubkey>"})`,
-                },
-                {
-                  id: "creator-gen-custom",
-                  label: "Creator Gen-AI Custom Endpoint",
-                  filename: "custom-gen-endpoint.json",
-                  code: `// Self-hosted ComfyUI / GPU gateway contract for /saas/creator AI Studio ("custom" provider):
-// Image generation: POST <customBaseUrl>/images/generations
-//   Body: { "model": "flux-1.1-pro", "prompt": "...", "n": 1, "size": "1024x1024" }
-//   Response: { "data": [{ "url": "https://..." }] } (or { "data": [{ "b64_json": "..." }] })
-//
-// Video generation: POST <customBaseUrl>/videos/generations
-//   Body: { "model": "kling-v2", "prompt": "...", "aspect_ratio": "9:16", "duration": 5 }
-//   Response: { "url": "https://..." } or async { "id": "job_123", "status": "processing", "poll_url": "https://..." }`,
+                  id: "ftdp-single-snippet",
+                  label: "1-Snippet Ads + FTDP Data Union",
+                  filename: "publisher-embed.html",
+                  code: `<!-- One single snippet powers BOTH RISC Zero verified ads AND FTDP Data Union 96.5% earnings -->
+<div id="panorama-slot-hero"></div>
+<script>
+  window.__PANORAMA_AD__ = {
+    apiUrl: "${API_URL}",
+    publisherId: "pub_yoursite",
+    placementId: "slot_hero",
+    mountId: "panorama-slot-hero",
+    filmReel: "horizontal",
+    ftdpEnabled: true,
+    ftdpUnionId: "du_topnews_crypto_pulse",
+    ftdpCategory: "crypto"
+  };
+</script>
+<script async src="https://panoramaprotocol.com/embed/panorama-display-loader.js"></script>`,
                 },
               ]}
             />

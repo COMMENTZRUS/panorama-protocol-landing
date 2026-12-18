@@ -21,17 +21,17 @@ const SWITCH_ITEMS: { key: SwitchKey; emoji: string; label: string }[] = [
 ];
 
 const FTDP_OWNERSHIP = [
-  "Granular user consent switches (Stats, News, AI, Fair Ads) enforced mathematically—when a switch is OFF, access is blocked at the protocol layer.",
-  "Strict separation between your Locked Private Safe (name, email, IP address—encrypted and never shared) and Anonymous Cohort Signals safe for matching.",
-  "Time-bounded buyer access grants with automatic revocation (auto-snip) the instant a campaign or data license timer expires.",
-  "Open-source privacy & fair-split foundation shared across every connected app so users set preferences once and stay protected everywhere.",
+  "Granular user consent switches (Stats, News, AI, Fair Ads) enforced mathematically—when a switch is OFF, both ad measurement and FTDP Data Union signals are blocked automatically.",
+  "Built directly into Panorama's single publisher ad-space snippet (zero second script to install): when consent is ON, anonymous category & viewability signals stream into FTDP Data Unions with 0 PII fields.",
+  "Strict separation between your Locked Private Safe (name, email, IP address—encrypted and never shared) and Anonymous Cohort Signals safe for matching or AI agent licensing.",
+  "x402 pay-per-query Data Union feeds ($0.01–$0.025 USDC/query) let AI agents & brands license live zero-PII trends with 96.5% routed directly to contributing sites and 3.5% to the protocol.",
 ];
 
 const PANORAMA_OWNERSHIP = [
-  "100% permissionless ad decisioning (GET /v1/display/ads) issuing short-lived, server-signed single-use decisionTokens.",
-  "Browser-edge viewability enforcement (>=45% visible for 750ms on display, or playback quartiles on video) that stops hidden iframes and bot pixels.",
-  "RISC Zero zkVM Proof of Impression (VIEWABILITY_V1 & PLAYBACK_QUARTILES_V1) proving a real human saw the ad without ever storing who watched it.",
-  "Sub-second Solana Mainnet settlement routing 97.5% of ad spend directly to viewers, publishers, and creators with only a 2.5% protocol fee.",
+  "100% permissionless ad decisioning (GET /v1/display/ads & /v1/agent-ads/decision) issuing short-lived, server-signed single-use decisionTokens.",
+  "Browser-edge viewability enforcement (>=45% visible for 750ms on display, playback quartiles on video, and SHA-256 citation commitments for AI chat responses).",
+  "RISC Zero zkVM Proof of Impression (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1 & AGENT_CITATION_V1) proving real human exposure without ever storing who watched it.",
+  "Sub-second Solana settlement & O(1) Split Vaults routing 96.5%–97.5% directly to publishers, creators, and Data Union contributors.",
 ];
 
 export function FtdpExplainer() {
