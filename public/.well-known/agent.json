@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0",
-  "name": "Panorama Protocol Ad Commerce Network",
-  "description": "Open-source verifiable ad network on Solana Mainnet-Beta with RISC Zero Proof-of-Impression, O(1) revenue splits, BYO-model campaign optimization agents, Creator Generative AI Studio, MCP tools, native agent-surface ads, and HTTP 402 (x402) Solana USDC micro-buying. Zero PII on-chain.",
+  "name": "Panorama Protocol",
+  "description": "Open-source verifiable ad network on Solana with RISC Zero Proof-of-Impression & AI Citation Proofs, O(1) revenue splits, BYO-model campaign optimization agents, Creator Generative AI Studio, hosted remote MCP, A2A Deal Room, KYA trust scores, and HTTP 402 (x402) Solana USDC micro-buying. Zero PII on-chain.",
   "url": "https://panoramaprotocol.com",
   "documentationUrl": "https://panoramaprotocol.com/docs#agents",
   "openapiUrl": "https://panorama-market-api-production.up.railway.app/openapi.json",
@@ -15,8 +15,9 @@
   },
   "mcp": {
     "package": "@panorama-protocol/mcp-server",
-    "transport": ["stdio", "http"],
-    "authHeader": "x-panorama-agent-key",
+    "remoteUrl": "https://panorama-market-api-production.up.railway.app/mcp",
+    "transport": ["streamable-http", "stdio", "http"],
+    "authHeader": "authorization",
     "keyPrefix": "pan_agt_",
     "whoamiEndpoint": "/v1/agents/key/whoami",
     "telemetryEndpoint": "/v1/agents/tools/telemetry",
@@ -31,8 +32,16 @@
       "panorama_set_space_floor_cpm",
       "panorama_toggle_film_reel",
       "panorama_draft_creator_rfv",
-      "panorama_get_agent_ad_decision"
+      "panorama_get_agent_ad_decision",
+      "panorama_list_data_unions",
+      "panorama_get_kya_reputation",
+      "panorama_list_a2a_rfps"
     ]
+  },
+  "sdks": {
+    "x402Client": "@panorama-protocol/x402-client",
+    "agentSdk": "@panorama-protocol/agent-sdk",
+    "agentSponsor": "@panorama-protocol/agent-sponsor"
   },
   "solana": {
     "cluster": "mainnet-beta",
@@ -47,21 +56,33 @@
     "proofOfImpression": {
       "system": "risc0",
       "prover": "risc0-zkvm-3.2",
-      "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1"],
+      "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "AGENT_CITATION_V1"],
       "zeroPiiOnChain": true
     },
     "agents": {
       "modelsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agents/models",
-      "agentsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agents"
+      "agentsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agents",
+      "ledgerEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agents/ledger",
+      "killSwitchEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agents/kill-switch",
+      "kyaEndpoint": "https://panorama-market-api-production.up.railway.app/v1/kya/{actorId}"
     },
     "creatorGenAi": {
       "providersEndpoint": "https://panorama-market-api-production.up.railway.app/v1/creator/gen/providers",
-      "generateEndpoint": "https://panorama-market-api-production.up.railway.app/v1/creator/gen/generate"
+      "generateEndpoint": "https://panorama-market-api-production.up.railway.app/v1/creator/gen/generate",
+      "agentTwinScanEndpoint": "https://panorama-market-api-production.up.railway.app/v1/creator/agent-twin/scan"
     },
     "agentSurfaces": {
       "decisionEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agent-ads/decision",
       "eventsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agent-ads/events",
+      "citationProofEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agent-ads/citation-proof",
       "zeroPii": true
+    },
+    "a2aDealRoom": {
+      "rfpsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/a2a/rfps"
+    },
+    "cpaOutcomes": {
+      "campaignsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/cpa/campaigns",
+      "conversionsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/cpa/conversions"
     },
     "x402": {
       "enabled": true,
@@ -70,7 +91,8 @@
       "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       "buyImpressions": "https://panorama-market-api-production.up.railway.app/v1/x402/impressions/buy",
       "fundRfv": "https://panorama-market-api-production.up.railway.app/v1/x402/rfv/fund",
-      "endpoints": ["/v1/x402/impressions/buy", "/v1/x402/rfv/fund"]
+      "dataUnionQuery": "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions/{id}/query",
+      "endpoints": ["/v1/x402/impressions/buy", "/v1/x402/rfv/fund", "/v1/x402/data-unions/{id}/query"]
     }
   }
 }

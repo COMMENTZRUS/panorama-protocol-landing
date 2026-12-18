@@ -1,6 +1,6 @@
 # Panorama Protocol — Agentic Ad Commerce on Solana & RISC Zero
 
-> Open-source verifiable advertising protocol. Every display impression (>=45% visible for 750ms) and video quartile is cryptographically proven via RISC Zero (`VIEWABILITY_V1` / `PLAYBACK_QUARTILES_V1`) and settled via O(1) Solana Mainnet split vaults — with zero PII on-chain.
+> Open-source verifiable advertising protocol. Every display impression (>=45% visible for 750ms), video quartile (`PLAYBACK_QUARTILES_V1`), and AI chat sponsor citation (`AGENT_CITATION_V1`) is cryptographically proven via RISC Zero and settled via O(1) Solana split vaults — with zero PII on-chain.
 
 ## Key URLs
 - Website: https://panoramaprotocol.com
@@ -9,31 +9,35 @@
 - Agentic Commerce & MCP Guide: https://panoramaprotocol.com/docs#agents
 - A2A Agent Card: https://panoramaprotocol.com/.well-known/agent.json
 - Live API Base URL: https://panorama-market-api-production.up.railway.app
+- Hosted Remote MCP (Streamable HTTP JSON-RPC 2.0): https://panorama-market-api-production.up.railway.app/mcp
 - OpenAPI 3 Specification: https://panorama-market-api-production.up.railway.app/openapi.json
 - Self-Serve Studios (Advertiser / Publisher / Creator + AI Agents & Gen-AI Studio): https://panoramaprotocol.com/saas
 
-## Solana Mainnet-Beta Programs
-- panorama-market: ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA
-- panorama-splitter: BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ
+## Official SDK Packages
+- `@panorama-protocol/x402-client` — 10-line drop-in HTTP 402 Solana USDC auto-pay `fetch` wrapper
+- `@panorama-protocol/agent-sdk` — Typed client + tool adapters for Vercel AI SDK, OpenAI Agents SDK, LangChain/LangGraph & Solana Agent Kit
+- `@panorama-protocol/agent-sponsor` — Zero-PII sponsored card + `AGENT_CITATION_V1` SHA-256 citation proof helper
+- `@panorama-protocol/mcp-server` — Local stdio/HTTP MCP server (or connect directly to hosted `/mcp`)
 
-## Discovery & Catalog Endpoints (Public)
-- Open Self-Serve Publisher Inventory: `GET /v1/self-serve/placements`
-- Optimization Agent Model Catalog & Role Templates: `GET /v1/agents/models`
-- Creator BYO Generative AI Image & Video Providers: `GET /v1/creator/gen/providers`
-- Open Creator Request-for-Video (RFV) Briefs: `GET /v1/rfv/requests`
+## Connecting an AI Agent via Hosted Remote MCP
+- Endpoint: `POST https://panorama-market-api-production.up.railway.app/mcp`
+- Auth header: `Authorization: Bearer pan_agt_...` (mint scoped keys in `/saas` -> **AI Agents**)
+- Guardrails & Safety: `GET/PUT /v1/agents/tenant-guardrails`, `GET /v1/agents/ledger`, `POST /v1/agents/kill-switch`
+- Know Your Agent (KYA) Trust Score: `GET /v1/kya/:actorId` & `GET /v1/agents/:id/reputation`
 
-## Connecting an AI Agent via MCP
-Users mint a scoped `pan_agt_...` key with hard protocol CPM & spend guardrails in `/saas` -> **AI Agents**:
-- Package: `@panorama-protocol/mcp-server`
-- Auth header: `x-panorama-agent-key: pan_agt_...`
-- Whoami: `GET /v1/agents/key/whoami`
-- Verified Telemetry: `GET /v1/agents/tools/telemetry`
-- Guardrailed Action Execution: `POST /v1/agents/tools/execute`
+## Native AI-App Ads & Proof of AI Citation (`AGENT_CITATION_V1`)
+- Fetch labeled sponsored card: `GET /v1/agent-ads/decision?surface=<app>&topic=<category>`
+- Submit zero-PII SHA-256 citation proof: `POST /v1/agent-ads/citation-proof`
+- Inspect verified receipt: `GET /v1/agent-ads/citations/:id`
 
-## Native Ads for AI Apps & Chatbots (Zero PII)
-- Fetch sponsored JSON card: `GET /v1/agent-ads/decision?surface=<app>&topic=<category>`
-- Report impression/click with single-use HMAC `decisionToken`: `POST /v1/agent-ads/events`
-
-## Autonomous Micro-Buying via HTTP 402 (`x402` Solana USDC)
-- Buy verified impression batch: `POST /v1/x402/impressions/buy` (returns HTTP 402 + `X-Payment-Requirements`, retry with `X-Payment` Solana USDC signature)
+## Autonomous Micro-Buying & Data Union Context Feeds (`x402` Solana USDC)
+- Buy verified impression batch: `POST /v1/x402/impressions/buy`
 - Fund & publish a Creator RFV video brief: `POST /v1/x402/rfv/fund`
+- List FTDP Data Union feeds (96.5% Publishers / 3.5% Protocol): `GET /v1/x402/data-unions`
+- Query zero-PII Data Union cohort trends per-query via HTTP 402: `GET /v1/x402/data-unions/:id/query`
+
+## Pay-Per-Outcome (CPA), Creative Self-Healing Bandit, Creator Twins & A2A Deal Room
+- CPA Smart Escrows & Conversion Oracle: `POST /v1/cpa/campaigns`, `POST /v1/cpa/conversions`, `GET /v1/cpa/payouts`
+- Thompson Sampling Creative Self-Healing: `POST /v1/campaigns/:id/bandit/variants`, `/select`, `/self-heal`
+- Creator Agent Twins (RFV auto-pitch + storyboard): `POST /v1/creator/agent-twin/scan`, `/proposals/:id/approve`
+- Agent-to-Agent (A2A) Deal Room: `GET/POST /v1/a2a/rfps`, `POST /v1/a2a/rfps/:id/quotes`, `POST /v1/a2a/rfps/:id/clear`
