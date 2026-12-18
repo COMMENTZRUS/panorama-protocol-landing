@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useId, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useState } from "react";
 
 export interface TrendPoint {
   label: string;
@@ -794,17 +794,22 @@ export function DonutBreakdownChart({
   const ryIn = 26;
   const depth = 20;
 
-  // Build normalized segments (split a 100% single slice into two PI halves so SVG arcs render cleanly)
+  // Build normalized segments (re-normalize clamped tiny slices so total sweep never exceeds 2*PI)
   const rawArcs = useMemo(() => {
     const positive = slices.filter((s) => s.value > 0);
-    let angle = -Math.PI / 2; // Start at 12 o'clock (in [0..4PI] space shift by +2PI)
-    angle = Math.PI * 1.5;
+    const rawSweeps = positive.map((s) => {
+      const frac = total > 0 ? s.value / total : 0;
+      return { s, frac, rawSweep: Math.max(0.02, frac * Math.PI * 2) };
+    });
+    const sweepSum = rawSweeps.reduce((acc, item) => acc + item.rawSweep, 0);
+    const scale = sweepSum > 0 ? (Math.PI * 2) / sweepSum : 1;
+
+    let angle = Math.PI * 1.5; // Start at 12 o'clock (in [0..4PI] space shift by +2PI)
     const out: Array<
       DonutSlice & { frac: number; a0: number; a1: number; midA: number; parts: Array<[number, number]> }
     > = [];
-    for (const s of positive) {
-      const frac = total > 0 ? s.value / total : 0;
-      const sweep = Math.max(0.02, frac * Math.PI * 2);
+    for (const { s, frac, rawSweep } of rawSweeps) {
+      const sweep = rawSweep * scale;
       const a0 = angle;
       const a1 = angle + sweep;
       const parts: Array<[number, number]> =
@@ -1089,11 +1094,26 @@ export function AdDimensionBlueprint({
   accent?: string;
   filmReel?: "horizontal" | "vertical" | "none";
 }) {
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [rot, setRot] = useState<{ rx: number; ry: number; hovering: boolean }>({
     rx: 8,
     ry: -10,
     hovering: false,
   });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !window.matchMedia) return;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => {
+      setReducedMotion(mq.matches);
+      if (mq.matches) {
+        setRot({ rx: 0, ry: 0, hovering: false });
+      }
+    };
+    update();
+    mq.addEventListener?.("change", update);
+    return () => mq.removeEventListener?.("change", update);
+  }, []);
 
   const safeW = Math.min(1200, Math.max(100, Math.round(width || 300)));
   const safeH = Math.min(1200, Math.max(50, Math.round(height || 250)));
@@ -1111,6 +1131,7 @@ export function AdDimensionBlueprint({
     filmReel === "horizontal" ? "Horizontal Film Reel" : filmReel === "vertical" ? "Vertical Film Reel" : "Clean Frame";
 
   const handleMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (reducedMotion) return;
     const rect = e.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const px = (e.clientX - rect.left) / rect.width;
@@ -1197,7 +1218,7 @@ export function AdDimensionBlueprint({
       {/* 3D Perspective Holographic Stage */}
       <div
         onMouseMove={handleMove}
-        onMouseLeave={() => setRot({ rx: 8, ry: -10, hovering: false })}
+        onMouseLeave={() => setRot(reducedMotion ? { rx: 0, ry: 0, hovering: false } : { rx: 8, ry: -10, hovering: false })}
         style={{
           position: "relative",
           minHeight: 224,
@@ -1210,9 +1231,9 @@ export function AdDimensionBlueprint({
           justifyContent: "center",
           padding: 18,
           gap: 12,
-          perspective: 900,
+          perspective: reducedMotion ? undefined : 900,
           overflow: "hidden",
-          cursor: "grab",
+          cursor: reducedMotion ? "default" : "grab",
         }}
       >
         {/* Receding 3D Floor Blueprint Grid */}
@@ -1237,9 +1258,15 @@ export function AdDimensionBlueprint({
         <div
           style={{
             position: "relative",
-            transformStyle: "preserve-3d",
-            transform: `rotateX(${rot.rx.toFixed(1)}deg) rotateY(${rot.ry.toFixed(1)}deg) translateZ(16px)`,
-            transition: rot.hovering ? "transform 80ms ease-out" : "transform 480ms cubic-bezier(0.22, 1, 0.36, 1)",
+            transformStyle: reducedMotion ? "flat" : "preserve-3d",
+            transform: reducedMotion
+              ? "none"
+              : `rotateX(${rot.rx.toFixed(1)}deg) rotateY(${rot.ry.toFixed(1)}deg) translateZ(16px)`,
+            transition: reducedMotion
+              ? "none"
+              : rot.hovering
+                ? "transform 80ms ease-out"
+                : "transform 480ms cubic-bezier(0.22, 1, 0.36, 1)",
           }}
         >
           {filmReel === "horizontal" ? (
@@ -1324,7 +1351,9 @@ export function AdDimensionBlueprint({
         />
 
         <span style={{ position: "relative", fontSize: 11, color: "#a898d8" }}>
-          Move cursor to inspect 3D angle · Scaled to {Math.round(scale * 100)}% of real pixels
+          {reducedMotion
+            ? `Scaled to ${Math.round(scale * 100)}% of real pixels`
+            : `Move cursor to inspect 3D angle · Scaled to ${Math.round(scale * 100)}% of real pixels`}
         </span>
       </div>
     </div>

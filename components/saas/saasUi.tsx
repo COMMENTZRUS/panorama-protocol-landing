@@ -12,7 +12,7 @@ export const SAAS_KPI_GRID_STYLE: React.CSSProperties = {
   display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(215px, 1fr))", gap: 16,
 };
 export const SAAS_TWO_COL_GRID_STYLE: React.CSSProperties = {
-  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 20,
+  display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))", gap: 20,
 };
 export const SAAS_TAB_BAR_STYLE: React.CSSProperties = {
   display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12,
@@ -44,6 +44,9 @@ export const SAAS_SUBCARD_STYLE: React.CSSProperties = {
   gap: 6,
 };
 export const SAAS_INPUT_STYLE: React.CSSProperties = {
+  width: "100%",
+  minWidth: 0,
+  boxSizing: "border-box",
   padding: "9px 11px",
   borderRadius: 9,
   border: "1px solid rgba(167, 139, 250, 0.28)",

@@ -73,7 +73,7 @@ export default function ForAdvertisersPage() {
           {
             num: "04",
             title: "Optimize or Pause Anytime",
-            desc: "Adjust CPM bids, update click URLs, or pause/resume campaigns instantly with zero contracts or minimums.",
+            desc: "Adjust CPM bids, update budgets, or pause/resume campaigns instantly with zero contracts or minimums.",
           },
         ],
         proofBanner: {

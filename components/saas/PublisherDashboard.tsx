@@ -150,7 +150,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [savingResize, setSavingResize] = useState(false);
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
 
-  // Reset auth-only state on logout; initialize payout wallet once per authenticated account
+  // Reset auth-only state on logout; initialize payout wallet cleanly on account switch
   useEffect(() => {
     if (!ctx.isAuthenticated) {
       syncedOwnerRef.current = "";
@@ -158,14 +158,20 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setEditingSlot(null);
       setCreatedSnippet(null);
       setShowBenchmarks(false);
+      setNetworkBenchmarks(null);
       setPubName("");
       setPubWebsite("");
+      setSiteName("");
+      setSiteDomain("");
       setPayoutWallet("");
       return;
     }
-    if (ctx.ownerKey && syncedOwnerRef.current !== ctx.ownerKey && ctx.solanaWallet) {
+    if (ctx.ownerKey && syncedOwnerRef.current !== ctx.ownerKey) {
       syncedOwnerRef.current = ctx.ownerKey;
-      setPayoutWallet((prev) => prev || ctx.solanaWallet);
+      setPubName("");
+      setPubWebsite("");
+      setSiteDomain("");
+      setPayoutWallet(ctx.solanaWallet || "");
     }
   }, [ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet]);
 
@@ -1113,7 +1119,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             </div>
 
             {/* Custom Sliders + Exact Pixel Inputs */}
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: 12 }}>
               <label style={{ ...SAAS_LABEL_STYLE, gap: 6 }}>
                 <span>
                   Width: <strong style={{ color: "#6ee7b7" }}>{previewW} px</strong>
@@ -1187,7 +1193,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               </label>
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: 10 }}>
               <label style={SAAS_LABEL_STYLE}>
                 Site Category
                 <select value={category} onChange={(e) => setCategory(e.target.value)} style={SAAS_INPUT_LG_STYLE}>

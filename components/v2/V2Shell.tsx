@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -160,6 +160,7 @@ const USE_CASES_DROPDOWN = [
 ];
 
 export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
+  const gradId = useId();
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -169,13 +170,13 @@ export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="v2LogoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#FFFFFF" />
           <stop offset="65%" stopColor="#E4DCFF" />
           <stop offset="100%" stopColor="#A78BFA" />
         </linearGradient>
       </defs>
-      <g fill="url(#v2LogoGrad)" fillRule="evenodd" transform="rotate(90 88 88)">
+      <g fill={`url(#${gradId})`} fillRule="evenodd" transform="rotate(90 88 88)">
         <path d="M28 35 L78 35 L120 108 L104 136 L62 63 L12 63 Z" />
         <path d="M77 107 L160 107 L175 134 L62 134 L45 104 Z" />
         <path d="M30 63 L46 91 L17 141 L1 112 Z" />
@@ -417,7 +418,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
                     position: "absolute",
                     top: "calc(100% + 10px)",
                     left: -40,
-                    width: 600,
+                    width: "min(600px, calc(100vw - 32px))",
                     maxWidth: "calc(100vw - 32px)",
                     borderRadius: 16,
                     border: "1px solid rgba(167, 139, 250, 0.28)",
@@ -426,7 +427,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
                     boxShadow: "0 24px 64px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255,255,255,0.08)",
                     padding: 12,
                     display: "grid",
-                    gridTemplateColumns: "1fr 1fr",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
                     gap: 6,
                     zIndex: 80,
                   }}

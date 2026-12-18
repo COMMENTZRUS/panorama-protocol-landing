@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Check,
   Copy,
@@ -37,6 +37,9 @@ import {
   buildOwnerBody,
   buildOwnerQuery,
   getErrorMessage,
+  getRfvBountyUsd,
+  getRfvBrief,
+  getRfvFormat,
   saasFetchJson,
   useClipboardCopy,
 } from "@/lib/saasApi";
@@ -147,7 +150,7 @@ const STYLE_PRESETS = [
 ];
 
 function inferAspectFromRfv(rfv: RfvRequestItem): string {
-  const fmt = String(rfv.format || "").toLowerCase();
+  const fmt = getRfvFormat(rfv, "9:16").toLowerCase();
   if (fmt.includes("9:16") || fmt.includes("vertical")) return "9:16";
   if (fmt.includes("16:9") || fmt.includes("landscape")) return "16:9";
   if (fmt.includes("1:1") || fmt.includes("square")) return "1:1";
@@ -159,10 +162,13 @@ function buildPromptFromRfv(rfv: RfvRequestItem, mediaType: "image" | "video"): 
   const deliverables = Array.isArray(rfv.deliverables) && rfv.deliverables.length
     ? ` Key elements: ${rfv.deliverables.slice(0, 3).join("; ")}.`
     : "";
+  const brief = getRfvBrief(rfv);
+  const briefSegment = brief ? ` ${brief}` : "";
+  const format = getRfvFormat(rfv, "9:16");
   if (mediaType === "video") {
-    return `UGC ad video for ${rfv.brandName} — ${rfv.title}. ${rfv.brief}${deliverables} High-retention opening hook, vibrant lighting, crisp framing for ${rfv.format || "9:16"}.`;
+    return `UGC ad video for ${rfv.brandName} — ${rfv.title}.${briefSegment}${deliverables} High-retention opening hook, vibrant lighting, crisp framing for ${format}.`;
   }
-  return `High-converting UGC ad creative still for ${rfv.brandName} — ${rfv.title}. ${rfv.brief}${deliverables} Clean focal point, bold visual clarity, studio lighting.`;
+  return `High-converting UGC ad creative still for ${rfv.brandName} — ${rfv.title}.${briefSegment}${deliverables} Clean focal point, bold visual clarity, studio lighting.`;
 }
 
 export function CreatorGenStudioPanel({
@@ -193,7 +199,7 @@ export function CreatorGenStudioPanel({
   const [savingConn, setSavingConn] = useState(false);
 
   // Generator Workbench state
-  const [mediaType, setMediaType] = useState<"image" | "video">("image");
+  const [mediaType, setMediaType] = useState<"image" | "video">(initialRfv ? "video" : "image");
   const [selectedConnId, setSelectedConnId] = useState<string>("");
   const [directProvider, setDirectProvider] = useState<string>("openai");
   const [modelId, setModelId] = useState<string>("gpt-image-1");
@@ -208,6 +214,23 @@ export function CreatorGenStudioPanel({
   const [generating, setGenerating] = useState(false);
   const [pollingIds, setPollingIds] = useState<Record<string, boolean>>({});
   const [busyDeleteId, setBusyDeleteId] = useState<string | null>(null);
+
+  // Per-job ephemeral key map + polling lifecycle guards
+  const jobEphemeralKeysRef = useRef<Map<string, string>>(new Map());
+  const inFlightPollsRef = useRef<Set<string>>(new Set());
+  const mountedRef = useRef(true);
+  const activeJobsRef = useRef<GenOutputItem[]>([]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    const jobKeys = jobEphemeralKeysRef.current;
+    const inFlight = inFlightPollsRef.current;
+    return () => {
+      mountedRef.current = false;
+      jobKeys.clear();
+      inFlight.clear();
+    };
+  }, []);
 
   const hasOwner = ctx.isAuthenticated && Boolean(ctx.ownerKey && ctx.ownerKey !== "anon");
 
@@ -229,16 +252,32 @@ export function CreatorGenStudioPanel({
     return mediaType === "video" ? activeProviderMeta.videoModels : activeProviderMeta.imageModels;
   }, [activeProviderMeta, mediaType]);
 
-  // Apply initialRfv when user clicks "Generate with AI" from an RFV card
+  // Apply initialRfv when user clicks "Generate with AI" from an RFV card (default to video mode)
   useEffect(() => {
     if (!initialRfv) return;
+    setMediaType("video");
     setSelectedRfvId(initialRfv.id);
     setAspectRatio(inferAspectFromRfv(initialRfv));
     if (initialRfv.durationSec && initialRfv.durationSec <= 10) {
       setDurationSec(Math.max(4, Math.min(10, Math.round(initialRfv.durationSec))));
     }
-    setPrompt(buildPromptFromRfv(initialRfv, mediaType));
-  }, [initialRfv]); // eslint-disable-line react-hooks/exhaustive-deps
+    setPrompt(buildPromptFromRfv(initialRfv, "video"));
+  }, [initialRfv]);
+
+  // Clear sensitive inputs & per-job ephemeral keys whenever authentication or account changes
+  useEffect(() => {
+    jobEphemeralKeysRef.current.clear();
+    inFlightPollsRef.current.clear();
+    setEphemeralApiKey("");
+    setConnApiKey("");
+    if (!hasOwner) {
+      setSelectedConnId("");
+      setShowConnectForm(false);
+      setEditingConnId(null);
+      setPrompt("");
+      setReferenceImageUrl("");
+    }
+  }, [hasOwner, ctx.ownerKey]);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -320,24 +359,30 @@ export function CreatorGenStudioPanel({
 
   const handlePollJob = useCallback(
     async (gen: GenOutputItem, silent = false) => {
-      if (!hasOwner) return;
+      if (!hasOwner || !mountedRef.current || inFlightPollsRef.current.has(gen.id)) return;
+      inFlightPollsRef.current.add(gen.id);
       setPollingIds((prev) => ({ ...prev, [gen.id]: true }));
       if (!silent) {
         setError(null);
       }
       try {
+        const jobKey = jobEphemeralKeysRef.current.get(gen.id);
         const res = await saasFetchJson<{ data?: GenOutputItem }>(
           `${apiUrl}/v1/creator/gen/generations/${encodeURIComponent(gen.id)}/poll`,
           {
             method: "POST",
             body: {
               ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
-              ...(ephemeralApiKey.trim() ? { ephemeralApiKey: ephemeralApiKey.trim() } : {}),
+              ...(jobKey ? { ephemeralApiKey: jobKey } : {}),
             },
             fallbackError: "Could not refresh generation status",
           }
         );
+        if (!mountedRef.current) return;
         if (res?.data) {
+          if (res.data.status === "completed" || res.data.status === "failed") {
+            jobEphemeralKeysRef.current.delete(gen.id);
+          }
           setGenerations((prev) => prev.map((item) => (item.id === gen.id ? res.data! : item)));
           if (res.data.status === "completed") {
             setNotice(`Your AI ${res.data.mediaType} finished rendering! Ready to preview or submit to an RFV.`);
@@ -346,25 +391,36 @@ export function CreatorGenStudioPanel({
           }
         }
       } catch (err) {
-        if (!silent) setError(getErrorMessage(err, "Status poll failed"));
+        if (mountedRef.current && !silent) setError(getErrorMessage(err, "Status poll failed"));
       } finally {
-        setPollingIds((prev) => ({ ...prev, [gen.id]: false }));
+        inFlightPollsRef.current.delete(gen.id);
+        if (mountedRef.current) {
+          setPollingIds((prev) => ({ ...prev, [gen.id]: false }));
+        }
       }
     },
-    [apiUrl, hasOwner, ctx.ownerKey, ctx.solanaWallet, ctx.email, ephemeralApiKey]
+    [apiUrl, hasOwner, ctx.ownerKey, ctx.solanaWallet, ctx.email]
   );
 
-  // Auto-poll active processing jobs every 6 seconds
+  const hasActiveJobs = useMemo(
+    () => generations.some((g) => g.status === "processing" || g.status === "queued"),
+    [generations]
+  );
+
   useEffect(() => {
-    const active = generations.filter((g) => g.status === "processing" || g.status === "queued");
-    if (!hasOwner || active.length === 0) return;
+    activeJobsRef.current = generations.filter((g) => g.status === "processing" || g.status === "queued");
+  }, [generations]);
+
+  // Auto-poll active processing jobs every 6 seconds without recreating intervals on keystrokes or poll ticks
+  useEffect(() => {
+    if (!hasOwner || !hasActiveJobs) return;
     const timer = setInterval(() => {
-      for (const job of active.slice(0, 3)) {
+      for (const job of activeJobsRef.current.slice(0, 3)) {
         void handlePollJob(job, true);
       }
     }, 6000);
     return () => clearInterval(timer);
-  }, [generations, hasOwner, handlePollJob]);
+  }, [hasOwner, hasActiveJobs, handlePollJob]);
 
   const openNewConnectDrawer = (presetProvider?: string) => {
     if (!ctx.isAuthenticated) {
@@ -475,7 +531,10 @@ export function CreatorGenStudioPanel({
         method: "DELETE",
         fallbackError: "Could not disconnect model",
       });
-      if (selectedConnId === conn.id) setSelectedConnId("");
+      if (selectedConnId === conn.id) {
+        setSelectedConnId("");
+        setEphemeralApiKey("");
+      }
       setNotice(`Disconnected "${conn.label}".`);
       await loadAll();
     } catch (err) {
@@ -496,6 +555,7 @@ export function CreatorGenStudioPanel({
     setGenerating(true);
     setError(null);
     setNotice(null);
+    const submittedEphemeralKey = ephemeralApiKey.trim();
     try {
       const res = await saasFetchJson<{ data?: GenOutputItem }>(`${apiUrl}/v1/creator/gen/generate`, {
         method: "POST",
@@ -515,14 +575,17 @@ export function CreatorGenStudioPanel({
           ...(activeProviderId === "custom" && !selectedConnId && customRunBaseUrl.trim()
             ? { customBaseUrl: customRunBaseUrl.trim() }
             : {}),
-          ...(ephemeralApiKey.trim() ? { ephemeralApiKey: ephemeralApiKey.trim() } : {}),
+          ...(submittedEphemeralKey ? { ephemeralApiKey: submittedEphemeralKey } : {}),
         },
         fallbackError: "Generation failed",
       });
 
       if (res?.data) {
+        if (submittedEphemeralKey && (res.data.status === "processing" || res.data.status === "queued")) {
+          jobEphemeralKeysRef.current.set(res.data.id, submittedEphemeralKey);
+        }
         setGenerations((prev) => [res.data!, ...prev]);
-        if (res.data.status === "processing") {
+        if (res.data.status === "processing" || res.data.status === "queued") {
           setNotice(
             `Started ${res.data.mediaType} job on ${res.data.provider} (${res.data.model}). Panorama will auto-poll every 6 seconds until your clip is ready!`
           );
@@ -535,6 +598,7 @@ export function CreatorGenStudioPanel({
     } catch (err) {
       setError(getErrorMessage(err, "Could not generate media"));
     } finally {
+      setEphemeralApiKey("");
       setGenerating(false);
     }
   };
@@ -549,6 +613,7 @@ export function CreatorGenStudioPanel({
         method: "DELETE",
         fallbackError: "Could not delete generated media",
       });
+      jobEphemeralKeysRef.current.delete(gen.id);
       setGenerations((prev) => prev.filter((item) => item.id !== gen.id));
     } catch (err) {
       setError(getErrorMessage(err, "Delete failed"));
@@ -573,18 +638,21 @@ export function CreatorGenStudioPanel({
     setMediaType("video");
     setReferenceImageUrl(img.outputUrl);
     setPrompt(`Smooth cinematic commercial camera motion animating this scene: ${img.prompt}`);
-    // Pick a video-capable connection if current one is image-only
-    const vidConn = connections.find((c) => c.supportsVideo);
-    if (vidConn) {
-      setSelectedConnId(vidConn.id);
-    } else if (activeProviderMeta && !activeProviderMeta.supportsVideo) {
+    // Pick an image-to-video-capable connection if current one doesn't support image-to-video
+    const i2vConn = connections.find((c) => providerMap.get(c.provider)?.supportsImageToVideo);
+    if (i2vConn) {
+      if (selectedConnId !== i2vConn.id) setEphemeralApiKey("");
+      setSelectedConnId(i2vConn.id);
+    } else if (!activeProviderMeta?.supportsImageToVideo) {
       setSelectedConnId("");
       setDirectProvider("fal");
+      setEphemeralApiKey("");
     }
     setNotice("Loaded your AI image as the starting frame for Image-to-Video!");
   };
 
   const connProviderMeta = providerMap.get(connProvider) || null;
+  const safeConnDocsUrl = sanitizeExternalUrl(connProviderMeta?.docsUrl);
   const unsupportedModeWarning =
     activeProviderMeta &&
     ((mediaType === "video" && !activeProviderMeta.supportsVideo) ||
@@ -847,9 +915,9 @@ export function CreatorGenStudioPanel({
           </div>
 
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-            {connProviderMeta?.docsUrl ? (
+            {safeConnDocsUrl && connProviderMeta ? (
               <a
-                href={connProviderMeta.docsUrl}
+                href={safeConnDocsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 style={{ color: "#93c5fd", fontSize: 12.5, display: "inline-flex", alignItems: "center", gap: 4 }}
@@ -947,14 +1015,22 @@ export function CreatorGenStudioPanel({
                       size="sm"
                       accentBg="#f472b6"
                       accentColor="#160830"
-                      onClick={() => setSelectedConnId(conn.id)}
+                      onClick={() => {
+                        if (selectedConnId !== conn.id) setEphemeralApiKey("");
+                        setSelectedConnId(conn.id);
+                      }}
                     >
                       {isSelected ? "Selected" : "Use Model"}
                     </SaasButton>
                     <SaasButton variant="ghost" size="sm" onClick={() => openEditConnectDrawer(conn)}>
                       Edit
                     </SaasButton>
-                    <SaasButton variant="danger" size="sm" onClick={() => void handleDeleteConnection(conn)}>
+                    <SaasButton
+                      variant="danger"
+                      size="sm"
+                      aria-label={`Disconnect ${conn.label}`}
+                      onClick={() => void handleDeleteConnection(conn)}
+                    >
                       <Trash2 className="w-3 h-3" />
                     </SaasButton>
                   </div>
@@ -1014,6 +1090,7 @@ export function CreatorGenStudioPanel({
               value={selectedConnId ? `conn:${selectedConnId}` : `direct:${directProvider}`}
               onChange={(e) => {
                 const val = e.target.value;
+                setEphemeralApiKey("");
                 if (val.startsWith("conn:")) {
                   setSelectedConnId(val.slice(5));
                 } else {
@@ -1082,7 +1159,7 @@ export function CreatorGenStudioPanel({
               <option value="">— Custom prompt (no brief attached) —</option>
               {openRfvs.map((rfv) => (
                 <option key={rfv.id} value={rfv.id}>
-                  {rfv.brandName} · {rfv.title} (${rfv.bountyUsd})
+                  {rfv.brandName} · {rfv.title} (${getRfvBountyUsd(rfv)})
                 </option>
               ))}
             </select>
@@ -1441,6 +1518,7 @@ export function CreatorGenStudioPanel({
                     <SaasButton
                       variant="danger"
                       size="sm"
+                      aria-label={`Delete generated ${item.mediaType}`}
                       disabled={busyDeleteId === item.id}
                       onClick={() => void handleDeleteGeneration(item)}
                     >

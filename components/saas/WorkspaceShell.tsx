@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useCallback, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
@@ -53,6 +53,23 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
   const ownerKey = getPrivyOwnerKey(user);
   const email = user?.email?.address || "";
 
+  const openLogin = useCallback(() => {
+    saveSaasRole(role);
+    login();
+  }, [role, login]);
+
+  const ctx = useMemo<WorkspaceUserContext>(
+    () => ({
+      isAuthenticated: authenticated,
+      openLogin,
+      displayLabel,
+      email,
+      solanaWallet,
+      ownerKey,
+    }),
+    [authenticated, openLogin, displayLabel, email, solanaWallet, ownerKey]
+  );
+
   if (!ready) {
     return (
       <div
@@ -69,11 +86,6 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
       </div>
     );
   }
-
-  const openLogin = () => {
-    saveSaasRole(role);
-    login();
-  };
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
@@ -296,7 +308,9 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
         </div>
       ) : null}
 
-      {children({ isAuthenticated: authenticated, openLogin, displayLabel, email, solanaWallet, ownerKey })}
+      <React.Fragment key={authenticated ? ownerKey || "auth" : "guest"}>
+        {children(ctx)}
+      </React.Fragment>
     </div>
   );
 }

@@ -30,7 +30,7 @@ import {
   SaasCard,
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
-import { buildOwnerBody, buildOwnerQuery, getErrorMessage, saasFetchJson } from "@/lib/saasApi";
+import { buildOwnerBody, buildOwnerQuery, getErrorMessage, saasFetchJson, useClipboardCopy } from "@/lib/saasApi";
 
 export type AgentRole = "advertiser" | "publisher" | "creator";
 
@@ -350,12 +350,24 @@ export function AgentManagerPanel({
   const [keyLabel, setKeyLabel] = useState("Claude / Cursor MCP");
   const [keyScopes, setKeyScopes] = useState<string[]>(ROLE_DEFAULT_SCOPES[role]);
   const [mintedKeySecret, setMintedKeySecret] = useState<string | null>(null);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const { isCopied, copy } = useClipboardCopy(2000);
 
   // Webhook Drawer state
   const [webhookAgentId, setWebhookAgentId] = useState<string | null>(null);
   const [webhookUrl, setWebhookUrl] = useState("");
   const [webhookSecretOnce, setWebhookSecretOnce] = useState<string | null>(null);
+
+  // Clear secrets and drawers whenever authentication or owner account changes
+  useEffect(() => {
+    setProviderApiKey("");
+    setEphemeralKey("");
+    setEphemeralRunAgentId(null);
+    setMintedKeySecret(null);
+    setWebhookSecretOnce(null);
+    setShowBuilder(false);
+    setMcpAgentId(null);
+    setWebhookAgentId(null);
+  }, [ctx.isAuthenticated, ctx.ownerKey]);
 
   const selectedProviderDef = useMemo(
     () => providers.find((p) => p.id === provider) || providers[0],
@@ -399,7 +411,7 @@ export function AgentManagerPanel({
     } finally {
       setLoading(false);
     }
-  }, [apiUrl, ctx, ownerHeaders, role]);
+  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email, ownerHeaders, role]);
 
   const loadRunsForAgent = useCallback(
     async (agentId: string | null) => {
@@ -408,8 +420,9 @@ export function AgentManagerPanel({
         return;
       }
       try {
+        const q = buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email);
         const res = await saasFetchJson<{ data?: AgentRunRecord[] }>(
-          `${apiUrl}/v1/agents/${encodeURIComponent(agentId)}/runs?limit=10`,
+          `${apiUrl}/v1/agents/${encodeURIComponent(agentId)}/runs?limit=10${q ? `&${q.replace(/^\?/, "")}` : ""}`,
           { headers: ownerHeaders }
         );
         setRuns(Array.isArray(res?.data) ? res.data : []);
@@ -417,7 +430,7 @@ export function AgentManagerPanel({
         setRuns([]);
       }
     },
-    [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ownerHeaders]
+    [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email, ownerHeaders]
   );
 
   useEffect(() => {
@@ -527,13 +540,19 @@ export function AgentManagerPanel({
   };
 
   const handleDeleteAgent = async (agent: AgentRecord) => {
+    if (
+      typeof window !== "undefined" &&
+      !window.confirm(`Delete AI agent "${agent.name}" and revoke all its scoped MCP keys and webhooks?`)
+    ) {
+      return;
+    }
     setError(null);
     setBusyId(`del:${agent.id}`);
     try {
-      await saasFetchJson(`${apiUrl}/v1/agents/${encodeURIComponent(agent.id)}`, {
+      const qs = buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email);
+      await saasFetchJson(`${apiUrl}/v1/agents/${encodeURIComponent(agent.id)}${qs}`, {
         method: "DELETE",
-        headers: { "Content-Type": "application/json", ...(ownerHeaders || {}) },
-        body: JSON.stringify(buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email)),
+        headers: ownerHeaders,
       });
       setNotice(`Deleted agent "${agent.name}" and revoked its scoped keys.`);
       await loadCatalogAndAgents();
@@ -637,11 +656,14 @@ export function AgentManagerPanel({
     setError(null);
     setBusyId(`rev:${keyId}`);
     try {
-      await saasFetchJson(`${apiUrl}/v1/agents/${encodeURIComponent(agentId)}/keys/${encodeURIComponent(keyId)}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json", ...(ownerHeaders || {}) },
-        body: JSON.stringify(buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email)),
-      });
+      const qs = buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email);
+      await saasFetchJson(
+        `${apiUrl}/v1/agents/${encodeURIComponent(agentId)}/keys/${encodeURIComponent(keyId)}${qs}`,
+        {
+          method: "DELETE",
+          headers: ownerHeaders,
+        }
+      );
       setNotice("Scoped key revoked immediately.");
       await loadCatalogAndAgents();
     } catch (err) {
@@ -680,29 +702,22 @@ export function AgentManagerPanel({
 
   const handleDeleteWebhook = async (agentId: string, webhookId: string) => {
     setError(null);
+    setBusyId(`del-wh:${webhookId}`);
     try {
+      const qs = buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email);
       await saasFetchJson(
-        `${apiUrl}/v1/agents/${encodeURIComponent(agentId)}/webhooks/${encodeURIComponent(webhookId)}`,
+        `${apiUrl}/v1/agents/${encodeURIComponent(agentId)}/webhooks/${encodeURIComponent(webhookId)}${qs}`,
         {
           method: "DELETE",
-          headers: { "Content-Type": "application/json", ...(ownerHeaders || {}) },
-          body: JSON.stringify(buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email)),
+          headers: ownerHeaders,
         }
       );
       setNotice("Webhook removed.");
       await loadCatalogAndAgents();
     } catch (err) {
       setError(getErrorMessage(err, "Could not delete webhook"));
-    }
-  };
-
-  const copyText = async (id: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId((cur) => (cur === id ? null : cur)), 2000);
-    } catch {
-      // clipboard blocked
+    } finally {
+      setBusyId(null);
     }
   };
 
@@ -845,9 +860,9 @@ export function AgentManagerPanel({
             <span style={{ fontSize: 11, color: "#a89dc7" }}>Zero PII · Protocol Guardrails Enforced</span>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
-            <div>
-              <label style={SAAS_LABEL_STYLE}>Agent Name</label>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 12 }}>
+            <label style={SAAS_LABEL_STYLE}>
+              Agent Name
               <input
                 style={SAAS_INPUT_STYLE}
                 value={name}
@@ -856,9 +871,9 @@ export function AgentManagerPanel({
                 minLength={2}
                 placeholder="e.g., TopNews CTR Maximizer"
               />
-            </div>
-            <div>
-              <label style={SAAS_LABEL_STYLE}>Execution Mode</label>
+            </label>
+            <label style={SAAS_LABEL_STYLE}>
+              Execution Mode
               <select
                 style={SAAS_INPUT_STYLE}
                 value={mode}
@@ -867,9 +882,9 @@ export function AgentManagerPanel({
                 <option value="copilot">🛡️ Co-Pilot (Propose actions — you approve in 1 click)</option>
                 <option value="autopilot">⚡ Autopilot (Execute automatically within guardrail caps)</option>
               </select>
-            </div>
-            <div>
-              <label style={SAAS_LABEL_STYLE}>Auto-Run Schedule</label>
+            </label>
+            <label style={SAAS_LABEL_STYLE}>
+              Auto-Run Schedule
               <select
                 style={SAAS_INPUT_STYLE}
                 value={cadence}
@@ -881,23 +896,23 @@ export function AgentManagerPanel({
                 <option value="6h">Every 6 hours</option>
                 <option value="24h">Once daily</option>
               </select>
-            </div>
+            </label>
           </div>
 
-          <div>
-            <label style={SAAS_LABEL_STYLE}>Optimization Goal (Instructions for your agent)</label>
+          <label style={SAAS_LABEL_STYLE}>
+            Optimization Goal (Instructions for your agent)
             <input
               style={SAAS_INPUT_STYLE}
               value={goal}
               onChange={(e) => setGoal(e.target.value)}
               placeholder="e.g., Keep effective CPM under $3.00 and draft a Creator RFV video if verified CTR drops below 0.5%"
             />
-          </div>
+          </label>
 
           {/* Model Provider Picker */}
           <div style={{ display: "grid", gap: 8 }}>
-            <label style={SAAS_LABEL_STYLE}>Choose Model Provider</label>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(195px, 1fr))", gap: 8 }}>
+            <span style={SAAS_LABEL_STYLE}>Choose Model Provider</span>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 195px), 1fr))", gap: 8 }}>
               {providers.map((p) => {
                 const active = provider === p.id;
                 return (
@@ -929,9 +944,9 @@ export function AgentManagerPanel({
           </div>
 
           {/* Model ID + Optional BYO API Key */}
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
-            <div>
-              <label style={SAAS_LABEL_STYLE}>Model</label>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 230px), 1fr))", gap: 12 }}>
+            <label style={SAAS_LABEL_STYLE}>
+              Model
               <select style={SAAS_INPUT_STYLE} value={model} onChange={(e) => setModel(e.target.value)}>
                 {(selectedProviderDef?.models || []).map((m) => (
                   <option key={m.id} value={m.id}>
@@ -939,23 +954,23 @@ export function AgentManagerPanel({
                   </option>
                 ))}
               </select>
-            </div>
+            </label>
 
             {provider === "openrouter" || provider === "custom" ? (
-              <div>
-                <label style={SAAS_LABEL_STYLE}>Custom Model Slug (optional override)</label>
+              <label style={SAAS_LABEL_STYLE}>
+                Custom Model Slug (optional override)
                 <input
                   style={SAAS_INPUT_STYLE}
                   value={customModel}
                   onChange={(e) => setCustomModel(e.target.value)}
                   placeholder={provider === "openrouter" ? "e.g., anthropic/claude-sonnet-4.6" : "e.g., llama3.3"}
                 />
-              </div>
+              </label>
             ) : null}
 
             {selectedProviderDef?.supportsCustomBaseUrl ? (
-              <div>
-                <label style={SAAS_LABEL_STYLE}>OpenAI-Compatible HTTPS Base URL</label>
+              <label style={SAAS_LABEL_STYLE}>
+                OpenAI-Compatible HTTPS Base URL
                 <input
                   style={SAAS_INPUT_STYLE}
                   value={customBaseUrl}
@@ -963,23 +978,23 @@ export function AgentManagerPanel({
                   required
                   placeholder="https://your-gateway.example.com/v1"
                 />
-              </div>
+              </label>
             ) : null}
 
             {provider !== "panorama-quant" ? (
-              <div>
+              <div style={{ display: "grid", gap: 6 }}>
                 <label style={SAAS_LABEL_STYLE}>
                   {selectedProviderDef?.name} API Key {selectedProviderDef?.requiresApiKey ? "" : "(Optional)"}
+                  <input
+                    type="password"
+                    autoComplete="off"
+                    style={SAAS_INPUT_STYLE}
+                    value={providerApiKey}
+                    onChange={(e) => setProviderApiKey(e.target.value)}
+                    placeholder={storeApiKey ? "Encrypted with AES-256-GCM at rest" : "Leave blank to prompt per run"}
+                  />
                 </label>
-                <input
-                  type="password"
-                  autoComplete="off"
-                  style={SAAS_INPUT_STYLE}
-                  value={providerApiKey}
-                  onChange={(e) => setProviderApiKey(e.target.value)}
-                  placeholder={storeApiKey ? "Encrypted with AES-256-GCM at rest" : "Leave blank to prompt per run"}
-                />
-                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 6, fontSize: 11.5, color: "#c4b5fd", cursor: "pointer" }}>
+                <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 11.5, color: "#c4b5fd", cursor: "pointer" }}>
                   <input
                     type="checkbox"
                     checked={storeApiKey}
@@ -997,10 +1012,10 @@ export function AgentManagerPanel({
               <div style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 800, color: "#6ee7b7" }}>
                 <ShieldCheck className="w-4 h-4" /> Hard Protocol Mandate Guardrails (Agent cannot exceed these caps)
               </div>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10 }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 10 }}>
                 {role === "advertiser" ? (
-                  <div>
-                    <label style={SAAS_LABEL_STYLE}>Max Daily Spend ($)</label>
+                  <label style={SAAS_LABEL_STYLE}>
+                    Max Daily Spend ($)
                     <input
                       type="number"
                       min={0}
@@ -1009,10 +1024,10 @@ export function AgentManagerPanel({
                       value={guardrails.maxDailySpendUsd}
                       onChange={(e) => setGuardrails((g) => ({ ...g, maxDailySpendUsd: Number(e.target.value) }))}
                     />
-                  </div>
+                  </label>
                 ) : null}
-                <div>
-                  <label style={SAAS_LABEL_STYLE}>{role === "publisher" ? "Min Floor CPM ($)" : "Min Bid CPM ($)"}</label>
+                <label style={SAAS_LABEL_STYLE}>
+                  {role === "publisher" ? "Min Floor CPM ($)" : "Min Bid CPM ($)"}
                   <input
                     type="number"
                     min={0}
@@ -1021,9 +1036,9 @@ export function AgentManagerPanel({
                     value={guardrails.minBidCpm}
                     onChange={(e) => setGuardrails((g) => ({ ...g, minBidCpm: Number(e.target.value) }))}
                   />
-                </div>
-                <div>
-                  <label style={SAAS_LABEL_STYLE}>{role === "publisher" ? "Max Floor CPM ($)" : "Max Bid CPM ($)"}</label>
+                </label>
+                <label style={SAAS_LABEL_STYLE}>
+                  {role === "publisher" ? "Max Floor CPM ($)" : "Max Bid CPM ($)"}
                   <input
                     type="number"
                     min={0}
@@ -1032,9 +1047,9 @@ export function AgentManagerPanel({
                     value={guardrails.maxBidCpm}
                     onChange={(e) => setGuardrails((g) => ({ ...g, maxBidCpm: Number(e.target.value) }))}
                   />
-                </div>
-                <div>
-                  <label style={SAAS_LABEL_STYLE}>Max Shift / Run (%)</label>
+                </label>
+                <label style={SAAS_LABEL_STYLE}>
+                  Max Shift / Run (%)
                   <input
                     type="number"
                     min={1}
@@ -1043,10 +1058,10 @@ export function AgentManagerPanel({
                     value={guardrails.maxBidDeltaPct}
                     onChange={(e) => setGuardrails((g) => ({ ...g, maxBidDeltaPct: Number(e.target.value) }))}
                   />
-                </div>
+                </label>
                 {role === "advertiser" ? (
-                  <div>
-                    <label style={SAAS_LABEL_STYLE}>Fatigue CTR Floor (%)</label>
+                  <label style={SAAS_LABEL_STYLE}>
+                    Fatigue CTR Floor (%)
                     <input
                       type="number"
                       min={0}
@@ -1056,7 +1071,7 @@ export function AgentManagerPanel({
                       value={guardrails.autoPauseBelowCtrPct}
                       onChange={(e) => setGuardrails((g) => ({ ...g, autoPauseBelowCtrPct: Number(e.target.value) }))}
                     />
-                  </div>
+                  </label>
                 ) : null}
               </div>
 
@@ -1075,7 +1090,7 @@ export function AgentManagerPanel({
 
           {/* Allowed Actions */}
           <div style={{ display: "grid", gap: 6 }}>
-            <label style={SAAS_LABEL_STYLE}>Permitted Actions</label>
+            <span style={SAAS_LABEL_STYLE}>Permitted Actions</span>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               {ROLE_ACTIONS[role].map((act) => {
                 const checked = allowedActions.includes(act);
@@ -1112,7 +1127,14 @@ export function AgentManagerPanel({
           </div>
 
           <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-            <SaasButton variant="secondary" size="md" onClick={() => setShowBuilder(false)}>
+            <SaasButton
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setShowBuilder(false);
+                setProviderApiKey("");
+              }}
+            >
               Cancel
             </SaasButton>
             <SaasButton
@@ -1156,7 +1178,22 @@ export function AgentManagerPanel({
                 }}
               >
                 <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-                  <div style={{ display: "grid", gap: 5, cursor: "pointer" }} onClick={() => setSelectedAgentId(agent.id)}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedAgentId(agent.id)}
+                    aria-pressed={isSelected}
+                    style={{
+                      display: "grid",
+                      gap: 5,
+                      cursor: "pointer",
+                      textAlign: "left",
+                      background: "transparent",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      flex: "1 1 280px",
+                    }}
+                  >
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
                       <strong style={{ fontSize: 16, color: "#ffffff" }}>{agent.name}</strong>
                       <SaasStatusBadge tone={agent.enabled ? "active" : "paused"}>
@@ -1210,7 +1247,7 @@ export function AgentManagerPanel({
                       <span>MCP Keys: {agent.activeKeyCount}</span>
                       <span>Webhooks: {agent.webhooks.length}</span>
                     </div>
-                  </div>
+                  </button>
 
                   {/* Agent Action Buttons */}
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -1262,7 +1299,13 @@ export function AgentManagerPanel({
                       <Power className="w-3.5 h-3.5" style={{ color: agent.enabled ? "#34d399" : "#fb7185" }} />
                       {agent.enabled ? "Kill Switch" : "Resume"}
                     </SaasButton>
-                    <SaasButton variant="danger" size="sm" onClick={() => void handleDeleteAgent(agent)}>
+                    <SaasButton
+                      variant="danger"
+                      size="sm"
+                      aria-label={`Delete agent ${agent.name}`}
+                      disabled={busyId === `del:${agent.id}`}
+                      onClick={() => void handleDeleteAgent(agent)}
+                    >
                       <Trash2 className="w-3.5 h-3.5" />
                     </SaasButton>
                   </div>
@@ -1289,7 +1332,14 @@ export function AgentManagerPanel({
                     >
                       Run With One-Time Key
                     </SaasButton>
-                    <SaasButton variant="secondary" size="sm" onClick={() => setEphemeralRunAgentId(null)}>
+                    <SaasButton
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => {
+                        setEphemeralRunAgentId(null);
+                        setEphemeralKey("");
+                      }}
+                    >
                       Cancel
                     </SaasButton>
                   </div>
@@ -1343,9 +1393,9 @@ export function AgentManagerPanel({
                       <div style={{ padding: 12, borderRadius: 10, background: "rgba(16, 185, 129, 0.14)", border: "1px solid rgba(52, 211, 153, 0.45)", display: "grid", gap: 8 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                           <strong style={{ fontSize: 12, color: "#6ee7b7" }}>New Scoped Key (Copy now — shown once):</strong>
-                          <SaasButton variant="secondary" size="sm" onClick={() => void copyText("key", mintedKeySecret)}>
-                            {copiedId === "key" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                            {copiedId === "key" ? "Copied" : "Copy Key"}
+                          <SaasButton variant="secondary" size="sm" onClick={() => void copy(mintedKeySecret, "key")}>
+                            {isCopied("key") ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                            {isCopied("key") ? "Copied" : "Copy Key"}
                           </SaasButton>
                         </div>
                         <code style={{ fontSize: 11.5, wordBreak: "break-all", color: "#ffffff" }}>{mintedKeySecret}</code>
@@ -1360,11 +1410,11 @@ export function AgentManagerPanel({
                           variant="secondary"
                           size="sm"
                           onClick={() =>
-                            void copyText("mcp", buildMcpConfigJson(mintedKeySecret || "pan_agt_YOUR_SCOPED_KEY"))
+                            void copy(buildMcpConfigJson(mintedKeySecret || "pan_agt_YOUR_SCOPED_KEY"), "mcp")
                           }
                         >
-                          {copiedId === "mcp" ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                          {copiedId === "mcp" ? "Copied JSON" : "Copy MCP JSON"}
+                          {isCopied("mcp") ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          {isCopied("mcp") ? "Copied JSON" : "Copy MCP JSON"}
                         </SaasButton>
                       </div>
                       <pre style={{ margin: 0, padding: 10, borderRadius: 8, background: "rgba(6, 2, 22, 0.9)", color: "#e9e2ff", fontSize: 11, overflowX: "auto" }}>
@@ -1429,8 +1479,13 @@ export function AgentManagerPanel({
                             ({w.events.join(", ")}) {w.lastStatus ? `· last: ${w.lastStatus}` : ""}
                           </span>
                         </div>
-                        <SaasButton variant="danger" size="sm" onClick={() => void handleDeleteWebhook(agent.id, w.id)}>
-                          Remove
+                        <SaasButton
+                          variant="danger"
+                          size="sm"
+                          disabled={busyId === `del-wh:${w.id}`}
+                          onClick={() => void handleDeleteWebhook(agent.id, w.id)}
+                        >
+                          {busyId === `del-wh:${w.id}` ? "Removing…" : "Remove"}
                         </SaasButton>
                       </div>
                     ))}
