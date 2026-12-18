@@ -46,6 +46,9 @@ export interface EmbedSnippetOptions {
   loaderUrl?: string;
   includeDimensions?: boolean;
   commentLabel?: string;
+  ftdpUnionId?: string;
+  ftdpCategory?: string;
+  ftdpEnabled?: boolean;
 }
 
 /**
@@ -106,7 +109,14 @@ export function buildEmbedSnippet(options: EmbedSnippetOptions): string {
   if (includeDimensions) {
     configLines.push(`    width: ${safeW},`, `    height: ${safeH},`);
   }
-  configLines.push(`    filmReel: "${safeFilmReel}"`);
+  const safeFtdpUnion = sanitizeEmbedId(options.ftdpUnionId || "du_topnews_crypto_pulse", "du_topnews_crypto_pulse");
+  const safeFtdpCategory = sanitizeEmbedId(options.ftdpCategory || "web3", "web3", true);
+  configLines.push(
+    `    filmReel: "${safeFilmReel}",`,
+    `    ftdpEnabled: ${options.ftdpEnabled === false ? "false" : "true"},`,
+    `    ftdpUnionId: "${safeFtdpUnion}",`,
+    `    ftdpCategory: "${safeFtdpCategory}"`
+  );
 
   return [
     `<!-- ${comment} -->`,

@@ -241,7 +241,8 @@
     foot.style.opacity = "0.75";
     foot.style.padding = "6px 8px";
     foot.style.borderTop = "1px solid rgba(255,255,255,0.1)";
-    foot.textContent = "PoI-ready \u00b7 consent " + (consent ? "on" : "off");
+    foot.textContent =
+      (consent ? "PoI + FTDP" : "PoI-ready") + " \u00b7 consent " + (consent ? "on" : "off");
 
     inner.appendChild(badge);
     inner.appendChild(body);
@@ -491,6 +492,41 @@
                 "x-ecosystem-correlation-id": correlationId,
               },
               body: JSON.stringify(bodyObj),
+            }).then(function (resp) {
+              // Automatic FTDP Data Union zero-PII signal emission (strictly gated on FTDP consent)
+              var ftdpAllowed =
+                consent &&
+                cfg.ftdpEnabled !== false &&
+                (typeof window === "undefined" || window.__FTDP_CONSENT__ !== false);
+              if (ftdpAllowed) {
+                var unionId = String(
+                  cfg.ftdpUnionId ||
+                    (d.placement && d.placement.ftdpUnionId) ||
+                    "du_topnews_crypto_pulse"
+                ).replace(/[^a-zA-Z0-9_-]/g, "");
+                var category = String(
+                  cfg.ftdpCategory || (d.placement && d.placement.category) || "web3"
+                )
+                  .toLowerCase()
+                  .replace(/[^a-z0-9_-]/g, "")
+                  .slice(0, 48);
+                if (unionId) {
+                  fetch(api + "/v1/x402/data-unions/" + encodeURIComponent(unionId) + "/signals", {
+                    method: "POST",
+                    keepalive: true,
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      publisherId: cfg.publisherId,
+                      placementId: cfg.placementId,
+                      category: category || "web3",
+                      engagementBucket: "verified_750ms",
+                      consentGranted: true,
+                      piiFields: 0,
+                    }),
+                  }).catch(function () {});
+                }
+              }
+              return resp;
             });
           });
         }
