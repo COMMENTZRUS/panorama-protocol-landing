@@ -1,0 +1,239 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { CheckCircle2, ExternalLink, ShieldCheck, Sparkles } from "lucide-react";
+import { sanitizeNavHref } from "@/lib/security";
+
+interface SponsorAdDecision {
+  adId?: string;
+  creativeId?: string;
+  title?: string;
+  headline?: string;
+  summary?: string;
+  clickUrl?: string;
+  disclosure?: string;
+}
+
+interface CitationProofReceipt {
+  id: string;
+  guestTag: string;
+  journalDigest: string;
+  status: string;
+  piiFields: number;
+}
+
+async function sha256BrowserHex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
+  const hashBuf = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(hashBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+/**
+ * Drop-in Zero-PII Sponsored Recommendation Card for AI Chat, Search, and Assistant Apps.
+ * Fetches a labeled native sponsor card from Panorama and commits an `AGENT_CITATION_V1`
+ * SHA-256 proof receipt without ever sending user prompts or PII.
+ */
+export function PanoramaAgentSponsor({
+  surface = "panorama-ai-demo",
+  topic = "solana",
+  variant = "card",
+  apiBase = "https://panorama-market-api-production.up.railway.app",
+}: {
+  surface?: string;
+  topic?: string;
+  variant?: "card" | "inline";
+  apiBase?: string;
+}) {
+  const [ad, setAd] = useState<SponsorAdDecision | null>(null);
+  const [receipt, setReceipt] = useState<CitationProofReceipt | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function run() {
+      setLoading(true);
+      const base = apiBase.replace(/\/+$/, "");
+      try {
+        const res = await fetch(
+          `${base}/v1/agent-ads/decision?surface=${encodeURIComponent(surface)}&topic=${encodeURIComponent(topic)}`
+        );
+        const json = res.ok ? await res.json() : null;
+        const picked: SponsorAdDecision = json?.ad || json?.data?.ad || {
+          adId: "pan_demo_agent_slot",
+          title: "Panorama Protocol — Open-Source Verifiable Ad Network",
+          summary: "RISC Zero Proof of Impression + O(1) Solana USDC splits for web publishers and AI apps.",
+          clickUrl: "https://panoramaprotocol.com/docs#agents",
+        };
+        if (cancelled) return;
+        setAd(picked);
+
+        // Zero-PII browser-side SHA-256 commitment (never sends user prompt)
+        const sessionNonce = `${Date.now().toString(16)}_${Math.random().toString(16).slice(2, 10)}`;
+        const adId = String(picked.adId || picked.creativeId || "pan_demo_agent_slot");
+        const commitment = await sha256BrowserHex(`${surface}|${topic}|${adId}|${sessionNonce}`);
+        const proofResp = await fetch(`${base}/v1/agent-ads/citation-proof`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            adId,
+            surface,
+            responseCommitment: commitment,
+            sessionNonce,
+            cited: true,
+            piiFields: 0,
+            renderDwellMs: 750,
+            format: variant === "inline" ? "inline" : "card",
+          }),
+        });
+        if (!cancelled && proofResp.ok) {
+          const pJson = await proofResp.json();
+          if (pJson?.data) setReceipt(pJson.data);
+        }
+      } catch {
+        // non-fatal demo fallback
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    }
+    void run();
+    return () => {
+      cancelled = true;
+    };
+  }, [apiBase, surface, topic, variant]);
+
+  const safeHref = sanitizeNavHref(ad?.clickUrl || "https://panoramaprotocol.com/docs#agents") || "/docs#agents";
+  const isExternal = /^https?:\/\//i.test(safeHref);
+  const title = ad?.title || ad?.headline || "Panorama Verified Sponsor";
+
+  if (variant === "inline") {
+    return (
+      <div
+        style={{
+          display: "inline-flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 8,
+          padding: "8px 12px",
+          borderRadius: 12,
+          border: "1px solid rgba(52, 211, 153, 0.35)",
+          background: "rgba(12, 8, 34, 0.9)",
+          fontSize: 12.5,
+          color: "#e9d5ff",
+        }}
+      >
+        <span style={{ color: "#34d399", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 4 }}>
+          <Sparkles className="w-3.5 h-3.5" /> Sponsored
+        </span>
+        <a
+          href={safeHref}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noopener noreferrer" : undefined}
+          style={{ color: "#ffffff", fontWeight: 700, textDecoration: "underline" }}
+        >
+          {title}
+        </a>
+        {receipt ? (
+          <span style={{ fontSize: 11, color: "#6ee7b7", fontFamily: "monospace" }}>
+            ✓ {receipt.guestTag} · {receipt.journalDigest.slice(0, 10)}…
+          </span>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <div
+      style={{
+        border: "1px solid rgba(52, 211, 153, 0.38)",
+        borderRadius: 16,
+        background: "linear-gradient(145deg, rgba(20, 11, 56, 0.92), rgba(10, 5, 30, 0.96))",
+        padding: "16px 18px",
+        display: "grid",
+        gap: 10,
+      }}
+    >
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+            fontSize: 11,
+            fontWeight: 800,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            color: "#34d399",
+          }}
+        >
+          <Sparkles className="w-3.5 h-3.5" /> Sponsored Recommendation · Zero-PII
+        </span>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 5,
+            fontSize: 11,
+            fontWeight: 700,
+            padding: "3px 9px",
+            borderRadius: 999,
+            background: receipt ? "rgba(16, 185, 129, 0.16)" : "rgba(139, 114, 214, 0.16)",
+            color: receipt ? "#6ee7b7" : "#d8ccec",
+            border: receipt ? "1px solid rgba(52, 211, 153, 0.4)" : "1px solid rgba(139, 114, 214, 0.3)",
+          }}
+        >
+          {receipt ? <CheckCircle2 className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3" />}
+          {loading ? "Proving citation..." : receipt ? `${receipt.guestTag} · VERIFIED` : "Zero-Cookie Slot"}
+        </span>
+      </div>
+
+      <div style={{ display: "grid", gap: 4 }}>
+        <a
+          href={safeHref}
+          target={isExternal ? "_blank" : undefined}
+          rel={isExternal ? "noopener noreferrer" : undefined}
+          style={{
+            color: "#ffffff",
+            fontSize: 15.5,
+            fontWeight: 800,
+            textDecoration: "none",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 6,
+          }}
+        >
+          {title}
+          {isExternal ? <ExternalLink className="w-3.5 h-3.5" style={{ color: "#a78bfa" }} /> : null}
+        </a>
+        {ad?.summary ? (
+          <p style={{ margin: 0, fontSize: 13, color: "#cfc3ec", lineHeight: 1.5 }}>{ad.summary}</p>
+        ) : null}
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          flexWrap: "wrap",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 8,
+          paddingTop: 8,
+          borderTop: "1px solid rgba(255,255,255,0.08)",
+          fontSize: 11.2,
+          color: "#a594d4",
+          fontFamily: "monospace",
+        }}
+      >
+        <span>
+          PII: 0 fields · Prompt shared: NO · Surface: {surface}
+        </span>
+        {receipt ? (
+          <span style={{ color: "#6ee7b7" }}>
+            Receipt: {receipt.id} ({receipt.journalDigest.slice(0, 12)}…)
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}

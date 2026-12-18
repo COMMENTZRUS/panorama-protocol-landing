@@ -31,6 +31,8 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { buildOwnerBody, buildOwnerQuery, getErrorMessage, saasFetchJson, useClipboardCopy } from "@/lib/saasApi";
+import { AgentSafetyLedgerBar } from "@/components/saas/AgentSafetyLedgerBar";
+import { AgenticCommerceHubPanel } from "@/components/saas/AgenticCommerceHubPanel";
 
 export type AgentRole = "advertiser" | "publisher" | "creator";
 
@@ -725,7 +727,13 @@ export function AgentManagerPanel({
     JSON.stringify(
       {
         mcpServers: {
-          "panorama-protocol": {
+          "panorama-protocol-remote": {
+            url: `${apiUrl.replace(/\/+$/, "")}/mcp`,
+            headers: {
+              Authorization: `Bearer ${keyPlaceholder}`,
+            },
+          },
+          "panorama-protocol-local": {
             command: "npx",
             args: ["-y", "@panorama-protocol/mcp-server"],
             env: {
@@ -820,6 +828,14 @@ export function AgentManagerPanel({
 
       <SaasBanner variant="success" message={notice} />
       <SaasBanner variant="error" message={error} />
+
+      <AgentSafetyLedgerBar
+        ctx={ctx}
+        apiUrl={apiUrl}
+        ownerHeaders={ownerHeaders}
+        activeAgentId={selectedAgent?.id || agents[0]?.id || null}
+        accent={accent}
+      />
 
       {/* Quick Role Templates */}
       {templates.length > 0 && !showBuilder ? (
@@ -1636,6 +1652,14 @@ export function AgentManagerPanel({
           )}
         </SaasCard>
       ) : null}
+
+      <AgenticCommerceHubPanel
+        ctx={ctx}
+        role={role}
+        apiUrl={apiUrl}
+        ownerHeaders={ownerHeaders}
+        accent={accent}
+      />
     </div>
   );
 }

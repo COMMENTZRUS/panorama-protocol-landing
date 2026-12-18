@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PanoramaAgentSponsor } from "@/components/v2/PanoramaAgentSponsor";
 import {
   ArrowUpRight,
   Bot,
@@ -203,6 +204,14 @@ export default function AgenticAdCommercePage() {
                 <span style={{ fontSize: 12.2, color: "var(--v2-text-muted)", lineHeight: 1.45 }}>{s.sub}</span>
               </div>
             ))}
+          </div>
+
+          {/* Live Drop-In <PanoramaAgentSponsor /> Demo */}
+          <div style={{ display: "grid", gap: 8, paddingTop: 10 }}>
+            <span style={{ fontSize: 11.5, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.08em", color: "#34d399" }}>
+              Live AI-Surface Sponsor Widget · Drop-In &lt;PanoramaAgentSponsor /&gt; (AGENT_CITATION_V1)
+            </span>
+            <PanoramaAgentSponsor surface="panoramaprotocol-agentic-page" topic="solana" variant="card" />
           </div>
         </div>
       </section>
