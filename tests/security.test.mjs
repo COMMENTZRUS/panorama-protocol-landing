@@ -21,6 +21,7 @@ function loadTsModule(relPath, cache = new Map()) {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2020,
+      jsx: ts.JsxEmit.React,
       esModuleInterop: true,
     },
   });
@@ -635,4 +636,114 @@ test("P0-3 & P0-6: public repo hygiene (LICENSE present, SITE_TEXT_EXPORT.txt re
       assert.ok(fa.includes(origin), `${rule.source} frame-ancestors must allow ${origin}`);
     }
   }
+});
+
+test("Audit remediation: ClickBountiesPanel URL sanitization, auth gating, and solo-only split guards", () => {
+  const src = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "ClickBountiesPanel.tsx"),
+    "utf8"
+  );
+  assert.ok(src.includes("sanitizeExternalUrl(b.targetUrl)"), "ClickBountiesPanel must sanitize b.targetUrl");
+  assert.equal(src.includes("href={b.targetUrl}"), false, "ClickBountiesPanel must not render unsanitized href={b.targetUrl}");
+  assert.ok(src.includes("href={safeTargetUrl}"), "ClickBountiesPanel must render sanitized href={safeTargetUrl}");
+  assert.ok(src.includes("ctx.openLogin()"), "ClickBountiesPanel must invoke ctx.openLogin() when signed out");
+  assert.ok(src.includes("Claim Solo Link"), "ClickBountiesPanel must show Claim Solo Link when allowTeamSplits is false");
+  assert.ok(src.includes('step="0.01"'), "ClickBountiesPanel USDC input must support fractional cents (step=0.01)");
+});
+
+test("Audit remediation: PanoramaAgentSponsor response parsing and event/citation contract", () => {
+  const mod = loadTsModule("components/v2/PanoramaAgentSponsor.tsx");
+  assert.equal(typeof mod.parseAgentSponsorDecision, "function");
+
+  // Standard market-api envelope: { data: { creativeId, campaignId, decisionId, decisionToken, headline, description, clickUrl } }
+  const fromData = mod.parseAgentSponsorDecision({
+    data: {
+      creativeId: "cr_live_1",
+      campaignId: "cmp_live_1",
+      decisionId: "dec_live_1",
+      decisionToken: "tok_live_1",
+      headline: "Live Sponsor Headline",
+      description: "Live sponsor description text",
+      clickUrl: "https://example.com/live",
+    },
+  });
+  assert.equal(fromData.creativeId, "cr_live_1");
+  assert.equal(fromData.campaignId, "cmp_live_1");
+  assert.equal(fromData.decisionId, "dec_live_1");
+  assert.equal(fromData.decisionToken, "tok_live_1");
+  assert.equal(fromData.headline, "Live Sponsor Headline");
+  assert.equal(fromData.description, "Live sponsor description text");
+
+  // Legacy { ad: { title, summary } } envelope
+  const fromAd = mod.parseAgentSponsorDecision({
+    ad: {
+      adId: "ad_legacy_1",
+      title: "Legacy Title",
+      summary: "Legacy summary",
+    },
+  });
+  assert.equal(fromAd.creativeId, "ad_legacy_1");
+  assert.equal(fromAd.headline, "Legacy Title");
+  assert.equal(fromAd.description, "Legacy summary");
+
+  // Null/empty fallback
+  const fallback = mod.parseAgentSponsorDecision(null);
+  assert.equal(fallback.creativeId, "pan_demo_agent_slot");
+  assert.ok(fallback.headline && fallback.description);
+
+  const src = fs.readFileSync(
+    path.join(repoRoot, "components", "v2", "PanoramaAgentSponsor.tsx"),
+    "utf8"
+  );
+  assert.ok(src.includes("/v1/agent-ads/events"), "PanoramaAgentSponsor must report /v1/agent-ads/events");
+  assert.ok(src.includes("/v1/agent-ads/citation-proof"), "PanoramaAgentSponsor must report /v1/agent-ads/citation-proof");
+  assert.ok(src.includes("decisionToken"), "PanoramaAgentSponsor must forward decisionToken");
+});
+
+test("Audit remediation: next.config.mjs CORP cross-origin header on /embed/:path*, Privy CSP, www origins, and loader/snippet hardening", async () => {
+  const mod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const rules = await mod.default.headers();
+  const embedRule = rules.find((r) => r.source === "/embed/:path*");
+  const appRule = rules.find((r) => r.source === "/((?!embed/).*)");
+  assert.ok(embedRule && appRule);
+
+  const corp = embedRule.headers.find((h) => h.key === "Cross-Origin-Resource-Policy");
+  assert.equal(corp?.value, "cross-origin", "/embed/:path* must send Cross-Origin-Resource-Policy: cross-origin");
+
+  const embedCsp = embedRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+  for (const origin of [
+    "https://www.panoramaprotocol.com",
+    "https://www.topnews.network",
+    "https://www.streamy.rocks",
+    "https://www.commentprotocol.com",
+  ]) {
+    assert.ok(embedCsp.includes(origin), `embed frame-ancestors must include ${origin}`);
+  }
+
+  const appCsp = appRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+  assert.ok(appCsp.includes("https://*.privy.io"), "frame-src/connect-src must include https://*.privy.io");
+  assert.ok(appCsp.includes("https://*.rpc.privy.systems"), "connect-src must include https://*.rpc.privy.systems");
+  assert.equal(appCsp.includes("panorama-market-api.vercel.app"), false, "legacy vercel API URL must be removed");
+  assert.equal(appCsp.includes("api.market.commentprotocol.com"), false, "legacy commentprotocol API URL must be removed");
+
+  // Embed snippet escaping for loaderUrl and commentLabel
+  const embedSnippet = loadTsModule("lib/embedSnippet.ts");
+  const built = embedSnippet.buildEmbedSnippet({
+    publisherId: "pub_test",
+    placementId: "slot_1",
+    apiUrl: "https://panorama-market-api-production.up.railway.app",
+    loaderUrl: 'https://panoramaprotocol.com/embed/loader.js" onload="alert(1)',
+    commentLabel: "Hello --> <script>alert(1)</script>",
+  });
+  assert.equal(built.includes('onload="alert(1)"'), false, "loaderUrl quotes must be escaped");
+  assert.equal(built.includes("Hello -->"), false, "commentLabel --> must be escaped");
+
+  // Embed loader FTDP hardening
+  const loaderSrc = fs.readFileSync(path.join(repoRoot, "public", "embed", "panorama-display-loader.js"), "utf8");
+  assert.ok(loaderSrc.includes('referrerPolicy: "no-referrer"'), "FTDP signal fetch must set referrerPolicy: no-referrer");
+  assert.ok(loaderSrc.includes("resp && resp.ok"), "FTDP signal must require resp.ok on /ingest/impression");
+
+  // Unused default SVG assets removed
+  assert.equal(fs.existsSync(path.join(repoRoot, "public", "next.svg")), false);
+  assert.equal(fs.existsSync(path.join(repoRoot, "public", "vercel.svg")), false);
 });

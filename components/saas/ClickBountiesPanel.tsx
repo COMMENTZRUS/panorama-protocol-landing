@@ -30,6 +30,7 @@ import {
   saasFetchJson,
   useClipboardCopy,
 } from "@/lib/saasApi";
+import { sanitizeExternalUrl } from "@/lib/security";
 
 interface BountyTeamMember {
   handle: string;
@@ -120,6 +121,7 @@ export function ClickBountiesPanel({
 
   const loadBounties = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await saasFetchJson<{ data?: ClickBountyItem[] }>(`${apiUrl}/v1/bounties`, {
         headers: ownerHeaders,
@@ -136,14 +138,24 @@ export function ClickBountiesPanel({
     void loadBounties();
   }, [loadBounties]);
 
-  const parsedClicks = Math.max(10, Math.round(Number(targetClicks) || 500));
-  const parsedUsdc = Math.max(1, Number(totalBountyUsdc) || 250);
+  const rawClicks = Number(targetClicks);
+  const parsedClicks =
+    targetClicks.trim() !== "" && Number.isFinite(rawClicks)
+      ? Math.max(10, Math.round(rawClicks))
+      : 500;
+  const rawUsdc = Number(totalBountyUsdc);
+  const parsedUsdc =
+    totalBountyUsdc.trim() !== "" && Number.isFinite(rawUsdc)
+      ? Math.max(1, rawUsdc)
+      : 250;
   const estPerClickNet = ((parsedUsdc * 0.965) / parsedClicks).toFixed(4);
+  const hasAnySplitBounty = bounties.length === 0 || bounties.some((b) => b.allowTeamSplits !== false);
 
   const handleCreateBounty = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ctx.isAuthenticated) {
       setError("Sign in first to launch a Click Bounty.");
+      ctx.openLogin();
       return;
     }
     setBusy("create");
@@ -179,6 +191,15 @@ export function ClickBountiesPanel({
   };
 
   const handleJoinBounty = async (bounty: ClickBountyItem) => {
+    if (role === "advertiser") {
+      setError("Switch to Creator or Publisher Studio to claim a Click Bounty tracking link.");
+      return;
+    }
+    if (!ctx.isAuthenticated) {
+      setError("Sign in first to claim a Click Bounty tracking link.");
+      ctx.openLogin();
+      return;
+    }
     setBusy(`join:${bounty.id}`);
     setError(null);
     setNotice(null);
@@ -186,7 +207,7 @@ export function ClickBountiesPanel({
       const myHandle = (ctx.email ? ctx.email.split("@")[0] : ctx.solanaWallet?.slice(0, 8)) || `${role}_partner`;
       const qs = buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email);
       const teamMembers =
-        enableTeamSplit && bounty.allowTeamSplits && partnerHandle.trim()
+        enableTeamSplit && bounty.allowTeamSplits !== false && partnerHandle.trim()
           ? [
               { handle: myHandle, role, shareBps: 6000 },
               {
@@ -304,7 +325,7 @@ export function ClickBountiesPanel({
                   type="number"
                   min={1}
                   max={1000000}
-                  step="1"
+                  step="0.01"
                   value={totalBountyUsdc}
                   onChange={(e) => setTotalBountyUsdc(e.target.value)}
                   style={SAAS_INPUT_STYLE}
@@ -414,7 +435,7 @@ export function ClickBountiesPanel({
             </span>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-            {role !== "advertiser" ? (
+            {role !== "advertiser" && hasAnySplitBounty ? (
               <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "#d8ccec" }}>
                 <input
                   type="checkbox"
@@ -425,7 +446,7 @@ export function ClickBountiesPanel({
                 <Users className="w-3.5 h-3.5" /> Pair Team Split (60/36.5%)
               </label>
             ) : null}
-            {enableTeamSplit && role !== "advertiser" ? (
+            {enableTeamSplit && role !== "advertiser" && hasAnySplitBounty ? (
               <input
                 value={partnerHandle}
                 onChange={(e) => setPartnerHandle(e.target.value)}
@@ -445,72 +466,96 @@ export function ClickBountiesPanel({
           </div>
         ) : (
           <div style={{ display: "grid", gap: 12 }}>
-            {bounties.map((b) => (
-              <div key={b.id} style={{ ...SAAS_SUBCARD_STYLE, display: "grid", gap: 10 }}>
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
-                  <div style={{ display: "grid", gap: 4, maxWidth: 680 }}>
-                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
-                      <strong style={{ color: "#ffffff", fontSize: 15 }}>{b.title}</strong>
-                      <SaasStatusBadge tone={b.status === "active" ? "active" : b.status === "completed" ? "info" : "paused"}>
-                        {b.status.toUpperCase()}
-                      </SaasStatusBadge>
-                      <span style={{ fontSize: 11.5, color: "#a594d4" }}>by {b.brandName}</span>
+            {bounties.map((b) => {
+              const safeTargetUrl = sanitizeExternalUrl(b.targetUrl);
+              const supportsTeamSplit = b.allowTeamSplits !== false;
+              const useTeamSplit = supportsTeamSplit && enableTeamSplit && Boolean(partnerHandle.trim());
+              return (
+                <div key={b.id} style={{ ...SAAS_SUBCARD_STYLE, display: "grid", gap: 10 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                    <div style={{ display: "grid", gap: 4, maxWidth: 680 }}>
+                      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8 }}>
+                        <strong style={{ color: "#ffffff", fontSize: 15 }}>{b.title}</strong>
+                        <SaasStatusBadge tone={b.status === "active" ? "active" : b.status === "completed" ? "info" : "paused"}>
+                          {b.status.toUpperCase()}
+                        </SaasStatusBadge>
+                        {!supportsTeamSplit ? (
+                          <SaasStatusBadge tone="info">SOLO ONLY</SaasStatusBadge>
+                        ) : null}
+                        <span style={{ fontSize: 11.5, color: "#a594d4" }}>by {b.brandName}</span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: 12.5, color: "#cfc3ec", lineHeight: 1.48 }}>{b.description}</p>
+                      {safeTargetUrl ? (
+                        <a
+                          href={safeTargetUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ fontSize: 11.8, color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 4, textDecoration: "none" }}
+                        >
+                          Target: {safeTargetUrl} <ExternalLink className="w-3 h-3" />
+                        </a>
+                      ) : (
+                        <span style={{ fontSize: 11.8, color: "#a594d4" }}>
+                          Target URL unavailable
+                        </span>
+                      )}
                     </div>
-                    <p style={{ margin: 0, fontSize: 12.5, color: "#cfc3ec", lineHeight: 1.48 }}>{b.description}</p>
-                    <a
-                      href={b.targetUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ fontSize: 11.8, color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 4, textDecoration: "none" }}
-                    >
-                      Target: {b.targetUrl} <ExternalLink className="w-3 h-3" />
-                    </a>
+
+                    <div style={{ display: "grid", gap: 4, textAlign: "right" }}>
+                      <strong style={{ fontSize: 17, color: "#6ee7b7" }}>${b.totalBountyUsdc.toLocaleString()} USDC</strong>
+                      <span style={{ fontSize: 12, color: "#fde68a", fontWeight: 700 }}>
+                        ${b.payoutPerClickUsdc.toFixed(4)} / verified click
+                      </span>
+                      <span style={{ fontSize: 11.2, color: "#a594d4" }}>
+                        {b.verifiedClicks.toLocaleString()} / {b.targetClicks.toLocaleString()} clicks ({b.progressPct}%)
+                      </span>
+                    </div>
                   </div>
 
-                  <div style={{ display: "grid", gap: 4, textAlign: "right" }}>
-                    <strong style={{ fontSize: 17, color: "#6ee7b7" }}>${b.totalBountyUsdc.toLocaleString()} USDC</strong>
-                    <span style={{ fontSize: 12, color: "#fde68a", fontWeight: 700 }}>
-                      ${b.payoutPerClickUsdc.toFixed(4)} / verified click
+                  {/* Progress bar */}
+                  <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
+                    <div
+                      style={{
+                        width: `${b.progressPct}%`,
+                        height: "100%",
+                        background: "linear-gradient(90deg, #34d399, #60a5fa)",
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <span style={{ fontSize: 11.5, color: "#b4a5dc", display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                      <ShieldCheck className="w-3.5 h-3.5" style={{ color: "#34d399" }} />
+                      Bot Shield: {b.blockedBotClicks} bots blocked · {b.duplicateClicks} dupes filtered · {b.participantsCount} link(s) active
                     </span>
-                    <span style={{ fontSize: 11.2, color: "#a594d4" }}>
-                      {b.verifiedClicks.toLocaleString()} / {b.targetClicks.toLocaleString()} clicks ({b.progressPct}%)
-                    </span>
+
+                    {b.status === "active" ? (
+                      role === "advertiser" ? (
+                        <span style={{ fontSize: 11.5, color: "#93c5fd" }}>
+                          Join from Creator or Publisher Studio to claim tracking links
+                        </span>
+                      ) : (
+                        <SaasButton
+                          variant="primary"
+                          size="sm"
+                          accentBg={accent}
+                          accentColor="#0b0522"
+                          disabled={busy === `join:${b.id}`}
+                          onClick={() => void handleJoinBounty(b)}
+                        >
+                          <Link2 className="w-3.5 h-3.5" />
+                          {!supportsTeamSplit
+                            ? "Claim Solo Link"
+                            : useTeamSplit
+                              ? "Claim Team Split Link"
+                              : "Claim Tracking Link & Earn"}
+                        </SaasButton>
+                      )
+                    ) : null}
                   </div>
                 </div>
-
-                {/* Progress bar */}
-                <div style={{ height: 6, borderRadius: 999, background: "rgba(255,255,255,0.08)", overflow: "hidden" }}>
-                  <div
-                    style={{
-                      width: `${b.progressPct}%`,
-                      height: "100%",
-                      background: "linear-gradient(90deg, #34d399, #60a5fa)",
-                    }}
-                  />
-                </div>
-
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <span style={{ fontSize: 11.5, color: "#b4a5dc", display: "inline-flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                    <ShieldCheck className="w-3.5 h-3.5" style={{ color: "#34d399" }} />
-                    Bot Shield: {b.blockedBotClicks} bots blocked · {b.duplicateClicks} dupes filtered · {b.participantsCount} link(s) active
-                  </span>
-
-                  {b.status === "active" ? (
-                    <SaasButton
-                      variant="primary"
-                      size="sm"
-                      accentBg={accent}
-                      accentColor="#0b0522"
-                      disabled={busy === `join:${b.id}`}
-                      onClick={() => void handleJoinBounty(b)}
-                    >
-                      <Link2 className="w-3.5 h-3.5" />
-                      {enableTeamSplit && partnerHandle.trim() ? "Claim Team Split Link" : "Claim Tracking Link & Earn"}
-                    </SaasButton>
-                  ) : null}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </SaasCard>

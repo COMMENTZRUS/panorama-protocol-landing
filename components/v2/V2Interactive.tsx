@@ -255,12 +255,16 @@ export function LiveProtocolMetricsBar() {
   const [live, setLive] = useState<{
     placementsActive: number;
     campaignsActive: number;
+    eventsTotal: number;
+    proofsVerified: number;
     cluster: string;
     storage: string;
     ready: boolean;
   }>({
     placementsActive: 0,
     campaignsActive: 0,
+    eventsTotal: 0,
+    proofsVerified: 0,
     cluster: "mainnet-beta",
     storage: "postgres",
     ready: false,
@@ -281,6 +285,8 @@ export function LiveProtocolMetricsBar() {
         setLive({
           placementsActive: Number(totals.placementsActive ?? 0),
           campaignsActive: Number(totals.campaignsActive ?? 0),
+          eventsTotal: Number(totals.eventsTotal ?? totals.impressions ?? totals.events ?? 0),
+          proofsVerified: Number(totals.proofsVerified ?? 0),
           cluster: String(healthJson?.solanaCluster || healthJson?.cluster || "mainnet-beta"),
           storage: String(healthJson?.storage || "postgres"),
           ready: true,
@@ -317,13 +323,23 @@ export function LiveProtocolMetricsBar() {
       </div>
 
       <div>
-        <div className="v2-eyebrow">📈 Ecosystem Reach</div>
+        <div className="v2-eyebrow">📈 Verified Telemetry</div>
         <div style={{ fontSize: 22, fontWeight: 800, marginTop: 6, color: "#ffffff" }}>
-          1.8M <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>impressions</span>
+          {live.ready && live.eventsTotal > 0 ? (
+            <>
+              {live.eventsTotal.toLocaleString()}{" "}
+              <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>verified events</span>
+            </>
+          ) : (
+            <>
+              Live Proofs{" "}
+              <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>RISC Zero PoI</span>
+            </>
+          )}
         </div>
         <div className="v2-mono" style={{ fontSize: 11.5, color: "var(--v2-text-dim)", marginTop: 3 }}>
           {live.ready && live.placementsActive > 0
-            ? `${live.placementsActive} active slots · ${live.campaignsActive} live campaigns · RISC Zero PoI`
+            ? `${live.placementsActive} active slots · ${live.campaignsActive} live campaigns · ${live.proofsVerified.toLocaleString()} proofs`
             : "TopNews · Streamy · RateMyVideo · CommentProtocol"}
         </div>
       </div>

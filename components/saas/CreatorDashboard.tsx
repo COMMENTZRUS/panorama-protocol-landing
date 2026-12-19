@@ -97,12 +97,23 @@ function statusMeta(status: string): { bg: string; color: string; label: string;
 
 function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
+  const ownerHeaders = useMemo(
+    () => (ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon" ? { "x-panorama-owner-key": ctx.ownerKey } : undefined),
+    [ctx.isAuthenticated, ctx.ownerKey]
+  );
   const [tab, setTab] = useState<"rfv" | "bounties" | "studio" | "submissions" | "profile" | "agents">("rfv");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const requested = new URLSearchParams(window.location.search).get("tab");
-    if (requested === "bounties" || requested === "rfv" || requested === "studio" || requested === "submissions" || requested === "agents") {
+    if (
+      requested === "bounties" ||
+      requested === "rfv" ||
+      requested === "studio" ||
+      requested === "submissions" ||
+      requested === "profile" ||
+      requested === "agents"
+    ) {
       setTab(requested);
     }
   }, []);
@@ -176,13 +187,17 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     setError(null);
     const hasOwner = ctx.isAuthenticated && Boolean(ctx.ownerKey && ctx.ownerKey !== "anon");
 
+    const creatorSubParams = new URLSearchParams({ creatorKey: ctx.ownerKey });
+    if (ctx.solanaWallet) creatorSubParams.set("wallet", ctx.solanaWallet);
+    if (ctx.email && ctx.email.trim()) creatorSubParams.set("email", ctx.email.trim().toLowerCase());
+
     const [rfvRes, subRes, profRes] = await Promise.allSettled([
       saasFetchJson<{ data?: RfvRequestItem[] }>(`${apiUrl}/v1/rfv/requests`, {
         fallbackError: "Failed to load brand video requests",
       }),
       hasOwner
         ? saasFetchJson<{ data?: RfvSubmissionItem[] }>(
-            `${apiUrl}/v1/rfv/submissions?creatorKey=${encodeURIComponent(ctx.ownerKey)}`,
+            `${apiUrl}/v1/rfv/submissions?${creatorSubParams.toString()}`,
             { fallbackError: "Failed to load your video submissions" }
           )
         : Promise.resolve(null),
@@ -1212,6 +1227,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           role="creator"
           ctx={ctx}
           apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
           accent="#f472b6"
         />
       ) : null}

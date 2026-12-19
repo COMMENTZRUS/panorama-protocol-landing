@@ -31,7 +31,7 @@ const PANORAMA_OWNERSHIP = [
   "100% permissionless ad decisioning (GET /v1/display/ads & /v1/agent-ads/decision) issuing short-lived, server-signed single-use decisionTokens.",
   "Browser-edge viewability enforcement (>=45% visible for 750ms on display, playback quartiles on video, and SHA-256 citation commitments for AI chat responses).",
   "RISC Zero zkVM Proof of Impression (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1 & AGENT_CITATION_V1) proving real human exposure without ever storing who watched it.",
-  "Sub-second Solana settlement & O(1) Split Vaults routing 96.5%–97.5% directly to publishers, creators, and Data Union contributors.",
+  "Sub-second Solana settlement & O(1) Split Vaults routing 96.5% directly to publishers, creators, and Data Union contributors (3.5% protocol fee).",
 ];
 
 export function FtdpExplainer() {
@@ -78,8 +78,8 @@ export function FtdpExplainer() {
             encrypted safe and only exposes anonymous, opt-in trend signals when a user turns a switch ON.{" "}
             <strong style={{ color: "#c4b5fd" }}>Panorama Protocol</strong> runs on top as the verifiable ad network—matching
             campaigns to those anonymous signals, proving real screen visibility through Zero-Knowledge math, and
-            instantly splitting <strong style={{ color: "#fde68a" }}>97.5%</strong> of ad spend across viewers,
-            publishers, and creators on Solana.
+            instantly splitting <strong style={{ color: "#fde68a" }}>96.5%</strong> of ad spend across viewers,
+            publishers, and creators on Solana (with only a 3.5% protocol fee).
           </p>
         </section>
 
@@ -458,8 +458,8 @@ export function FtdpExplainer() {
 
               <div style={{ padding: "22px 18px", display: "grid", gap: 16 }}>
                 <div style={{ textAlign: "center", fontSize: 14, fontWeight: 700, color: "#f5efe2" }}>
-                  🏢 💵 Advertiser Pays ➜ Only <strong style={{ color: "#fde68a" }}>2.5% Fee</strong> ➜{" "}
-                  <strong style={{ color: "#6ee7b7" }}>97.5% Auto-Splits!</strong>
+                  🏢 💵 Advertiser Pays ➜ Only <strong style={{ color: "#fde68a" }}>3.5% Fee</strong> ➜{" "}
+                  <strong style={{ color: "#6ee7b7" }}>96.5% Auto-Splits!</strong>
                 </div>
 
                 <div
@@ -687,7 +687,7 @@ export function FtdpExplainer() {
               },
               {
                 title: "📰 For Publishers & Creators",
-                body: "Keep 95%–97.5% of ad spend with zero third-party cookie bloat, custom W×H placements, and automatic O(1) Solana splits across co-ops, video remixers, and curators.",
+                body: "Keep 96.5% of ad spend (3.5% protocol fee) with zero third-party cookie bloat, custom W×H placements, and automatic O(1) Solana splits across co-ops, video remixers, and curators.",
                 accent: "#34d399",
               },
               {

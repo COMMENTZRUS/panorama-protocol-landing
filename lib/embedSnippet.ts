@@ -76,6 +76,23 @@ function escapeJsString(value: string): string {
     .replace(/</g, "\\u003c");
 }
 
+function escapeHtmlAttr(value: string): string {
+  return String(value || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/[\r\n]/g, "");
+}
+
+function escapeHtmlComment(value: string): string {
+  return String(value || "")
+    .replace(/--!?>/g, "- - >")
+    .replace(/<!--/g, "< ! - -")
+    .replace(/[\r\n]/g, " ")
+    .trim();
+}
+
 /**
  * Build the 1-line Panorama Verified Ad Space HTML embed snippet.
  * Shared across SaaS Publisher Dashboard and marketing/self-serve embed builders.
@@ -90,13 +107,14 @@ export function buildEmbedSnippet(options: EmbedSnippetOptions): string {
   const safeFilmReel = normalizeFilmReelStyle(options.filmReel, "none");
   const safeApiUrl = escapeJsString(options.apiUrl);
   const safeAssetOrigin = escapeJsString(options.assetOrigin || DEFAULT_EMBED_ASSET_ORIGIN);
-  const safeLoaderUrl = options.loaderUrl || DEFAULT_EMBED_LOADER_URL;
+  const safeLoaderUrl = escapeHtmlAttr(options.loaderUrl || DEFAULT_EMBED_LOADER_URL);
   const reelSuffix = safeFilmReel === "none" ? "" : ` · ${safeFilmReel} reel`;
-  const comment =
+  const rawComment =
     options.commentLabel ||
     (includeDimensions
       ? `Panorama Verified Ad Space (${safeW}x${safeH}${reelSuffix})`
       : `Panorama Protocol Verified Ad Slot (${safePub}${reelSuffix})`);
+  const comment = escapeHtmlComment(rawComment);
 
   const configLines = [
     `    apiUrl: "${safeApiUrl}",`,

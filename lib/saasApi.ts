@@ -15,6 +15,8 @@ export interface PlacementAnalyticsRow {
   width?: number;
   height?: number;
   filmReel?: FilmReelStyle;
+  ftdpEnabled?: boolean;
+  ftdpUnionId?: string | null;
   floorOverride?: number;
   effectiveCpm?: number;
   estimatedRevenueUsd?: number;
@@ -204,8 +206,27 @@ export interface SaasFetchOptions extends Omit<RequestInit, "body"> {
   fallbackError?: string;
 }
 
+export type SaasAuthTokenProvider = () => Promise<string | null | undefined> | string | null | undefined;
+
+let saasAuthTokenProvider: SaasAuthTokenProvider | null = null;
+
+export function setSaasAuthTokenProvider(provider: SaasAuthTokenProvider | null): void {
+  saasAuthTokenProvider = provider;
+}
+
+export async function getSaasAuthToken(): Promise<string | null> {
+  if (!saasAuthTokenProvider) return null;
+  try {
+    const token = await saasAuthTokenProvider();
+    return typeof token === "string" && token.trim() ? token.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Shared JSON fetch wrapper for SaaS endpoints with consistent no-store caching and error extraction.
+ * Shared JSON fetch wrapper for SaaS endpoints with consistent no-store caching,
+ * automatic Privy Bearer JWT forwarding when authenticated, and error extraction.
  */
 export async function saasFetchJson<T = unknown>(url: string, options: SaasFetchOptions = {}): Promise<T> {
   const { body, fallbackError, headers, cache = "no-store", ...rest } = options;
@@ -213,6 +234,12 @@ export async function saasFetchJson<T = unknown>(url: string, options: SaasFetch
   const resolvedHeaders = new Headers(headers);
   if (hasBody && !resolvedHeaders.has("Content-Type")) {
     resolvedHeaders.set("Content-Type", "application/json");
+  }
+  if (!resolvedHeaders.has("Authorization")) {
+    const authToken = await getSaasAuthToken();
+    if (authToken) {
+      resolvedHeaders.set("Authorization", `Bearer ${authToken}`);
+    }
   }
 
   const res = await fetch(url, {

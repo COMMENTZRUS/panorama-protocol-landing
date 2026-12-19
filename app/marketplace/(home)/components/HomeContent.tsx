@@ -199,7 +199,7 @@ export default function HomeContent() {
         setLiveTotals({
           campaignsActive: Number(t.campaignsActive ?? 0),
           placementsActive: Number(t.placementsActive ?? 0),
-          impressions: Number(t.impressions ?? t.events ?? 0),
+          impressions: Number(t.eventsTotal ?? t.impressions ?? t.events ?? 0),
           proofsVerified: Number(t.proofsVerified ?? 0),
         });
       }

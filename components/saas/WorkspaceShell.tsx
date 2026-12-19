@@ -9,7 +9,7 @@ import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
 import { SaasRoleIcon } from "@/components/saas/saasUi";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
-import { useClipboardCopy } from "@/lib/saasApi";
+import { setSaasAuthTokenProvider, useClipboardCopy } from "@/lib/saasApi";
 import {
   SAAS_ROLES,
   SAAS_ROLE_MAP,
@@ -38,25 +38,38 @@ interface WorkspaceShellProps {
   children: (ctx: WorkspaceUserContext) => React.ReactNode;
 }
 
-function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceShellProps) {
+interface WorkspaceBodyProps extends WorkspaceShellProps {
+  authenticated: boolean;
+  authConfigured: boolean;
+  displayLabel: string;
+  email: string;
+  solanaWallet: string;
+  ownerKey: string;
+  openLogin: () => void;
+  onLogout?: () => void;
+}
+
+function WorkspaceBody({
+  role,
+  title,
+  subtitle,
+  authenticated,
+  authConfigured,
+  displayLabel,
+  email,
+  solanaWallet,
+  ownerKey,
+  openLogin,
+  onLogout,
+  children,
+}: WorkspaceBodyProps) {
   const router = useRouter();
-  const { ready, authenticated, user, login, logout } = usePrivy();
   const { isCopied, copy } = useClipboardCopy();
   const roleMeta = SAAS_ROLE_MAP[role];
 
   useEffect(() => {
     saveSaasRole(role);
   }, [role]);
-
-  const solanaWallet = getPrivySolanaAddress(user);
-  const displayLabel = getPrivyDisplayLabel(user);
-  const ownerKey = getPrivyOwnerKey(user);
-  const email = user?.email?.address || "";
-
-  const openLogin = useCallback(() => {
-    saveSaasRole(role);
-    login();
-  }, [role, login]);
 
   const ctx = useMemo<WorkspaceUserContext>(
     () => ({
@@ -69,23 +82,6 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
     }),
     [authenticated, openLogin, displayLabel, email, solanaWallet, ownerKey]
   );
-
-  if (!ready) {
-    return (
-      <div
-        style={{
-          border: "1px solid #4f3b84",
-          borderRadius: 14,
-          background: "rgba(35, 18, 83, 0.85)",
-          padding: 28,
-          textAlign: "center",
-          color: "#d8ccec",
-        }}
-      >
-        Loading your {roleMeta.label} workspace…
-      </div>
-    );
-  }
 
   return (
     <div style={{ display: "grid", gap: 20 }}>
@@ -206,10 +202,7 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
 
               <button
                 type="button"
-                onClick={() => {
-                  clearSaasSessionUi();
-                  void logout().catch(() => {});
-                }}
+                onClick={onLogout}
                 style={{
                   borderRadius: 9,
                   border: "1px solid #6d58a8",
@@ -228,7 +221,7 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
                 Log out
               </button>
             </>
-          ) : (
+          ) : authConfigured ? (
             <button
               type="button"
               onClick={openLogin}
@@ -249,7 +242,7 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
               <Sparkles className="w-3.5 h-3.5" />
               Sign in with Privy →
             </button>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -269,42 +262,51 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
             color: "#e9e2fb",
           }}
         >
-          <span>
-            Exploring live Panorama network data as a guest. Sign in with your email or Solana wallet to save ad spaces,
-            place bids, or submit videos.
-          </span>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button
-              type="button"
-              onClick={openLogin}
-              style={{
-                borderRadius: 8,
-                border: "none",
-                padding: "6px 12px",
-                background: roleMeta.accent,
-                color: "#120829",
-                fontWeight: 800,
-                fontSize: 12.5,
-                cursor: "pointer",
-              }}
-            >
-              Sign in / Create Account
-            </button>
-            <Link
-              href="/saas/signup"
-              style={{
-                borderRadius: 8,
-                border: "1px solid #6d58a8",
-                padding: "6px 11px",
-                color: "#f4ecd8",
-                textDecoration: "none",
-                fontSize: 12.5,
-                fontWeight: 600,
-              }}
-            >
-              All 3 Roles
-            </Link>
-          </div>
+          {authConfigured ? (
+            <>
+              <span>
+                Exploring live Panorama network data as a guest. Sign in with your email or Solana wallet to save ad spaces,
+                place bids, or submit videos.
+              </span>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={openLogin}
+                  style={{
+                    borderRadius: 8,
+                    border: "none",
+                    padding: "6px 12px",
+                    background: roleMeta.accent,
+                    color: "#120829",
+                    fontWeight: 800,
+                    fontSize: 12.5,
+                    cursor: "pointer",
+                  }}
+                >
+                  Sign in / Create Account
+                </button>
+                <Link
+                  href="/saas/signup"
+                  style={{
+                    borderRadius: 8,
+                    border: "1px solid #6d58a8",
+                    padding: "6px 11px",
+                    color: "#f4ecd8",
+                    textDecoration: "none",
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                  }}
+                >
+                  All 3 Roles
+                </Link>
+              </div>
+            </>
+          ) : (
+            <span>
+              Read-only guest preview active. Set <code>NEXT_PUBLIC_PRIVY_APP_ID</code> in this environment to enable
+              Publisher, Advertiser, and UGC Creator sign-in.
+            </span>
+          )}
         </div>
       ) : null}
 
@@ -312,6 +314,90 @@ function AuthenticatedWorkspace({ role, title, subtitle, children }: WorkspaceSh
         {children(ctx)}
       </React.Fragment>
     </div>
+  );
+}
+
+function AuthenticatedWorkspace(props: WorkspaceShellProps) {
+  const { ready, authenticated, user, login, logout, getAccessToken } = usePrivy();
+  const roleMeta = SAAS_ROLE_MAP[props.role];
+
+  useEffect(() => {
+    if (authenticated) {
+      setSaasAuthTokenProvider(() => getAccessToken());
+    } else {
+      setSaasAuthTokenProvider(null);
+    }
+    return () => {
+      setSaasAuthTokenProvider(null);
+    };
+  }, [authenticated, getAccessToken]);
+
+  const solanaWallet = getPrivySolanaAddress(user);
+  const displayLabel = getPrivyDisplayLabel(user);
+  const ownerKey = getPrivyOwnerKey(user);
+  const email = user?.email?.address || "";
+
+  const openLogin = useCallback(() => {
+    saveSaasRole(props.role);
+    login();
+  }, [props.role, login]);
+
+  const handleLogout = useCallback(() => {
+    setSaasAuthTokenProvider(null);
+    clearSaasSessionUi();
+    void logout().catch(() => {});
+  }, [logout]);
+
+  if (!ready) {
+    return (
+      <div
+        style={{
+          border: "1px solid #4f3b84",
+          borderRadius: 14,
+          background: "rgba(35, 18, 83, 0.85)",
+          padding: 28,
+          textAlign: "center",
+          color: "#d8ccec",
+        }}
+      >
+        Loading your {roleMeta.label} workspace…
+      </div>
+    );
+  }
+
+  return (
+    <WorkspaceBody
+      {...props}
+      authenticated={authenticated}
+      authConfigured
+      displayLabel={displayLabel}
+      email={email}
+      solanaWallet={solanaWallet}
+      ownerKey={ownerKey}
+      openLogin={openLogin}
+      onLogout={handleLogout}
+    />
+  );
+}
+
+function GuestPreviewWorkspace(props: WorkspaceShellProps) {
+  useEffect(() => {
+    setSaasAuthTokenProvider(null);
+  }, []);
+
+  const noopLogin = useCallback(() => {}, []);
+
+  return (
+    <WorkspaceBody
+      {...props}
+      authenticated={false}
+      authConfigured={false}
+      displayLabel="Guest"
+      email=""
+      solanaWallet=""
+      ownerKey="anon"
+      openLogin={noopLogin}
+    />
   );
 }
 
@@ -325,16 +411,7 @@ export function WorkspaceShell(props: WorkspaceShellProps) {
         {privyConfigured ? (
           <AuthenticatedWorkspace {...props} />
         ) : (
-          <div
-            className="v2-card"
-            style={{
-              padding: 20,
-              color: "#d8ccec",
-            }}
-          >
-            Privy authentication is not configured for this environment. Set{" "}
-            <code>NEXT_PUBLIC_PRIVY_APP_ID</code> to enable Publisher, Advertiser, and UGC Creator sign-in.
-          </div>
+          <GuestPreviewWorkspace {...props} />
         )}
       </main>
       <Footer />

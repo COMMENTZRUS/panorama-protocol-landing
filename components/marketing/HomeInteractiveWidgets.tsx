@@ -6,7 +6,8 @@ import { Calculator, Check, Copy, Mail } from "lucide-react";
 import { PanoramaAdProvider, PanoramaDisplayAd } from "@/components/ad-network";
 import type { ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
-import { getApiBaseUrl, sanitizeExternalUrl } from "@/lib/security";
+import { resolveSaasApiUrl } from "@/lib/saasRoles";
+import { sanitizeExternalUrl } from "@/lib/security";
 
 function formatUsd(n: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -18,7 +19,7 @@ function formatUsd(n: number): string {
 
 /** Compact live Proof of Impression banner right on the homepage. */
 export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}) {
-  const apiUrl = useMemo(() => getApiBaseUrl(), []);
+  const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
   const [correlationId, setCorrelationId] = useState("");
   useEffect(() => {
     setCorrelationId(

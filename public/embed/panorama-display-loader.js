@@ -493,10 +493,13 @@
               },
               body: JSON.stringify(bodyObj),
             }).then(function (resp) {
-              // Automatic FTDP Data Union zero-PII signal emission (strictly gated on FTDP consent)
+              // Automatic FTDP Data Union zero-PII signal emission (strictly gated on verified impression & consent)
               var ftdpAllowed =
+                Boolean(resp && resp.ok) &&
                 consent &&
+                cfg.consentGranted !== false &&
                 cfg.ftdpEnabled !== false &&
+                !(d.placement && d.placement.ftdpEnabled === false) &&
                 (typeof window === "undefined" || window.__FTDP_CONSENT__ !== false);
               if (ftdpAllowed) {
                 var unionId = String(
@@ -514,6 +517,7 @@
                   fetch(api + "/v1/x402/data-unions/" + encodeURIComponent(unionId) + "/signals", {
                     method: "POST",
                     keepalive: true,
+                    referrerPolicy: "no-referrer",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
                       publisherId: cfg.publisherId,
