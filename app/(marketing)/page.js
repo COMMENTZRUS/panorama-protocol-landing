@@ -18,7 +18,6 @@ import {
 import {
   HeroCodePreview,
   InteractiveProofPipeline,
-  InteractiveSplitterExplorer,
   LiveProtocolMetricsBar,
 } from "@/components/v2/V2Interactive";
 import { PilotRequestCard } from "@/components/marketing/HomeInteractiveWidgets";
@@ -454,24 +453,6 @@ export default function HomePage() {
             </p>
           </div>
           <InteractiveProofPipeline />
-        </div>
-      </section>
-
-      {/* INTERACTIVE 7-ARCHETYPE SOLANA SPLITTER */}
-      <section style={{ paddingTop: 72, paddingBottom: 24 }}>
-        <div className="v2-container">
-          <div style={{ maxWidth: 720, marginBottom: 26 }}>
-            <div className="v2-eyebrow">💸 Programmable On-Chain Settlement</div>
-            <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
-              7 Battle-Tested Solana Revenue Split Engines
-            </h2>
-            <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
-              Most protocols stop at basic payouts. Panorama&apos;s audited{" "}
-              <code className="v2-mono" style={{ color: "#6ee7b7" }}>panorama-splitter</code> Anchor program settles
-              complex multi-party revenue graphs in constant O(1) compute.
-            </p>
-          </div>
-          <InteractiveSplitterExplorer />
         </div>
       </section>
 
