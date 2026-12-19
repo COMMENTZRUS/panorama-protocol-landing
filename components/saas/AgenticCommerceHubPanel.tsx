@@ -37,6 +37,7 @@ interface A2aQuote {
 interface A2aRfp {
   id: string;
   ownerKey: string;
+  isOwner?: boolean;
   advertiserName: string;
   title: string;
   category: string;
@@ -119,24 +120,82 @@ export function AgenticCommerceHubPanel({
   const [twinNiche, setTwinNiche] = useState("crypto solana defi");
   const [twinMinBounty, setTwinMinBounty] = useState("25");
 
+  // Per-RFP quote price & selected quotes for clearing
+  const [quotePriceByRfp, setQuotePriceByRfp] = useState<Record<string, string>>({});
+  const [selectedQuotesByRfp, setSelectedQuotesByRfp] = useState<Record<string, string[]>>({});
+
+  const emailOwnerKey = ctx.email ? `email:${ctx.email.trim().toLowerCase()}` : "";
+  const isRfpOwnedByCaller = useCallback(
+    (rfp: A2aRfp): boolean =>
+      Boolean(
+        rfp.isOwner ||
+          (ctx.isAuthenticated &&
+            rfp.ownerKey &&
+            (rfp.ownerKey === ctx.ownerKey ||
+              (ctx.solanaWallet && rfp.ownerKey === ctx.solanaWallet) ||
+              (emailOwnerKey && rfp.ownerKey === emailOwnerKey)))
+      ),
+    [ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, emailOwnerKey]
+  );
+
+  const defaultQuotePriceFor = useCallback(
+    (rfp: A2aRfp): number => {
+      const cap = role === "publisher" ? 250 : 150;
+      const budget = Number(rfp.budgetUsdc) || 50;
+      return Math.max(0.01, Math.min(cap, budget));
+    },
+    [role]
+  );
+
   const loadAll = useCallback(async () => {
     if (!ctx.isAuthenticated) return;
-    try {
-      const qs = buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email);
-      const [rfpRes, duRes, cpaRes, twinRes] = await Promise.all([
-        saasFetchJson<{ data?: A2aRfp[] }>(`${apiUrl}/v1/a2a/rfps`, { headers: ownerHeaders }).catch(() => ({ data: [] })),
-        saasFetchJson<{ data?: DataUnionFeed[] }>(`${apiUrl}/v1/x402/data-unions`, { headers: ownerHeaders }).catch(() => ({ data: [] })),
-        saasFetchJson<{ data?: CpaCampaign[] }>(`${apiUrl}/v1/cpa/campaigns${qs}`, { headers: ownerHeaders }).catch(() => ({ data: [] })),
-        role === "creator"
-          ? saasFetchJson<{ data?: CreatorTwinProposal[] }>(`${apiUrl}/v1/creator/agent-twin/proposals${qs}`, { headers: ownerHeaders }).catch(() => ({ data: [] }))
-          : Promise.resolve({ data: [] }),
-      ]);
-      setRfps(Array.isArray(rfpRes?.data) ? rfpRes.data : []);
-      setUnions(Array.isArray(duRes?.data) ? duRes.data : []);
-      setCpaCampaigns(Array.isArray(cpaRes?.data) ? cpaRes.data : []);
-      setTwins(Array.isArray(twinRes?.data) ? twinRes.data : []);
-    } catch {
-      // ignore non-fatal initial load error
+    setError(null);
+    const qs = buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email);
+    const [rfpRes, duRes, cpaRes, twinRes] = await Promise.allSettled([
+      saasFetchJson<{ data?: A2aRfp[] }>(`${apiUrl}/v1/a2a/rfps`, {
+        headers: ownerHeaders,
+        fallbackError: "Could not load A2A Deal Room RFPs",
+      }),
+      saasFetchJson<{ data?: DataUnionFeed[] }>(`${apiUrl}/v1/x402/data-unions`, {
+        headers: ownerHeaders,
+        fallbackError: "Could not load x402 Data Unions",
+      }),
+      saasFetchJson<{ data?: CpaCampaign[] }>(`${apiUrl}/v1/cpa/campaigns${qs}`, {
+        headers: ownerHeaders,
+        fallbackError: "Could not load CPA campaigns",
+      }),
+      role === "creator"
+        ? saasFetchJson<{ data?: CreatorTwinProposal[] }>(`${apiUrl}/v1/creator/agent-twin/proposals${qs}`, {
+            headers: ownerHeaders,
+            fallbackError: "Could not load Creator Twin proposals",
+          })
+        : Promise.resolve({ data: [] as CreatorTwinProposal[] }),
+    ]);
+
+    const errors: string[] = [];
+    if (rfpRes.status === "fulfilled") {
+      setRfps(Array.isArray(rfpRes.value?.data) ? rfpRes.value.data : []);
+    } else {
+      errors.push(getErrorMessage(rfpRes.reason, "Could not load A2A Deal Room RFPs"));
+    }
+    if (duRes.status === "fulfilled") {
+      setUnions(Array.isArray(duRes.value?.data) ? duRes.value.data : []);
+    } else {
+      errors.push(getErrorMessage(duRes.reason, "Could not load x402 Data Unions"));
+    }
+    if (cpaRes.status === "fulfilled") {
+      setCpaCampaigns(Array.isArray(cpaRes.value?.data) ? cpaRes.value.data : []);
+    } else {
+      errors.push(getErrorMessage(cpaRes.reason, "Could not load CPA campaigns"));
+    }
+    if (twinRes.status === "fulfilled") {
+      setTwins(Array.isArray(twinRes.value?.data) ? twinRes.value.data : []);
+    } else if (role === "creator") {
+      errors.push(getErrorMessage(twinRes.reason, "Could not load Creator Twin proposals"));
+    }
+
+    if (errors.length > 0) {
+      setError(errors[0]);
     }
   }, [apiUrl, ctx.email, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ownerHeaders, role]);
 
@@ -173,26 +232,35 @@ export function AgenticCommerceHubPanel({
     }
   };
 
-  const handleSubmitQuote = async (rfpId: string) => {
-    setBusy(`quote:${rfpId}`);
+  const handleSubmitQuote = async (rfp: A2aRfp) => {
+    const rawPrice = quotePriceByRfp[rfp.id];
+    const parsedPrice =
+      rawPrice !== undefined && rawPrice.trim() !== ""
+        ? Number(rawPrice)
+        : defaultQuotePriceFor(rfp);
+    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
+      setError("Quote price must be greater than $0 USDC.");
+      return;
+    }
+    setBusy(`quote:${rfp.id}`);
     setError(null);
     setNotice(null);
     try {
       const qs = buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email);
-      await saasFetchJson(`${apiUrl}/v1/a2a/rfps/${encodeURIComponent(rfpId)}/quotes${qs}`, {
+      await saasFetchJson(`${apiUrl}/v1/a2a/rfps/${encodeURIComponent(rfp.id)}/quotes${qs}`, {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(ownerHeaders || {}) },
         body: JSON.stringify({
           ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
           role: role === "creator" ? "creator" : "publisher",
           agentName: `${role === "creator" ? "Creator" : "Publisher"} Autonomous Agent`,
-          priceUsdc: role === "creator" ? 150 : 250,
+          priceUsdc: parsedPrice,
           floorCpmUsd: role === "publisher" ? 2.5 : undefined,
-          guaranteedImpressions: role === "publisher" ? 100000 : 0,
-          videoDeliverables: role === "creator" ? 2 : 0,
+          guaranteedImpressions: role === "publisher" ? rfp.targetImpressions || 100000 : 0,
+          videoDeliverables: role === "creator" ? rfp.ugcVideosNeeded || 2 : 0,
         }),
       });
-      setNotice("Quote submitted to A2A Deal Room.");
+      setNotice(`Quote ($${parsedPrice} USDC) submitted to A2A Deal Room.`);
       await loadAll();
     } catch (err) {
       setError(getErrorMessage(err, "Could not submit quote"));
@@ -201,8 +269,30 @@ export function AgenticCommerceHubPanel({
     }
   };
 
+  const toggleQuoteSelection = (rfp: A2aRfp, quoteId: string) => {
+    setSelectedQuotesByRfp((prev) => {
+      const current = prev[rfp.id] ?? (rfp.quotes[0] ? [rfp.quotes[0].id] : []);
+      const exists = current.includes(quoteId);
+      return {
+        ...prev,
+        [rfp.id]: exists ? current.filter((id) => id !== quoteId) : [...current, quoteId],
+      };
+    });
+  };
+
   const handleClearRfp = async (rfp: A2aRfp) => {
-    if (!rfp.quotes.length) return;
+    if (!isRfpOwnedByCaller(rfp)) {
+      setError("Only the RFP owner can clear this A2A bundle.");
+      return;
+    }
+    const validQuoteIds = new Set(rfp.quotes.map((q) => q.id));
+    const selectedIds = (selectedQuotesByRfp[rfp.id] ?? (rfp.quotes[0] ? [rfp.quotes[0].id] : [])).filter((id) =>
+      validQuoteIds.has(id)
+    );
+    if (selectedIds.length === 0) {
+      setError("Select at least one quote before clearing the bundle.");
+      return;
+    }
     setBusy(`clear:${rfp.id}`);
     setError(null);
     setNotice(null);
@@ -213,7 +303,7 @@ export function AgenticCommerceHubPanel({
         headers: { "Content-Type": "application/json", ...(ownerHeaders || {}) },
         body: JSON.stringify({
           ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
-          acceptedQuoteIds: [rfp.quotes[0].id],
+          acceptedQuoteIds: selectedIds,
         }),
       });
       setNotice("A2A bundle cleared atomically into a live campaign + Solana Split Vault!");
@@ -364,36 +454,116 @@ export function AgenticCommerceHubPanel({
               No A2A Deal Room RFPs yet. Advertisers post campaign intents here and Publisher/Creator agents quote programmatically via API or MCP.
             </div>
           ) : (
-            rfps.slice(0, 8).map((rfp) => (
-              <div key={rfp.id} style={{ ...SAAS_SUBCARD_STYLE, display: "grid", gap: 8 }}>
-                <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-                    <strong style={{ color: "#ffffff", fontSize: 13.5 }}>{rfp.title}</strong>
-                    <SaasStatusBadge tone={rfp.status === "cleared" ? "active" : "info"}>{rfp.status.toUpperCase()}</SaasStatusBadge>
-                  </div>
-                  <span style={{ fontSize: 12.5, color: "#6ee7b7", fontWeight: 700 }}>
-                    ${rfp.budgetUsdc} USDC · {rfp.targetImpressions.toLocaleString()} imps · {rfp.quotes.length} quote(s)
-                  </span>
-                </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                  {rfp.status === "open" && role !== "advertiser" ? (
-                    <SaasButton variant="secondary" size="sm" disabled={busy === `quote:${rfp.id}`} onClick={() => void handleSubmitQuote(rfp.id)}>
-                      Submit {role === "creator" ? "Creator" : "Publisher"} Agent Quote
-                    </SaasButton>
-                  ) : null}
-                  {rfp.status === "open" && role === "advertiser" && rfp.quotes.length > 0 ? (
-                    <SaasButton variant="primary" size="sm" accentBg={accent} accentColor="#0b0522" disabled={busy === `clear:${rfp.id}`} onClick={() => void handleClearRfp(rfp)}>
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Clear Bundle ({rfp.quotes[0].agentName} · ${rfp.quotes[0].priceUsdc})
-                    </SaasButton>
-                  ) : null}
-                  {rfp.clearedBundle ? (
-                    <span style={{ fontSize: 11.8, color: "#a7f3d0", fontFamily: "monospace" }}>
-                      Cleared → Campaign {rfp.clearedBundle.campaignId} · Split Vault {rfp.clearedBundle.splitPoolId}
+            rfps.slice(0, 8).map((rfp) => {
+              const isOwned = isRfpOwnedByCaller(rfp);
+              const quotePriceValue = quotePriceByRfp[rfp.id] ?? String(defaultQuotePriceFor(rfp));
+              const selectedIds = selectedQuotesByRfp[rfp.id] ?? (rfp.quotes[0] ? [rfp.quotes[0].id] : []);
+              const selectedQuotes = rfp.quotes.filter((q) => selectedIds.includes(q.id));
+              const selectedTotalUsdc = selectedQuotes.reduce((sum, q) => sum + Number(q.priceUsdc || 0), 0);
+              return (
+                <div key={rfp.id} style={{ ...SAAS_SUBCARD_STYLE, display: "grid", gap: 8 }}>
+                  <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                      <strong style={{ color: "#ffffff", fontSize: 13.5 }}>{rfp.title}</strong>
+                      <SaasStatusBadge tone={rfp.status === "cleared" ? "active" : "info"}>{rfp.status.toUpperCase()}</SaasStatusBadge>
+                    </div>
+                    <span style={{ fontSize: 12.5, color: "#6ee7b7", fontWeight: 700 }}>
+                      ${rfp.budgetUsdc} USDC · {rfp.targetImpressions.toLocaleString()} imps · {rfp.quotes.length} quote(s)
                     </span>
+                  </div>
+
+                  {rfp.quotes.length > 0 ? (
+                    <div style={{ display: "grid", gap: 6 }}>
+                      {rfp.quotes.map((q) => {
+                        const checked = selectedIds.includes(q.id);
+                        return (
+                          <label
+                            key={q.id}
+                            style={{
+                              display: "flex",
+                              flexWrap: "wrap",
+                              alignItems: "center",
+                              justifyContent: "space-between",
+                              gap: 8,
+                              padding: "6px 10px",
+                              borderRadius: 8,
+                              background: "rgba(9, 4, 24, 0.65)",
+                              border: checked && isOwned && rfp.status === "open"
+                                ? `1px solid ${accent}`
+                                : "1px solid rgba(255,255,255,0.08)",
+                              fontSize: 12,
+                              color: "#e2daf6",
+                              cursor: isOwned && rfp.status === "open" ? "pointer" : "default",
+                            }}
+                          >
+                            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+                              {isOwned && rfp.status === "open" && role === "advertiser" ? (
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleQuoteSelection(rfp, q.id)}
+                                  style={{ accentColor: accent }}
+                                />
+                              ) : null}
+                              <strong style={{ color: "#ffffff" }}>{q.agentName}</strong>
+                              <span style={{ color: "#a594d4" }}>({q.role})</span>
+                            </span>
+                            <span style={{ color: "#6ee7b7", fontWeight: 700 }}>
+                              ${Number(q.priceUsdc || 0).toFixed(2)} USDC · {q.status}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
                   ) : null}
+
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+                    {rfp.status === "open" && role !== "advertiser" ? (
+                      <>
+                        <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12, color: "#d8ccec" }}>
+                          <span>Quote (USDC)</span>
+                          <input
+                            type="number"
+                            min={0.01}
+                            max={rfp.budgetUsdc || undefined}
+                            step="0.01"
+                            value={quotePriceValue}
+                            onChange={(e) =>
+                              setQuotePriceByRfp((prev) => ({
+                                ...prev,
+                                [rfp.id]: e.target.value,
+                              }))
+                            }
+                            aria-label={`Quote price in USDC for ${rfp.title}`}
+                            style={{ ...SAAS_INPUT_STYLE, width: 105, padding: "5px 8px", fontSize: 12 }}
+                          />
+                        </label>
+                        <SaasButton variant="secondary" size="sm" disabled={busy === `quote:${rfp.id}`} onClick={() => void handleSubmitQuote(rfp)}>
+                          Submit {role === "creator" ? "Creator" : "Publisher"} Agent Quote
+                        </SaasButton>
+                      </>
+                    ) : null}
+                    {rfp.status === "open" && role === "advertiser" && isOwned && rfp.quotes.length > 0 ? (
+                      <SaasButton
+                        variant="primary"
+                        size="sm"
+                        accentBg={accent}
+                        accentColor="#0b0522"
+                        disabled={busy === `clear:${rfp.id}` || selectedQuotes.length === 0}
+                        onClick={() => void handleClearRfp(rfp)}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" /> Clear Bundle ({selectedQuotes.length} quote{selectedQuotes.length === 1 ? "" : "s"} · ${selectedTotalUsdc.toFixed(2)})
+                      </SaasButton>
+                    ) : null}
+                    {rfp.clearedBundle ? (
+                      <span style={{ fontSize: 11.8, color: "#a7f3d0", fontFamily: "monospace" }}>
+                        Cleared → Campaign {rfp.clearedBundle.campaignId} · Split Vault {rfp.clearedBundle.splitPoolId}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       ) : null}

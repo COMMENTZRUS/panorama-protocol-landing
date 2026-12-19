@@ -7,11 +7,42 @@ import { sanitizeNavHref } from "@/lib/security";
 interface SponsorAdDecision {
   adId?: string;
   creativeId?: string;
+  campaignId?: string;
+  decisionId?: string;
+  decisionToken?: string;
+  placementId?: string;
   title?: string;
   headline?: string;
   summary?: string;
+  description?: string;
   clickUrl?: string;
   disclosure?: string;
+}
+
+const FALLBACK_SPONSOR_AD: SponsorAdDecision = {
+  adId: "pan_demo_agent_slot",
+  creativeId: "pan_demo_agent_slot",
+  headline: "Panorama Protocol — Open-Source Verifiable Ad Network",
+  title: "Panorama Protocol — Open-Source Verifiable Ad Network",
+  description: "RISC Zero Proof of Impression + O(1) Solana USDC splits for web publishers and AI apps.",
+  summary: "RISC Zero Proof of Impression + O(1) Solana USDC splits for web publishers and AI apps.",
+  clickUrl: "https://panoramaprotocol.com/docs#agents",
+};
+
+export function parseAgentSponsorDecision(json: unknown): SponsorAdDecision {
+  const obj = json && typeof json === "object" ? (json as Record<string, unknown>) : null;
+  const dataObj = obj?.data && typeof obj.data === "object" ? (obj.data as Record<string, unknown>) : null;
+  const nestedAd = dataObj?.ad && typeof dataObj.ad === "object" ? (dataObj.ad as Record<string, unknown>) : null;
+  const topAd = obj?.ad && typeof obj.ad === "object" ? (obj.ad as Record<string, unknown>) : null;
+
+  const picked = (nestedAd ? { ...dataObj, ...nestedAd } : dataObj || topAd) as SponsorAdDecision | null;
+  if (!picked) return FALLBACK_SPONSOR_AD;
+  return {
+    ...picked,
+    creativeId: picked.creativeId || picked.adId,
+    headline: picked.headline || picked.title,
+    description: picked.description || picked.summary,
+  };
 }
 
 interface CitationProofReceipt {
@@ -60,24 +91,42 @@ export function PanoramaAgentSponsor({
           `${base}/v1/agent-ads/decision?surface=${encodeURIComponent(surface)}&topic=${encodeURIComponent(topic)}`
         );
         const json = res.ok ? await res.json() : null;
-        const picked: SponsorAdDecision = json?.ad || json?.data?.ad || {
-          adId: "pan_demo_agent_slot",
-          title: "Panorama Protocol — Open-Source Verifiable Ad Network",
-          summary: "RISC Zero Proof of Impression + O(1) Solana USDC splits for web publishers and AI apps.",
-          clickUrl: "https://panoramaprotocol.com/docs#agents",
-        };
+        const picked = parseAgentSponsorDecision(json);
         if (cancelled) return;
         setAd(picked);
 
         // Zero-PII browser-side SHA-256 commitment (never sends user prompt)
         const sessionNonce = `${Date.now().toString(16)}_${Math.random().toString(16).slice(2, 10)}`;
-        const adId = String(picked.adId || picked.creativeId || "pan_demo_agent_slot");
-        const commitment = await sha256BrowserHex(`${surface}|${topic}|${adId}|${sessionNonce}`);
+        const creativeId = String(picked.creativeId || picked.adId || "pan_demo_agent_slot");
+        const campaignId = picked.campaignId ? String(picked.campaignId) : undefined;
+        const decisionId = picked.decisionId ? String(picked.decisionId) : undefined;
+        const decisionToken = picked.decisionToken ? String(picked.decisionToken) : undefined;
+        const commitment = await sha256BrowserHex(`${surface}|${topic}|${creativeId}|${sessionNonce}`);
+
+        if (decisionToken && campaignId) {
+          void fetch(`${base}/v1/agent-ads/events`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              eventType: "impression",
+              surface,
+              creativeId,
+              campaignId,
+              decisionId,
+              decisionToken,
+            }),
+          }).catch(() => {});
+        }
+
         const proofResp = await fetch(`${base}/v1/agent-ads/citation-proof`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            adId,
+            adId: creativeId,
+            creativeId,
+            ...(campaignId ? { campaignId } : {}),
+            ...(decisionId ? { decisionId } : {}),
+            ...(decisionToken ? { decisionToken } : {}),
             surface,
             responseCommitment: commitment,
             sessionNonce,
@@ -103,9 +152,28 @@ export function PanoramaAgentSponsor({
     };
   }, [apiBase, surface, topic, variant]);
 
+  const handleSponsorClick = () => {
+    if (!ad?.decisionToken || !ad?.campaignId) return;
+    const base = apiBase.replace(/\/+$/, "");
+    void fetch(`${base}/v1/agent-ads/events`, {
+      method: "POST",
+      keepalive: true,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        eventType: "click",
+        surface,
+        creativeId: ad.creativeId || ad.adId,
+        campaignId: ad.campaignId,
+        decisionId: ad.decisionId,
+        decisionToken: ad.decisionToken,
+      }),
+    }).catch(() => {});
+  };
+
   const safeHref = sanitizeNavHref(ad?.clickUrl || "https://panoramaprotocol.com/docs#agents") || "/docs#agents";
   const isExternal = /^https?:\/\//i.test(safeHref);
-  const title = ad?.title || ad?.headline || "Panorama Verified Sponsor";
+  const title = ad?.headline || ad?.title || "Panorama Verified Sponsor";
+  const bodyCopy = ad?.description || ad?.summary || "";
 
   if (variant === "inline") {
     return (
@@ -130,6 +198,7 @@ export function PanoramaAgentSponsor({
           href={safeHref}
           target={isExternal ? "_blank" : undefined}
           rel={isExternal ? "noopener noreferrer" : undefined}
+          onClick={handleSponsorClick}
           style={{ color: "#ffffff", fontWeight: 700, textDecoration: "underline" }}
         >
           {title}
@@ -193,6 +262,7 @@ export function PanoramaAgentSponsor({
           href={safeHref}
           target={isExternal ? "_blank" : undefined}
           rel={isExternal ? "noopener noreferrer" : undefined}
+          onClick={handleSponsorClick}
           style={{
             color: "#ffffff",
             fontSize: 15.5,
@@ -206,8 +276,8 @@ export function PanoramaAgentSponsor({
           {title}
           {isExternal ? <ExternalLink className="w-3.5 h-3.5" style={{ color: "#a78bfa" }} /> : null}
         </a>
-        {ad?.summary ? (
-          <p style={{ margin: 0, fontSize: 13, color: "#cfc3ec", lineHeight: 1.5 }}>{ad.summary}</p>
+        {bodyCopy ? (
+          <p style={{ margin: 0, fontSize: 13, color: "#cfc3ec", lineHeight: 1.5 }}>{bodyCopy}</p>
         ) : null}
       </div>
 

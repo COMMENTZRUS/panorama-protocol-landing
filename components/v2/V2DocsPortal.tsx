@@ -181,8 +181,10 @@ const API_ENDPOINTS = [
   { method: "POST", path: "/v1/agents/:id/run", category: "Agents", auth: "Owner/JWT", desc: "Trigger an optimization run on verified RISC Zero telemetry (proposes in Co-Pilot or executes within guardrails in Autopilot)." },
   { method: "GET", path: "/v1/agents/:id/runs", category: "Agents", auth: "Owner/JWT", desc: "Inspect recent optimization runs, guardrail evaluations, and proposed/executed actions for an agent." },
   { method: "POST", path: "/v1/agents/runs/:runId/actions/:actionId/:verb", category: "Agents", auth: "Owner/JWT", desc: "Approve, reject, or rollback (1-click Undo) a proposed or executed agent optimization action." },
-  { method: "POST / DELETE", path: "/v1/agents/:id/keys", category: "Agents", auth: "Owner/JWT", desc: "Mint or revoke scoped pan_agt_... API keys for Hosted Remote MCP (/mcp) or local MCP clients." },
-  { method: "POST / DELETE", path: "/v1/agents/:id/webhooks", category: "Agents", auth: "Owner/JWT", desc: "Register or remove HMAC-SHA256 signed outbound agent webhooks." },
+  { method: "POST", path: "/v1/agents/:id/keys", category: "Agents", auth: "Owner/JWT", desc: "Mint scoped pan_agt_... API keys for Hosted Remote MCP (/mcp) or local MCP clients." },
+  { method: "DELETE", path: "/v1/agents/:id/keys/:keyId", category: "Agents", auth: "Owner/JWT", desc: "Revoke a scoped pan_agt_... agent API key by keyId." },
+  { method: "POST", path: "/v1/agents/:id/webhooks", category: "Agents", auth: "Owner/JWT", desc: "Register an HMAC-SHA256 signed outbound agent webhook." },
+  { method: "DELETE", path: "/v1/agents/:id/webhooks/:webhookId", category: "Agents", auth: "Owner/JWT", desc: "Remove a registered outbound agent webhook by webhookId." },
   { method: "GET", path: "/v1/agents/key/whoami", category: "Agents", auth: "Agent Key", desc: "Verify a scoped pan_agt_... key and inspect its role, scopes, and protocol guardrails." },
   { method: "GET", path: "/v1/agents/tools/telemetry", category: "Agents", auth: "Agent Key", desc: "Fetch RISC Zero verified campaign, placement, and RFV telemetry for MCP / external agents." },
   { method: "POST", path: "/v1/agents/tools/execute", category: "Agents", auth: "Agent Key", desc: "Execute a guardrailed MCP optimization tool action (bids, floors, status, film-reel, RFV briefs)." },
@@ -203,7 +205,8 @@ const API_ENDPOINTS = [
   { method: "GET / POST", path: "/v1/creator/gen/connections", category: "Creator AI", auth: "Owner/JWT", desc: "List or save creator generative AI provider connections (AES-256-GCM encrypted or ephemeral per-run keys)." },
   { method: "PATCH / DELETE", path: "/v1/creator/gen/connections/:id", category: "Creator AI", auth: "Owner/JWT", desc: "Update default models/keys or disconnect a saved generative AI model connection." },
   { method: "POST", path: "/v1/creator/gen/generate", category: "Creator AI", auth: "Owner/JWT", desc: "Generate an AI image or async video clip (text-to-video or image-to-video) linked to an optional RFV brief." },
-  { method: "GET / DELETE", path: "/v1/creator/gen/generations", category: "Creator AI", auth: "Owner/JWT", desc: "List creator AI media gallery outputs or delete a generated asset." },
+  { method: "GET", path: "/v1/creator/gen/generations", category: "Creator AI", auth: "Owner/JWT", desc: "List creator AI media gallery outputs." },
+  { method: "DELETE", path: "/v1/creator/gen/generations/:id", category: "Creator AI", auth: "Owner/JWT", desc: "Delete a generated creator AI media asset by id." },
   { method: "POST", path: "/v1/creator/gen/generations/:id/poll", category: "Creator AI", auth: "Owner/JWT", desc: "Poll an async video rendering job until completion and persist the resulting creative asset." },
   { method: "GET / POST", path: "/v1/splits", category: "Splits", auth: "Public/SIWS", desc: "List Solana split pools or deploy a new pool across the 7 supported revenue split engines." },
   { method: "POST", path: "/v1/splits/:id/compute-epoch", category: "Splits", auth: "Pool Owner", desc: "Compute verifiable Merkle epoch weights (BigInt micro-units, Sybil caps) for on-chain claiming." },
@@ -217,7 +220,7 @@ const AUDIT_CHECKS = [
   { id: "Finding #6", scope: "Market Recipient Checks", status: "Verified", detail: "Enforces caller membership in recipient deployment and reverts on conflicting active grants." },
   { id: "Finding #7 & #8", scope: "panorama-market (Solana)", status: "Verified", detail: "Explicit deployment owner with transfer_deployment_owner & set_deployment_active; grant renewals validate exact market & offer ownership." },
   { id: "Merkle & Claims", scope: "panorama-splitter (Solana)", status: "Verified", detail: "Double-hashed Merkle leaves, claimant signature required on withdrawal, and EpochClaimReceipt PDA discriminator/length anti-griefing checks." },
-  { id: "API & Embed", scope: "market-api & Loader", status: "Verified", detail: "70/70 API regression tests + 18/18 frontend security tests: zero innerHTML, pinned asset origins, single-use JTI tokens, magic-byte upload checks." },
+  { id: "API & Embed", scope: "market-api & Loader", status: "Verified", detail: "99+ automated API, smart-contract & frontend security regression tests: zero innerHTML, pinned asset origins, single-use JTI tokens, magic-byte upload checks." },
 ];
 
 function CopyBtn({ text, label }: { text: string; label?: string }) {
@@ -723,13 +726,20 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                   filename: "siws-login.ts",
                   code: `import bs58 from "bs58";
 
-// 1. Request single-use 5-minute nonce bound to Base58 Solana public key
+// 1. Request single-use 5-minute nonce bound to Base58 Solana public key (JSON:API envelope)
 const nonceRes = await fetch("${API_URL}/market_public/accounts/nonce", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ accountAddress: wallet.publicKey.toBase58(), cluster: "mainnet-beta" }),
+  body: JSON.stringify({
+    data: {
+      type: "market_accounts",
+      attributes: { account_address: wallet.publicKey.toBase58() },
+    },
+  }),
 });
-const { data: { message, nonce } } = await nonceRes.json();
+const { data: { attributes: nonceAttrs } } = await nonceRes.json();
+const nonce = nonceAttrs.nonce;
+const message = nonceAttrs.message || \`Sign in to Panorama Protocol\\nWallet: \${wallet.publicKey.toBase58()}\\nNonce: \${nonce}\`;
 
 // 2. Sign message with Phantom / Solflare / Keypair Ed25519
 const sigBytes = await wallet.signMessage(new TextEncoder().encode(message));
@@ -739,13 +749,18 @@ const verifyRes = await fetch("${API_URL}/market_public/accounts/verify", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
-    accountAddress: wallet.publicKey.toBase58(),
-    nonce,
-    message,
-    signature: bs58.encode(sigBytes),
+    data: {
+      type: "market_accounts",
+      attributes: {
+        account_address: wallet.publicKey.toBase58(),
+        message,
+        signature: bs58.encode(sigBytes),
+        requested_role: "self_serve",
+      },
+    },
   }),
 });
-const { data: { token } } = await verifyRes.json();`,
+const { data: { attributes: { access_token } } } = await verifyRes.json();`,
                 },
               ]}
             />
@@ -774,6 +789,12 @@ const { data: { token } } = await verifyRes.json();`,
                   Creator video surfaces (Streamy.rocks, RateMy.video). Verifies authentic video quartile milestones for creator &amp; clipper attribution.
                 </p>
               </div>
+              <div className="v2-card" style={{ padding: 18 }}>
+                <div className="v2-mono" style={{ fontSize: 12, fontWeight: 700, color: "#60a5fa" }}>AGENT_CITATION_V1</div>
+                <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
+                  AI chat, search, and MCP assistant surfaces. Commits a zero-PII SHA-256 citation receipt proving a labeled sponsor card rendered without ever sending user prompts.
+                </p>
+              </div>
             </div>
           </section>
 
@@ -797,9 +818,10 @@ curl -X POST "${API_URL}/v1/splits/<poolId>/compute-epoch" \\
   -H "Authorization: Bearer <POOL_OWNER_SIWS_JWT>" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "epochId": 1,
+    "epochIndex": 1,
+    "poolPda": "<SPLITTER_POOL_PDA>",
     "totalLamports": "5000000000",
-    "publishRoot": true
+    "dryRun": false
   }'`,
                 },
                 {
@@ -1098,7 +1120,11 @@ export function ChatAnswerFooter() {
                   code: `// 1. Brand posts a Click Bounty (500 verified clicks for $250 USDC = $0.50/click)
 const bounty = await fetch("${API_URL}/v1/bounties", {
   method: "POST",
-  headers: { "content-type": "application/json" },
+  headers: {
+    "content-type": "application/json",
+    "authorization": "Bearer <PRIVY_OR_SIWS_JWT>",
+    "x-panorama-owner-key": "<OWNER_WALLET_OR_KEY>"
+  },
   body: JSON.stringify({
     brandName: "Acme DeFi",
     title: "Drive 500 verified clicks to Acme Launch",

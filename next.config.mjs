@@ -6,8 +6,8 @@ const baseCspDirectives = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://api.devnet.solana.com wss://api.devnet.solana.com https://api.mainnet-beta.solana.com wss://api.mainnet-beta.solana.com https://api.testnet.solana.com https://panorama-market-api.vercel.app https://panorama-market-api-production.up.railway.app https://api.market.commentprotocol.com https://auth.privy.io https://*.privy.io https://challenges.cloudflare.com https://*.helius-rpc.com wss://*.helius-rpc.com",
-  "frame-src 'self' https://auth.privy.io https://challenges.cloudflare.com",
+  "connect-src 'self' https://api.devnet.solana.com wss://api.devnet.solana.com https://api.mainnet-beta.solana.com wss://api.mainnet-beta.solana.com https://api.testnet.solana.com https://panorama-market-api-production.up.railway.app https://auth.privy.io https://*.privy.io https://*.rpc.privy.systems https://challenges.cloudflare.com https://*.helius-rpc.com wss://*.helius-rpc.com",
+  "frame-src 'self' https://auth.privy.io https://*.privy.io https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -46,10 +46,14 @@ const appHeaders = [
 ];
 
 const embedFrameAncestors =
-  "frame-ancestors 'self' https://commentprotocol.com https://topnews.network https://panoramaprotocol.com https://streamytv.xyz https://www.streamytv.xyz https://streamy.rocks https://streamy-rocks-react.vercel.app https://ratemy.video https://www.ratemy.video https://ratemyvideo.xyz";
+  "frame-ancestors 'self' https://commentprotocol.com https://www.commentprotocol.com https://topnews.network https://www.topnews.network https://panoramaprotocol.com https://www.panoramaprotocol.com https://streamytv.xyz https://www.streamytv.xyz https://streamy.rocks https://www.streamy.rocks https://streamy-rocks-react.vercel.app https://ratemy.video https://www.ratemy.video https://ratemyvideo.xyz";
 
 const embedHeaders = [
   ...commonSecurityHeaders,
+  {
+    key: "Cross-Origin-Resource-Policy",
+    value: "cross-origin",
+  },
   {
     key: "Content-Security-Policy",
     value: [
@@ -61,6 +65,10 @@ const embedHeaders = [
 
 const staticEmbedHeaders = [
   ...commonSecurityHeaders,
+  {
+    key: "Cross-Origin-Resource-Policy",
+    value: "cross-origin",
+  },
   {
     key: "Content-Security-Policy",
     value: [

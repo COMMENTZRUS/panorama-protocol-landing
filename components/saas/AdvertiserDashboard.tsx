@@ -101,6 +101,10 @@ const NETWORK_WIDE_TARGET = {
 
 function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
+  const ownerHeaders = useMemo(
+    () => (ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon" ? { "x-panorama-owner-key": ctx.ownerKey } : undefined),
+    [ctx.isAuthenticated, ctx.ownerKey]
+  );
   const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "bounties" | "agents">("ctr");
 
   useEffect(() => {
@@ -1814,6 +1818,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           role="advertiser"
           ctx={ctx}
           apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
           accent="#34d399"
         />
       ) : null}

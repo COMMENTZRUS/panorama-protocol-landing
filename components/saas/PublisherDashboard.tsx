@@ -101,13 +101,23 @@ const PUBLISHER_TOOL_LINKS = [
 
 function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
+  const ownerHeaders = useMemo(
+    () => (ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon" ? { "x-panorama-owner-key": ctx.ownerKey } : undefined),
+    [ctx.isAuthenticated, ctx.ownerKey]
+  );
   const { isCopied, copy } = useClipboardCopy();
   const [tab, setTab] = useState<"overview" | "designer" | "bounties" | "settings" | "agents">("overview");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const requested = new URLSearchParams(window.location.search).get("tab");
-    if (requested === "bounties" || requested === "overview" || requested === "designer" || requested === "agents") {
+    if (
+      requested === "bounties" ||
+      requested === "overview" ||
+      requested === "designer" ||
+      requested === "settings" ||
+      requested === "agents"
+    ) {
       setTab(requested);
     }
   }, []);
@@ -951,9 +961,9 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                           width: w,
                           height: h,
                           filmReel: slotFilmReel,
-                          ftdpEnabled,
-                          ftdpUnionId,
-                          ftdpCategory: category,
+                          ftdpEnabled: p.ftdpEnabled ?? true,
+                          ftdpUnionId: p.ftdpUnionId || "du_topnews_crypto_pulse",
+                          ftdpCategory: p.category || "web3",
                         });
                         const emailOwnerKey = ctx.email ? `email:${ctx.email.trim().toLowerCase()}` : "";
                         const isOwned =
@@ -1463,6 +1473,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           role="publisher"
           ctx={ctx}
           apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
           accent="#34d399"
         />
       ) : null}

@@ -757,8 +757,7 @@ export function computeLiveMemberClaimable(
     if (cumulative > pool.totalAccountedReceived) {
       const delta = cumulative - pool.totalAccountedReceived;
       const rpsDelta = (delta * RPS_PRECISION_BIG) / pool.totalShares;
-      const exactDistributed = (rpsDelta * pool.totalShares) / RPS_PRECISION_BIG;
-      if (exactDistributed > BigInt(0)) {
+      if (rpsDelta > BigInt(0)) {
         effectiveRps += rpsDelta;
       }
     }

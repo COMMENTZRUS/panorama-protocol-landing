@@ -107,7 +107,14 @@ export function AgentSafetyLedgerBar({
       }
       setEntries(Array.isArray(res?.data?.entries) ? res.data.entries : []);
 
-      const targetActor = activeAgentId || ctx.solanaWallet || ctx.ownerKey;
+      const safeOwnerActor =
+        ctx.ownerKey &&
+        ctx.ownerKey !== "anon" &&
+        !ctx.ownerKey.toLowerCase().startsWith("email:") &&
+        !ctx.ownerKey.includes("@")
+          ? ctx.ownerKey
+          : "";
+      const targetActor = activeAgentId || ctx.solanaWallet || safeOwnerActor;
       if (targetActor) {
         const kyaRes = await saasFetchJson<{ data?: KyaReputation }>(
           activeAgentId

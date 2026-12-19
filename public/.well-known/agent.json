@@ -57,7 +57,7 @@
   "capabilities": {
     "proofOfImpression": {
       "system": "risc0",
-      "prover": "risc0-zkvm-3.2",
+      "prover": "risc0-zkvm-3.1",
       "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "AGENT_CITATION_V1"],
       "zeroPiiOnChain": true
     },
