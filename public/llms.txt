@@ -30,11 +30,12 @@
 - Submit zero-PII SHA-256 citation proof: `POST /v1/agent-ads/citation-proof`
 - Inspect verified receipt: `GET /v1/agent-ads/citations/:id`
 
-## Autonomous Micro-Buying & Data Union Context Feeds (`x402` Solana USDC)
+## Autonomous Micro-Buying & FTDP Data Union Context Feeds (`x402` Solana USDC)
 - Buy verified impression batch: `POST /v1/x402/impressions/buy`
 - Fund & publish a Creator RFV video brief: `POST /v1/x402/rfv/fund`
-- List FTDP Data Union feeds (96.5% Publishers / 3.5% Protocol): `GET /v1/x402/data-unions`
-- Query zero-PII Data Union cohort trends per-query via HTTP 402: `GET /v1/x402/data-unions/:id/query`
+- List FTDP Data Union feeds (96.5% Contributors / 3.5% Protocol): `GET /v1/x402/data-unions` (incl. `du_topnews_crypto_pulse`, `du_web3_ctr_benchmarks`, `du_ugc_creator_trends`, `du_ai_training_verified` for FTDP Browser Extension + open-web AI training/RAG, and `ftdp-panorama-behavioral-ad-union`)
+- Query zero-PII Data Union cohort trends per-query via HTTP 402 ($0.01–$0.05 USDC): `GET /v1/x402/data-unions/:id/query`
+- Sister FTDP Node (DefraDB + `FTDP_CONSENT_V1` receipts + 8-tool Hosted Remote MCP + A2A Request-for-Data Deal Room): `https://ftdp-node-production.up.railway.app/mcp` & `https://ftdp-node-production.up.railway.app/.well-known/agent.json`
 
 ## Pay-Per-Outcome (CPA), Click Bounties, Creative Self-Healing Bandit, Creator Twins & A2A Deal Room
 - Click Bounties (X verified clicks for Y USDC, solo or Creator+Agent team splits, anti-bot shield): `GET/POST /v1/bounties`, `POST /v1/bounties/:id/join`, `GET /v1/bounties/r/:linkCode`, `POST /v1/x402/bounties/fund`

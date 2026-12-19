@@ -8,7 +8,7 @@
   "llmsTxtUrl": "https://panoramaprotocol.com/llms.txt",
   "apiBaseUrl": "https://panorama-market-api-production.up.railway.app",
   "authentication": {
-    "schemes": ["siws-ed25519", "scoped-agent-key"],
+    "schemes": ["privy-es256-jwt", "siws-ed25519", "scoped-agent-key"],
     "agentKeyHeader": "x-panorama-agent-key",
     "agentKeyPrefix": "pan_agt_",
     "dashboardPortal": "https://panoramaprotocol.com/saas"
@@ -58,8 +58,22 @@
     "proofOfImpression": {
       "system": "risc0",
       "prover": "risc0-zkvm-3.1",
-      "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "AGENT_CITATION_V1"],
+      "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "DYNAMIC_RENDER_V1", "AGENT_CITATION_V1"],
       "zeroPiiOnChain": true
+    },
+    "ftdpInteroperability": {
+      "sisterProtocol": "Fair Trade Data Protocol (FTDP)",
+      "ftdpNodeUrl": "https://ftdp-node-production.up.railway.app",
+      "ftdpRemoteMcp": "https://ftdp-node-production.up.railway.app/mcp",
+      "ftdpAgentCard": "https://ftdp-node-production.up.railway.app/.well-known/agent.json",
+      "consentReceiptFormat": "FTDP_CONSENT_V1",
+      "featuredUnions": [
+        "du_topnews_crypto_pulse",
+        "du_web3_ctr_benchmarks",
+        "du_ugc_creator_trends",
+        "du_ai_training_verified",
+        "ftdp-panorama-behavioral-ad-union"
+      ]
     },
     "agents": {
       "modelsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agents/models",
