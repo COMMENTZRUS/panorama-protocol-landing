@@ -333,34 +333,34 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* PLAIN-ENGLISH BEFORE VS AFTER STRIP */}
+          {/* ANIMATED 3D BEFORE VS AFTER CREATOR DEAL ILLUSTRATION */}
           <div
             className="v2-card"
             style={{
-              padding: 24,
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: 20,
-              borderColor: "rgba(192, 132, 252, 0.3)",
-              background: "linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(16, 185, 129, 0.06))",
+              padding: 10,
+              borderRadius: 22,
+              borderColor: "rgba(192, 132, 252, 0.48)",
+              background: "linear-gradient(135deg, rgba(46, 14, 72, 0.92), rgba(20, 12, 62, 0.96))",
+              boxShadow: "0 20px 54px rgba(6, 2, 22, 0.55)",
             }}
           >
-            <div style={{ display: "grid", gap: 8, alignContent: "start" }}>
-              <div className="v2-eyebrow" style={{ color: "#fda4af" }}>❌ The Old Creator Deal</div>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-                Pitch brands in cold DMs, lose 30%–50% to platforms or agencies, take a flat fee once, wait 60–90 days
-                for a wire, and watch your video get millions of views while you earn nothing extra — all while apps
-                spy on your fans with creepy tracking cookies.
-              </p>
-            </div>
-            <div style={{ display: "grid", gap: 8, alignContent: "start" }}>
-              <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>✅ The Panorama Deal</div>
-              <p style={{ margin: 0, fontSize: 14, lineHeight: 1.65, color: "#e9e2ff" }}>
-                Pick open paid brand briefs directly, get paid upfront on approval <em>plus</em> ongoing automatic
-                payouts as real views roll in, split earnings automatically with editors or clippers, and respect your
-                audience&apos;s privacy — all with simple email sign-in.
-              </p>
-            </div>
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster="/media/panorama-creator-deal-poster.png"
+              aria-label="Animated 3D comparison between the Old Creator Deal (30 to 50 percent lost to middlemen, flat fee, 90-day wait, creepy tracking) and the Panorama Deal (upfront plus viral royalties, automatic team splits for editors and clippers, zero PII and email login)"
+              style={{
+                width: "100%",
+                height: "auto",
+                borderRadius: 15,
+                display: "block",
+                background: "#16093b",
+              }}
+            >
+              <source src="/media/panorama-creator-deal.mp4" type="video/mp4" />
+            </video>
           </div>
         </div>
       </section>
