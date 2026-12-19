@@ -3,17 +3,14 @@ import Link from "next/link";
 import {
   ArrowRight,
   ArrowUpRight,
-  Bot,
   Check,
   Code2,
   Cpu,
   Globe,
-  Layers,
   Lock,
   Minus,
   ShieldCheck,
   Sparkles,
-  Split,
   Terminal,
   Video,
   X,
@@ -90,45 +87,6 @@ const ECOSYSTEM_APPS = [
     desc: "Decentralized discussion widgets powering human-verified Comment Thread revenue split pools across partner sites.",
     href: "https://commentprotocol.com",
     tag: "🤝 Social · Co-Op",
-  },
-];
-
-const BENTO_PILLARS = [
-  {
-    icon: ShieldCheck,
-    accent: "#34d399",
-    eyebrow: "🛡️ RISC ZERO zkVM",
-    title: "Proof-of-Impression Before Payout",
-    body: "Every display view (>=45% visible for 750ms) and video quartile runs through verifiable zkVM rules before settlement. Advertisers stop funding hidden iframes and bot farms.",
-    href: "/docs#poi-zkvm",
-    cta: "Read PoI Spec",
-  },
-  {
-    icon: Split,
-    accent: "#a78bfa",
-    eyebrow: "⚡ SOLANA ANCHOR PROGRAM",
-    title: "O(1) Programmable Revenue Splits",
-    body: "Route verified ad spend directly into constant-time u128 Solana vaults supporting SOL and SPL USDC across 7 battle-tested archetypes — from UGC pools to publisher syndicates.",
-    href: "/marketplace/splits",
-    cta: "Launch Split Pool",
-  },
-  {
-    icon: Layers,
-    accent: "#60a5fa",
-    eyebrow: "🚀 100% SELF-SERVE",
-    title: "3 Dedicated Studios, 1-Line Embed",
-    body: "Publishers set custom pixel dimensions & film-reel styles, advertisers bid directly on live slots, and UGC creators fulfill paid brand video briefs — all with Privy email or Solana wallet login.",
-    href: "/saas/signup",
-    cta: "Open Workspaces",
-  },
-  {
-    icon: Bot,
-    accent: "#fbbf24",
-    eyebrow: "🤖 ZERO-PII & AGENT-READY",
-    title: "Built for Data Unions & AI Buyers",
-    body: "No personal profiles on-chain. Opt-in viewers monetize cohort signals via Merkle revenue share claims, while autonomous AI buying agents get a clean OpenAPI 3 surface backed by math receipts.",
-    href: "/use-cases",
-    cta: "Explore Use Cases",
   },
 ];
 
@@ -478,66 +436,6 @@ export default function HomePage() {
                 </p>
               </a>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* CORE ARCHITECTURE BENTO GRID */}
-      <section style={{ paddingTop: 64, paddingBottom: 24 }}>
-        <div className="v2-container">
-          <div style={{ maxWidth: 680, marginBottom: 28 }}>
-            <div className="v2-eyebrow">🧱 Protocol Stack</div>
-            <h2 style={{ fontSize: "clamp(1.75rem, 3.2vw, 2.5rem)", fontWeight: 800, marginTop: 6 }}>
-              Everything Needed to Serve, Prove, and Settle Web3 Advertising
-            </h2>
-            <p style={{ margin: "10px 0 0", fontSize: 15.5, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
-              From a single drop-in script tag on a publisher&apos;s site to RISC Zero zkVM verification and constant-time
-              Solana split vaults — engineered as composable primitives.
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(270px, 1fr))", gap: 16 }}>
-            {BENTO_PILLARS.map((p) => {
-              const Icon = p.icon;
-              return (
-                <div key={p.title} className="v2-card v2-card--interactive" style={{ padding: 24, display: "grid", gap: 14, alignContent: "space-between" }}>
-                  <div style={{ display: "grid", gap: 12 }}>
-                    <div
-                      style={{
-                        width: 42,
-                        height: 42,
-                        borderRadius: 11,
-                        display: "grid",
-                        placeItems: "center",
-                        background: "rgba(139,92,246,0.16)",
-                        border: `1px solid ${p.accent}55`,
-                        color: p.accent,
-                      }}
-                    >
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="v2-eyebrow" style={{ color: p.accent }}>{p.eyebrow}</div>
-                    <h3 style={{ fontSize: 19, fontWeight: 800, color: "#ffffff" }}>{p.title}</h3>
-                    <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>{p.body}</p>
-                  </div>
-                  <Link
-                    href={p.href}
-                    style={{
-                      color: p.accent,
-                      textDecoration: "none",
-                      fontSize: 13.5,
-                      fontWeight: 700,
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: 5,
-                      paddingTop: 6,
-                    }}
-                  >
-                    {p.cta} <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
-                </div>
-              );
-            })}
           </div>
         </div>
       </section>
