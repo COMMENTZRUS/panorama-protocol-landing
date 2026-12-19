@@ -132,7 +132,7 @@ const PLAYGROUND_PRESETS = [
   {
     id: "mcp-discover",
     label: "GET /mcp",
-    desc: "Inspect Panorama's hosted Streamable-HTTP MCP server manifest (14 tools, 3 resources).",
+    desc: "Inspect Panorama's hosted Streamable-HTTP MCP server manifest (15 tools, 3 resources).",
     path: "/mcp",
   },
   {
@@ -165,7 +165,7 @@ const API_ENDPOINTS = [
   { method: "PATCH", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "RFV Owner", desc: "Brand RFV owner approves, requests revision on, or rejects a UGC video submission." },
   { method: "DELETE", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "Creator", desc: "Creator withdraws an unapproved UGC video submission." },
   { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with Remote MCP URL, SDKs, AGENT_CITATION_V1, x402, KYA & A2A endpoints." },
-  { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (14 tools, 3 resources) — zero local server install required." },
+  { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (15 tools, 3 resources) — zero local server install required." },
   { method: "GET / POST", path: "/v1/bounties", category: "Click Bounties", auth: "Public / Owner", desc: "List open Click Bounties (X verified clicks for Y USDC) or create a new fixed-budget Click Bounty." },
   { method: "PATCH", path: "/v1/bounties/:id", category: "Click Bounties", auth: "Owner", desc: "Pause, resume, or complete a brand-owned Click Bounty campaign." },
   { method: "POST", path: "/v1/bounties/:id/join", category: "Click Bounties", auth: "Public / Agent", desc: "Claim a tracked Click Bounty link solo (96.5% payout) or as a Creator + AI Agent Team Split totaling 9650 bps." },
@@ -189,13 +189,13 @@ const API_ENDPOINTS = [
   { method: "GET", path: "/v1/agents/tools/telemetry", category: "Agents", auth: "Agent Key", desc: "Fetch RISC Zero verified campaign, placement, and RFV telemetry for MCP / external agents." },
   { method: "POST", path: "/v1/agents/tools/execute", category: "Agents", auth: "Agent Key", desc: "Execute a guardrailed MCP optimization tool action (bids, floors, status, film-reel, RFV briefs)." },
   { method: "GET", path: "/v1/agent-ads/decision", category: "Agent Ads", auth: "Public", desc: "Fetch a labeled zero-PII JSON sponsored recommendation card and single-use HMAC decisionToken for AI apps." },
-  { method: "POST", path: "/v1/agent-ads/citation-proof", category: "Agent Ads", auth: "Public", desc: "Commit a zero-PII SHA-256 AGENT_CITATION_V1 proof receipt proving a sponsored card rendered in an AI response." },
+  { method: "POST", path: "/v1/agent-ads/citation-proof", category: "Agent Ads", auth: "decisionToken / Auth", desc: "Queue a zero-PII SHA-256 AGENT_CITATION_V1 proof receipt (pending -> RISC Zero verified) proving a sponsored card rendered in an AI response." },
   { method: "POST", path: "/v1/agent-ads/events", category: "Agent Ads", auth: "decisionToken", desc: "Report verified sponsored impression or click delivery from an AI assistant or MCP surface." },
   { method: "POST", path: "/v1/x402/impressions/buy", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous impression micro-buying: returns HTTP 402 + X-Payment-Requirements, launches campaign on Solana USDC settlement." },
   { method: "POST", path: "/v1/x402/rfv/fund", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous Creator RFV funding: returns HTTP 402 instructions and publishes a funded brief on Solana USDC settlement." },
   { method: "GET", path: "/v1/x402/data-unions", category: "FTDP x402", auth: "Public", desc: "List zero-PII FTDP Data Union feeds licensed per query (96.5% Publishers / 3.5% Protocol)." },
   { method: "POST", path: "/v1/x402/data-unions/:id/signals", category: "FTDP x402", auth: "Consent Gated", desc: "Automatic zero-PII signal bridge called by panorama-display-loader.js when FTDP consent is ON (fail-closed on PII)." },
-  { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "HTTP 402 / USDC", desc: "Pay-per-query ($0.01–$0.025 USDC) zero-PII Data Union trends crediting 96.5% straight to contributing sites." },
+  { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "HTTP 402 / USDC", desc: "Pay-per-query ($0.01–$0.05 USDC, incl. du_ai_training_verified & ftdp-panorama-behavioral-ad-union) zero-PII Data Union trends backed by FTDP_CONSENT_V1 receipts (96.5% to contributors)." },
   { method: "POST / GET", path: "/v1/cpa/campaigns", category: "CPA Outcomes", auth: "Owner/JWT", desc: "Launch or list Pay-Per-Outcome (CPA) smart escrow campaigns with 4-way Publisher/Creator/Data Union/Protocol splits." },
   { method: "POST", path: "/v1/cpa/conversions", category: "CPA Outcomes", auth: "HMAC / Solana Tx", desc: "Submit verified conversion proof to atomically release CPA payout splits with replay protection." },
   { method: "POST", path: "/v1/campaigns/:id/bandit/self-heal", category: "Bandit AI", auth: "Owner/JWT", desc: "Run Thompson Sampling creative evaluation + fatigue detection to promote winners, pause losers, and draft refresh RFVs." },
@@ -220,7 +220,7 @@ const AUDIT_CHECKS = [
   { id: "Finding #6", scope: "Market Recipient Checks", status: "Verified", detail: "Enforces caller membership in recipient deployment and reverts on conflicting active grants." },
   { id: "Finding #7 & #8", scope: "panorama-market (Solana)", status: "Verified", detail: "Explicit deployment owner with transfer_deployment_owner & set_deployment_active; grant renewals validate exact market & offer ownership." },
   { id: "Merkle & Claims", scope: "panorama-splitter (Solana)", status: "Verified", detail: "Double-hashed Merkle leaves, claimant signature required on withdrawal, and EpochClaimReceipt PDA discriminator/length anti-griefing checks." },
-  { id: "API & Embed", scope: "market-api & Loader", status: "Verified", detail: "99+ automated API, smart-contract & frontend security regression tests: zero innerHTML, pinned asset origins, single-use JTI tokens, magic-byte upload checks." },
+  { id: "API & Embed", scope: "market-api & Loader", status: "Verified", detail: "206+ automated API, SDK, MCP, smart-contract & frontend security regression tests: zero innerHTML, pinned asset origins, Privy ES256 JWKS auth, single-use JTI tokens, magic-byte upload checks." },
 ];
 
 function CopyBtn({ text, label }: { text: string; label?: string }) {
@@ -714,8 +714,9 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
             <div className="v2-eyebrow">Authentication</div>
             <h2 style={{ fontSize: 26, fontWeight: 800 }}>Sign-In With Solana (SIWS) Wallet Auth</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              Browser studios support zero-friction Privy Email + Embedded Solana Wallet login, while programmatic
-              scripts, AI buying agents, and wallet-native apps authenticate directly using Ed25519 SIWS signatures.
+              Browser studios authenticate via Privy Email + Embedded/External Solana Wallets using automatic Privy ES256
+              JWKS JWT verification (<code>Authorization: Bearer &lt;privy_jwt&gt;</code>), while programmatic scripts,
+              MCP clients (<code>pan_agt_...</code>), and wallet-native apps authenticate directly using Ed25519 SIWS signatures.
             </p>
 
             <CodeTabs

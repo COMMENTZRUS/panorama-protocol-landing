@@ -24,7 +24,7 @@ const FTDP_OWNERSHIP = [
   "Granular user consent switches (Stats, News, AI, Fair Ads) enforced mathematically—when a switch is OFF, both ad measurement and FTDP Data Union signals are blocked automatically.",
   "Built directly into Panorama's single publisher ad-space snippet (zero second script to install): when consent is ON, anonymous category & viewability signals stream into FTDP Data Unions with 0 PII fields.",
   "Strict separation between your Locked Private Safe (name, email, IP address—encrypted and never shared) and Anonymous Cohort Signals safe for matching or AI agent licensing.",
-  "x402 pay-per-query Data Union feeds ($0.01–$0.025 USDC/query) let AI agents & brands license live zero-PII trends with 96.5% routed directly to contributing sites and 3.5% to the protocol.",
+  "x402 pay-per-query Data Union feeds ($0.01–$0.05 USDC/query) — including the new Verified AI Training & RAG Union (du_ai_training_verified) fed by the FTDP Browser Extension & consented publisher sites — backed by cryptographic FTDP_CONSENT_V1 receipts, Hosted FTDP Remote MCP (8 tools), and A2A Request-for-Data (RFD) Deal Rooms (96.5% direct to contributors, 3.5% protocol).",
 ];
 
 const PANORAMA_OWNERSHIP = [

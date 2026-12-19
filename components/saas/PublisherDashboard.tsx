@@ -1304,6 +1304,12 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     <option value="du_ugc_creator_trends">
                       UGC Creator Video &amp; RFV Demand Index ($0.015 USDC / AI query · 96.5% split)
                     </option>
+                    <option value="du_ai_training_verified">
+                      Verified AI Training &amp; RAG Union — FTDP Extension + Open Web ($0.05 USDC / query · 96.5% split)
+                    </option>
+                    <option value="ftdp-panorama-behavioral-ad-union">
+                      Panorama Behavioral Ad Data Union — Solana USDC MultiSplitter ($0.02 USDC / query · 96.5% split)
+                    </option>
                   </select>
                 </label>
               ) : null}
