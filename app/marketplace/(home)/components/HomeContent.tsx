@@ -1,11 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Sparkles, RefreshCw, Activity, GitFork, ExternalLink } from "lucide-react";
 import OfferItem from "@/components/OfferItem";
 import { PANORAMAAvatarIcon } from "../../../../components/PANORAMAAvatar";
+import {
+  LiveA2aRfpRow,
+  LiveBountyRow,
+  LiveDataUnionRow,
+  LiveMarketplaceBoards,
+} from "@/components/marketplace/LiveMarketplaceBoards";
+import { resolveSaasApiUrl } from "@/lib/saasRoles";
 import { StoreStateType } from "@/types/store";
 import {
   buildSolanaExplorerTxUrl,
@@ -153,12 +160,72 @@ export default function HomeContent() {
     (state: StoreStateType) => state.api_data
   );
 
+  const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
   const [auctionWinners, setAuctionWinners] = useState<any[]>([]);
   const [auctionError, setAuctionError] = useState<string>("");
   const [lastTxUrl, setLastTxUrl] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<
-    "all" | "comment" | "topnews" | "streamy" | "ugc"
+    "all" | "bounties" | "ftdp" | "agentic" | "comment" | "topnews" | "streamy" | "ugc"
   >("all");
+
+  // Live Exchange Boards & Real Protocol Telemetry from market-api
+  const [liveLoading, setLiveLoading] = useState<boolean>(true);
+  const [liveBounties, setLiveBounties] = useState<LiveBountyRow[]>([]);
+  const [liveDataUnions, setLiveDataUnions] = useState<LiveDataUnionRow[]>([]);
+  const [liveA2aRfps, setLiveA2aRfps] = useState<LiveA2aRfpRow[]>([]);
+  const [liveRfvCount, setLiveRfvCount] = useState<number>(0);
+  const [liveSplitCount, setLiveSplitCount] = useState<number>(0);
+  const [liveTotals, setLiveTotals] = useState<{
+    campaignsActive: number;
+    placementsActive: number;
+    impressions: number;
+    proofsVerified: number;
+  }>({ campaignsActive: 0, placementsActive: 0, impressions: 0, proofsVerified: 0 });
+
+  const loadLiveExchange = useCallback(async () => {
+    setLiveLoading(true);
+    try {
+      const [sumRes, bntRes, duRes, rfpRes, rfvRes, splitRes] = await Promise.allSettled([
+        fetch(`${apiUrl}/v1/status/summary`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${apiUrl}/v1/bounties`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${apiUrl}/v1/x402/data-unions`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${apiUrl}/v1/a2a/rfps`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${apiUrl}/v1/rfv/requests`).then((r) => (r.ok ? r.json() : null)),
+        fetch(`${apiUrl}/v1/splits`).then((r) => (r.ok ? r.json() : null)),
+      ]);
+
+      if (sumRes.status === "fulfilled" && sumRes.value?.data?.totals) {
+        const t = sumRes.value.data.totals;
+        setLiveTotals({
+          campaignsActive: Number(t.campaignsActive ?? 0),
+          placementsActive: Number(t.placementsActive ?? 0),
+          impressions: Number(t.impressions ?? t.events ?? 0),
+          proofsVerified: Number(t.proofsVerified ?? 0),
+        });
+      }
+      if (bntRes.status === "fulfilled" && Array.isArray(bntRes.value?.data)) {
+        setLiveBounties(bntRes.value.data);
+      }
+      if (duRes.status === "fulfilled" && Array.isArray(duRes.value?.data)) {
+        setLiveDataUnions(duRes.value.data);
+      }
+      if (rfpRes.status === "fulfilled" && Array.isArray(rfpRes.value?.data)) {
+        setLiveA2aRfps(rfpRes.value.data);
+      }
+      if (rfvRes.status === "fulfilled" && Array.isArray(rfvRes.value?.data)) {
+        setLiveRfvCount(rfvRes.value.data.filter((r: any) => r?.status === "open").length);
+      }
+      if (splitRes.status === "fulfilled" && Array.isArray(splitRes.value?.data)) {
+        setLiveSplitCount(splitRes.value.data.length);
+      }
+    } finally {
+      setLiveLoading(false);
+    }
+  }, [apiUrl]);
+
+  useEffect(() => {
+    void loadLiveExchange();
+  }, [loadLiveExchange]);
 
   const { data: apiPublicOffersData, refetch: getApiPublicOffers } =
     useGetPublicOffers();
@@ -236,6 +303,7 @@ export default function HomeContent() {
   );
   const matchesFilter = (offer: OfferType) => {
     if (activeCategory === "all") return true;
+    if (activeCategory === "bounties" || activeCategory === "ftdp" || activeCategory === "agentic") return false;
     const hay = `${offer.id} ${offer.title} ${offer.sourceLabel || ""}`.toLowerCase();
     if (activeCategory === "comment") return hay.includes("comment");
     if (activeCategory === "topnews") return hay.includes("topnews");
@@ -243,6 +311,7 @@ export default function HomeContent() {
     if (activeCategory === "ugc") return hay.includes("ugc") || hay.includes("commerce") || hay.includes("affiliate");
     return true;
   };
+  const totalBountyUsdc = liveBounties.reduce((sum, b) => sum + Number(b.totalBountyUsdc || 0), 0);
   const partnerCatalogCount = EXTERNAL_DATA_UNION_OFFERS.length;
   const partnerOffers = offersToRender.slice(0, partnerCatalogCount).filter(matchesFilter);
   const streamyUgcAndChainOffers = offersToRender.slice(partnerCatalogCount).filter(matchesFilter);
@@ -273,7 +342,19 @@ export default function HomeContent() {
               Panorama Ad &amp; <span className="v2-gradient-text">Data Union Marketplace</span> 🛒
             </h1>
             <p className="text-sm text-violet-200/85 max-w-3xl leading-relaxed">
-              Explore live partner inventory from{" "}
+              Launch or claim fixed-price{" "}
+              <Link href="/saas/advertiser?tab=bounties" className="text-emerald-300 font-semibold underline hover:text-emerald-200">
+                Click Bounties
+              </Link>
+              , query zero-PII{" "}
+              <Link href="/ftdp" className="text-violet-300 font-semibold underline hover:text-violet-200">
+                FTDP x402 Data Unions
+              </Link>{" "}
+              (96.5% to sites), trade in the{" "}
+              <Link href="/agentic-ad-commerce" className="text-cyan-300 font-semibold underline hover:text-cyan-200">
+                A2A Agent Deal Room
+              </Link>
+              , and explore live partner inventory from{" "}
               <a
                 className="text-emerald-300 font-semibold underline hover:text-emerald-200"
                 href="https://commentprotocol.com"
@@ -282,7 +363,7 @@ export default function HomeContent() {
               >
                 Comment Protocol
               </a>{" "}
-              and{" "}
+              &amp;{" "}
               <a
                 className="text-amber-300 font-semibold underline hover:text-amber-200"
                 href="https://topnews.network"
@@ -290,28 +371,31 @@ export default function HomeContent() {
                 rel="noopener noreferrer"
               >
                 TopNews Network
-              </a>
-              , Streamy OS CTV quartile feeds, and UGC dCommerce cohorts—backed by RISC Zero proofs and{" "}
-              <code>O(1)</code> Solana revenue splits.
+              </a>{" "}
+              — backed by RISC Zero proofs and <code>O(1)</code> Solana revenue splits.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="v2-pill v2-mono" style={{ fontSize: 11.5 }}>
-              Market: {panoramaMarketProgramId.slice(0, 6)}…{panoramaMarketProgramId.slice(-4)}
-            </span>
+            <Link
+              href="/saas/advertiser?tab=bounties"
+              className="v2-btn-emerald"
+              style={{ padding: "8px 14px", fontSize: 12.5, borderRadius: 999 }}
+            >
+              🎯 Start Your First Click Bounty
+            </Link>
             <Link
               href="/marketplace/splits"
-              className="v2-btn-emerald"
+              className="v2-btn-primary"
               style={{ padding: "8px 14px", fontSize: 12.5, borderRadius: 999 }}
             >
               <GitFork size={13} /> 🔀 7-Archetype Split Hub
             </Link>
             <Link
-              href="/demo"
+              href="/agentic-ad-commerce"
               className="v2-btn-secondary"
               style={{ padding: "8px 14px", fontSize: 12.5, borderRadius: 999 }}
             >
-              🧪 Live Demo <ExternalLink size={12} />
+              🤖 Agentic &amp; MCP <ExternalLink size={12} />
             </Link>
           </div>
         </div>
@@ -330,7 +414,7 @@ export default function HomeContent() {
           </div>
         ) : null}
 
-        {/* 4 V2 Glass KPI Cards with Inline SVG Mini-Visuals */}
+        {/* 4 LIVE Protocol KPI Cards */}
         <div
           style={{
             display: "grid",
@@ -338,12 +422,16 @@ export default function HomeContent() {
             gap: 12,
           }}
         >
-          {/* KPI 1: Emerald Sparkline */}
+          {/* KPI 1: Live Campaigns & Spaces */}
           <div className="rounded-xl border border-emerald-400/30 bg-emerald-950/25 p-3.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-emerald-200/80">📈 Active Campaigns</p>
-              <p className="text-2xl font-extrabold text-white tabular-nums">42</p>
-              <span className="text-[10px] font-mono text-emerald-300">+18.4% 7d verified</span>
+              <p className="text-[11px] font-semibold text-emerald-200/80">📈 Live Campaigns &amp; Spaces</p>
+              <p className="text-2xl font-extrabold text-white tabular-nums">
+                {liveLoading ? "…" : `${liveTotals.campaignsActive} · ${liveTotals.placementsActive}`}
+              </p>
+              <span className="text-[10px] font-mono text-emerald-300">
+                {liveTotals.proofsVerified > 0 ? `${liveTotals.proofsVerified.toLocaleString()} zk proofs verified` : "Live on Railway Postgres"}
+              </span>
             </div>
             <svg viewBox="0 0 80 40" className="w-20 h-10 shrink-0" aria-hidden="true">
               <defs>
@@ -357,42 +445,50 @@ export default function HomeContent() {
             </svg>
           </div>
 
-          {/* KPI 2: Sky Bar Histogram */}
-          <div className="rounded-xl border border-sky-400/30 bg-sky-950/25 p-3.5 flex items-center justify-between gap-2">
+          {/* KPI 2: Live Click Bounties */}
+          <div className="rounded-xl border border-amber-400/30 bg-amber-950/25 p-3.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-sky-200/80">👁️ Daily Verified Events</p>
-              <p className="text-2xl font-extrabold text-white tabular-nums">1.84M</p>
-              <span className="text-[10px] font-mono text-sky-300">94.2% viewability</span>
+              <p className="text-[11px] font-semibold text-amber-200/80">🎯 Open Click Bounties</p>
+              <p className="text-2xl font-extrabold text-white tabular-nums">
+                {liveLoading ? "…" : `${liveBounties.length} Live`}
+              </p>
+              <span className="text-[10px] font-mono text-amber-300">
+                ${totalBountyUsdc.toLocaleString()} USDC pool · 96.5% net
+              </span>
             </div>
             <svg viewBox="0 0 76 40" className="w-20 h-10 shrink-0" aria-hidden="true">
               {[16, 22, 19, 28, 33, 38].map((h, i) => (
-                <rect key={i} x={i * 12 + 2} y={40 - h} width="8" height={h} rx="3" fill={i === 5 ? "#60a5fa" : "rgba(96,165,250,0.48)"} />
+                <rect key={i} x={i * 12 + 2} y={40 - h} width="8" height={h} rx="3" fill={i === 5 ? "#fbbf24" : "rgba(251,191,36,0.48)"} />
               ))}
             </svg>
           </div>
 
-          {/* KPI 3: Electric Violet Latency Wave */}
+          {/* KPI 3: Live FTDP x402 Data Unions */}
           <div className="rounded-xl border border-violet-400/35 bg-violet-950/30 p-3.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-violet-200/80">🛡️ Avg Proof Latency</p>
-              <p className="text-2xl font-extrabold text-white tabular-nums">420 ms</p>
-              <span className="text-[10px] font-mono text-violet-300">RISC Zero receipts</span>
+              <p className="text-[11px] font-semibold text-violet-200/80">🔐 FTDP x402 Data Unions</p>
+              <p className="text-2xl font-extrabold text-white tabular-nums">
+                {liveLoading ? "…" : `${liveDataUnions.length} Feeds`}
+              </p>
+              <span className="text-[10px] font-mono text-violet-300">96.5% to sites · Zero PII</span>
             </div>
             <svg viewBox="0 0 80 40" className="w-20 h-10 shrink-0" aria-hidden="true">
               <path d="M2,24 L16,24 L24,10 L32,32 L40,18 L50,24 L62,14 L78,22" fill="none" stroke="#a78bfa" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </div>
 
-          {/* KPI 4: Amber Mini Donut */}
-          <div className="rounded-xl border border-amber-400/30 bg-amber-950/25 p-3.5 flex items-center justify-between gap-2">
+          {/* KPI 4: Split Vaults + Remote MCP */}
+          <div className="rounded-xl border border-sky-400/30 bg-sky-950/25 p-3.5 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] font-semibold text-amber-200/80">🔀 SOL Split Vaults</p>
-              <p className="text-2xl font-extrabold text-white tabular-nums">7 Pools</p>
-              <span className="text-[10px] font-mono text-amber-300">O(1) u128 · 1 tx</span>
+              <p className="text-[11px] font-semibold text-sky-200/80">🤖 Split Vaults &amp; MCP</p>
+              <p className="text-2xl font-extrabold text-white tabular-nums">
+                {liveLoading ? "…" : `${liveSplitCount || 7} · 14`}
+              </p>
+              <span className="text-[10px] font-mono text-sky-300">O(1) Splits · 14 MCP Tools</span>
             </div>
             <svg viewBox="0 0 44 44" className="w-11 h-11 -rotate-90 shrink-0" aria-hidden="true">
               <circle cx="22" cy="22" r="16" fill="none" stroke="#34d399" strokeWidth="6" strokeDasharray="48 101" strokeDashoffset="0" />
-              <circle cx="22" cy="22" r="16" fill="none" stroke="#fbbf24" strokeWidth="6" strokeDasharray="28 101" strokeDashoffset="-50" />
+              <circle cx="22" cy="22" r="16" fill="none" stroke="#38bdf8" strokeWidth="6" strokeDasharray="28 101" strokeDashoffset="-50" />
               <circle cx="22" cy="22" r="16" fill="none" stroke="#a78bfa" strokeWidth="6" strokeDasharray="21 101" strokeDashoffset="-80" />
             </svg>
           </div>
@@ -496,10 +592,13 @@ export default function HomeContent() {
         {(
           [
             { id: "all", label: "✨ All Offerings", activeCls: "bg-white text-[#140836]" },
-            { id: "comment", label: "💬 Comment Protocol", activeCls: "bg-emerald-400 text-[#051d1a]" },
+            { id: "bounties", label: `🎯 Click Bounties (${liveBounties.length})`, activeCls: "bg-emerald-400 text-[#051d1a]" },
+            { id: "ftdp", label: `🔐 FTDP Data Unions (${liveDataUnions.length})`, activeCls: "bg-violet-400 text-[#14072c]" },
+            { id: "agentic", label: "🤖 Agentic & A2A", activeCls: "bg-cyan-400 text-[#041426]" },
+            { id: "comment", label: "💬 Comment Protocol", activeCls: "bg-emerald-300 text-[#051d1a]" },
             { id: "topnews", label: "📰 TopNews Network", activeCls: "bg-amber-400 text-[#1d0d04]" },
             { id: "streamy", label: "📺 Streamy OS / CTV", activeCls: "bg-sky-400 text-[#041426]" },
-            { id: "ugc", label: "🎬 UGC & dCommerce", activeCls: "bg-violet-400 text-[#14072c]" },
+            { id: "ugc", label: "🎬 UGC & dCommerce", activeCls: "bg-pink-400 text-[#1f0618]" },
           ] as const
         ).map((tab) => (
           <button
@@ -516,6 +615,17 @@ export default function HomeContent() {
           </button>
         ))}
       </div>
+
+      {/* Live Click Bounties, FTDP x402 Data Unions & Agentic A2A Deal Room */}
+      <LiveMarketplaceBoards
+        bounties={liveBounties}
+        dataUnions={liveDataUnions}
+        a2aRfps={liveA2aRfps}
+        openRfvCount={liveRfvCount}
+        loading={liveLoading}
+        onRefresh={() => void loadLiveExchange()}
+        activeSection={activeCategory}
+      />
 
       {offersToRender ? (
         <>
