@@ -130,7 +130,7 @@ export function LiveMarketplaceBoards({
             <div className="rounded-xl border border-white/10 bg-black/25 p-4 text-xs text-violet-200/80">
               {loading
                 ? "Loading live Click Bounties from Panorama API…"
-                : "No open Click Bounties right now — launch the first one in 30 seconds from Advertiser Console."}
+                : "No open Click Bounties right now — launch the first one in 30 seconds from Advertiser Studio."}
             </div>
           ) : (
             <div
@@ -254,58 +254,66 @@ export function LiveMarketplaceBoards({
             </div>
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
-              gap: 14,
-            }}
-          >
-            {dataUnions.map((u) => {
-              const pubPct = ((u.splitBps?.publishers ?? 9650) / 100).toFixed(1);
-              return (
-                <div
-                  key={u.id}
-                  className="rounded-xl border border-violet-400/25 bg-[#0c0726]/85 p-4 flex flex-col justify-between gap-3"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono text-[10.5px] font-bold text-violet-300 truncate">
-                        {u.id}
-                      </span>
-                      <span className="rounded-full border border-cyan-400/40 bg-cyan-400/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyan-200 shrink-0">
-                        ${Number(u.pricePerQueryUsdc || 0.02).toFixed(3)} USDC / query
-                      </span>
+          {dataUnions.length === 0 ? (
+            <div className="rounded-xl border border-white/10 bg-black/25 p-4 text-xs text-violet-200/80">
+              {loading
+                ? "Loading live FTDP zero-PII Data Unions from Panorama API…"
+                : "No live FTDP Data Union feeds returned right now — refresh to retry or enable FTDP inside Publisher Studio."}
+            </div>
+          ) : (
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))",
+                gap: 14,
+              }}
+            >
+              {dataUnions.map((u) => {
+                const pubPct = ((u.splitBps?.publishers ?? 9650) / 100).toFixed(1);
+                return (
+                  <div
+                    key={u.id}
+                    className="rounded-xl border border-violet-400/25 bg-[#0c0726]/85 p-4 flex flex-col justify-between gap-3"
+                  >
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10.5px] font-bold text-violet-300 truncate">
+                          {u.id}
+                        </span>
+                        <span className="rounded-full border border-cyan-400/40 bg-cyan-400/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyan-200 shrink-0">
+                          ${Number(u.pricePerQueryUsdc || 0.02).toFixed(3)} USDC / query
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-extrabold text-white">{u.name}</h3>
+                      <p className="text-xs text-violet-200/75 leading-relaxed">{u.description}</p>
+                      <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px]">
+                        <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300 font-bold">
+                          💰 {pubPct}% to Contributors
+                        </span>
+                        <span className="rounded bg-white/5 px-2 py-0.5 text-violet-200">
+                          🔒 Zero Personal Data
+                        </span>
+                        <span className="rounded bg-white/5 px-2 py-0.5 text-amber-200">
+                          {Number(u.stats?.queriesCount || 0)} live x402 queries
+                        </span>
+                      </div>
                     </div>
-                    <h3 className="text-sm font-extrabold text-white">{u.name}</h3>
-                    <p className="text-xs text-violet-200/75 leading-relaxed">{u.description}</p>
-                    <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px]">
-                      <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300 font-bold">
-                        💰 {pubPct}% to Sites
-                      </span>
-                      <span className="rounded bg-white/5 px-2 py-0.5 text-violet-200">
-                        🔒 0 PII Fields
-                      </span>
-                      <span className="rounded bg-white/5 px-2 py-0.5 text-amber-200">
-                        {Number(u.stats?.queriesCount || 0)} live x402 queries
-                      </span>
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs">
+                      <code className="text-[10.5px] text-cyan-200 truncate">
+                        GET /v1/x402/data-unions/{u.id}/query
+                      </code>
+                      <Link
+                        href="/docs#api-reference"
+                        className="text-violet-300 hover:text-white font-bold inline-flex items-center gap-1 shrink-0"
+                      >
+                        API <ExternalLink size={11} />
+                      </Link>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs">
-                    <code className="text-[10.5px] text-cyan-200 truncate">
-                      GET /v1/x402/data-unions/{u.id}/query
-                    </code>
-                    <Link
-                      href="/docs#api-reference"
-                      className="text-violet-300 hover:text-white font-bold inline-flex items-center gap-1 shrink-0"
-                    >
-                      API <ExternalLink size={11} />
-                    </Link>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </section>
       ) : null}
 
@@ -322,7 +330,7 @@ export function LiveMarketplaceBoards({
                   <Bot size={12} /> 🤖 AGENTIC AD COMMERCE &amp; A2A DEAL ROOM
                 </span>
                 <span className="font-mono text-[11px] text-violet-200/80">
-                  Hosted /mcp (14 Tools) · KYA Trust · CPA Escrows · Bandit Self-Healing
+                  Hosted /mcp (15 Tools · 3 Resources) · KYA Trust · CPA Outcomes · Creative Self-Healing
                 </span>
               </div>
               <h2 className="text-lg font-extrabold text-white">
@@ -411,8 +419,8 @@ export function LiveMarketplaceBoards({
             <div className="rounded-xl border border-amber-400/25 bg-[#0a0826]/85 p-3.5 flex flex-col justify-between gap-2">
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-amber-200">🔌 Hosted Remote MCP &amp; OpenAPI v2.1</span>
-                  <span className="font-mono text-[10.5px] text-cyan-300 font-bold">14 tools · 60 paths</span>
+                  <span className="text-xs font-extrabold text-amber-200">🔌 Hosted Remote MCP &amp; OpenAPI 3.1 (API v2.1)</span>
+                  <span className="font-mono text-[10.5px] text-cyan-300 font-bold">15 tools · 3 resources</span>
                 </div>
                 <p className="text-xs text-violet-200/75 leading-relaxed">
                   Connect Claude, Cursor, Vercel AI, OpenAI Agents, LangGraph, or Solana Agent Kit directly to{" "}

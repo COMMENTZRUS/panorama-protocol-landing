@@ -3,7 +3,7 @@ import { AudienceLandingTemplate } from "@/components/v2/AudienceLandingTemplate
 export const metadata = {
   title: "For Advertisers — Panorama Protocol",
   description:
-    "Buy cryptographically verified human impressions on Solana with RISC Zero Proof-of-Impression, transparent CTR tracking, and direct UGC Creator Request-for-Video briefs.",
+    "Pay only for verified human views and clicks with Click Bounties, paid creator video briefs, AI campaign agents, and a flat 3.5% fee (96.5% direct payout).",
 };
 
 export default function ForAdvertisersPage() {
@@ -13,43 +13,43 @@ export default function ForAdvertisersPage() {
         badge: "📣 For Advertisers & Ecommerce Brands",
         accent: "#60a5fa",
         headline: "Pay Only for Verified Human Views —",
-        gradientHighlight: "Never Hidden Iframes or Bots.",
+        gradientHighlight: "Never Hidden Ads or Bots.",
         subtitle:
-          "Launch self-serve display campaigns directly on open publisher slots with exact pixel dimensions, track real clicks & CTR live, and commission authentic UGC video ads straight from Panorama's creator database.",
+          "Start a fixed-price Click Bounty in 30 seconds, run display ads on real publisher sites, pay only for verified sales, commission authentic creator videos, or plug in an AI assistant under strict daily dollar caps — flat 3.5% protocol fee (96.5% working media).",
         primaryCta: { label: "🎯 Start Your First Click Bounty", href: "/saas/advertiser?tab=bounties" },
-        secondaryCta: { label: "🚀 Open Advertiser Console", href: "/saas/advertiser" },
+        secondaryCta: { label: "🚀 Open Advertiser Studio", href: "/saas/advertiser" },
         stats: [
-          { label: "🎯 Click Bounties", value: "X Clicks / Y USDC", sub: "Creators + AI agents drive verified clicks" },
-          { label: "🛡️ Proof Backend", value: "RISC Zero zkVM", sub: "VIEWABILITY_V1 & QUARTILES_V1" },
-          { label: "🔐 Bot & Replay Shield", value: "24h Dedupe + JTI", sub: "Headless bots & repeat clicks blocked" },
-          { label: "🎬 Creative Pipeline", value: "Direct UGC RFV", sub: "Post paid video briefs to creators" },
+          { label: "🎯 Click Bounties", value: "X Clicks / Y USDC", sub: "96.5% paid directly to earners (3.5% fee)" },
+          { label: "🛡️ View Verification", value: "RISC Zero 3.1", sub: "Display, video, dynamic & AI chat proofs" },
+          { label: "🔐 Fraud Protection", value: "24h Anti-Bot Shield", sub: "Blocks bots & duplicate clicks automatically" },
+          { label: "🎬 Creator Videos", value: "Paid Video Briefs", sub: "Commission authentic UGC videos directly" },
         ],
-        featuresHeading: "Transparent Media Buying Meets On-Demand Creator Video",
+        featuresHeading: "Honest Media Buying Meets On-Demand Creator Video",
         featuresSub:
-          "Replace opaque programmatic spreads with direct publisher bidding, math-backed delivery proofs, and built-in UGC sourcing.",
+          "Replace hidden middleman fees with direct publisher slots, tamper-proof delivery receipts, and built-in creator sourcing.",
         features: [
           {
-            eyebrow: "🛡️ PROOF-OF-IMPRESSION",
-            title: "Cryptographic Delivery Receipts",
-            body: "Hidden iframes and instant-fire tracking pixels are rejected at the edge. Every billed impression is tied to a signed decisionToken and verifiable RISC Zero proof receipt.",
+            eyebrow: "🛡️ VERIFIED VIEWS",
+            title: "Tamper-Proof Delivery Receipts",
+            body: "Hidden ads and fake instant-load clicks are blocked automatically. Every billed view stays at least 45% on screen for 0.75 seconds (or hits video watch milestones) and carries a tamper-proof RISC Zero 3.1 receipt.",
             accent: "#34d399",
           },
           {
-            eyebrow: "🎯 CLICK BOUNTIES, CPA OUTCOMES & A2A DEAL ROOM",
-            title: "Set a Click Bounty (X Clicks for Y USDC) or CPA Escrow",
-            body: "Post a fixed-budget Click Bounty where creators, publishers, and AI agents team up to drive verified human clicks (zero-PII 24h dedupe + bot shield), launch Pay-Per-Outcome (CPA) escrows, or broadcast RFPs in the A2A Deal Room.",
+            eyebrow: "🎯 CLICK BOUNTIES, PAY-PER-SALE & DEAL ROOM",
+            title: "Set a Click Bounty (X Clicks for Y USDC) or Pay-Per-Result Deal",
+            body: "Fund fixed-price Click Bounties where creators, sites, and AI agents drive verified human clicks with built-in 24h anti-bot protection, pay only on verified sales or signups (CPA), or post campaign requests in the automated Deal Room.",
             accent: "#60a5fa",
           },
           {
-            eyebrow: "🔄 SELF-HEALING BANDIT & CREATOR RFV",
-            title: "Auto-Beat Creative Fatigue With Thompson Sampling",
-            body: "When verified CTR drops, Panorama's Self-Healing Bandit promotes winning variants, pauses losers, and drafts paid UGC Creator RFV briefs automatically — no agency retainers.",
+            eyebrow: "🔄 AUTO-OPTIMIZING ADS & FRESH VIDEOS",
+            title: "Swap Out Stale Ads Automatically Before Clicks Drop",
+            body: "When ad performance dips, Panorama's built-in optimizer shifts budget toward winning creatives, pauses underperformers, and drafts fresh paid creator video briefs automatically — no agency retainers.",
             accent: "#a78bfa",
           },
           {
-            eyebrow: "🤖 HOSTED MCP, LIVE LEDGER & 1-CLICK KILL SWITCH",
-            title: "Autonomous Optimization Under Hard 24h Spend Ceilings",
-            body: "Run Panorama Quant or your own Claude, OpenAI, Gemini, or Grok model — connect via hosted /mcp or @panorama-protocol/x402-client — protected by 24h hard tenant USDC caps, KYA trust scores, Live Spend Ledger, and a 1-click Emergency Pause button.",
+            eyebrow: "🤖 AI CAMPAIGN AGENTS & PRIVACY-SAFE DATA",
+            title: "Run Co-Pilot or Autopilot Agents With a 1-Click Kill Switch",
+            body: "Connect our free optimizer or your own Claude, OpenAI, Gemini, Grok, or OpenRouter agent (15 hosted MCP tools) under strict 24-hour dollar caps, verified trust ratings, and a 1-click Pause All switch — plus license privacy-safe FTDP Data Unions ($0.01–$0.05/query).",
             accent: "#fbbf24",
           },
         ],
@@ -57,35 +57,36 @@ export default function ForAdvertisersPage() {
         steps: [
           {
             num: "01",
-            title: "Sign In & Browse Inventory",
-            desc: "Log in with email or Solana wallet and browse active publisher spaces with transparent floor CPMs and dimensions.",
+            title: "Sign In With Email or Wallet",
+            desc: "Open Advertiser Studio in 30 seconds — no sales calls, long-term contracts, or minimum spend.",
           },
           {
             num: "02",
-            title: "Upload Banner or Post an RFV",
-            desc: "Upload a creative banner to launch display ads immediately, or post a Request-for-Video brief for UGC creators.",
+            title: "Start a Click Bounty, Display Ad, or Video Brief",
+            desc: "Fund fixed-price verified clicks, book live publisher slots, or post a paid video brief for UGC creators.",
           },
           {
             num: "03",
-            title: "Monitor Live Clicks & CTR",
-            desc: "Track real impressions, keepalive click-through rates, spend, and RISC Zero proof status in real time.",
+            title: "Optional: Turn On Your AI Agent",
+            desc: "Choose Co-Pilot (approve changes first) or Autopilot (within your strict 24-hour dollar cap) to optimize results automatically.",
           },
           {
             num: "04",
-            title: "Optimize or Pause Anytime",
-            desc: "Adjust CPM bids, update budgets, or pause/resume campaigns instantly with zero contracts or minimums.",
+            title: "Track Real Results & Pause Anytime",
+            desc: "Watch verified views, accurate click-through rates, proof status, and your live spend log update in real time.",
           },
         ],
         proofBanner: {
           eyebrow: "Try Before You Spend",
           title: "Upload Your Own Banner in the Live Sandbox Right Now",
-          body: "Watch Panorama's viewability meter hold your creative for 750ms, generate a live RISC Zero receipt preview, and simulate a hidden bot pixel getting rejected.",
+          body: "Watch Panorama's visibility meter hold your ad for 0.75 seconds, generate a tamper-proof receipt preview, and watch a fake bot view get blocked.",
           linkLabel: "Open Live Sandbox (/demo)",
           linkHref: "/demo",
         },
         closingTitle: "Put Your Ad Budget Behind Proven Human Attention",
         closingBody:
-          "Launch a display campaign or post your first Creator Request-for-Video brief today from the Advertiser Console.",
+          "Start a Click Bounty, launch a display campaign, or post a paid creator video brief today from Advertiser Studio.",
+        closingSecondaryCta: { label: "Try Interactive Demo", href: "/demo" },
       }}
     />
   );

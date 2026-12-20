@@ -21,17 +21,17 @@ const SWITCH_ITEMS: { key: SwitchKey; emoji: string; label: string }[] = [
 ];
 
 const FTDP_OWNERSHIP = [
-  "Granular user consent switches (Stats, News, AI, Fair Ads) enforced mathematically—when a switch is OFF, both ad measurement and FTDP Data Union signals are blocked automatically.",
-  "Built directly into Panorama's single publisher ad-space snippet (zero second script to install): when consent is ON, anonymous category & viewability signals stream into FTDP Data Unions with 0 PII fields.",
-  "Strict separation between your Locked Private Safe (name, email, IP address—encrypted and never shared) and Anonymous Cohort Signals safe for matching or AI agent licensing.",
-  "x402 pay-per-query Data Union feeds ($0.01–$0.05 USDC/query) — including the new Verified AI Training & RAG Union (du_ai_training_verified) fed by the FTDP Browser Extension & consented publisher sites — backed by cryptographic FTDP_CONSENT_V1 receipts, Hosted FTDP Remote MCP (8 tools), and A2A Request-for-Data (RFD) Deal Rooms (96.5% direct to contributors, 3.5% protocol).",
+  "User consent switches (Stats, News, AI, Fair Ads) enforced automatically—when a switch is OFF, both ad measurement and FTDP Data Union signals stop right away.",
+  "Built directly into Panorama's single website ad embed (no second script needed): when consent is ON, anonymous topic & viewability signals stream into FTDP Data Unions with zero personal info.",
+  "Strict wall between your Locked Private Safe (name, email, IP address—encrypted and never shared) and anonymous trend cohorts safe for ad matching or AI queries.",
+  "6 live pay-per-query Data Unions ($0.01–$0.05 USDC/query) — including du_ai_training_verified ($0.05/query for the FTDP Browser Extension & consented websites) and ftdp-panorama-behavioral-ad-union ($0.02/query) — backed by FTDP_CONSENT_V1 receipts, FTDP's 8-tool MCP server, and Request-for-Data Deal Rooms (96.5% direct to contributors, 3.5% fee).",
 ];
 
 const PANORAMA_OWNERSHIP = [
-  "100% permissionless ad decisioning (GET /v1/display/ads & /v1/agent-ads/decision) issuing short-lived, server-signed single-use decisionTokens.",
-  "Browser-edge viewability enforcement (>=45% visible for 750ms on display, playback quartiles on video, and SHA-256 citation commitments for AI chat responses).",
-  "RISC Zero zkVM Proof of Impression (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1 & AGENT_CITATION_V1) proving real human exposure without ever storing who watched it.",
-  "Sub-second Solana settlement & O(1) Split Vaults routing 96.5% directly to publishers, creators, and Data Union contributors (3.5% protocol fee).",
+  "Open, instant ad matching for websites, videos, and AI chat apps — every ad gets a one-time tamper-proof digital ticket.",
+  "Real-attention checks right in the browser (at least 45% visible for 0.75s on banners, watch checkpoints on video, verified citations in AI chats).",
+  "RISC Zero 3.1 verification for all 4 formats (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1 & AGENT_CITATION_V1) — proving real views without storing who watched.",
+  "Click Bounties, Creator Studio (paid video briefs + AI Studio), AI Campaign Agents (15 hosted MCP tools + Kill Switch), and instant 96.5% Solana payouts (3.5% fee).",
 ];
 
 export function FtdpExplainer() {
@@ -637,9 +637,10 @@ export function FtdpExplainer() {
               </div>
 
               <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-                Panorama plugs directly into FTDP&apos;s anonymous cohort signals and consent checks to deliver honest
-                display and video advertising. Advertisers get mathematical proof of real human attention, while
-                publishers, creators, and opt-in viewers receive automated on-chain splits in seconds.
+                Panorama plugs directly into FTDP&apos;s anonymous signals and consent checks to deliver honest display,
+                video, and AI chat ads, fixed-price Click Bounties, and paid creator video briefs. Advertisers get
+                proof of real human attention, while publishers, creators, and opt-in contributors receive 96.5%
+                automatically in seconds.
               </p>
 
               <div style={{ display: "grid", gap: 10, paddingTop: 4 }}>
@@ -682,12 +683,12 @@ export function FtdpExplainer() {
             {[
               {
                 title: "🔐 For Viewers & Communities",
-                body: "Your name, email, and IP never leave your encrypted FTDP vault. Turn any category ON to earn a fair share of verified ad revenue via unlinkable Merkle claims—or flip it OFF anytime.",
+                body: "Your name, email, and IP never leave your encrypted FTDP vault. Turn any category ON to earn a 96.5% revenue share via private wallet claims that can't be traced back to your browsing — or flip it OFF anytime.",
                 accent: "#60a5fa",
               },
               {
                 title: "📰 For Publishers & Creators",
-                body: "Keep 96.5% of ad spend (3.5% protocol fee) with zero third-party cookie bloat, custom W×H placements, and automatic O(1) Solana splits across co-ops, video remixers, and curators.",
+                body: "Keep 96.5% of ad and data revenue (3.5% protocol fee) with zero third-party cookie bloat, custom ad sizes, and automatic instant Solana payouts across publisher groups, video remixers, and curators.",
                 accent: "#34d399",
               },
               {
@@ -739,11 +740,19 @@ export function FtdpExplainer() {
               See Privacy-First Ads &amp; Fair Splits in Action 🚀
             </h2>
             <p style={{ margin: 0, fontSize: 14.5, color: "var(--v2-text-muted)", lineHeight: 1.6 }}>
-              Explore Fair Trade Data Protocol, watch a live Proof-of-Impression ad verify on Panorama, or inspect the
-              developer docs and O(1) Solana split pools.
+              Browse all 6 live FTDP Data Unions, add Panorama&apos;s 1-snippet embed (with FTDP built right in), or
+              watch a live Proof-of-Impression ad verify in real time.
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <Link href="/saas/publisher" className="v2-btn-emerald">
+              📰 Open Publisher Studio
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+            <Link href="/marketplace" className="v2-btn-primary">
+              🛒 Browse 6 Data Unions
+              <ArrowRight className="w-4 h-4" />
+            </Link>
             <a
               href="https://fairtradedata.org"
               target="_blank"
@@ -753,13 +762,12 @@ export function FtdpExplainer() {
               🛡️ FairTradeData.org
               <ArrowUpRight className="w-4 h-4 text-emerald-300" />
             </a>
-            <Link href="/demo" className="v2-btn-emerald">
-              🧪 Try Live Ad Demo
-              <ArrowRight className="w-4 h-4" />
+            <Link href="/demo" className="v2-btn-secondary">
+              🧪 Live Ad Demo
             </Link>
-            <Link href="/docs" className="v2-btn-primary">
+            <Link href="/docs" className="v2-btn-secondary">
               <Terminal className="w-4 h-4" />
-              Developer Docs
+              Docs
             </Link>
           </div>
         </section>

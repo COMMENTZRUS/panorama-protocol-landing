@@ -4,7 +4,7 @@ import { ArrowRight, Download, ExternalLink, Film, Play, Sparkles } from "lucide
 export const metadata = {
   title: "How Stablecoins (USDC) Flow Through Panorama Protocol — Live Animation",
   description:
-    "Watch how real USDC flows through Panorama Protocol's RISC Zero Proof-of-Impression shield and O(1) Solana split vaults across Publishers, UGC Creators, FTDP Data Unions, Click Bounties, and AI Agents.",
+    "Watch how real USDC flows through Panorama Protocol — 96.5% direct to publishers, creators, Click Bounty teams, and FTDP Data Unions (3.5% protocol fee), protected by RISC Zero 3.1 proofs and automatic Solana splits.",
 };
 
 export default function StablecoinFlowsPage() {
@@ -19,16 +19,16 @@ export default function StablecoinFlowsPage() {
                 <span className="v2-pill v2-pill--emerald">
                   <Play className="w-3 h-3" /> ✨ Live Looping 3D Animation
                 </span>
-                <span className="v2-pill">💵 95–97% Real USDC Direct to Earners</span>
+                <span className="v2-pill">💵 96.5% Real USDC Direct · 3.5% Protocol Fee</span>
               </div>
               <h1 className="v2-display" style={{ fontSize: "clamp(1.9rem, 3.6vw, 2.85rem)", lineHeight: 1.1 }}>
                 How Stablecoins Flow Through{" "}
                 <span className="v2-gradient-text">Panorama Protocol</span>
               </h1>
               <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
-                Publishers, UGC Creators, FTDP Data Unions, and Click Bounty teams pool zero-PII verified attention on
-                the left — Brands &amp; AI Agents stream real USDC through Panorama&apos;s RISC Zero shield and O(1)
-                Solana split vaults on the right.
+                Publishers, UGC creators, FTDP Data Unions, and Click Bounty teams earn from verified, privacy-safe
+                attention on the left — while brands and AI agents pay real USDC straight through Panorama&apos;s fraud
+                shield and automatic Solana payout splits on the right.
               </p>
             </div>
 

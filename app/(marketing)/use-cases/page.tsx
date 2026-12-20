@@ -17,15 +17,15 @@ export default function UseCasesPage() {
             <span className="v2-pill v2-pill--emerald">
               <span className="v2-live-dot" /> 🌍 Real Production Integrations
             </span>
-            <span className="v2-pill">⚡ Solana Mainnet-Beta · 🛡️ RISC Zero PoI</span>
+            <span className="v2-pill">⚡ Live on Solana · 🛡️ Proof of Impression</span>
           </div>
           <h1 className="v2-display" style={{ fontSize: "clamp(2.2rem, 4.4vw, 3.6rem)" }}>
             Built for Real Ad Spend,{" "}
             <span className="v2-gradient-text">Not Speculative Demos.</span>
           </h1>
           <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-            Explore how live news networks, video remix apps, ecommerce brands, UGC creators, and privacy-preserving
-            Data Unions route verifiable advertising through Panorama Protocol today.
+            Explore how live news networks, video apps, ecommerce brands, UGC creators, privacy-safe FTDP Data Unions,
+            Click Bounty teams, and AI campaign agents run verified advertising through Panorama today.
           </p>
         </section>
 
@@ -47,8 +47,9 @@ export default function UseCasesPage() {
           <div style={{ maxWidth: 620 }}>
             <h2 style={{ fontSize: 22, fontWeight: 800 }}>Have a Custom Integration or High-Volume Publisher Network?</h2>
             <p style={{ margin: "6px 0 0", fontSize: 14.5, color: "var(--v2-text-muted)", lineHeight: 1.55 }}>
-              You can self-onboard in 30 seconds without waiting for sales — or read our developer quickstart to wire
-              custom placements, SIWS wallets, and Solana Split Pools directly in code.
+              Start in 30 seconds with just your email or Solana wallet — or check our developer quickstart to wire
+              custom ad slots, the 1-snippet FTDP embed, 15 hosted MCP tools, and automatic payout splits directly in
+              code.
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>

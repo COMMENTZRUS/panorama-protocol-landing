@@ -848,8 +848,8 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                 No live brand video requests posted yet
               </div>
               <p style={{ margin: 0, maxWidth: 520, fontSize: 13.5, lineHeight: 1.5, color: "#c9bce9" }}>
-                Real brand RFV briefs posted from the Advertiser Console appear here automatically with live bounties
-                and Solana payout splits. Complete your creator profile so you are ready to submit as soon as new briefs
+                Real brand video briefs posted from Advertiser Studio appear here automatically with live payouts and
+                automatic Solana splits. Complete your creator profile so you are ready to submit as soon as new briefs
                 drop.
               </p>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", marginTop: 4 }}>

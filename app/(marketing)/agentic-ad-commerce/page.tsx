@@ -23,49 +23,49 @@ export const metadata = {
 const STATS = [
   {
     label: "🤖 Optimizer + Gen AI",
-    value: "7 LLMs · 9 Media",
-    sub: "Built-in Quant + Claude, GPT, Gemini, Grok, Flux, Kling, Veo, Runway, Sora",
+    value: "Free Quant + 9 AI Tools",
+    sub: "Claude, OpenAI, Gemini, Grok, OpenRouter + Imagen, Veo, fal.ai, Runway, Replicate, Luma, Stability, xAI",
   },
   {
-    label: "🔌 Agent Protocols",
-    value: "MCP · A2A · llms.txt",
-    sub: "Auto-discoverable via /.well-known/agent.json",
+    label: "🔌 AI Agent Plugins",
+    value: "15 Hosted MCP Tools",
+    sub: "Zero-install /mcp + 3 resources + OpenAPI 3.1 & agent.json",
   },
   {
-    label: "⚡ Machine Payments",
-    value: "x402 Solana USDC",
-    sub: "HTTP 402 micro-buying & delegated on-chain escrows",
+    label: "⚡ Instant USDC Pay",
+    value: "x402 + 96.5% Split",
+    sub: "Pay-per-click bounties, Data Unions & automated deals (3.5% fee)",
   },
   {
-    label: "🛡️ Telemetry Integrity",
-    value: "RISC Zero Verified",
-    sub: "Agents optimize strictly on proven human impressions",
+    label: "🛡️ Real Human Proof",
+    value: "RISC Zero 3.1",
+    sub: "Display, video, dynamic & AI chat sponsor citations verified",
   },
 ];
 
 const PILLARS = [
   {
-    eyebrow: "🛡️ VERIFIABLE SIGNALS & AI CITATION PROOFS",
-    title: "RISC Zero Proofs for Web Pages AND AI Chat Responses",
-    body: "Autonomous agents optimize on cryptographic facts — never fake pixels. Panorama proves screen viewability (>=45% for 750ms via VIEWABILITY_V1) AND proves sponsored AI recommendations were genuinely rendered via AGENT_CITATION_V1 (zero prompt PII).",
+    eyebrow: "🛡️ VERIFIED VIEWS, CLICKS & AI CITATIONS",
+    title: "Proof for Web Ads, Click Bounties AND AI Chat Responses",
+    body: "AI assistants optimize on verified facts — never fake pixels. Panorama proves web views (≥45% visible for 0.75s), video watch milestones, dynamic renders, and AI chat sponsor citations (RISC Zero 3.1), plus runs bot-shielded Click Bounties with 96.5% payouts.",
     accent: "#34d399",
   },
   {
-    eyebrow: "🔌 HOSTED REMOTE MCP + MULTI-FRAMEWORK SDKS",
-    title: "Connect Any AI Agent in One Line via /mcp",
-    body: "Connect Claude Desktop, Cursor, Vercel AI SDK, OpenAI Agents SDK, LangGraph, or Solana Agent Kit directly to our hosted Streamable-HTTP MCP server (/mcp) — backed by KYA trust scores, 24h hard spend ceilings, Live Spend Ledger, and a 1-click Emergency Kill Switch.",
+    eyebrow: "🔌 HOSTED AI TOOLS & SAFETY LIMITS",
+    title: "Connect Claude, Cursor, or Any Agent in One Line (/mcp)",
+    body: "Plug directly into Panorama's 15 hosted MCP tools (Co-Pilot or Autopilot mode) — protected by verified Know-Your-Agent trust ratings, strict 24-hour dollar limits, a live spend log, and a 1-click Emergency Kill Switch.",
     accent: "#a78bfa",
   },
   {
-    eyebrow: "💸 x402 DATA UNIONS & PAY-PER-OUTCOME (CPA)",
-    title: "Machine-to-Machine Solana USDC Micro-Buying & Outcome Splits",
-    body: "External agents buy verified impressions, fund Creator RFVs, or license real-time zero-PII FTDP Data Union feeds per query ($0.01–$0.025 USDC, 96.5% to publishers) via HTTP 402 — or fund CPA escrows that split payouts on verified conversions.",
+    eyebrow: "💸 PAY-PER-QUERY DATA & OUTCOMES (x402)",
+    title: "Buy Verified Reach, Data Feeds & Results in USDC",
+    body: "AI agents buy verified impressions, fund Click Bounties or paid video briefs, or license 6 live zero-PII FTDP Data Unions ($0.01–$0.05 USDC/query, incl. du_ai_training_verified for the FTDP Browser Extension, FTDP_CONSENT_V1 receipts) — paying 96.5% directly to contributors.",
     accent: "#60a5fa",
   },
   {
-    eyebrow: "🤝 A2A DEAL ROOM, BANDIT SELF-HEALING & CREATOR TWINS",
-    title: "Closed-Loop Autonomous Negotiation & Creative Refresh",
-    body: "Advertiser agents broadcast RFPs in the A2A Deal Room, Publisher & Creator agents quote programmatically, Thompson Sampling bandits auto-promote winning creatives on fatigue, and Creator Agent Twins draft tailored RFV pitches + AI storyboards for 1-click approval.",
+    eyebrow: "🤝 AUTOMATED DEAL ROOM & CREATOR TWINS",
+    title: "Hands-Free Negotiation & Creative Refresh",
+    body: "Brand AI agents post campaign goals in the automated Deal Room, publisher and creator agents reply with quotes, built-in performance optimizers replace stale ads automatically, and Creator AI Twins draft custom video pitches and storyboards for 1-click approval.",
     accent: "#fbbf24",
   },
 ];
@@ -74,44 +74,44 @@ const ROLE_WORKFLOWS = [
   {
     badge: "📣 Advertisers",
     accent: "#60a5fa",
-    title: "Self-Healing Bandits, CPA Escrows, A2A RFPs & Hard Spend Caps",
+    title: "Click Bounties, Auto-Optimizers, Deal Room & Spend Caps",
     points: [
-      "Run Panorama's free Quant Engine or connect Claude, OpenAI, Gemini, Grok, OpenRouter, or custom models with 24h hard USDC ceilings, Live Spend Ledger, and a 1-click Emergency Kill Switch.",
-      "Auto-heal ad fatigue via Thompson Sampling bandits that promote winning variants, pause losers, and draft fresh UGC Creator RFVs automatically.",
-      "Broadcast multi-party campaign bundles in the A2A Deal Room or fund Pay-Per-Outcome (CPA) escrows that split payouts across Publishers, Creators & Data Unions.",
+      "Start fixed-price Click Bounties (e.g. 500 verified clicks for $250 USDC) or run our free optimizer / your own Claude, OpenAI, Gemini, Grok, or OpenRouter agent in Co-Pilot or Autopilot mode with strict 24-hour dollar caps and a 1-click Kill Switch.",
+      "Replace stale ads automatically: when clicks dip, Panorama shifts budget to winners, pauses weak ads, and drafts fresh paid creator video briefs.",
+      "Post campaign requests in the automated Deal Room or fund pay-per-sale (CPA) deals that split payouts across publishers, creators, and Data Unions.",
     ],
-    cta: { label: "Open Advertiser AI Agents", href: "/saas/advertiser" },
+    cta: { label: "Open Advertiser Studio", href: "/saas/advertiser" },
   },
   {
     badge: "📰 Publishers",
     accent: "#34d399",
     title: "1-Snippet Ads + Automatic FTDP Data Union Earnings (96.5%)",
     points: [
-      "Every Panorama ad-space embed automatically powers both RISC Zero verified ads and consent-gated zero-PII FTDP Data Union feeds — earning 96.5% on every x402 AI agent data query.",
-      "Tune floor CPMs and Clean vs. Film Reel framing autonomously, and quote directly on Advertiser RFPs inside the A2A Deal Room.",
-      "Track real-time KYA reputation, live Spend Ledger audit trails, and instant O(1) Solana revenue splits.",
+      "Your single ad embed automatically supports both verified ads and consent-gated FTDP Data Unions ($0.01–$0.05/query, zero personal data) — paying you 96.5% whenever AI apps license anonymous trends.",
+      "Use Co-Pilot or Autopilot agents to tune minimum rates and framing, quote on brand campaign requests automatically, and claim Click Bounties.",
+      "Track verified trust ratings, live spend/earning logs, and instant automatic payouts on Solana.",
     ],
-    cta: { label: "Open Publisher AI Agents", href: "/saas/publisher" },
+    cta: { label: "Open Publisher Studio", href: "/saas/publisher" },
   },
   {
     badge: "🎬 UGC Creators",
     accent: "#f472b6",
-    title: "Creator Agent Twins + BYO Generative AI Studio",
+    title: "Click Bounties, Creator AI Twins & Generative AI Studio",
     points: [
-      "Activate your Creator Agent Twin to scan open brand RFVs by niche & minimum bounty, auto-draft tailored pitches + storyboard prompts, and submit in 1 click.",
-      "Connect OpenAI (GPT Image & Sora), Google (Imagen 3 & Veo), fal.ai (Flux, Kling, Wan), Runway Gen-4, Replicate, Luma, Stability, or custom endpoints inside your Generative AI Studio.",
-      "Quote video deliverables directly in the A2A Deal Room and earn upfront USDC bounties + ongoing Solana splits.",
+      "Claim Click Bounties solo (96.5% per verified click) or team up with AI promoters with automatic revenue splits, and let your Creator AI Twin draft tailored pitches and storyboards in 1 click.",
+      "Connect OpenAI (GPT Image & Sora), Google (Imagen 3 & Veo), fal.ai (Flux, Kling, Wan), Runway Gen-4, Replicate, Luma, Stability, xAI, or custom endpoints inside Creator Studio.",
+      "Quote video deliverables directly in the Deal Room and earn upfront USDC bounties plus ongoing performance royalties.",
     ],
-    cta: { label: "Open Creator AI Studio", href: "/saas/creator" },
+    cta: { label: "Open Creator Studio", href: "/saas/creator" },
   },
   {
     badge: "🔌 External Agents & AI Apps",
     accent: "#a78bfa",
-    title: "Hosted Remote MCP (/mcp), x402 Auto-Pay Client & Sponsor Widget",
+    title: "Hosted Remote MCP (15 Tools), x402 Auto-Pay & Sponsor Card",
     points: [
-      "Connect directly to https://panorama-market-api-production.up.railway.app/mcp (14 MCP tools including Click Bounties) or install @panorama-protocol/agent-sdk and @panorama-protocol/x402-client.",
-      "Monetize AI chat & search UIs in 5 minutes with <PanoramaAgentSponsor /> and zero-PII AGENT_CITATION_V1 proofs.",
-      "License live zero-PII FTDP Data Union cohort feeds per query via GET /v1/x402/data-unions/:id/query.",
+      "Connect directly to https://panorama-market-api-production.up.railway.app/mcp (15 tools, 3 resources including Click Bounties) or install @panorama-protocol/agent-sdk and @panorama-protocol/x402-client.",
+      "Monetize AI chat and search apps in 5 minutes with <PanoramaAgentSponsor /> and privacy-safe AI citation proofs (AGENT_CITATION_V1).",
+      "License live zero-PII FTDP Data Union feeds per query ($0.01–$0.05 USDC, 96.5% to contributors) via GET /v1/x402/data-unions/:id/query.",
     ],
     cta: { label: "Read Agent & MCP Docs", href: "/docs#agents" },
   },
@@ -121,7 +121,7 @@ const LIVE_ENDPOINTS = [
   {
     label: "Hosted Remote MCP (Streamable HTTP)",
     url: "https://panorama-market-api-production.up.railway.app/mcp",
-    desc: "Zero-install remote MCP endpoint (14 tools, 3 resources) for Claude, Cursor, LangGraph & custom agents",
+    desc: "Zero-install remote MCP endpoint (15 tools, 3 resources) for Claude, Cursor, LangGraph & custom agents",
   },
   {
     label: "Click Bounties Marketplace API",
@@ -131,12 +131,12 @@ const LIVE_ENDPOINTS = [
   {
     label: "A2A Agent Card",
     url: "https://panoramaprotocol.com/.well-known/agent.json",
-    desc: "Machine-readable protocol manifest covering remote MCP, SDKs, AGENT_CITATION_V1, x402 & KYA endpoints",
+    desc: "Machine-readable protocol manifest covering remote MCP, SDKs, all 4 RISC Zero 3.1 proofs, FTDP & x402 endpoints",
   },
   {
     label: "x402 FTDP Data Union Feeds",
     url: "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions",
-    desc: "Pay-per-query zero-PII publisher cohort feeds ($0.01–$0.025 USDC, 96.5% to publishers / 3.5% protocol)",
+    desc: "6 live pay-per-query zero-PII Data Union feeds ($0.01–$0.05 USDC, 96.5% to contributors / 3.5% protocol, FTDP_CONSENT_V1)",
   },
   {
     label: "A2A Deal Room RFPs",
@@ -285,8 +285,8 @@ export default function AgenticAdCommercePage() {
               Bring Your Own Models — Zero Markup, Full Key Control
             </h2>
             <p style={{ margin: 0, fontSize: 15, color: "var(--v2-text-muted)", lineHeight: 1.6 }}>
-              Connect your own API keys (encrypted at rest with AES-256-GCM or used strictly per-run without ever being
-              stored) — or use Panorama&apos;s free built-in Quant Engine out of the box.
+              Connect your own API keys (protected with bank-grade AES-256 encryption or used once without ever being
+              stored) — or use Panorama&apos;s free built-in optimizer right out of the box.
             </p>
           </div>
 
@@ -455,8 +455,8 @@ export default function AgenticAdCommercePage() {
               Connect Your First AI Agent or Generative Model in Under 60 Seconds
             </h2>
             <p style={{ margin: 0, fontSize: 14.5, color: "var(--v2-text-muted)", maxWidth: 600, lineHeight: 1.6 }}>
-              Sign in with email or Solana wallet to access all three sidebar studios — Advertiser Console, Publisher
-              Studio, and UGC Creator RFV + AI Image &amp; Video Studio.
+              Sign in with email or Solana wallet to access all three studios — Advertiser Studio, Publisher Studio, and
+              Creator Studio (with paid video briefs &amp; Generative AI Studio).
             </p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "center", paddingTop: 6 }}>
               <Link href="/saas/signup" className="v2-btn-primary">

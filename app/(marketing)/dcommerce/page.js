@@ -17,7 +17,7 @@ const dcommerceFeatures = [
   },
   {
     title: "Open product and offer catalog",
-    body: "Listings, creatives, and conversion events share one open schema so storefronts and marketplaces can plug into the same inventory.",
+    body: "Product offers, ads, and purchase tracking all use the same open format, so any store or marketplace can plug in easily.",
   },
   {
     title: "Opt-in loyalty and rewards",
@@ -77,10 +77,10 @@ export default function DcommercePage() {
         <div className="card">
           <h3>What Panorama changes</h3>
           <ul>
-            <li>Shared Solana settlement rails connect campaign offers, verified delivery, and payouts.</li>
-            <li>Cryptographic proofs verify impressions and cohort compliance before money moves.</li>
-            <li>Creators and publishers receive transparent, programmatic splits instead of waiting on manual checks.</li>
-            <li>Open HTTP APIs let human marketers and automated buying agents run under the same auditable rules.</li>
+            <li>Shared Solana payout rails connect campaign offers, Click Bounties, verified delivery, and instant payouts.</li>
+            <li>Math-backed receipts confirm every ad was genuinely seen before money moves.</li>
+            <li>Creators and publishers receive 96.5% automatically (3.5% flat fee) instead of waiting on manual checks.</li>
+            <li>Open APIs and 15 hosted MCP tools let human marketers and AI buying assistants follow the exact same transparent rules.</li>
           </ul>
         </div>
       </section>
@@ -127,21 +127,24 @@ export default function DcommercePage() {
       </section>
 
       <section className="copy">
-        <h3>Where it stands today</h3>
+        <h3>What&apos;s live today</h3>
         <p>
-          Display ad serving, viewability-gated impressions, and Solana marketplace programs are already built; zkRTB
-          bidding prototypes and full in-ad commerce flows sit on the active research and mid-term tracks. Check the{" "}
-          <Link href="/roadmap">roadmap</Link> for exact status, or try the <Link href="/demo">live ad demo</Link>.
+          <strong>Click Bounties</strong> (X verified clicks for Y USDC with automatic creator &amp; agent team splits),{" "}
+          <strong>Pay-Per-Outcome (CPA) escrows</strong>, <strong>instant USDC micro-buying (x402)</strong>,{" "}
+          <strong>15 hosted MCP tools</strong>, <strong>AI agents with Co-Pilot/Autopilot &amp; Kill Switch</strong>,{" "}
+          <strong>KYA trust scores</strong>, and the <strong>A2A Deal Room</strong> are all live today — while blind
+          auction prototypes (zkRTB) and direct in-ad card checkout remain on our{" "}
+          <Link href="/roadmap">roadmap</Link>.
         </p>
       </section>
 
       <section className="cta">
-        <Link href="/marketplace">Browse Live Placements →</Link>
-        <Link className="cta__secondary" href="/roadmap">
-          See the Roadmap
+        <Link href="/saas/advertiser?tab=bounties">Start Your First Click Bounty →</Link>
+        <Link className="cta__secondary" href="/marketplace">
+          Browse Live Marketplace
         </Link>
-        <Link className="cta__secondary" href="/#pilot">
-          Run a Pilot
+        <Link className="cta__secondary" href="/agentic-ad-commerce">
+          Explore AI Agent Commerce
         </Link>
       </section>
     </main>

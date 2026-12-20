@@ -12,56 +12,59 @@ const LiveAdNetworkDemo = dynamic(() => import("./LiveAdNetworkDemo"), {
 });
 
 export const metadata = {
-  title: "UGC Ad Network — Panorama Protocol",
+  title: "Ad Network — Panorama Protocol",
   description:
-    "Four ad formats on one verifiable pipeline: static display, video preroll, dynamic feed cards, and creator-hosted video — all gated by consent and viewability.",
+    "Display, video preroll, dynamic cards, creator videos, AI chat ads, and Click Bounties — all on one verified pipeline paying 96.5% direct (3.5% fee).",
 };
 
 const formats = [
   {
-    name: "Static display (PanoramaDisplayAd)",
+    name: "Static display banners",
     detail:
-      "Standard banners (such as 300×250) fetched from GET /v1/display/ads. Counts an impression only after staying at least 45% visible in the viewport for 750 ms.",
+      "Custom-sized banners (100–1200 px, clean or film-reel framing) via Panorama's single website embed. Counts a view only after staying at least 45% visible on screen for 0.75 seconds (VIEWABILITY_V1).",
   },
   {
-    name: "Video preroll (PanoramaVideoAd)",
+    name: "Video preroll",
     detail:
-      "Short-form video slots that emit playback quartile checkpoints (25%, 50%, 75%, complete) mapped to the PLAYBACK_QUARTILES_V1 proof tag.",
+      "Short-form video slots that verify real watch milestones (25%, 50%, 75%, complete) using PLAYBACK_QUARTILES_V1.",
   },
   {
-    name: "Dynamic feed cards (PanoramaDynamicAd)",
+    name: "Dynamic feed cards",
     detail:
-      "Native-style sponsored cards for feeds and timelines, using the same viewability gate, decisionToken, and signed click-through path.",
+      "Native-style sponsored cards for feeds and timelines using DYNAMIC_RENDER_V1, real-screen checks, and verified click tracking.",
   },
   {
-    name: "Creator-hosted video (PanoramaCreatorVideoPlayer)",
+    name: "Creator-hosted video & Click Bounties",
     detail:
-      "YouTube-style playback where the creator picks which sponsor preroll runs via /v1/creator-videos/:id/playback instead of surrendering their channel to a blind auction.",
+      "Creators choose which sponsor preroll runs on their channel and claim fixed-price Click Bounties (96.5% payout per verified click) with automatic team splits.",
+  },
+  {
+    name: "AI chat sponsor cards",
+    detail:
+      "Zero-PII labeled recommendations inside AI apps verified with AGENT_CITATION_V1 — proving the sponsor appeared without sharing user prompts.",
   },
 ];
 
 const whereWeAre = [
-  "100% self-serve onboarding is live on Solana Mainnet-Beta: connect any Solana wallet at /marketplace/self-serve to register your publisher site (POST /v1/publishers/self-register), activate display slots, and launch wallet-owned campaigns with zero manual approval.",
-  "All four React ad units (display, video preroll, dynamic feed card, creator video) plus AdNetworkProofStrip are live and runnable right below.",
-  "GET /v1/display/ads resolves active campaigns and returns a signed decisionToken that binds every impression and click back to the server decision.",
-  "Consent is enforced in code: turn measurement off below and the components stop all ingest network calls immediately.",
-  "In-browser simulation previews the exact VIEWABILITY_V1 and PLAYBACK_QUARTILES_V1 journal digests; real zkVM proving runs server-side in risc0-prover.",
-  "Settlement drivers support local simulation (svmSim / dryRun) and live Solana Mainnet-Beta recording via the panorama-market and panorama-splitter Anchor programs.",
+  "All 3 Self-Serve Studios (Publisher Studio, Advertiser Studio, Creator Studio) are live today with Email or Solana wallet sign-in (Phantom, Solflare, Backpack) — zero approval wait.",
+  "Single drop-in publisher embed snippet with built-in opt-in FTDP Data Union signals (zero second script needed) across 6 live Data Unions ($0.01–$0.05/query, 96.5% to contributors).",
+  "Click Bounties, creative rotation / Self-Healing optimizer, per-viewer frequency caps, CPA Outcomes, KYA trust ratings, A2A Deal Room, and Hosted Remote MCP (15 tools, 3 resources) are live today.",
+  "All 4 RISC Zero zkVM 3.1 verification circuits (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, AGENT_CITATION_V1) are supported with zero personal data stored.",
+  "Flat 3.5% protocol fee (96.5% direct payout) settled transparently in USDC or SOL on Solana Mainnet-Beta.",
 ];
 
 const whatsNext = [
-  "Wire verifier-facing RISC Zero bundles from risc0-prover into proof-worker for exec-mode production batches.",
-  "Publish a standalone npm publisher SDK so external sites install one package instead of copying component helpers.",
-  "Add weighted multi-creative rotation, frequency caps, and optional geo/device filters to /v1/display/ads.",
-  "Ship CTV and server-side ad insertion (SSAI) reference emitters that sign the same event schema as web placements.",
+  "Package the React and HTML embed helpers into a standalone versioned npm install (@panorama-protocol/ad-sdk).",
+  "Ship Connected TV (CTV) and streaming ad-stitching emitters using the same verified watch-time receipts.",
+  "Complete an independent third-party smart-contract audit and hardware multi-signature governance handover.",
 ];
 
 const participants = [
-  "Advertisers set budgets, creatives, and targeting rules—and inspect verified delivery rather than raw pixel counts.",
-  "Publishers and creators embed open ad units on web apps today, with CTV / SSAI emitters following the same schema.",
-  "Viewers control measurement consent; no tracking fires when consent is off, and raw identity stays out of proofs.",
-  "Data Unions pool opt-in audience cohorts so targeting stays useful without cross-site surveillance.",
-  "Proof and verifier workers check delivery integrity before Solana settlement records a payout.",
+  "Advertisers set budgets, Click Bounties, creatives, or paid video briefs — paying only for verified human attention.",
+  "Publishers and creators embed one lightweight snippet and keep 96.5% of ad and data earnings.",
+  "Viewers control privacy consent switches; when consent is OFF, both tracking and Data Union signals stop immediately.",
+  "FTDP Data Unions pool anonymous opt-in trends so AI apps pay $0.01–$0.05 per query without personal surveillance.",
+  "Automated verification checks every view before Solana payouts move.",
 ];
 
 export default function AdNetworkPage() {
@@ -78,10 +81,9 @@ export default function AdNetworkPage() {
 
       <section className="copy">
         <p>
-          Most ad networks treat display banners, video prerolls, and creator sponsorships as separate silos with
-          separate billing rules. Panorama runs all four formats through the <strong>same React components and HTTP
-          contract</strong>: fetch an ad decision, wait for real visibility or playback, attach a correlation ID, and
-          send one signed event to <code>market-api</code>.
+          Most ad networks treat banners, video ads, creator sponsorships, and AI chat ads as separate tools with
+          separate billing rules. Panorama runs every format through <strong>one simple pipeline</strong>: pick a
+          matching ad, confirm a real person saw or watched it, and log one tamper-proof receipt paying 96.5% direct.
         </p>
         <p>
           The interactive sandbox at the bottom of this page is not a mockup—it executes the exact same embed code path
@@ -153,48 +155,48 @@ export default function AdNetworkPage() {
       </section>
 
       <section className="copy">
-        <h3>Automatic O(1) Solana revenue splitting for UGC, video &amp; publisher co-ops</h3>
+        <h3>Automatic Solana revenue splitting for creators, videos &amp; publisher groups</h3>
         <p>
-          Every Panorama placement can settle directly into a dedicated{" "}
+          Every ad slot can route earnings into a shared{" "}
           <strong>
-            <Link href="/marketplace/splits">panorama-splitter</Link>
-          </strong>{" "}
-          vault PDA on Solana. Because our splitter uses constant-time O(1) <code>u128</code> fixed-point accounting,
-          splitting a campaign across 3 collaborators or 100,000 contributors costs the exact same fixed compute per
-          claim—with zero loops and zero rounding-dust burn.
+            <Link href="/marketplace/splits">Solana payout vault</Link>
+          </strong>
+          . Whether you split revenue across 3 teammates or 100,000 contributors, everyone withdraws in one fast,
+          low-fee step with exact cent-for-cent math (96.5% direct, 3.5% flat fee).
         </p>
         <ul>
           <li>
-            <strong>UGC Creative &amp; Meme Pools:</strong> Let community creators compete inside one campaign budget—
-            verified RISC Zero impressions and clicks automatically weight each creator&apos;s share.
+            <strong>UGC Creative Pools:</strong> Let community creators share one campaign budget — verified views and
+            clicks automatically weight each creator&apos;s payout.
           </li>
           <li>
-            <strong>Streamy Video &amp; Remix Chains:</strong> Route preroll and midroll quartile payouts
-            (<code>PLAYBACK_QUARTILES_V1</code>) across primary creator, editor, music licensor, and verified clippers.
+            <strong>Streamy Video &amp; Remix Chains:</strong> Split preroll and midroll watch-time payouts across the
+            primary creator, editors, and verified clippers.
           </li>
           <li>
-            <strong>Publisher Co-Op Networks &amp; Referrals:</strong> Bundle independent blogs into one unified buy,
-            chain parent Co-Op pools into child publisher vaults (<code>push_claim_to_child_pool</code>), and attach
-            time-bounded affiliate bounties that expire automatically while preserving prior earnings.
+            <strong>Publisher Groups &amp; Referrals:</strong> Bundle independent blogs into one unified buy, cascade
+            payouts straight into partner vaults, and attach time-limited referral bonuses that expire cleanly while
+            keeping past earnings safe.
           </li>
         </ul>
       </section>
 
       <section className="copy">
-        <h3>Where the proving actually runs</h3>
+        <h3>Where the verification actually runs</h3>
         <p>
-          Your browser should never try to run a heavy zero-knowledge prover. In the sandbox below,{" "}
-          <code>sim</code> mode computes the exact <strong>journal digest</strong> (<code>VIEWABILITY_V1</code> or{" "}
-          <code>PLAYBACK_QUARTILES_V1</code>) that the backend prover expects so you can inspect the receipt shape in
-          real time. In production (<code>exec</code> mode), the Rust <code>risc0-prover</code> service generates
-          cryptographic receipts server-side and hands them to <code>verifier-api</code>.
+          Your browser never has to run heavy cryptography. In the sandbox below, <strong>Browser Preview</strong> shows
+          the exact receipt summary locally right away, while live campaigns generate and verify full{" "}
+          <strong>RISC Zero 3.1</strong> math proofs automatically on our servers.
         </p>
       </section>
 
       <LiveAdNetworkDemo />
 
       <section className="cta">
-        <Link href="/#pilot">List Your Inventory / Run a Pilot →</Link>
+        <Link href="/saas/publisher">Open Publisher Studio →</Link>
+        <Link className="cta__secondary" href="/saas/advertiser?tab=bounties">
+          Start a Click Bounty
+        </Link>
         <Link className="cta__secondary" href="/demo">
           Upload &amp; Test Your Own Ad
         </Link>

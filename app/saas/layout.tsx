@@ -4,6 +4,8 @@ import { PrivyProvider } from "@/providers/PrivyProvider";
 
 export const metadata: Metadata = {
   title: "Panorama Workspaces — Publisher, Advertiser & Creator Studios",
+  description:
+    "Sign in with email or a Solana wallet to open Publisher Studio, Advertiser Studio, or Creator Studio — keep 96.5% direct on ads, Click Bounties, FTDP Data Unions, and paid creator video briefs.",
 };
 
 export default function SaasLayout({ children }: { children: React.ReactNode }) {

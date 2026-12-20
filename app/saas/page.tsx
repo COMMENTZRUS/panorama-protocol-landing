@@ -71,7 +71,7 @@ function SaasRouterContent() {
               color: "#f4ecd8",
             }}
           >
-            <span style={{ fontSize: 18, fontWeight: 800, color: "#ffffff" }}>{role.label} Dashboard →</span>
+            <span style={{ fontSize: 18, fontWeight: 800, color: "#ffffff" }}>{role.label} Studio →</span>
             <span style={{ fontSize: 13, fontWeight: 600, color: role.badgeText }}>{role.tagline}</span>
             <span style={{ fontSize: 13, color: "#d8ccec", lineHeight: 1.45 }}>{role.description}</span>
           </Link>
@@ -112,8 +112,11 @@ export default function SaasHome() {
           <section style={{ maxWidth: 960, margin: "0 auto", padding: 24 }}>
             <h1 style={{ fontSize: 28, marginBottom: 8, color: "#f4ecd8" }}>Panorama Protocol</h1>
             <p style={{ color: "#d8ccec" }}>
-              Authentication provider is not configured for this environment. Set{" "}
-              <code>NEXT_PUBLIC_PRIVY_APP_ID</code> to enable sign-in.
+              Sign-in is temporarily unavailable in this environment. Please try again shortly or browse the{" "}
+              <Link href="/marketplace" style={{ color: "#c4b5fd", textDecoration: "underline" }}>
+                live Marketplace
+              </Link>
+              .
             </p>
           </section>
         )}

@@ -3,7 +3,7 @@ import { AudienceLandingTemplate } from "@/components/v2/AudienceLandingTemplate
 export const metadata = {
   title: "For Publishers — Panorama Protocol",
   description:
-    "Keep 95–97% of ad revenue with 1-line custom-dimension embeds, selectable Clean / Horizontal / Vertical film reels, live pause/floor controls, and Solana settlement.",
+    "Keep 96.5% of ad and privacy-safe data revenue (3.5% fee) with a single drop-in embed, custom sizing, Click Bounties, live controls, and instant Solana payouts.",
 };
 
 export default function ForPublishersPage() {
@@ -12,44 +12,44 @@ export default function ForPublishersPage() {
       spec={{
         badge: "📰 For Publishers & Media Networks",
         accent: "#34d399",
-        headline: "Monetize Every Page With",
-        gradientHighlight: "95–97% Publisher Take Rate.",
+        headline: "Monetize Every Page & Keep",
+        gradientHighlight: "96.5% of Every Dollar.",
         subtitle:
-          "Drop a single zero-bloat script into your news site, blog, newsletter, or Next.js app. Set exact pixel dimensions, pick your frame style, control minimum Floor CPM, and pause or resume slots live from your Publisher Studio.",
+          "Drop one lightweight script into your news site, blog, newsletter, or Next.js app. Set exact pixel sizes, pick clean or film-reel frames, control minimum ad rates, earn extra from Click Bounties & privacy-safe FTDP Data Unions, and pause anytime from Publisher Studio.",
         primaryCta: { label: "🚀 Open Publisher Studio", href: "/saas/publisher" },
-        secondaryCta: { label: "⚡ 1-Line Embed Docs", href: "/docs#embed-sdk" },
+        secondaryCta: { label: "⚡ Embed Quickstart Guide", href: "/docs#embed-sdk" },
         stats: [
-          { label: "💰 Publisher Share", value: "95–97%", sub: "No 40% DSP/SSP ad-tech tax" },
+          { label: "💰 Publisher Share", value: "96.5%", sub: "Flat 3.5% fee — no 40% middleman cut" },
           { label: "📐 Custom Sizing", value: "100–1200 px", sub: "Any exact W×H + Clean or Film Reel" },
-          { label: "🎛️ Live Controls", value: "Instant Sync", sub: "Pause (HTTP 204), resize & floor CPM" },
-          { label: "⚡ Payout Speed", value: "Solana Mainnet", sub: "Direct SOL / USDC or O(1) Co-Op Splits" },
+          { label: "🎛️ Live Controls", value: "Instant Sync", sub: "Pause cleanly, resize & set min rate" },
+          { label: "⚡ Payout Speed", value: "Instant", sub: "USDC / SOL or automatic team splits" },
         ],
         featuresHeading: "Built So Publishers Own Their Layout, Pricing, and Revenue",
         featuresSub:
-          "No heavy ad scripts that tank Core Web Vitals, no 90-day payout delays, and no opaque clawbacks.",
+          "No heavy ad scripts that slow down your site, no 90-day payout waits, and no mystery clawbacks.",
         features: [
           {
             eyebrow: "🎞️ CUSTOM DIMENSIONS & FRAMES",
             title: "Clean, Horizontal Reel, or Vertical Reel",
-            body: "Configure any custom pixel width and height (100–1200 × 50–1200 px) and toggle between clean borderless frames, horizontal film-strip reels, or vertical sprocket rails — synced live without re-pasting HTML.",
+            body: "Configure any exact pixel width and height (100–1200 × 50–1200 px) and switch between clean borderless frames, horizontal film-strip reels, or vertical reels — synced live without re-pasting HTML.",
             accent: "#34d399",
           },
           {
-            eyebrow: "🎛️ FLOOR CPM & LIVE PAUSE",
+            eyebrow: "🎛️ MINIMUM RATES & LIVE PAUSE",
             title: "Real-Time Inventory Control",
-            body: "Set your minimum Floor CPM and pause or resume any ad space in one click. Paused placements return HTTP 204 and collapse cleanly on your site with zero broken boxes or empty whitespace.",
+            body: "Set your minimum price per 1,000 views and pause or resume any slot in one click. Paused slots collapse cleanly on your site with zero broken boxes or empty white space.",
             accent: "#60a5fa",
           },
           {
             eyebrow: "🛡️ 1-SNIPPET FTDP DATA UNION EARNINGS",
-            title: "Earn 96.5% From AI Agent Queries Automatically",
-            body: "Your exact same Panorama ad-space embed automatically contributes consent-gated, zero-PII page trends into your chosen FTDP Data Union (zero cookies, zero IPs, zero second script) — earning 96.5% whenever AI agents or brands license your cohort via x402.",
+            title: "Earn 96.5% From AI Data Queries (Same Single Script)",
+            body: "Your exact same ad embed supports optional, consent-based anonymous page trends (zero cookies, zero personal data, zero second script) across 6 FTDP Data Unions ($0.01–$0.05/query, FTDP_CONSENT_V1 receipts) — paying you 96.5% automatically.",
             accent: "#a78bfa",
           },
           {
-            eyebrow: "🤖 AI YIELD AGENTS, A2A DEAL ROOM & KILL SWITCH",
-            title: "Autonomous Floor CPM Tuning + Multi-Party A2A Quoting",
-            body: "Connect built-in Panorama Quant or your own LLM agent inside Publisher Studio to tune floor CPMs, quote directly on Advertiser A2A RFPs, monitor your KYA trust score, and pause all autonomous activity in 1 click.",
+            eyebrow: "🤖 CLICK BOUNTIES, AI ASSISTANT & KILL SWITCH",
+            title: "Extra Click Bounty Income + Automatic Pricing & Quotes",
+            body: "Claim fixed-price brand Click Bounties (96.5% per verified click) and run our free optimizer or your own AI assistant (Co-Pilot or Autopilot mode) to tune rates, quote brand deals automatically, and pause everything in 1 click.",
             accent: "#fbbf24",
           },
         ],
@@ -58,28 +58,28 @@ export default function ForPublishersPage() {
           {
             num: "01",
             title: "Sign In With Email or Wallet",
-            desc: "Create a Publisher account via Privy email (with automatic embedded Solana payout wallet) or connect Phantom/Solflare.",
+            desc: "Sign in with just your email (we create a payout wallet automatically) or connect Phantom, Solflare, or Backpack.",
           },
           {
             num: "02",
             title: "Design Your Ad Space",
-            desc: "Pick exact W×H dimensions, choose Clean / Horizontal / Vertical film reel framing, and set your Floor CPM.",
+            desc: "Pick exact W×H dimensions, choose Clean / Horizontal / Vertical film reel framing, set your minimum rate, and toggle FTDP Data Union opt-in.",
           },
           {
             num: "03",
-            title: "Paste 1-Line Embed Code",
-            desc: "Drop the generated HTML snippet into Shopify, WordPress, Webflow, React, or plain HTML.",
+            title: "Paste One Embed Snippet",
+            desc: "Drop the generated HTML snippet into Shopify, WordPress, Webflow, React, or plain HTML — zero second script required.",
           },
           {
             num: "04",
-            title: "Track Live Revenue & Claim",
-            desc: "Watch verified impressions, clicks, real effective CPM, and Solana payouts update live in your studio.",
+            title: "Track Live Revenue & Withdraw",
+            desc: "Watch verified views, clicks, real earnings per 1,000 views, and instant USDC/SOL payouts update live in Publisher Studio.",
           },
         ],
         proofBanner: {
           eyebrow: "Live Production Proof",
           title: "Running Live on TopNews.network Every 20 Headlines",
-          body: "TopNews serves horizontal Panorama film reels across every news category with live decisioning, viewability-gated impressions, keepalive click tracking, and instant pause/frame sync from the Publisher Dashboard.",
+          body: "TopNews serves horizontal Panorama film reels across every news category with real-time ad matching, verified on-screen views, reliable click tracking, and instant pause/frame sync from Publisher Studio.",
           linkLabel: "Visit TopNews.network",
           linkHref: "https://topnews.network",
           external: true,
@@ -87,6 +87,7 @@ export default function ForPublishersPage() {
         closingTitle: "Start Monetizing Your Traffic on Your Own Terms",
         closingBody:
           "Create your first custom-sized ad space in 30 seconds — zero approvals, zero lock-in, and full control over every pixel.",
+        closingSecondaryCta: { label: "Browse Live Marketplace", href: "/marketplace" },
       }}
     />
   );

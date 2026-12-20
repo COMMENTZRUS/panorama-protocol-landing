@@ -45,10 +45,18 @@ export default function LiveAdNetworkDemo() {
   return (
     <PanoramaAdProvider config={config}>
       <section id="panorama-live-ad-network" className="copy mt-6">
-        <h3>Interactive sandbox (static · video · dynamic · creator)</h3>
+        <h3>Interactive sandbox (display · video · dynamic · creator)</h3>
         <p className="docs__prose">
-          Toggle consent off to see network calls pause, or keep it on and scroll/play to watch signed events flow to{" "}
-          <code>/ingest/impression</code> and appear in the live receipt strip below.
+          Turn consent off to pause measurement right away, or keep it on and scroll or press play to watch verified ad
+          receipts appear below. (AI chat sponsor ads &amp; Click Bounties live on{" "}
+          <Link href="/agentic-ad-commerce" className="underline text-violet-200">
+            /agentic-ad-commerce
+          </Link>{" "}
+          and{" "}
+          <Link href="/saas/advertiser?tab=bounties" className="underline text-violet-200">
+            Advertiser Studio
+          </Link>
+          .)
         </p>
 
         <div className="mb-5 flex flex-wrap items-center gap-4 text-sm">
@@ -62,14 +70,14 @@ export default function LiveAdNetworkDemo() {
             Measurement consent (required to send impressions)
           </label>
           <label className="flex items-center gap-2 text-[#e6dbf5]">
-            <span className="text-violet-300/90">RISC Zero mode</span>
+            <span className="text-violet-300/90">Verification mode</span>
             <select
               value={riscZeroMode}
               onChange={(e) => setRiscZeroMode(e.target.value as "sim" | "exec")}
               className="rounded-md border border-violet-400/40 bg-[#1a0d45] px-2 py-1 text-violet-100"
             >
-              <option value="sim">sim (preview journal digest in browser)</option>
-              <option value="exec">exec (server-side risc0-prover)</option>
+              <option value="sim">Browser Preview (instant summary)</option>
+              <option value="exec">Full Server Proof (RISC Zero 3.1)</option>
             </select>
           </label>
           <Link href="/demo" className="text-violet-300 underline text-sm">
@@ -114,8 +122,8 @@ export default function LiveAdNetworkDemo() {
             Creator-hosted video
           </h4>
           <p className="mb-4 text-sm text-violet-200/80">
-            Creators host their own video and choose which sponsor preroll plays—rather than handing the slot to an
-            opaque auction. Manifest served from <code>/v1/creator-videos/:id/playback</code>.
+            The creator picks which sponsor preroll plays before their video, with automatic view verification and
+            96.5% direct payout splits.
           </p>
           <PanoramaCreatorVideoPlayer videoId="cv_demo_streamy_bunny" />
         </div>

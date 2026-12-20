@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Terms of Service & Advertising Policy — Panorama Protocol",
   description:
-    "Terms of Service, Self-Serve Advertising & Acceptable Use Policy, Publisher & Data Union Rules, On-Chain Settlement Disclosures, and DMCA Policy for Panorama Protocol, operated by Unstoppable Code LLC.",
+    "Terms of Service, Self-Serve Advertising & Acceptable Use Policy, AI Agent & MCP Rules, Click Bounties, FTDP Data Unions, Creator Studio & BYO AI Rules, On-Chain Fee & Settlement Disclosures, and DMCA Policy for Panorama Protocol.",
 };
 
 export default function TermsPage() {
@@ -13,11 +13,11 @@ export default function TermsPage() {
         <p className="eyebrow">Legal · Unstoppable Code LLC (Wyoming LLC)</p>
         <h1>Terms of Service &amp; Advertising Policy</h1>
         <h2>
-          Governing panoramaprotocol.com, the Panorama Ad Marketplace, SaaS Portals, APIs, Split Pools, and Solana
-          smart contract interfaces
+          Governing panoramaprotocol.com, the Panorama Ad Marketplace, Publisher/Advertiser/Creator Studios, Hosted MCP
+          &amp; AI Agents, FTDP Data Unions, APIs, Split Pools, and Solana smart contract interfaces
         </h2>
         <p className="mt-3 text-xs text-[#a89bc4]">
-          Last updated: <time dateTime="2026-12-15">15 December 2026</time> ·{" "}
+          Last updated: <time dateTime="2026-12-20">20 December 2026</time> ·{" "}
           <Link href="/privacy" className="text-violet-300 underline">
             Privacy Policy
           </Link>
@@ -27,13 +27,15 @@ export default function TermsPage() {
       <section className="copy">
         <p>
           These Terms of Service (the &ldquo;<strong>Terms</strong>&rdquo;) form a binding legal agreement between you
-          (and any business, publisher, advertiser, or organization you represent) and{" "}
+          (and any business, publisher, advertiser, creator, or organization you represent) and{" "}
           <strong>Unstoppable Code LLC</strong>, a Wyoming limited liability company (&ldquo;
           <strong>Unstoppable Code</strong>,&rdquo; &ldquo;<strong>we</strong>,&rdquo; &ldquo;<strong>us</strong>
           ,&rdquo; or &ldquo;<strong>our</strong>&rdquo;), governing your access to and use of{" "}
-          <a href="https://panoramaprotocol.com">panoramaprotocol.com</a>, our Marketplace and SaaS dashboards, our
-          HTTP APIs, embed scripts, Proof of Impression verification pipeline, and Solana smart contract interfaces
-          (collectively, the &ldquo;<strong>Services</strong>&rdquo;).
+          <a href="https://panoramaprotocol.com">panoramaprotocol.com</a>, our Marketplace,{" "}
+          <strong>Publisher Studio</strong>, <strong>Advertiser Studio</strong>, and <strong>Creator Studio</strong>,
+          our HTTP APIs, Hosted Remote MCP server (<code>/mcp</code>), embed scripts, Proof of Impression verification
+          pipeline, FTDP Data Union bridges, and Solana smart contract interfaces (collectively, the &ldquo;
+          <strong>Services</strong>&rdquo;).
         </p>
         <p>
           By accessing the Services, signing in via Privy or Sign-In With Solana (SIWS), embedding ad tags, uploading
@@ -91,17 +93,21 @@ export default function TermsPage() {
       </section>
 
       <section className="copy">
-        <h3 id="agents">3. Automated &amp; AI Bidding Agents</h3>
+        <h3 id="agents">3. Automated &amp; AI Campaign Agents, Hosted MCP &amp; x402</h3>
         <p>
-          Panorama&apos;s open HTTP API supports automated bidding, pacing, and creative workflows operated by software
-          or AI agents.{" "}
+          Panorama supports automated bidding, pacing, research, and creative workflows via our built-in optimizer,
+          bring-your-own LLM connections (Claude, OpenAI, Gemini, Grok, or OpenRouter), and our 15-tool Hosted Remote
+          MCP server (<code>/mcp</code>), including optional Co-Pilot/Autopilot loops, 24-hour spend caps, a 1-click
+          Kill Switch, <strong>x402 USDC</strong> pay-per-query Data Union settlements,{" "}
+          <strong>KYA (Know Your Agent)</strong> trust scores, and <strong>A2A Deal Room</strong> negotiations.{" "}
           <strong>
             The human individual or legal entity controlling the signing wallet or API credentials is 100% legally and
             financially responsible
           </strong>{" "}
-          for all bids, campaign budgets, creative submissions, and on-chain transactions initiated by any automated
-          script or AI agent using those credentials—including unintended spend caused by agent misconfiguration or
-          hallucination.
+          for all bids, campaign budgets, x402 micro-payments, creative submissions, deal-room offers, and on-chain
+          transactions initiated by any automated script or AI agent using those credentials — including unintended
+          spend caused by agent misconfiguration or hallucination. KYA trust ratings are informational metrics only and
+          do not constitute endorsements, warranties, or financial guarantees.
         </p>
       </section>
 
@@ -133,17 +139,26 @@ export default function TermsPage() {
         <ul>
           <li>
             <strong>Proof of Impression Heuristics:</strong> Panorama checks viewability and playback criteria (such as
-            45% viewport visibility for 750 ms on display ads or playback quartiles on video) and verifies cryptographic
-            receipts via RISC Zero (<code>VIEWABILITY_V1</code>, <code>PLAYBACK_QUARTILES_V1</code>,{" "}
-            <code>DYNAMIC_RENDER_V1</code>) before issuing settlement intents. While designed to reduce invalid traffic
-            (IVT), no automated verification system can guarantee 100% elimination of sophisticated fraud.
+            45% viewport visibility for 0.75 seconds / 750 ms on display ads or playback quartiles on video) and
+            verifies cryptographic receipts via RISC Zero zkVM 3.1 (<code>VIEWABILITY_V1</code>,{" "}
+            <code>PLAYBACK_QUARTILES_V1</code>, <code>DYNAMIC_RENDER_V1</code>, and <code>AGENT_CITATION_V1</code>)
+            before issuing settlement intents. While designed to reduce invalid traffic (IVT), no automated
+            verification system can guarantee 100% elimination of sophisticated fraud.
           </li>
           <li>
             <strong>Protocol Fees &amp; On-Chain Governance:</strong> The <code>panorama-market</code> Solana program
-            deducts a flat protocol fee on paid purchases (currently <strong>2.5% / 250 bps</strong> on Mainnet-Beta,
-            subject to an on-chain hard cap of <strong>10% / 1,000 bps</strong>) routed to the protocol treasury. The
-            market administrator retains authority to pause new market activity (<code>set_market_paused</code>),
-            rotate settlement or treasury keys, and deactivate non-compliant deployments.
+            deducts a flat standard protocol fee on paid purchases (currently <strong>3.5% / 350 basis points</strong>{" "}
+            on Mainnet-Beta — leaving <strong>96.5% direct</strong> to publishers, creators, Click Bounty teams, and
+            Data Union contributors — subject to an on-chain hard cap of <strong>10% / 1,000 basis points</strong>)
+            routed to the protocol treasury. The market administrator retains authority to pause new market activity (
+            <code>set_market_paused</code>), rotate settlement or treasury keys, and deactivate non-compliant
+            deployments.
+          </li>
+          <li>
+            <strong>Click Bounties &amp; CPA Outcomes:</strong> Brands may escrow USDC for fixed Click Bounties (a set
+            number of verified clicks for a fixed payout, solo or split across teams) or CPA Outcome rules. Only clicks
+            and conversions passing Panorama&apos;s anti-bot verification qualify for payout; unspent or ineligible
+            amounts remain governed by the bounty or campaign settlement rules.
           </li>
           <li>
             <strong>Finality &amp; Disputes:</strong> On-chain Solana transactions (SOL and SPL USDC) are irreversible
@@ -160,24 +175,39 @@ export default function TermsPage() {
       </section>
 
       <section className="copy">
-        <h3 id="data-unions">6. Solana Split Pools &amp; Opt-In Data Unions</h3>
+        <h3 id="data-unions">6. Solana Split Pools, FTDP Data Unions &amp; Creator Studio</h3>
         <ul>
           <li>
             <strong>Permissionless Split Vaults:</strong> Our <code>panorama-splitter</code> Solana program enables
-            constant-time O(1) SOL/USDC revenue splitting across publishers, creators, referrals (including time-bounded
-            member shares that automatically expire at <code>expires_at</code> while preserving previously accrued
-            balances), and Data Union Merkle epochs (<code>claim_merkle_epoch</code>).
+            automatic multi-party SOL/USDC revenue splitting across publishers, creators, referrals (including
+            time-bounded member shares that automatically expire at <code>expires_at</code> while preserving previously
+            accrued balances), Click Bounty teams, and Data Union claim epochs (<code>claim_merkle_epoch</code>).
           </li>
           <li>
-            <strong>Earned Revenue Share — Not Securities or Investment Contracts:</strong> Data Union payouts are
-            earned compensation/revenue shares for opt-in attention and privacy-safe cohort signals—
+            <strong>Earned Revenue Share — Not Securities or Investment Contracts:</strong> Data Union payouts (across
+            our 6 featured zero-PII FTDP Data Unions, priced from $0.01–$0.05 USDC per query with 96.5% direct to
+            contributors) are earned compensation/revenue shares for opt-in attention and privacy-safe cohort signals —{" "}
             <strong>not</strong> corporate dividends, securities, equity, debt, or passive investment contracts. No
-            fungible protocol token is offered or promised, and any illustrative CPM, yield, or calculator figures
-            (including on the homepage calculator) are hypothetical estimates only, not guarantees of earnings.
+            fungible protocol token is offered or promised, and any illustrative CPM, yield, or calculator figures are
+            hypothetical estimates only, not guarantees of earnings.
           </li>
           <li>
-            <strong>Opt-In Consent:</strong> Data Union operators must ensure every participating member provides clear,
-            informed, revocable opt-in consent before contributing cohort signals.
+            <strong>Opt-In Consent &amp; FTDP Browser Extension:</strong> Data Union operators and publishers enabling
+            the single-snippet FTDP signal bridge must ensure participating viewers provide clear, informed, revocable
+            opt-in consent backed by <code>FTDP_CONSENT_V1</code> receipts before contributing zero-PII signals. Users
+            who opt in to the separate <strong>FTDP Browser Extension</strong> (<code>du_ai_training_verified</code>)
+            agree to contribute only consented, anonymized signals under the extension&apos;s controls and may revoke
+            consent at any time.
+          </li>
+          <li>
+            <strong>Creator Studio, Paid Video Briefs &amp; Generative AI Studio:</strong> Creators fulfilling paid
+            video briefs (RFVs), registering <strong>Creator AI Twins</strong>, or connecting third-party image/video
+            providers inside the <strong>Generative AI Studio</strong> (OpenAI, Google Imagen/Veo, fal.ai, Runway,
+            Replicate, Luma, Stability, xAI, or a custom HTTPS endpoint) warrant that they hold all necessary rights,
+            music/asset licenses, and explicit likeness/voice permissions for every submission, and grant the hiring
+            brand the agreed campaign usage license upon approval. You may not create unauthorized deepfakes or
+            non-consensual likeness clones. You remain responsible for complying with the terms, usage limits, and API
+            billing of any third-party AI provider you connect.
           </li>
         </ul>
       </section>

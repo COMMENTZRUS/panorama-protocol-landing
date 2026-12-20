@@ -82,28 +82,31 @@ const ALLOWED_BANNER_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "
 
 const MAINNET_PUBLIC_CONTRACTS = [
   {
-    name: "O(1) Revenue Splitter (panorama-splitter v2)",
+    name: "Automatic Revenue Splitter (panorama-splitter v2)",
     programId: "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ",
     detail:
-      "100% permissionless on-chain SOL/USDC split vaults, chained parent-to-child pools, time-bounded referrals, and SHA-256 Merkle Data Union claims.",
+      "Open on-chain SOL/USDC split vaults, chained parent-to-child pools, time-limited referrals, and privacy-safe Data Union claims.",
     href: "/marketplace/splits",
     cta: "Open Split Pool Wallet Portal →",
+    icon: "split" as const,
   },
   {
     name: "Ad Marketplace & Settlement (panorama-market)",
     programId: "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA",
     detail:
-      "Permissionlessly list offers, purchase inventory/data access grants (2.5% flat protocol fee), and audit PoI settlements on Solana Mainnet-Beta.",
+      "List placements or data offers, buy verified access grants (96.5% direct / 3.5% protocol fee), and audit Proof of Impression payouts on Solana Mainnet-Beta.",
     href: "/marketplace/offers",
     cta: "Manage On-Chain Offers →",
+    icon: "market" as const,
   },
   {
     name: "Monetized Comment Threads (comment-protocol)",
     programId: "3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY",
     detail:
-      "Config: FJ1YaWtKidE3Y7JTmMkyaYVnSrZUP13B6LKPBN7gdG4R · Open Public AppRegistry (panorama-public): DQQSVhyd1B12Via1UKnyYe2HDa1EkVehBTZDMLzJCvcg — any wallet can create profiles, comment, and vote permissionlessly.",
+      "Config: FJ1YaWtKidE3Y7JTmMkyaYVnSrZUP13B6LKPBN7gdG4R · Open Public AppRegistry (panorama-public): DQQSVhyd1B12Via1UKnyYe2HDa1EkVehBTZDMLzJCvcg — any wallet can create profiles, comment, and vote without waiting for approval.",
     href: "/integrations/comment-protocol",
     cta: "Open Comment Protocol Guide →",
+    icon: "comment" as const,
   },
 ];
 
@@ -789,7 +792,7 @@ export default function SelfServePortal() {
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-xs">
-                <span className="block text-violet-200 mb-1 font-medium">Campaign Budget</span>
+                <span className="block text-violet-200 mb-1 font-medium">Campaign Budget (USDC)</span>
                 <input
                   type="number"
                   step="0.01"
@@ -800,7 +803,7 @@ export default function SelfServePortal() {
                 />
               </label>
               <label className="block text-xs">
-                <span className="block text-violet-200 mb-1 font-medium">Bid (higher wins slot)</span>
+                <span className="block text-violet-200 mb-1 font-medium">Bid (USDC · higher wins slot)</span>
                 <input
                   type="number"
                   step="0.05"
@@ -930,7 +933,14 @@ export default function SelfServePortal() {
             >
               <div className="space-y-2">
                 <div className="flex items-center gap-2 text-emerald-300 text-xs font-semibold">
-                  <MessageSquare size={14} /> Permissionless on Mainnet-Beta
+                  {item.icon === "split" ? (
+                    <Split size={14} />
+                  ) : item.icon === "market" ? (
+                    <ShieldCheck size={14} />
+                  ) : (
+                    <MessageSquare size={14} />
+                  )}{" "}
+                  Open on Mainnet-Beta
                 </div>
                 <h3 className="text-base font-bold text-[#f4ecd8]">{item.name}</h3>
                 <div className="rounded-lg bg-black/40 px-2.5 py-1.5 font-mono text-[11px] text-violet-200 break-all">

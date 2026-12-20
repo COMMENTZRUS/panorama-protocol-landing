@@ -1,248 +1,181 @@
 /**
  * Delivery ledger for /roadmap.
- * Status values: "Live Now" | "Implemented" | "In progress" | "Upcoming" | "Research"
+ * Status values: "Live Now" | "In progress" | "Upcoming" | "Research"
  */
 
 export const deliveryLabels = [
   {
     status: "Live Now",
     meaning:
-      "Running publicly on panoramaprotocol.com and Solana Mainnet-Beta today with no special flags required.",
-  },
-  {
-    status: "Implemented",
-    meaning:
-      "Built, audited, and tested across the Solana contracts and services; ready for production operator rollout.",
+      "Running publicly on panoramaprotocol.com and Solana Mainnet-Beta today — ready for anyone to use right now.",
   },
   {
     status: "In progress",
     meaning:
-      "Actively underway during our Guarded Mainnet-Beta cycle (multisig handover, external audit, and SDK packaging).",
+      "Actively underway during our Guarded Mainnet-Beta rollout (third-party formal audit, multisig handover, and SDK packaging).",
   },
   {
     status: "Upcoming",
     meaning:
-      "Planned and sequenced next as Guarded Mainnet-Beta ramps into full general availability.",
+      "Planned next as Panorama expands into Connected TV, fiat card checkout, and finance exports.",
   },
   {
     status: "Research",
     meaning:
-      "Early cryptographic prototyping, benchmarking, or protocol design before committing to a release window.",
+      "Early privacy-preserving bidding and protocol design before committing to a release date.",
   },
 ];
 
 export const roadmapLedger = [
   {
-    id: "ad-network",
-    title: "Publisher ad units & ad serving",
+    id: "studios-onboarding",
+    title: "Self-serve studios, Click Bounties & creator tools",
     blurb:
-      "Drop-in React components, iframe embeds, and signed decision APIs that turn web pages and creator videos into verifiable ad slots.",
+      "Everything publishers, brands, and UGC creators need to launch, earn 96.5% direct, and get started with just an email or Solana wallet.",
     rows: [
       {
         status: "Live Now",
-        deliverable: "Four interactive ad formats (display, video preroll, dynamic feed, creator video)",
+        deliverable: "3 Self-Serve Studios (Publisher, Advertiser & Creator Studio)",
         detail:
-          "PanoramaAdProvider, PanoramaDisplayAd, PanoramaVideoAd, PanoramaDynamicAd, PanoramaCreatorVideoPlayer, and AdNetworkProofStrip run live on /demo and /ad-network.",
+          "Sign in with email (automatic embedded payout wallet) or Phantom, Solflare, or Backpack — zero sales calls, minimum budgets, or crypto setup needed.",
       },
       {
         status: "Live Now",
-        deliverable: "Signed ad decision API (GET /v1/display/ads + decisionToken)",
+        deliverable: "1-snippet website ad embed with built-in FTDP Data Union opt-in",
         detail:
-          "Resolves placementId and publisherId to an active campaign and creative on live market-api, returning a signed decisionToken bound into every impression and click.",
+          "Drop one lightweight script onto any website for custom-sized ads (Clean, Horizontal, or Vertical reels), instant pause/resume, and optional zero-PII FTDP Data Union earnings — no second script required.",
       },
       {
         status: "Live Now",
-        deliverable: "Comment Protocol × Panorama 300×250 partner integration",
+        deliverable: "Click Bounties (X verified clicks for Y USDC)",
         detail:
-          "Hosted iframe reference unit, live preview, marketplace booking link, and shared analytics rollup under /integrations/comment-protocol.",
+          "Brands fund fixed-price Click Bounties in seconds; creators, websites, and AI agents claim tracked links solo or with automatic team splits — bot-shielded, 96.5% direct payout (3.5% fee).",
+      },
+      {
+        status: "Live Now",
+        deliverable: "Paid Creator Video Briefs (RFV), Generative AI Studio & Creator AI Twins",
+        detail:
+          "Brands post upfront + royalty video briefs. Creators bring their own AI image/video providers (OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma, Stability, xAI, or custom) and let AI Twins draft pitches in 1 click.",
+      },
+      {
+        status: "Live Now",
+        deliverable: "Four verified ad formats + live Comment Protocol integration",
+        detail:
+          "Display banners, video prerolls, dynamic ads, creator video sponsorships, and AI chat sponsor cards — plus live deployments across TopNews.network, Streamy.rocks, RateMy.video, and CommentProtocol.com.",
+      },
+      {
+        status: "Upcoming",
+        deliverable: "Connected TV (CTV) & streaming ad stitching",
+        detail:
+          "Bring verified video watch-time proofs to smart-TV apps and live streaming feeds using the same open receipt format.",
+      },
+    ],
+  },
+  {
+    id: "ai-agents-ftdp",
+    title: "AI agents, Hosted MCP & FTDP Data Unions",
+    blurb:
+      "Privacy-safe data feeds and open agent rails so humans and AI assistants can buy, optimize, and settle ads safely with strict dollar caps.",
+    rows: [
+      {
+        status: "Live Now",
+        deliverable: "Hosted Remote MCP Server (15 tools, 3 resources) & OpenAPI 3.1",
+        detail:
+          "Zero-install AI assistant endpoint at /mcp plus machine-readable OpenAPI 3.1, agent.json, and llms.txt discovery for Claude, Cursor, LangGraph, and custom agents.",
+      },
+      {
+        status: "Live Now",
+        deliverable: "AI Campaign Agents (Co-Pilot & Autopilot) with Kill Switch & 24h caps",
+        detail:
+          "Run Panorama's free built-in optimizer or connect Claude, OpenAI, Gemini, Grok, or OpenRouter — guarded by hard 24-hour dollar limits, a live spend log, and a 1-click Emergency Kill Switch.",
+      },
+      {
+        status: "Live Now",
+        deliverable: "6 Featured FTDP Data Unions ($0.01–$0.05 USDC/query, 96.5% payout)",
+        detail:
+          "Includes du_ai_training_verified ($0.05/query powered by the FTDP Browser Extension & consented websites) and ftdp-panorama-behavioral-ad-union ($0.02/query), backed by FTDP_CONSENT_V1 receipts.",
+      },
+      {
+        status: "Live Now",
+        deliverable: "Creative Self-Healing, A2A Deal Room, CPA Outcomes, KYA Trust & x402 USDC",
+        detail:
+          "Automatic creative rotation when clicks dip, per-viewer frequency caps, automated Deal Room quoting, pay-per-sale (CPA) escrows, Know-Your-Agent trust ratings, and instant HTTP 402 USDC micro-buying.",
       },
       {
         status: "In progress",
-        deliverable: "Standalone npm publisher SDK (@panorama-protocol/ad-sdk)",
+        deliverable: "Standalone npm publisher package (@panorama-protocol/ad-sdk)",
         detail:
-          "Extract the React helpers, consent gate, viewability checks, and correlation ID utilities into one versioned npm package for external sites.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "Multi-creative rotation, frequency caps, and context signals",
-        detail:
-          "Add weighted rotation, per-viewer frequency limits, and optional geo/device filters to /v1/display/ads without changing the impression schema.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "Connected TV (CTV) & SSAI reference emitters",
-        detail:
-          "Big-screen player and server-side ad stitching examples that sign PLAYBACK_QUARTILES_V1 receipts onto the same event schema as web placements.",
+          "Package our embed helpers, consent switches, and viewability tracker into a single versioned npm install alongside the existing HTML snippet.",
       },
     ],
   },
   {
     id: "proof-settlement",
-    title: "Solana settlement, O(1) Revenue Splitter & Proof of Impression",
+    title: "RISC Zero 3.1 verification & instant Solana payouts",
     blurb:
-      "Three live Solana Anchor programs, the 7-archetype O(1) SOL/USDC revenue splitter, RISC Zero verification, and automated keeper settlement.",
+      "Tamper-proof human view verification and automatic 96.5% direct revenue splitting running live on Solana Mainnet-Beta.",
     rows: [
       {
         status: "Live Now",
-        deliverable: "Solana O(1) Revenue Splitter (panorama-splitter v2), 7-Archetype Split Hub & Animated Visualizer",
+        deliverable: "RISC Zero zkVM 3.1 Proof of Impression (all 4 verification circuits)",
         detail:
-          "Anchor 0.31.1 program (BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ) live on Solana Mainnet-Beta splitting SOL & SPL tokens across all 7 archetypes—with real-time animated donut & flow pipes on /marketplace/splits and /demo#splitter-demo.",
+          "Proves display viewability (VIEWABILITY_V1, ≥45% for 0.75s), video watch milestones (PLAYBACK_QUARTILES_V1), dynamic ad renders (DYNAMIC_RENDER_V1), and AI chat sponsor citations (AGENT_CITATION_V1) with zero personal data.",
       },
       {
         status: "Live Now",
-        deliverable: "Real On-Chain Solana Wallet Claim Portal (MemberShare + Verified Merkle Proofs)",
+        deliverable: "Automatic Solana revenue splitter (7 templates) & wallet claim portal",
         detail:
-          "Connect Phantom, Solflare, or Backpack on /marketplace/splits to scan live Mainnet-Beta MemberShare PDAs, verify SHA-256 Merkle proofs locally against on-chain merkle_root, and sign 1-click self-custodial claims.",
+          "Splits SOL and USDC across creators, comment threads, video remixers, publisher co-ops, Data Unions, infra workers, and referrals — with private wallet claims that block duplicate withdrawals.",
       },
       {
         status: "Live Now",
-        deliverable: "Solana Anchor programs (panorama-market & comment-protocol) on Mainnet-Beta",
+        deliverable: "Live Solana Mainnet-Beta smart contracts",
         detail:
-          "panorama-market (ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA) and comment-protocol (3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY) live and initialized on Solana Mainnet-Beta with a dedicated Treasury.",
+          "panorama-market (ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA), panorama-splitter (BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ), and comment-protocol (3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY) live today.",
       },
       {
         status: "Live Now",
-        deliverable: "Live Devnet v2 validator E2E soak test (5/5 on-chain assertions passed)",
+        deliverable: "Public live network health & Marketplace",
         detail:
-          "Automated validator-backed E2E suite (e2e-devnet-splitter.mjs) verified chained parent-to-child pushes, temporal share expiry, Merkle claims with replay protection, pause guards, and 2-step admin handover before Mainnet launch.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "Atomic settlement → splitter routing & permissionless Splitter Keeper",
-        detail:
-          "SVM settlement driver atomically bundles record_settlement + sync_pool (with non-blocking chained child-vault pushes) alongside a chunked, priority-fee-capped Keeper crank (splitter-keeper.js).",
-      },
-      {
-        status: "Live Now",
-        deliverable: "Sanitized public status API (GET /v1/status/summary)",
-        detail:
-          "Powers /marketplace/protocol-status with live pipeline counts while keeping internal debug endpoints disabled in production.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Production RISC Zero exec batches & configurable verifier policy packs",
-        detail:
-          "Connecting full self-hosted Rust risc0-prover exec receipts into proof-worker and verifier-api with strict clock-skew, duplicate eventId, decisionToken, and replayable settlement queues.",
+          "Real-time verified activity counters on /marketplace/protocol-status plus live Click Bounties, FTDP Data Unions, and Deal Room boards on /marketplace.",
       },
     ],
   },
   {
-    id: "identity-security",
-    title: "Pure Solana wallet auth, Postgres durability & security hardening",
+    id: "security-governance",
+    title: "Security hardening, governance & future roadmap",
     blurb:
-      "Zero-EVM Solana authentication, 3 completed adversarial security audits (42/42 fixes), durable Postgres storage, and Squads v4 governance.",
+      "Strict privacy protections, full-stack security audits, and what we're building next for enterprise brands.",
     rows: [
       {
         status: "Live Now",
-        deliverable: "100% pure Solana wallet stack & Sign-In With Solana (SIWS) Ed25519 auth",
+        deliverable: "Full-stack security audits remediated (206+ automated tests)",
         detail:
-          "Removed all legacy non-Solana wallet dependencies from panoramaprotocol.com (cutting /marketplace JS bundle roughly in half) with native Phantom, Solflare & Backpack support.",
+          "Hardened strict browser security headers, magic-byte upload checks, tamper-proof ad tickets, Privy ES256 JWKS auth, x402 payment binding, and encrypted BYO API key storage — all verified by automated regression tests.",
       },
       {
         status: "Live Now",
-        deliverable: "Strict CSP/HSTS headers, HMAC server ingestion & hardened browser embeds",
+        deliverable: "Durable managed Postgres persistence on Railway + Neon",
         detail:
-          "Explicit connect-src allowlist (zero bare wildcards), DOM-safe embed loader (zero innerHTML), signed server events on /ingestion/events, and SHA-pinned CI workflows.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "Three internal adversarial security audits (42 / 42 findings remediated)",
-        detail:
-          "Comprehensive audits across panorama-splitter Rust contracts, all 7 market-api engines, Postgres adapter, Keeper, Squads handover script, and browser claim portal—all regression-tested.",
-      },
-      {
-        status: "Live Now",
-        deliverable: "Durable Neon PostgreSQL 18 persistence (REQUIRE_POSTGRES=1) on Railway",
-        detail:
-          "Production market-api runs on managed Neon Postgres 18 with row-locked JSONB transactions, enforced TLS, Helius Mainnet RPC, and verified production safety guards.",
+          "Transactional storage with enforced TLS, replay-protected receipts, and automatic FTDP signal forwarding.",
       },
       {
         status: "In progress",
-        deliverable: "External third-party Solana smart-contract audit & Squads v4 multisig handover",
+        deliverable: "Independent third-party smart-contract audit & hardware multisig handover",
         detail:
-          "Handing over SplitPool admins & BPF upgrade authority to a hardware-backed Squads v4 Vault PDA via mainnet-governance-handover.mjs alongside an independent third-party audit while TVL remains capped in Guarded Mainnet-Beta.",
-      },
-      {
-        status: "Research",
-        deliverable: "Passkey & custodial fiat onboarding for non-crypto media buyers",
-        detail:
-          "Let traditional brands fund campaigns with familiar login and billing flows while keeping Solana settlement and split vaults auditable.",
-      },
-    ],
-  },
-  {
-    id: "marketplace-saas",
-    title: "Marketplace, operator dashboard & SaaS portal",
-    blurb:
-      "Interactive data-rich marketplace cards, live RTB scoreboard, protocol status monitoring, and multi-tenant SaaS operator portal.",
-    rows: [
-      {
-        status: "Live Now",
-        deliverable: "Redesigned Solana Marketplace with bespoke SVG data graphics & RTB scoreboard",
-        detail:
-          "Color-coded partner and demo offerings on /marketplace with split donuts, CTV quartile bars, dCommerce funnels, KPI sparklines, and interactive category filters.",
-      },
-      {
-        status: "Live Now",
-        deliverable: "Unified navigation across marketing, marketplace, Split Hub, and docs",
-        detail:
-          "Consistent navigation linking /demo, /ad-network, /marketplace, /marketplace/splits, /marketplace/protocol-status, /data-unions, and /docs.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "SaaS portal shell with server-side session cookies",
-        detail:
-          "Protected Next.js operator portal that keeps internal backend URLs off public pages.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Offer creation UX & tenant API key settings",
-        detail:
-          "Clearer API validation errors, draft persistence, correlation ID readouts on mutations, and tenant webhook/API key management.",
+          "Moving smart-contract admin keys into a hardware-backed multi-signature vault alongside an independent third-party audit while early Mainnet limits remain conservative.",
       },
       {
         status: "Upcoming",
-        deliverable: "Campaign flight dashboard & CSV/Parquet finance exports",
+        deliverable: "Credit card / fiat billing & accounting CSV exports",
         detail:
-          "Impressions delivered, spend pacing against caps, Solana Explorer settlement links, and downloadable accounting statements.",
-      },
-    ],
-  },
-  {
-    id: "optimization-zkrtb",
-    title: "Campaign automation, Data Unions & zkRTB",
-    blurb:
-      "Deterministic 7-archetype split engines, privacy-safe cohort dividends, bounded optimizer agents, and zero-knowledge auctions.",
-    rows: [
-      {
-        status: "Implemented",
-        deliverable: "Deterministic 7-archetype split engines & SHA-256 Merkle epochs",
-        detail:
-          "BigInt allocation engines in market-api (POST /v1/splits/:id/compute-epoch) with per-wallet Sybil caps, fail-closed human verification, 25% referral ceilings, and unlinkable SplitPool-bound Merkle proofs.",
-      },
-      {
-        status: "Implemented",
-        deliverable: "Rule-based optimizer agent",
-        detail:
-          "Reads verified campaign delivery and posts bounded pacing/budget adjustments back to market-api.",
-      },
-      {
-        status: "In progress",
-        deliverable: "Optimizer safety guardrails",
-        detail:
-          "Hard max-delta-per-hour limits, spend caps, and one-click kill switches so automated agents never overspend.",
-      },
-      {
-        status: "Upcoming",
-        deliverable: "OpenRTB server-side translation shim & CI-verified OpenAPI spec",
-        detail:
-          "Bridge standard programmatic bid requests into Panorama decision objects and publish a generated OpenAPI client schema.",
+          "Let traditional marketing teams fund campaigns with cards and export one-click monthly tax and finance statements.",
       },
       {
         status: "Research",
-        deliverable: "zkRTB blind bidding",
+        deliverable: "Zero-knowledge blind ad auctions (zkRTB)",
         detail:
-          "Prove audience cohort eligibility in zero knowledge without leaking viewer identity, settling directly into Panorama O(1) Solana splitter vaults.",
+          "Verify audience group eligibility privately during real-time auctions without ever revealing who is browsing.",
       },
     ],
   },
@@ -251,41 +184,39 @@ export const roadmapLedger = [
 export const horizonNear = {
   title: "Next Up — Guarded Mainnet-Beta Hardening (0–60 days)",
   intro:
-    "All 3 Solana programs and our Neon Postgres 18 API are live on Mainnet-Beta. Next we lock down hardware-multisig governance, external audit review, and self-serve publisher tooling.",
+    "All core studios, Click Bounties, FTDP Data Unions, AI agents, and Solana contracts are live today. Next we complete formal governance handover and packaging.",
   bullets: [
-    "Transfer SplitPool admins, protocol treasury, and BPF upgrade authorities to a hardware-backed Squads v4 Multisig Vault PDA via mainnet-governance-handover.mjs.",
-    "Complete independent third-party Solana smart-contract audit (external auditor handoff brief & deterministic SHA-256 build artifacts prepared).",
-    "Deploy the background settlement & Splitter Keeper worker on Railway and connect full self-hosted Rust RISC Zero exec-mode proof batches.",
-    "Publish standalone @panorama-protocol/ad-sdk v0 npm package with tenant API keys and signed webhooks.",
+    "Move contract admin and upgrade permissions to a hardware-backed multi-signature vault (Squads v4).",
+    "Complete an independent third-party Solana smart-contract audit alongside our public build verification.",
+    "Publish standalone npm packaging for the publisher embed SDK and expand automated settlement monitoring.",
   ],
 };
 
 export const horizonMid = {
   title: "Mid term (60–180 days)",
   intro:
-    "Expand into video/CTV inventory and give advertisers, publishers, and finance teams self-serve reporting.",
+    "Expand into big-screen Connected TV and make accounting effortless for growing brands and media teams.",
   bullets: [
-    "Ship a CTV reference player and server-side SSAI emitter signing PLAYBACK_QUARTILES_V1 receipts on the same schema as web.",
-    "Launch Campaign Flight Dashboard v1 with spend pacing, verified delivery timelines, Solana Explorer transaction links, and CSV/Parquet finance exports.",
-    "Add tenant API keys, signed webhooks, multi-creative rotation, and per-viewer frequency caps.",
-    "Publish a machine-readable OpenAPI specification and OpenRTB server-side translation shim.",
+    "Ship Connected TV (CTV) and streaming video ad emitters using the same verified watch-time receipts as web.",
+    "Add one-click CSV/Parquet accounting exports and downloadable spend pacing statements.",
+    "Launch standard OpenRTB compatibility so legacy ad tools can plug straight into verified Panorama inventory.",
   ],
 };
 
 export const horizonLater = {
   title: "Later & research",
   intro:
-    "Deeper cryptographic auctions, non-wallet buyer onboarding, and programmable cross-network Data Unions.",
+    "Deeper privacy-preserving auctions and traditional enterprise checkout.",
   bullets: [
-    "Benchmark a constrained zkRTB blind-bidding prototype (proving latency, verifier cost, and auction clearing speed) settling directly into O(1) SplitPools.",
-    "Build passkey / fiat-friendly onboarding so traditional media buyers can fund campaigns without managing Solana wallets directly.",
-    "Add jurisdictional placement policies (category blocklists, geo rules, and compliance windows) enforced at decision and verification time.",
+    "Prototype private blind-bidding auctions (zkRTB) that match eligible groups without ever exposing viewer identity.",
+    "Add credit card / fiat invoice funding alongside existing email login and USDC/SOL payments.",
+    "Expand regional category rules and brand-safety policies enforced automatically during ad verification.",
   ],
 };
 
 export const risksAndDependencies = [
-  "External third-party smart-contract audit scheduling and capped initial TVL limits govern Mainnet-Beta ramp speed.",
-  "Solana RPC reliability and fee spikes directly affect settlement latency; dedicated RPC endpoints, chunked keeper batches, and hard-capped priority fees mitigate congestion.",
-  "RISC Zero proving time and hardware cost determine batching sizes for exec mode—batching multiple impressions per proof keeps unit costs low.",
-  "CTV and SSAI partner timelines move independently; clean reference implementations keep Panorama decoupled from any single hardware vendor.",
+  "Third-party smart-contract audit scheduling shapes how quickly early Mainnet volume limits expand.",
+  "Solana RPC reliability directly affects payout confirmation speed; dedicated RPC endpoints and capped fees keep settlements smooth.",
+  "RISC Zero proving hardware determines batch sizes for keeping verification costs pennies per thousand impressions.",
+  "Connected TV partner timelines move independently; clean open standards keep Panorama decoupled from any single device vendor.",
 ];

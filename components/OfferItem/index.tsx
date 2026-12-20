@@ -140,8 +140,21 @@ export default function OfferItem({
   const theme = resolveOfferTheme(offer);
   const priceLabel =
     Number(offer.price) === 0
-      ? "Free / Open Union"
+      ? offer.panoramaReserveUrl
+        ? "Open for Bids"
+        : "Free / Open Union"
       : `${offer.price} ${MARKETPLACE_LISTING_SYMBOL}`;
+  const termSeconds = Number(offer.term);
+  const termLabel =
+    !Number.isFinite(termSeconds) || termSeconds <= 0
+      ? "Unlimited"
+      : termSeconds % 604800 === 0
+        ? `${termSeconds / 604800} ${termSeconds / 604800 === 1 ? "week" : "weeks"}`
+        : termSeconds % 86400 === 0
+          ? `${termSeconds / 86400} ${termSeconds / 86400 === 1 ? "day" : "days"}`
+          : termSeconds % 3600 === 0
+            ? `${termSeconds / 3600} ${termSeconds / 3600 === 1 ? "hour" : "hours"}`
+            : `${termSeconds}s`;
 
   return (
     <div
@@ -181,12 +194,10 @@ export default function OfferItem({
             <span className="inline-flex items-center gap-1 text-slate-400">
               <Clock size={12} className="text-violet-300" /> Access Term
             </span>
-            <span className="font-mono text-white">
-              {offer.term === "0" ? "Unlimited" : `${offer.term}s`}
-            </span>
+            <span className="font-mono text-white">{termLabel}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-slate-400 shrink-0">Beneficiary</span>
+            <span className="text-slate-400 shrink-0">Paid To</span>
             <span className="truncate font-mono text-right text-violet-200">
               {beneficiaryExplorerUrl ? (
                 <a

@@ -32,8 +32,8 @@ const CREATOR_WHY_CARDS = [
     emoji: "💰",
     accent: "#34d399",
     eyebrow: "KEEP WHAT YOU EARN",
-    title: "95–97% Goes to You, Not Middlemen",
-    body: "When a brand spends $1.00 on traditional ad platforms or talent agencies, middlemen quietly take 30¢–50¢ before you ever see a dime. Panorama connects brands straight to creators and publishers so almost every dollar stays with the people who actually made the content.",
+    title: "96.5% Goes to You, Not Middlemen",
+    body: "When a brand spends $1.00 on traditional ad platforms or talent agencies, middlemen quietly take 30¢–50¢ before you ever see a dime. Panorama connects brands straight to creators and publishers with a flat 3.5% fee so 96.5% stays with the people who actually made the content.",
   },
   {
     emoji: "🔁",
@@ -69,16 +69,16 @@ const ECOSYSTEM_APPS = [
   {
     name: "🎬 Streamy.rocks",
     role: "Video & Remix Network",
-    desc: "Creator video playback with PLAYBACK_QUARTILES_V1 attestation and automated Streamy Remix Chain split pools.",
+    desc: "Creator video playback with verified video watch-time milestones (25%–100%) and automatic revenue sharing across creators and clippers.",
     href: "https://streamy.rocks",
-    tag: "🎥 Video · Quartiles",
+    tag: "🎥 Video · Watch Proof",
   },
   {
     name: "⭐ RateMy.video",
     role: "UGC Video Showcase",
-    desc: "Community-rated creator videos integrated into Panorama's UGC Request-for-Video (RFV) and creator bounty pipeline.",
+    desc: "Community-rated creator videos integrated into Panorama's Paid Video Briefs and Click Bounty pipeline.",
     href: "https://ratemy.video",
-    tag: "🎬 UGC · RFV",
+    tag: "🎬 UGC · Video Briefs",
   },
   {
     name: "💬 CommentProtocol.com",
@@ -92,30 +92,30 @@ const ECOSYSTEM_APPS = [
 const USE_CASE_PREVIEWS = [
   {
     tag: "📰 Publishers & News",
-    title: "Monetize Every 20 Headlines Without 40% Ad-Tech Fees",
-    metric: "1-Line Script · Custom W×H",
-    desc: "Drop Panorama into any media site, newsletter, or Next.js app. Control floor CPM, frame style (clean or film reel), and pause/resume live from your dashboard.",
-    href: "/use-cases#publishers",
+    title: "Keep 96.5% From Every Slot — Plus Data Union Income",
+    metric: "1-Snippet Setup · 96.5% Payout",
+    desc: "Drop Panorama into any website, newsletter, or Next.js app. Set custom sizes, floor prices, pause/resume live, and opt into privacy-safe FTDP Data Union feeds ($0.01–$0.05/query) from the exact same snippet — plus optional AI yield assistants.",
+    href: "/for-publishers",
   },
   {
     tag: "🛍️ Ecommerce & Brands",
-    title: "Buy Verified Reach + Commission UGC Video Ads",
-    metric: "Pay for Real Views · Creator RFV",
-    desc: "Launch display campaigns directly on high-intent publisher slots or post a Request-for-Video brief to source authentic creator ads with transparent CTR tracking.",
-    href: "/use-cases#advertisers",
+    title: "Verified Views, Click Bounties & AI Campaign Agents",
+    metric: "Real Views · Click Bounties · Paid Videos",
+    desc: "Buy verified display ads, fund fixed-price Click Bounties, pay only on verified sales/signups (CPA), post paid creator video briefs, and plug in AI campaign agents under strict 24-hour dollar limits and a 1-click Kill Switch.",
+    href: "/for-advertisers",
   },
   {
     tag: "🎬 UGC Creators",
     title: "Upfront Bounties + BYO AI Image & Video Studio",
-    metric: "SOL / USDC · 9 Gen-AI Providers",
-    desc: "Pitch open brand RFVs, connect your own AI image & video models (OpenAI, Veo, fal.ai, Runway, Kling, Luma) inside your creator studio, and earn upfront bounties plus ongoing Solana splits.",
+    metric: "96.5% Payout · 9 AI Providers",
+    desc: "Claim Click Bounties or pitch paid brand video briefs, use your own AI image & video tools (OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma, Stability, xAI, or custom) inside Creator Studio, and let your Creator AI Twin draft pitches automatically.",
     href: "/for-creators",
   },
   {
     tag: "🤖 Agentic Ad Commerce",
-    title: "BYO AI Agents, MCP Server & x402 USDC Settlement",
-    metric: "MCP · A2A · HTTP 402 · Zero PII",
-    desc: "Connect built-in Quant or your own Claude/GPT/Gemini/Grok agents under strict spend mandates, serve zero-PII native ads inside AI apps, and settle verified impressions via x402 Solana USDC.",
+    title: "AI Campaign Agents, Hosted MCP & Instant USDC Pay",
+    metric: "15 AI Tools · Deal Room · Zero Tracking",
+    desc: "Connect our free built-in optimizer or your own Claude, ChatGPT, Gemini, Grok, or OpenRouter assistant via 15 hosted MCP tools, negotiate direct deals in the automated Deal Room, verify AI chat sponsor citations, and pay per verified result in USDC.",
     href: "/agentic-ad-commerce",
   },
 ];
@@ -123,39 +123,39 @@ const USE_CASE_PREVIEWS = [
 const COMPARISON_ROWS = [
   {
     feature: "Ad-Tech Middleman Tax",
-    legacy: "30% – 50% lost across DSPs/SSPs",
+    legacy: "30% – 50% lost to ad middlemen",
     basicCrypto: "15% – 25% opaque network spread",
-    panorama: "Direct settlement · 95–97% to publishers & creators",
+    panorama: "Direct payout · 96.5% to earners (3.5% flat fee)",
   },
   {
     feature: "Impression Verification",
     legacy: "Self-reported black-box spreadsheets",
     basicCrypto: "Basic pixel ping (easily spoofed)",
-    panorama: "Viewability gate + RISC Zero zkVM Proof-of-Impression",
+    panorama: "On-screen check (45% / 0.75s) + tamper-proof RISC Zero 3.1 receipt",
   },
   {
     feature: "Payout Speed & Disputes",
     legacy: "Net-30 to Net-90 + retroactive clawbacks",
     basicCrypto: "Manual weekly/monthly batch payouts",
-    panorama: "Sub-second Solana finality + O(1) self-claim vaults",
+    panorama: "Instant payouts on Solana you can withdraw anytime",
   },
   {
     feature: "Multi-Party Revenue Splits",
     legacy: "Not supported (manual invoicing)",
     basicCrypto: "Off-chain spreadsheets",
-    panorama: "7 on-chain Anchor splitter engines (SOL / USDC)",
+    panorama: "7 automatic team & partner split templates (USDC / SOL)",
   },
   {
-    feature: "User Privacy & PII",
+    feature: "User Privacy & Personal Data",
     legacy: "Invasive cross-site cookies & tracking",
     basicCrypto: "Wallet fingerprinting / tracking pixels",
-    panorama: "Zero PII on-chain · Opt-in Zero-PII Data Unions",
+    panorama: "Zero personal data collected · 6 opt-in FTDP Data Unions",
   },
   {
     feature: "Publisher Controls & UX",
-    legacy: "Heavy ad scripts that tank Core Web Vitals",
+    legacy: "Heavy ad scripts that slow down sites",
     basicCrypto: "Fixed banner sizes only",
-    panorama: "Zero-dependency embed, custom W×H, live pause & film-reel toggle",
+    panorama: "Lightweight 1-snippet embed, custom W×H, live pause & FTDP opt-in",
   },
 ];
 
@@ -184,10 +184,10 @@ export default function HomePage() {
               </h1>
 
               <p className="v2-hero-sub">
-                Panorama replaces black-box ad-tech with an open protocol where every impression is
-                cryptographically proven via <strong style={{ color: "#ffffff" }}>RISC Zero</strong> and settled
-                transparently through <strong style={{ color: "#ffffff" }}>O(1) Solana split vaults</strong> — with
-                zero personal data on-chain.
+                Panorama replaces black-box ad networks with an open protocol where every ad view is verified with{" "}
+                <strong style={{ color: "#ffffff" }}>RISC Zero</strong> and paid out automatically on{" "}
+                <strong style={{ color: "#ffffff" }}>Solana (96.5% direct, 3.5% flat fee)</strong> — with zero cookies
+                or personal data collected.
               </p>
 
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, paddingTop: 2 }}>
@@ -246,7 +246,7 @@ export default function HomePage() {
               <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <span className="v2-pill v2-pill--emerald">🎯 NEW · Click Bounties</span>
                 <span style={{ fontSize: 12, fontWeight: 700, color: "#a7f3d0" }}>
-                  Zero-PII Anti-Bot Shield · 96.5% Creator/Agent Split · x402 &amp; MCP Ready
+                  Privacy-Safe Anti-Bot Shield · 96.5% to Creators &amp; Agents · AI Assistant Ready
                 </span>
               </div>
               <h2 style={{ margin: 0, fontSize: "clamp(1.25rem, 2.2vw, 1.65rem)", fontWeight: 800, color: "#ffffff", lineHeight: 1.2 }}>
@@ -378,7 +378,7 @@ export default function HomePage() {
             <div>
               <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>⚡ Drop-In Developer Quickstart</div>
               <h2 style={{ fontSize: "clamp(1.45rem, 2.5vw, 2rem)", fontWeight: 800, marginTop: 4 }}>
-                Integrate With 1 Line of HTML, REST API, or Solana PDAs
+                Drop-In HTML Embed, REST API, or Solana Smart Contracts
               </h2>
             </div>
             <Link
@@ -448,8 +448,8 @@ export default function HomePage() {
               Inspect the Cryptographic Ad Delivery Pipeline
             </h2>
             <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
-              Click any stage below to inspect the live wire format flowing between publisher browsers,
-              <code className="v2-mono" style={{ color: "#e5dcff", marginInline: 5 }}>market-api</code>, RISC Zero, and Solana Mainnet.
+              Click any step below to see how an ad loads, gets verified as a real human view, and pays out instantly
+              on Solana — with zero personal tracking.
             </p>
           </div>
           <InteractiveProofPipeline />
@@ -617,10 +617,10 @@ export default function HomePage() {
                 <Lock className="w-3.5 h-3.5" /> 🛡️ External Audit Remediated (Dec 2026)
               </span>
               <span className="v2-pill">
-                <Cpu className="w-3.5 h-3.5" /> 🧪 70+ API Regression &amp; Security Tests
+                <Cpu className="w-3.5 h-3.5" /> 🧪 206+ Automated Security &amp; Regression Tests
               </span>
               <span className="v2-pill v2-pill--amber">
-                <Globe className="w-3.5 h-3.5" /> 🔓 Open-Source Anchor Programs
+                <Globe className="w-3.5 h-3.5" /> 🔓 Open-Source Solana Smart Contracts
               </span>
             </div>
 
@@ -629,8 +629,8 @@ export default function HomePage() {
             </h2>
 
             <p style={{ margin: 0, maxWidth: 620, fontSize: 16, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
-              Create a Publisher, Advertiser, or UGC Creator workspace in under 30 seconds — or dive straight into the
-              interactive developer documentation and API playground.
+              Open your Publisher Studio, Advertiser Studio, or Creator Studio in under 30 seconds with just your email
+              or Solana wallet — or explore the interactive developer docs and API playground.
             </p>
 
             <div style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "center" }}>
@@ -644,7 +644,7 @@ export default function HomePage() {
               </Link>
               <Link href="/saas/creator" className="v2-btn-secondary">
                 <Video className="w-4 h-4 text-violet-300" />
-                🎬 Browse Creator RFVs
+                🎬 Browse Paid Video Briefs
               </Link>
             </div>
           </div>

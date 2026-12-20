@@ -13,9 +13,9 @@ import {
 } from "lucide-react";
 
 export const metadata = {
-  title: "About Panorama Protocol — Verifiable Advertising on Solana",
+  title: "About Panorama Protocol — Verified Ads & 96.5% Direct Payouts",
   description:
-    "Our mission, core values, RISC Zero Proof-of-Impression architecture, and live Solana Mainnet ecosystem operated by Unstoppable Code LLC.",
+    "Our mission, plain-English verification, Click Bounties, FTDP Data Unions, Creator Studio, AI campaign agents, and instant 96.5% Solana payouts operated by Unstoppable Code LLC.",
 };
 
 const CORE_VALUES = [
@@ -23,48 +23,48 @@ const CORE_VALUES = [
     icon: Eye,
     accent: "#34d399",
     title: "🛡️ Verify Before Payout",
-    body: "Advertisers shouldn't pay for hidden iframes, instant-fire pixels, or bot farms. Every impression is viewability-gated and backed by RISC Zero Proof-of-Impression before settlement.",
+    body: "Advertisers shouldn't pay for hidden ads, fake instant-load clicks, or bot farms. Every ad view is checked on screen first and backed by a tamper-proof RISC Zero 3.1 receipt before money moves.",
   },
   {
     icon: Lock,
     accent: "#a78bfa",
-    title: "🔒 Zero PII On-Chain",
-    body: "Better measurement should never mean worse privacy. No third-party tracking cookies, no raw viewer emails or profiles in zkVM journals, and zero personal data written to Solana.",
+    title: "🔒 Zero Personal Data Collected",
+    body: "Better measurement should never mean worse privacy. No third-party tracking cookies, no viewer emails or browsing profiles stored, and zero personal data ever written to Solana.",
   },
   {
     icon: Split,
     accent: "#60a5fa",
-    title: "⚡ Direct, Programmable Settlement",
-    body: "Publishers, UGC creators, communities, and opt-in Data Unions keep 95–97% of ad spend with sub-second Solana finality and O(1) constant-compute split vaults.",
+    title: "⚡ 96.5% Direct, Instant Payouts",
+    body: "Publishers, UGC creators, Click Bounty earners, and opt-in FTDP Data Union contributors keep 96.5% (flat 3.5% protocol fee) with near-instant payouts that scale to thousands of earners.",
   },
   {
     icon: Globe,
     accent: "#fbbf24",
-    title: "🌍 100% Permissionless & Open",
-    body: "No sales gatekeepers or opaque spreadsheets. Anyone can create custom ad spaces, bid on live inventory, verify receipts, or connect autonomous AI agents via OpenAPI 3.",
+    title: "🌍 Open to Everyone — Human or AI",
+    body: "No sales gatekeepers or opaque spreadsheets. Anyone can open a studio with just an email or Solana wallet, verify receipts, or connect AI assistants via 15 hosted MCP tools and open APIs.",
   },
 ];
 
 const LIFECYCLE_STAGES = [
   {
     step: "01",
-    title: "📐 Listing & Auction",
-    body: "A publisher creates a custom-dimension ad space with a minimum floor CPM and display frame style. Advertisers bid directly against live slots via dashboard or SIWS API.",
+    title: "📐 Listing & Booking",
+    body: "A publisher creates a custom-sized ad space with a minimum rate and frame style (plus optional FTDP Data Union earnings built right in). Advertisers book directly via Advertiser Studio, Click Bounties, or automated APIs.",
   },
   {
     step: "02",
-    title: "🎫 Signed Decision Ticket",
-    body: "When a visitor loads the page, market-api selects the winning campaign and returns the creative, live slot config, and a single-use HMAC-signed decisionToken.",
+    title: "🎫 Tamper-Proof Ad Ticket",
+    body: "When a visitor loads the page, Panorama picks the winning ad and attaches a one-time tamper-proof digital ticket locked to that exact site and campaign.",
   },
   {
     step: "03",
-    title: "🛡️ Viewability & zkVM Proof",
-    body: "Only after the ad stays >=45% visible for 750ms (or video plays past its quartile mark) does the browser redeem the token. RISC Zero proves the delivery rules honestly without exposing viewer PII.",
+    title: "🛡️ Real-Screen Check & Math Proof",
+    body: "Only after the ad stays at least 45% visible for 0.75 seconds (750ms) — or a video hits watch milestones or an AI chat displays a sponsor — does it count. RISC Zero 3.1 proves the rules passed without exposing personal viewer data.",
   },
   {
     step: "04",
-    title: "💸 Solana O(1) Settlement",
-    body: "Verified receipts unlock transparent settlement through panorama-market and panorama-splitter on Solana Mainnet-Beta — routing SOL or USDC directly to publishers, creators, and Data Unions.",
+    title: "💸 Instant Automatic Payouts",
+    body: "Verified views unlock direct USDC or SOL payouts on Solana — routing 96.5% straight to publishers, creators, Click Bounty teams, and opted-in Data Unions.",
   },
 ];
 
@@ -137,8 +137,8 @@ export default function AboutPage() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
             {[
               {
-                title: "💰 Keep 95–97% of Ad Revenue",
-                body: "No bloated ad-tech middlemen or 30% agency cuts. Brands pay straight into open payout vaults that send almost every dollar to creators and publishers.",
+                title: "💰 Keep 96.5% of Ad Revenue",
+                body: "No bloated ad-tech middlemen or 30% agency cuts. With a flat 3.5% protocol fee, 96.5% of every campaign, Click Bounty, and Data Union query goes straight to creators, publishers, and contributors.",
               },
               {
                 title: "🔁 Paid Upfront + Ongoing Royalties",
@@ -228,8 +228,8 @@ export default function AboutPage() {
               Following One Ad From Listing to Solana Payout
             </h2>
             <p style={{ margin: "8px 0 0", fontSize: 15, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
-              Instead of each side staring at conflicting dashboards, one correlation ID follows every impression from
-              decision to zkVM receipt to Solana settlement.
+              Instead of each side staring at conflicting dashboards, one shared tracking ID follows every ad view from
+              screen display to verified receipt to final payout — so everyone sees the exact same numbers.
             </p>
           </div>
 
@@ -246,20 +246,21 @@ export default function AboutPage() {
 
         {/* RISC ZERO EXPLAINER IN PLAIN ENGLISH */}
         <section className="v2-card" style={{ padding: 28, display: "grid", gap: 14 }}>
-          <div className="v2-eyebrow" style={{ color: "#a78bfa" }}>Plain-English Cryptography</div>
+          <div className="v2-eyebrow" style={{ color: "#a78bfa" }}>Plain-English Verification</div>
           <h2 style={{ fontSize: 22, fontWeight: 800 }}>What RISC Zero Actually Does (Without the Math Lecture)</h2>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.68, color: "var(--v2-text-muted)" }}>
-            Think of <strong style={{ color: "#ffffff" }}>RISC Zero</strong> like a tamper-proof notary for software.
-            Normally, if a publisher claims &ldquo;10,000 real people saw your banner for at least one second,&rdquo;
+            Think of <strong style={{ color: "#ffffff" }}>RISC Zero 3.1</strong> like a tamper-proof notary for software.
+            Normally, if a publisher claims &ldquo;10,000 real people saw your banner for at least 0.75 seconds (750ms),&rdquo;
             the advertiser either takes their word for it or demands invasive user tracking logs — creating a massive
             privacy problem.
           </p>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.68, color: "var(--v2-text-muted)" }}>
-            RISC Zero lets Panorama run the viewability check off-chain and output a compact mathematical receipt
-            proving that the exact rules (<code className="v2-mono" style={{ color: "#6ee7b7" }}>VIEWABILITY_V1</code>{" "}
-            and <code className="v2-mono" style={{ color: "#a78bfa" }}>PLAYBACK_QUARTILES_V1</code>) ran on valid
-            inputs and passed. Advertisers get cryptographic proof that views were real, while viewers&apos; personal
-            details stay completely out of the receipt and off the blockchain.
+            RISC Zero lets Panorama check the delivery rules and output a compact mathematical receipt proving all four
+            live formats passed: display viewability (<code className="v2-mono" style={{ color: "#6ee7b7" }}>VIEWABILITY_V1</code>),
+            video watch milestones (<code className="v2-mono" style={{ color: "#a78bfa" }}>PLAYBACK_QUARTILES_V1</code>),
+            dynamic ads (<code className="v2-mono" style={{ color: "#60a5fa" }}>DYNAMIC_RENDER_V1</code>), and AI chat
+            sponsor citations (<code className="v2-mono" style={{ color: "#fbbf24" }}>AGENT_CITATION_V1</code>). Brands
+            get proof that views were real, while viewers&apos; personal details stay completely private.
           </p>
         </section>
 
@@ -267,14 +268,15 @@ export default function AboutPage() {
         <section style={{ display: "grid", gap: 18 }}>
           <div className="v2-eyebrow" style={{ color: "#fbbf24" }}>Explore By Role</div>
           <h2 style={{ fontSize: "clamp(1.6rem, 2.8vw, 2.2rem)", fontWeight: 800 }}>
-            Dedicated Studios &amp; Primitives for Every Participant
+            Three Self-Serve Studios + Privacy-Safe Data &amp; AI Rails
           </h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
             {[
-              { label: "📰 For Publishers", href: "/for-publishers", desc: "1-line embeds, custom W×H dimensions, film-reel styles & live pause/floor controls.", accent: "#34d399" },
-              { label: "📣 For Advertisers", href: "/for-advertisers", desc: "Verified impressions, live CTR analytics & direct UGC Creator Request-for-Video briefs.", accent: "#60a5fa" },
-              { label: "🎬 For UGC Creators", href: "/for-creators", desc: "Paid brand video briefs, instant approval bounties & ongoing Solana revenue splits.", accent: "#c084fc" },
-              { label: "🔐 For Data Unions", href: "/for-data-unions", desc: "Zero-PII opt-in cohorts, Sybil-capped weighting & unlinkable Merkle epoch claims.", accent: "#fbbf24" },
+              { label: "📰 Publisher Studio", href: "/for-publishers", desc: "1-snippet embeds, custom W×H sizing, film reels, live pause, plus built-in opt-in FTDP Data Union income (96.5%).", accent: "#34d399" },
+              { label: "📣 Advertiser Studio", href: "/for-advertisers", desc: "Verified views, fixed-price Click Bounties, pay-per-result (CPA) deals, paid video briefs & AI campaign agents.", accent: "#60a5fa" },
+              { label: "🎬 Creator Studio", href: "/for-creators", desc: "Paid brand video briefs, Click Bounties, Generative AI Studio (9 BYO providers), Creator AI Twins & auto team splits.", accent: "#c084fc" },
+              { label: "🔐 FTDP Data Unions", href: "/for-data-unions", desc: "6 privacy-safe data feeds ($0.01–$0.05/query, FTDP_CONSENT_V1 receipts) paying 96.5% directly to contributors.", accent: "#fbbf24" },
+              { label: "🤖 Agentic Ad Commerce", href: "/agentic-ad-commerce", desc: "15 hosted MCP tools, Co-Pilot/Autopilot AI agents with Kill Switch, x402 USDC micro-buying & A2A Deal Room.", accent: "#34d399" },
             ].map((item) => (
               <Link
                 key={item.href}

@@ -3,7 +3,7 @@ import { AudienceLandingTemplate } from "@/components/v2/AudienceLandingTemplate
 export const metadata = {
   title: "For Data Unions — Panorama Protocol",
   description:
-    "Pool opt-in zero-PII cohort signals, enforce Sybil caps and BigInt lamport conservation, and distribute ad revenue via double-hashed unlinkable Solana Merkle claims.",
+    "Pool anonymous, opt-in trend signals with zero personal info across 6 live FTDP Data Unions ($0.01–$0.05 USDC/query), sending 96.5% straight to contributors.",
 };
 
 export default function ForDataUnionsPage() {
@@ -12,80 +12,81 @@ export default function ForDataUnionsPage() {
       spec={{
         badge: "🔐 For Data Unions & Privacy Cohorts",
         accent: "#fbbf24",
-        headline: "Monetize Collective Attention With",
-        gradientHighlight: "Zero Personal Data On-Chain.",
+        headline: "Turn Collective Attention Into Income With",
+        gradientHighlight: "Zero Personal Data Shared.",
         subtitle:
-          "Empower communities, wallets, and apps to pool opt-in, privacy-safe cohort signals, sell permissioned access via panorama-market on Solana, and distribute revenue shares through unlinkable Merkle epoch claims.",
-        primaryCta: { label: "🔀 Deploy Data Union Split", href: "/marketplace/splits" },
-        secondaryCta: { label: "🛒 Explore Data Marketplace", href: "/marketplace" },
+          "Let communities, FTDP Browser Extension users, and websites pool anonymous, opt-in trend data across 6 live FTDP Data Unions — earning $0.01–$0.05 USDC per AI query and sending 96.5% straight to contributors privately.",
+        primaryCta: { label: "🔀 Launch a Data Union Pool", href: "/marketplace/splits" },
+        secondaryCta: { label: "🛒 Browse 6 Live Data Unions", href: "/marketplace" },
         stats: [
-          { label: "🔒 Raw PII On-Chain", value: "0 Bytes", sub: "Identities never touch the ledger" },
-          { label: "🌳 Merkle Security", value: "Double-Hashed", sub: "Claimant-signed + PDA replay guard" },
-          { label: "🛡️ Sybil Defense", value: "Per-Wallet Cap", sub: "Bounded valueScore + BigInt math" },
-          { label: "⚡ Access Control", value: "Anchor PDAs", sub: "Audited grants & renewals on Solana" },
+          { label: "🔒 Personal Data Stored", value: "Zero", sub: "No names, emails, or IPs ever collected" },
+          { label: "💰 Contributor Payout", value: "96.5% Direct", sub: "Flat 3.5% fee · USDC or SOL" },
+          { label: "💸 Live AI Query Rate", value: "$0.01–$0.05", sub: "Across 6 featured FTDP Data Unions" },
+          { label: "🛡️ Consent Receipts", value: "FTDP_CONSENT_V1", sub: "Anti-bot limits + private payouts" },
         ],
-        featuresHeading: "Cryptographic Privacy Meets Collective Bargaining Power",
+        featuresHeading: "Real Privacy Meets Collective Earning Power",
         featuresSub:
-          "Give users real ownership over the value their attention generates — without building another surveillance database.",
+          "Give people and websites fair pay for the anonymous trends they create — without building another creepy tracking database.",
         features: [
           {
-            eyebrow: "🌳 ENGINE 5 · ZERO-PII DATA UNION",
-            title: "Unlinkable Merkle Epoch Claims",
-            body: "Opt-in union members contribute anonymized cohort signals and claim epoch revenue shares to fresh Solana payout addresses using double-hashed Merkle proofs and EpochClaimReceipt anti-griefing PDAs.",
+            eyebrow: "🔒 PRIVACY-FIRST PAYOUTS",
+            title: "Anonymous, Private Claims",
+            body: "Opt-in contributors share anonymous category trends and claim revenue shares to any fresh wallet address — keeping browsing and payouts completely separate, with built-in duplicate-claim protection.",
             accent: "#34d399",
           },
           {
-            eyebrow: "🛡️ SYBIL & CONSERVATION MATH",
-            title: "Audit-Hardened Weighting Engine",
-            body: "Engine 5 bounds every contributor's valueScore, enforces strict per-wallet Sybil caps, and uses exact BigInt floor micro-units so every single lamport is conserved across thousands of members.",
+            eyebrow: "🛡️ ANTI-BOT FAIRNESS",
+            title: "Zero Bot Gaming, Every Cent Accounted For",
+            body: "Per-person anti-bot limits stop fake accounts from hogging rewards, and exact penny-accurate math guarantees 100% of every payout pool reaches real contributors.",
             accent: "#a78bfa",
           },
           {
-            eyebrow: "💸 x402 PAY-PER-QUERY AI AGENT FEEDS",
-            title: "Monetize Zero-PII Cohort Signals Per Query (96.5% Split)",
-            body: "Expose your FTDP Data Union at GET /v1/x402/data-unions/:id/query so external AI agents & brands pay $0.01–$0.025 USDC per live trend query via HTTP 402 — streaming 96.5% directly to contributing sites and 3.5% to the protocol.",
+            eyebrow: "💸 6 LIVE FTDP PAY-PER-QUERY FEEDS",
+            title: "Earn $0.01–$0.05 USDC Every Time AI Queries Your Feed",
+            body: "AI apps and brands license live anonymous trends per query — including du_ai_training_verified ($0.05/query for FTDP Browser Extension & consented websites) and ftdp-panorama-behavioral-ad-union ($0.02/query) — streaming 96.5% straight to contributors.",
             accent: "#60a5fa",
           },
           {
-            eyebrow: "🔌 1-SNIPPET AUTOMATIC FTDP BRIDGE",
-            title: "Consent-Gated Signals Built Into Every Ad Space",
-            body: "Publishers don't install a second script: Panorama's single panorama-display-loader.js embed automatically emits zero-PII category & engagement signals whenever FTDP consent is ON — rejecting raw IPs, emails, or cookies at the API edge.",
+            eyebrow: "🔌 BUILT INTO EVERY AD SNIPPET",
+            title: "Zero Second Script Required for Websites",
+            body: "Websites don't install extra code: Panorama's single ad embed automatically shares anonymous page trends whenever consent is turned ON — blocking IPs, emails, and cookies automatically with FTDP_CONSENT_V1 receipts.",
             accent: "#fbbf24",
           },
         ],
-        stepsHeading: "Launch an Opt-In Data Union on Solana",
+        stepsHeading: "Launch an Opt-In Data Union in 4 Simple Steps",
         steps: [
           {
             num: "01",
-            title: "Define Your Cohort & Pool",
-            desc: "Register a Data Union split pool (Engine 5) with transparent steward/member basis points and Sybil caps.",
+            title: "Set Your Group & Splits",
+            desc: "Create a Data Union payout pool with clear member and organizer percentages plus anti-bot limits.",
           },
           {
             num: "02",
-            title: "Enroll Opt-In Members",
-            desc: "Collect explicit user consent and compute bounded, PII-free cohort value scores off-chain.",
+            title: "Collect Explicit Opt-In Consent",
+            desc: "Members opt in via the FTDP Browser Extension or a website's consent switches — zero personal info is ever shared.",
           },
           {
             num: "03",
-            title: "List Offers or Route Ad Spend",
-            desc: "Monetize cohort targeting through Panorama ad campaigns or direct panorama-market access grants.",
+            title: "Earn From Ads & AI Queries",
+            desc: "Pool income from Panorama ad campaigns or $0.01–$0.05/query AI data feeds backed by FTDP_CONSENT_V1 receipts.",
           },
           {
             num: "04",
-            title: "Publish Epoch Root & Claim",
-            desc: "Compute deterministic Merkle roots via /v1/splits/:id/compute-epoch so members self-claim SOL or USDC in O(1) compute.",
+            title: "Claim Revenue Shares Privately",
+            desc: "At each payout cycle, contributors claim their 96.5% share in USDC or SOL straight to any wallet they choose.",
           },
         ],
         proofBanner: {
-          eyebrow: "Deep-Dive Specification",
-          title: "Inspect the Full Data Unions Guide & Audited Smart Contracts",
-          body: "Read our complete privacy architecture on /data-unions or inspect the double-hashed Merkle leaf and EpochClaimReceipt verification specs in the Developer Docs.",
-          linkLabel: "Read Data Unions Overview",
-          linkHref: "/data-unions",
+          eyebrow: "How FTDP & Panorama Work Together",
+          title: "Explore the 4-Step Interactive FTDP Privacy Guide",
+          body: "See how FTDP's consent switches lock personal details away in a private safe while Panorama delivers fair ads and 96.5% instant payouts — zero personal tracking.",
+          linkLabel: "Open FTDP × Panorama Guide",
+          linkHref: "/ftdp",
         },
-        closingTitle: "Turn Passive Audiences Into Sovereign Data Unions",
+        closingTitle: "Turn Everyday Browsing Trends Into Fair Contributor Revenue",
         closingBody:
-          "Deploy an audited Solana Mainnet Data Union split pool today or inspect the Merkle epoch API in our developer playground.",
+          "Browse all 6 live FTDP Data Unions in the Marketplace or launch your own privacy-safe payout pool today.",
+        closingSecondaryCta: { label: "Explore FTDP Guide", href: "/ftdp" },
       }}
     />
   );

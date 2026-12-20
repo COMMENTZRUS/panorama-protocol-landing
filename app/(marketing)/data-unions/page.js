@@ -1,9 +1,9 @@
 import Link from "next/link";
 
 export const metadata = {
-  title: "Data Unions — Panorama Protocol",
+  title: "Data Unions (FTDP × Panorama) — Panorama Protocol",
   description:
-    "How Data Unions work like a co-op for attention: opt-in audience cohorts, privacy-safe targeting, and automatic revenue splits on Solana.",
+    "Pool anonymous, opt-in trends across 6 live FTDP Data Unions ($0.01–$0.05 USDC/query), backed by FTDP_CONSENT_V1 receipts and 96.5% direct payouts on Solana.",
 };
 
 export default function DataUnionsPage() {
@@ -25,11 +25,18 @@ export default function DataUnionsPage() {
           while small publishers struggle to prove the quality of their audience.
         </p>
         <p>
-          <strong>Data Unions</strong> turn that upside down. Instead of selling individual user profiles, a union pools
-          opt-in signals from thousands of members into privacy-safe cohorts (for example, people interested in gaming
-          hardware or DeFi tools). Advertisers bid on the cohort, <strong>Proof of Impression</strong> confirms the ads
-          were actually seen, and <strong>Solana</strong> splits the payout across the publisher, creator, and union
-          members automatically.
+          <strong>Fair Trade Data Protocol (FTDP) × Panorama Data Unions</strong> turn that upside down. Instead of
+          selling individual user profiles, <strong>6 live FTDP Data Unions</strong> pool opt-in anonymous trends from
+          websites (built right into Panorama&apos;s single ad embed — zero second script) and{" "}
+          <strong>FTDP Browser Extension</strong> users — including{" "}
+          <strong>du_ai_training_verified ($0.05/query)</strong> and{" "}
+          <strong>ftdp-panorama-behavioral-ad-union ($0.02/query)</strong>. AI apps and brands pay{" "}
+          <strong>$0.01–$0.05 USDC per query</strong> backed by <strong>FTDP_CONSENT_V1</strong> receipts, and{" "}
+          <strong>96.5% goes straight to contributors</strong> (flat 3.5% protocol fee).
+        </p>
+        <p>
+          New to FTDP? Read our interactive 4-step walkthrough on{" "}
+          <Link href="/ftdp">FTDP × Panorama (/ftdp)</Link> to see how consent switches lock personal info away safely.
         </p>
       </section>
 
@@ -54,8 +61,8 @@ export default function DataUnionsPage() {
           <path d="M825 230 l-13 -4 l6 -11 z" className="du-arrowhead" />
 
           <rect x="315" y="230" width="570" height="290" rx="12" className="du-core" />
-          <text x="600" y="290" textAnchor="middle" className="du-core-title">Solana SVM Layer</text>
-          <text x="600" y="326" textAnchor="middle" className="du-core-sub">fast, transparent settlement &amp; rules</text>
+          <text x="600" y="290" textAnchor="middle" className="du-core-title">Solana Settlement Layer</text>
+          <text x="600" y="326" textAnchor="middle" className="du-core-sub">fast, transparent payouts &amp; rules</text>
 
           <rect x="350" y="355" width="500" height="70" rx="10" className="du-inner-box" />
           <rect x="350" y="435" width="500" height="70" rx="10" className="du-inner-box" />
@@ -77,10 +84,10 @@ export default function DataUnionsPage() {
           <path d="M314 385 l-12 -6 v12 z" className="du-arrowhead" />
           <path d="M886 385 l12 -6 v12 z" className="du-arrowhead" />
 
-          <text x="190" y="452" textAnchor="middle" className="du-side-note">ZK Agent</text>
-          <text x="190" y="478" textAnchor="middle" className="du-side-note">private targeting</text>
-          <text x="1010" y="452" textAnchor="middle" className="du-side-note">ZK Agent</text>
-          <text x="1010" y="478" textAnchor="middle" className="du-side-note">proof verification</text>
+          <text x="190" y="452" textAnchor="middle" className="du-side-note">Privacy Shield</text>
+          <text x="190" y="478" textAnchor="middle" className="du-side-note">anonymous matching</text>
+          <text x="1010" y="452" textAnchor="middle" className="du-side-note">Proof Checker</text>
+          <text x="1010" y="478" textAnchor="middle" className="du-side-note">verified views</text>
 
           <text x="600" y="610" textAnchor="middle" className="du-footer">Panorama Protocol</text>
         </svg>
@@ -136,43 +143,35 @@ export default function DataUnionsPage() {
       </section>
 
       <section className="copy">
-        <h3>Automatic O(1) revenue splits &amp; Zero-PII Merkle epochs on Solana</h3>
+        <h3>Instant, private payouts for thousands of contributors</h3>
         <p>
-          Paying thousands of contributors on a single ad campaign is normally an accounting and gas nightmare. On
-          Panorama, our audited{" "}
-          <strong>
-            <Link href="/marketplace/splits">panorama-splitter</Link>
-          </strong>{" "}
-          Solana program divides verified SOL or USDC campaign proceeds in constant O(1) compute—with strict isolation
-          between dynamic share pools and Data Union Merkle reserves.
+          Paying thousands of people from one campaign usually costs too much in fees and exposes user wallets. On
+          Panorama, earnings pool into one Solana vault and publish a privacy-safe claim list at the end of each cycle —
+          sending <strong>96.5% direct</strong> to contributors (3.5% flat protocol fee).
         </p>
         <ul>
           <li>
-            <strong>Unlinkable Zero-PII Claims:</strong> Campaign revenue settles into the cohort&apos;s{" "}
-            <code>split_vault</code> PDA in a single transfer. At epoch close, a domain-separated SHA-256{" "}
-            <code>merkle_root</code> (bound to the pool PDA + epoch index) is posted on-chain so opt-in viewers claim
-            to fresh, unlinkable payout wallets via <code>claim_merkle_epoch</code>.
+            <strong>Private, Untraceable Claims:</strong> Each contributor claims their exact USDC or SOL share once to
+            any fresh wallet address — keeping identity and payouts completely separate.
           </li>
           <li>
-            <strong>Sybil Caps &amp; One-Claim Receipts:</strong> Per-wallet contribution caps stop single-actor
-            farming, while on-chain <code>EpochClaimReceipt</code> PDAs guarantee each claimant can claim at most once
-            per epoch.
+            <strong>Anti-Bot Limits &amp; Duplicate Protection:</strong> Per-person limits block fake bot accounts from
+            draining pools, and tamper-proof receipts stop anyone from claiming twice.
           </li>
           <li>
-            <strong>Composable Chained Splits:</strong> One verified settlement can simultaneously pay a publisher
-            host, a creator/editor chain, a time-bounded referrer, and a Data Union pool under rules everyone agreed to
-            upfront.
+            <strong>Built Into Your Single Ad Embed:</strong> Publishers enable FTDP Data Union opt-in right inside
+            Publisher Studio — zero second script needed — and AI apps pay $0.01–$0.05 USDC per query automatically.
           </li>
         </ul>
       </section>
 
       <section className="cta">
-        <Link href="/marketplace/splits">Open Live Revenue Splitter →</Link>
-        <Link className="cta__secondary" href="/#pilot">
-          Start a Data Union Pilot
+        <Link href="/ftdp">Explore FTDP × Panorama Guide →</Link>
+        <Link className="cta__secondary" href="/saas/publisher">
+          Open Publisher Studio
         </Link>
-        <Link className="cta__secondary" href="/demo">
-          Try Live Demo
+        <Link className="cta__secondary" href="/marketplace">
+          Browse 6 Live Data Unions
         </Link>
       </section>
     </main>
