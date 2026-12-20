@@ -1482,7 +1482,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     ? "Launching Live Campaign…"
                     : ctx.isAuthenticated
                       ? `Launch Live Ad ($${bidCpm} CPM · $${bidBudget} Budget) →`
-                      : "Sign in with Privy to Launch Campaign →"}
+                      : "Sign in to Launch Campaign →"}
                 </SaasButton>
               </form>
 

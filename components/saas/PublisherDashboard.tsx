@@ -1357,7 +1357,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                 ? "Creating Ad Space…"
                 : ctx.isAuthenticated
                   ? `Create ${previewW}×${previewH} Ad Space & Generate Embed →`
-                  : "Sign in with Privy to Save Ad Space →"}
+                  : "Sign in to Save Ad Space →"}
             </SaasButton>
           </form>
 
