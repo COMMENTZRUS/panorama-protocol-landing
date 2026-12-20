@@ -10,6 +10,7 @@
   "authentication": {
     "schemes": ["privy-es256-jwt", "siws-ed25519", "scoped-agent-key"],
     "agentKeyHeader": "x-panorama-agent-key",
+    "agentKeyHeaders": ["authorization", "x-panorama-agent-key"],
     "agentKeyPrefix": "pan_agt_",
     "dashboardPortal": "https://panoramaprotocol.com/saas"
   },
@@ -18,10 +19,16 @@
     "remoteUrl": "https://panorama-market-api-production.up.railway.app/mcp",
     "transport": ["streamable-http", "stdio", "http"],
     "authHeader": "authorization",
+    "authHeaders": ["authorization", "x-panorama-agent-key"],
     "keyPrefix": "pan_agt_",
     "whoamiEndpoint": "/v1/agents/key/whoami",
     "telemetryEndpoint": "/v1/agents/tools/telemetry",
     "executeEndpoint": "/v1/agents/tools/execute",
+    "resources": [
+      "panorama://agent-card",
+      "panorama://models",
+      "panorama://openapi"
+    ],
     "tools": [
       "panorama_whoami",
       "panorama_get_verified_telemetry",
@@ -67,12 +74,14 @@
       "ftdpRemoteMcp": "https://ftdp-node-production.up.railway.app/mcp",
       "ftdpAgentCard": "https://ftdp-node-production.up.railway.app/.well-known/agent.json",
       "consentReceiptFormat": "FTDP_CONSENT_V1",
+      "signalEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions/{id}/signals",
       "featuredUnions": [
         "du_topnews_crypto_pulse",
         "du_web3_ctr_benchmarks",
         "du_ugc_creator_trends",
         "du_ai_training_verified",
-        "ftdp-panorama-behavioral-ad-union"
+        "ftdp-panorama-behavioral-ad-union",
+        "split_du_verified_viewers"
       ]
     },
     "agents": {

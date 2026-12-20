@@ -1,7 +1,22 @@
 /**
  * Panorama display slot loader — runs on publisher origin (e.g. commentprotocol.com).
  * Host sets window.__PANORAMA_AD__ before loading this script:
- *   { apiUrl, placementId, publisherId, assetOrigin?, correlationId?, mountId }
+ *   {
+ *     apiUrl,              // required — Panorama API origin
+ *     publisherId,         // required — Publisher ID
+ *     placementId,         // required — Placement ID
+ *     assetOrigin?,        // optional — creative asset origin (default https://panoramaprotocol.com)
+ *     mountId?,            // optional — target container ID (falls back to [data-panorama-root])
+ *     width?,              // optional — slot width in px (1..2000)
+ *     height?,             // optional — slot height in px (1..2000)
+ *     filmReel?,           // optional — "none" | "horizontal" | "vertical"
+ *     correlationId?,      // optional — custom UUID (auto-generated if omitted)
+ *     consentGranted?,     // optional — boolean (default true; false pauses ad render & FTDP)
+ *     ftdpEnabled?,        // optional — boolean (default true; emit zero-PII FTDP signals)
+ *     ftdpUnionId?,        // optional — FTDP union ID (default "du_topnews_crypto_pulse")
+ *     ftdpCategory?,       // optional — page category tag (default "web3")
+ *   }
+ * Setting window.__FTDP_CONSENT__ = false disables FTDP signal emission globally.
  */
 (function () {
   "use strict";
