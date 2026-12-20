@@ -27,15 +27,21 @@ const API_URL = "https://panorama-market-api-production.up.railway.app";
 const CONTRACTS = [
   {
     name: "panorama-market",
-    role: "On-chain deployments, offers, grants & renewals",
+    role: "On-chain deployments, offers, grants, settlements & AgentBudgetEscrow",
     mainnet: "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA",
     devnet: "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY",
   },
   {
     name: "panorama-splitter",
-    role: "O(1) u128 SOL/USDC split vaults & Merkle epoch claims",
+    role: "O(1) u128 SOL/USDC split vaults & SHA-256 Merkle epoch claims",
     mainnet: "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ",
     devnet: "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf",
+  },
+  {
+    name: "comment-protocol",
+    role: "Permissionless on-chain comment threads & community reward pools",
+    mainnet: "3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY",
+    devnet: "6T9t151KH4VKSVhPkmDmPp8vbqBe7Wyd8YEXnNkFZXGA",
   },
 ];
 
@@ -52,9 +58,12 @@ const SIDEBAR_GROUPS = [
     heading: "🧩 Integration Guides",
     items: [
       { id: "embed-sdk", label: "🎞️ 1-Line Embed SDK" },
-      { id: "siws-auth", label: "🔑 SIWS Wallet Auth" },
+      { id: "ftdp-data-unions", label: "🔐 FTDP & 6 Data Unions" },
+      { id: "siws-auth", label: "🔑 Auth (Privy / SIWS / Keys)" },
       { id: "poi-zkvm", label: "🛡️ Proof of Impression (zkVM)" },
       { id: "splitter", label: "🔀 O(1) Revenue Splitter" },
+      { id: "click-bounties", label: "🎯 Click Bounties" },
+      { id: "creator-gen-ai", label: "🎬 Creator Gen-AI Studio" },
       { id: "agents", label: "🤖 AI Agents, MCP & x402" },
     ],
   },
@@ -126,7 +135,7 @@ const PLAYGROUND_PRESETS = [
   {
     id: "data-unions",
     label: "GET /v1/x402/data-unions",
-    desc: "List zero-PII FTDP Data Union feeds licensed per query via HTTP 402 (96.5% Publishers / 3.5% Protocol).",
+    desc: "List all 6 live zero-PII FTDP Data Union feeds licensed per query via HTTP 402 (96.5% Contributors & Publishers / 3.5% Protocol).",
     path: "/v1/x402/data-unions",
   },
   {
@@ -141,6 +150,18 @@ const PLAYGROUND_PRESETS = [
     desc: "Fetch a native zero-PII JSON sponsored card for AI assistants, chatbots, and MCP tools.",
     path: "/v1/agent-ads/decision?surface=docs-playground&topic=crypto",
   },
+  {
+    id: "creator-gen-providers",
+    label: "GET /v1/creator/gen/providers",
+    desc: "List all 9 supported BYO generative image & video providers for Creator Studio.",
+    path: "/v1/creator/gen/providers",
+  },
+  {
+    id: "a2a-rfps",
+    label: "GET /v1/a2a/rfps",
+    desc: "Browse open Agent-to-Agent (A2A) campaign RFPs in the automated Deal Room.",
+    path: "/v1/a2a/rfps",
+  },
 ];
 
 const API_ENDPOINTS = [
@@ -153,6 +174,10 @@ const API_ENDPOINTS = [
   { method: "GET", path: "/v1/display/ads", category: "Delivery", auth: "Public", desc: "Run live auction (floor CPM, budget, caps) and return creative, placement config & signed decisionToken. Returns 204 when paused." },
   { method: "POST", path: "/ingest/impression", category: "Delivery", auth: "decisionToken", desc: "Record viewability-gated impression (>=45% / 750ms) with single-use :impression JTI protection." },
   { method: "POST", path: "/ingest/click", category: "Delivery", auth: "decisionToken", desc: "Record verified click (keepalive: true) with single-use :click JTI protection and safe clickUrl validation." },
+  { method: "GET / POST", path: "/v1/display/analytics", category: "Delivery", auth: "Public", desc: "Display rollup with impressions, clicks, CTR, proof coverage, campaignRollup, and timeseries." },
+  { method: "GET", path: "/v1/display/events", category: "Delivery", auth: "Public", desc: "Cursor-paginated display event explorer filtered by placementId, campaignId, or date window." },
+  { method: "POST", path: "/ingestion/events", category: "Delivery", auth: "HMAC-SHA256", desc: "Server-to-server PoI event ingestion signed with x-panorama-signature (5m past / 60s future timestamp window)." },
+  { method: "GET", path: "/v1/health/security", category: "Status", auth: "Public", desc: "Security posture readiness check (auth verification, storage mode, production guards)." },
   { method: "GET / POST", path: "/v1/publishers/spaces", category: "Publishers", auth: "Owner/JWT", desc: "List publisher-owned slots with real effectiveCpm & revenue, or create custom W×H spaces with Clean/Horizontal/Vertical reel." },
   { method: "PATCH / DELETE", path: "/v1/publishers/spaces/:placementId", category: "Publishers", auth: "Owner", desc: "Resize W×H, switch filmReel style, adjust floor CPM, pause/resume (live 204), or delete slot." },
   { method: "GET", path: "/v1/self-serve/placements", category: "Publishers", auth: "Public", desc: "Discover active open publisher ad spaces and dimensions available for bidding." },
@@ -160,12 +185,13 @@ const API_ENDPOINTS = [
   { method: "PATCH / DELETE", path: "/v1/advertiser/campaigns/:lineItemId", category: "Advertisers", auth: "Owner", desc: "Update CPM bid, budget, pause/resume, or remove campaign & orphaned creative." },
   { method: "POST", path: "/v1/self-serve/ads", category: "Advertisers", auth: "SIWS JWT", desc: "Atomic wallet-authenticated ad launcher targeting '*' or a specific self-serve placement." },
   { method: "GET / POST", path: "/v1/rfv/requests", category: "UGC RFV", auth: "Public/Owner", desc: "List open creator Request-for-Video briefs or publish a paid brand brief with USDC bounty & revShareBps." },
+  { method: "PATCH / DELETE", path: "/v1/rfv/requests/:id", category: "UGC RFV", auth: "Owner", desc: "Update, pause, close, or delete a brand-owned Creator RFV brief." },
   { method: "GET", path: "/v1/rfv/submissions", category: "UGC RFV", auth: "Creator/Brand", desc: "List UGC video submissions scoped to a creator account or brand RFV owner." },
   { method: "POST", path: "/v1/rfv/requests/:id/submissions", category: "UGC RFV", auth: "Creator", desc: "Submit UGC video deliverables and pitch notes to an open brand RFV brief." },
   { method: "PATCH", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "RFV Owner", desc: "Brand RFV owner approves, requests revision on, or rejects a UGC video submission." },
   { method: "DELETE", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "Creator", desc: "Creator withdraws an unapproved UGC video submission." },
   { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with Remote MCP URL, SDKs, AGENT_CITATION_V1, x402, KYA & A2A endpoints." },
-  { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (15 tools, 3 resources) — zero local server install required." },
+  { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (15 tools, 3 resources) — accepts Authorization: Bearer or x-panorama-agent-key." },
   { method: "GET / POST", path: "/v1/bounties", category: "Click Bounties", auth: "Public / Owner", desc: "List open Click Bounties (X verified clicks for Y USDC) or create a new fixed-budget Click Bounty." },
   { method: "PATCH", path: "/v1/bounties/:id", category: "Click Bounties", auth: "Owner", desc: "Pause, resume, or complete a brand-owned Click Bounty campaign." },
   { method: "POST", path: "/v1/bounties/:id/join", category: "Click Bounties", auth: "Public / Agent", desc: "Claim a tracked Click Bounty link solo (96.5% payout) or as a Creator + AI Agent Team Split totaling 9650 bps." },
@@ -176,11 +202,12 @@ const API_ENDPOINTS = [
   { method: "GET", path: "/v1/agents/ledger", category: "Safety", auth: "Owner/JWT", desc: "Unified chronological Live Agent Spend Ledger combining autonomous actions, x402 receipts, CPA payouts & kill-switch events." },
   { method: "POST", path: "/v1/agents/kill-switch", category: "Safety", auth: "Owner/JWT", desc: "1-click Global Emergency Kill Switch — immediately pauses or resumes all autonomous agents across API, MCP & Railway worker." },
   { method: "GET", path: "/v1/kya/:actorId", category: "KYA Trust", auth: "Public", desc: "Zero-PII Know-Your-Agent (KYA) cryptographic trust score (0–100), tier & fast-lane privileges." },
+  { method: "GET", path: "/v1/agents/:id/reputation", category: "KYA Trust", auth: "Public / Key", desc: "Detailed KYA reputation breakdown and verified action reliability for a specific agent." },
   { method: "GET / POST", path: "/v1/agents", category: "Agents", auth: "Owner/JWT", desc: "List or deploy a role-scoped optimization agent with hard CPM/spend mandate guardrails and AES-256-GCM or ephemeral keys." },
   { method: "PATCH / DELETE", path: "/v1/agents/:id", category: "Agents", auth: "Owner/JWT", desc: "Toggle kill-switch, switch Co-Pilot/Autopilot mode, update guardrails, or delete an agent and revoke its keys." },
   { method: "POST", path: "/v1/agents/:id/run", category: "Agents", auth: "Owner/JWT", desc: "Trigger an optimization run on verified RISC Zero telemetry (proposes in Co-Pilot or executes within guardrails in Autopilot)." },
   { method: "GET", path: "/v1/agents/:id/runs", category: "Agents", auth: "Owner/JWT", desc: "Inspect recent optimization runs, guardrail evaluations, and proposed/executed actions for an agent." },
-  { method: "POST", path: "/v1/agents/runs/:runId/actions/:actionId/:verb", category: "Agents", auth: "Owner/JWT", desc: "Approve, reject, or rollback (1-click Undo) a proposed or executed agent optimization action." },
+  { method: "POST", path: "/v1/agents/runs/:runId/actions/:actionId/:verb", category: "Agents", auth: "Owner/JWT", desc: "Approve, reject, or undo an agent action (:verb = approve | reject | rollback)." },
   { method: "POST", path: "/v1/agents/:id/keys", category: "Agents", auth: "Owner/JWT", desc: "Mint scoped pan_agt_... API keys for Hosted Remote MCP (/mcp) or local MCP clients." },
   { method: "DELETE", path: "/v1/agents/:id/keys/:keyId", category: "Agents", auth: "Owner/JWT", desc: "Revoke a scoped pan_agt_... agent API key by keyId." },
   { method: "POST", path: "/v1/agents/:id/webhooks", category: "Agents", auth: "Owner/JWT", desc: "Register an HMAC-SHA256 signed outbound agent webhook." },
@@ -190,18 +217,26 @@ const API_ENDPOINTS = [
   { method: "POST", path: "/v1/agents/tools/execute", category: "Agents", auth: "Agent Key", desc: "Execute a guardrailed MCP optimization tool action (bids, floors, status, film-reel, RFV briefs)." },
   { method: "GET", path: "/v1/agent-ads/decision", category: "Agent Ads", auth: "Public", desc: "Fetch a labeled zero-PII JSON sponsored recommendation card and single-use HMAC decisionToken for AI apps." },
   { method: "POST", path: "/v1/agent-ads/citation-proof", category: "Agent Ads", auth: "decisionToken / Auth", desc: "Queue a zero-PII SHA-256 AGENT_CITATION_V1 proof receipt (pending -> RISC Zero verified) proving a sponsored card rendered in an AI response." },
+  { method: "GET", path: "/v1/agent-ads/citations/:id", category: "Agent Ads", auth: "Public", desc: "Inspect an AGENT_CITATION_V1 citation proof receipt and verification status." },
   { method: "POST", path: "/v1/agent-ads/events", category: "Agent Ads", auth: "decisionToken", desc: "Report verified sponsored impression or click delivery from an AI assistant or MCP surface." },
   { method: "POST", path: "/v1/x402/impressions/buy", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous impression micro-buying: returns HTTP 402 + X-Payment-Requirements, launches campaign on Solana USDC settlement." },
   { method: "POST", path: "/v1/x402/rfv/fund", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous Creator RFV funding: returns HTTP 402 instructions and publishes a funded brief on Solana USDC settlement." },
-  { method: "GET", path: "/v1/x402/data-unions", category: "FTDP x402", auth: "Public", desc: "List zero-PII FTDP Data Union feeds licensed per query (96.5% Publishers / 3.5% Protocol)." },
+  { method: "GET", path: "/v1/x402/data-unions", category: "FTDP x402", auth: "Public", desc: "List all 6 live zero-PII FTDP Data Union feeds (96.5% Contributors & Publishers / 3.5% Protocol)." },
   { method: "POST", path: "/v1/x402/data-unions/:id/signals", category: "FTDP x402", auth: "Consent Gated", desc: "Automatic zero-PII signal bridge called by panorama-display-loader.js when FTDP consent is ON (fail-closed on PII)." },
-  { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "HTTP 402 / USDC", desc: "Pay-per-query ($0.01–$0.05 USDC, incl. du_ai_training_verified & ftdp-panorama-behavioral-ad-union) zero-PII Data Union trends backed by FTDP_CONSENT_V1 receipts (96.5% to contributors)." },
+  { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "HTTP 402 / USDC", desc: "Pay-per-query ($0.01–$0.05 USDC across 6 unions incl. du_ai_training_verified & split_du_verified_viewers) backed by FTDP_CONSENT_V1 receipts." },
   { method: "POST / GET", path: "/v1/cpa/campaigns", category: "CPA Outcomes", auth: "Owner/JWT", desc: "Launch or list Pay-Per-Outcome (CPA) smart escrow campaigns with 4-way Publisher/Creator/Data Union/Protocol splits." },
   { method: "POST", path: "/v1/cpa/conversions", category: "CPA Outcomes", auth: "HMAC / Solana Tx", desc: "Submit verified conversion proof to atomically release CPA payout splits with replay protection." },
-  { method: "POST", path: "/v1/campaigns/:id/bandit/self-heal", category: "Bandit AI", auth: "Owner/JWT", desc: "Run Thompson Sampling creative evaluation + fatigue detection to promote winners, pause losers, and draft refresh RFVs." },
+  { method: "GET", path: "/v1/cpa/payouts", category: "CPA Outcomes", auth: "Owner/JWT", desc: "List settled CPA outcome payouts and 4-way split breakdowns." },
+  { method: "POST", path: "/v1/campaigns/:id/bandit/variants", category: "Bandit AI", auth: "Owner/JWT", desc: "Register creative variants for Thompson Sampling A/B optimization on a campaign." },
+  { method: "POST", path: "/v1/campaigns/:id/bandit/select", category: "Bandit AI", auth: "Owner/JWT", desc: "Select the highest-probability creative variant via Thompson Sampling." },
+  { method: "POST", path: "/v1/campaigns/:id/bandit/self-heal", category: "Bandit AI", auth: "Owner/JWT", desc: "Run creative fatigue detection to promote winners, pause losers, and draft refresh RFVs." },
   { method: "POST", path: "/v1/creator/agent-twin/scan", category: "Creator Twins", auth: "Owner/JWT", desc: "Scan open brand RFVs by niche & min bounty, drafting tailored pitches and AI storyboard prompts for 1-click submission." },
-  { method: "GET / POST", path: "/v1/a2a/rfps", category: "A2A Deal Room", auth: "Public / Owner", desc: "Broadcast structured Agent-to-Agent campaign RFPs, collect Publisher/Creator quotes, and clear into Solana Split Vaults." },
-  { method: "GET", path: "/v1/creator/gen/providers", category: "Creator AI", auth: "Public", desc: "List supported BYO generative image & video providers (OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma, Stability, xAI, Custom)." },
+  { method: "GET", path: "/v1/creator/agent-twin/proposals", category: "Creator Twins", auth: "Owner/JWT", desc: "List drafted Creator AI Twin pitches waiting for approval." },
+  { method: "POST", path: "/v1/creator/agent-twin/proposals/:id/approve", category: "Creator Twins", auth: "Owner/JWT", desc: "Approve and submit a drafted Creator AI Twin pitch to the brand RFV brief." },
+  { method: "GET / POST", path: "/v1/a2a/rfps", category: "A2A Deal Room", auth: "Public / Owner", desc: "Broadcast structured Agent-to-Agent campaign RFPs in the automated Deal Room." },
+  { method: "POST", path: "/v1/a2a/rfps/:id/quotes", category: "A2A Deal Room", auth: "Owner / Agent", desc: "Submit a Publisher or Creator agent quote to an open A2A RFP." },
+  { method: "POST", path: "/v1/a2a/rfps/:id/clear", category: "A2A Deal Room", auth: "Owner/JWT", desc: "Accept winning quote bundle and clear into a Solana split pool." },
+  { method: "GET", path: "/v1/creator/gen/providers", category: "Creator AI", auth: "Public", desc: "List all 9 supported BYO generative image & video providers (OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma, Stability, xAI, Custom)." },
   { method: "GET / POST", path: "/v1/creator/gen/connections", category: "Creator AI", auth: "Owner/JWT", desc: "List or save creator generative AI provider connections (AES-256-GCM encrypted or ephemeral per-run keys)." },
   { method: "PATCH / DELETE", path: "/v1/creator/gen/connections/:id", category: "Creator AI", auth: "Owner/JWT", desc: "Update default models/keys or disconnect a saved generative AI model connection." },
   { method: "POST", path: "/v1/creator/gen/generate", category: "Creator AI", auth: "Owner/JWT", desc: "Generate an AI image or async video clip (text-to-video or image-to-video) linked to an optional RFV brief." },
@@ -209,18 +244,22 @@ const API_ENDPOINTS = [
   { method: "DELETE", path: "/v1/creator/gen/generations/:id", category: "Creator AI", auth: "Owner/JWT", desc: "Delete a generated creator AI media asset by id." },
   { method: "POST", path: "/v1/creator/gen/generations/:id/poll", category: "Creator AI", auth: "Owner/JWT", desc: "Poll an async video rendering job until completion and persist the resulting creative asset." },
   { method: "GET / POST", path: "/v1/splits", category: "Splits", auth: "Public/SIWS", desc: "List Solana split pools or deploy a new pool across the 7 supported revenue split engines." },
-  { method: "POST", path: "/v1/splits/:id/compute-epoch", category: "Splits", auth: "Pool Owner", desc: "Compute verifiable Merkle epoch weights (BigInt micro-units, Sybil caps) for on-chain claiming." },
+  { method: "GET", path: "/v1/splits/:id", category: "Splits", auth: "Public", desc: "Inspect a single Solana split pool, member weights, and published epochs." },
+  { method: "PUT", path: "/v1/splits/:id/members", category: "Splits", auth: "Pool Owner", desc: "Update split pool member share weights (with optional expiry timestamps)." },
+  { method: "POST", path: "/v1/splits/:id/compute-epoch", category: "Splits", auth: "Pool Owner", desc: "Compute deterministic BigInt weights & SHA-256 Merkle root using budgetLamports and engine inputs." },
+  { method: "POST", path: "/v1/splits/:id/epochs", category: "Splits", auth: "Pool Owner", desc: "Persist a computed Merkle epoch record for contributor proof lookups." },
+  { method: "GET", path: "/v1/splits/:id/epochs/:epochIndex/proof/:wallet", category: "Splits", auth: "Public", desc: "Fetch a contributor's SHA-256 Merkle inclusion proof for on-chain claiming." },
   { method: "GET", path: "/proof/status/:eventId", category: "Proofs", auth: "Service/Read", desc: "Inspect RISC Zero proof status (pending/verified) and receipt hash for an event." },
   { method: "GET", path: "/lineage/:eventId", category: "Proofs", auth: "Service/Read", desc: "Inspect complete end-to-end correlation lineage: event → zk proof → Solana settlement intent." },
 ];
 
 const AUDIT_CHECKS = [
-  { id: "Finding #1 & #2", scope: "EVM Config & Escrow", status: "Verified", detail: "Rejects duplicate deployment bindings, requires current-deployment admin approval for key moves, enforces registered beneficiary & balance-delta fee-on-transfer checks." },
-  { id: "Finding #5", scope: "Zero-Share Pool Safety", status: "Verified", detail: "Funds arriving when a split pool has zero shares are held in a dedicated buffer and released pro rata without loss." },
-  { id: "Finding #6", scope: "Market Recipient Checks", status: "Verified", detail: "Enforces caller membership in recipient deployment and reverts on conflicting active grants." },
+  { id: "AgentBudgetEscrow", scope: "panorama-market (Solana)", status: "Verified", detail: "Per-tx & 24h delegated agent spend caps, explicit owner revocation, and non-custodial escrow withdrawal enforced on-chain." },
+  { id: "Finding #5", scope: "Zero-Share Pool Safety", status: "Verified", detail: "Funds arriving when a split pool has zero active shares are held in PoolUnallocated and released pro rata without loss." },
+  { id: "SPL Balance Delta", scope: "panorama-splitter (Solana)", status: "Verified", detail: "create_merkle_epoch and SPL transfers verify post-transfer token balance deltas to defend against fee-on-transfer mints." },
   { id: "Finding #7 & #8", scope: "panorama-market (Solana)", status: "Verified", detail: "Explicit deployment owner with transfer_deployment_owner & set_deployment_active; grant renewals validate exact market & offer ownership." },
-  { id: "Merkle & Claims", scope: "panorama-splitter (Solana)", status: "Verified", detail: "Double-hashed Merkle leaves, claimant signature required on withdrawal, and EpochClaimReceipt PDA discriminator/length anti-griefing checks." },
-  { id: "API & Embed", scope: "market-api & Loader", status: "Verified", detail: "206+ automated API, SDK, MCP, smart-contract & frontend security regression tests: zero innerHTML, pinned asset origins, Privy ES256 JWKS auth, single-use JTI tokens, magic-byte upload checks." },
+  { id: "Merkle & Claims", scope: "panorama-splitter (Solana)", status: "Verified", detail: "Domain-separated SHA-256 leaves (panorama-splitter-leaf-v1) & sorted internal nodes (panorama-splitter-node-v1), claimant signature required, and EpochClaimReceipt PDA discriminator/length anti-griefing checks." },
+  { id: "API & Embed", scope: "market-api, SDKs & Loader", status: "Verified", detail: "250+ automated API, SDK, MCP, Anchor/Rust contract & frontend security regression tests (zero innerHTML, pinned asset origins, Privy ES256 JWKS auth, single-use JTI tokens, magic-byte upload checks)." },
 ];
 
 function CopyBtn({ text, label }: { text: string; label?: string }) {
@@ -467,15 +506,18 @@ export function V2DocsPortal() {
             </h1>
 
             <p style={{ margin: 0, fontSize: 16, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              Everything you need to embed verifiable ad slots, authenticate wallets via Sign-In With Solana (SIWS),
-              verify RISC Zero Proof-of-Impression receipts, and route automated SOL/USDC revenue splits on Solana Mainnet.
+              In plain English: Panorama lets websites, videos, and AI apps show ads that prove real human views without
+              tracking visitors — and pays out <strong>96.5% automatically</strong> in USDC/SOL on Solana (3.5% flat
+              fee). Below you&apos;ll find copy-paste snippets for the 1-line embed (with optional FTDP Data Unions),
+              Privy &amp; wallet auth, RISC Zero 3.1 proofs, Click Bounties, Creator Gen-AI Studio, and Hosted Remote
+              MCP (15 tools, 3 resources).
             </p>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12 }}>
               {[
-                { title: "1. Publishers", desc: "Add 1 script tag, choose Clean / Horizontal / Vertical film reel, and earn verified CPM.", href: "#embed-sdk", accent: "#34d399" },
-                { title: "2. Advertisers & Agents", desc: "Query open placements, bid via REST or SIWS JWT, and audit zkVM delivery proofs.", href: "#api-playground", accent: "#60a5fa" },
-                { title: "3. Solana Builders", desc: "Integrate panorama-market & panorama-splitter PDAs for O(1) payouts and Data Unions.", href: "#contracts", accent: "#a78bfa" },
+                { title: "1. Publishers", desc: "Add 1 script tag, choose Clean / Horizontal / Vertical film reel, opt into FTDP Data Unions, and earn 96.5%.", href: "#embed-sdk", accent: "#34d399" },
+                { title: "2. Advertisers & Agents", desc: "Bid on slots, launch Click Bounties, connect AI agents via Hosted MCP (/mcp), and audit zkVM receipts.", href: "#agents", accent: "#60a5fa" },
+                { title: "3. Solana Builders", desc: "Integrate panorama-market, panorama-splitter & comment-protocol PDAs for automatic payouts and Data Unions.", href: "#contracts", accent: "#a78bfa" },
               ].map((c) => (
                 <a
                   key={c.title}
@@ -505,7 +547,10 @@ export function V2DocsPortal() {
     mountId: "panorama-slot-main",
     width: 728,
     height: 90,
-    filmReel: "horizontal" // "none" | "horizontal" | "vertical"
+    filmReel: "horizontal", // "none" | "horizontal" | "vertical"
+    ftdpEnabled: true,
+    ftdpUnionId: "du_topnews_crypto_pulse",
+    ftdpCategory: "crypto"
   };
 </script>
 <script async src="https://panoramaprotocol.com/embed/panorama-display-loader.js"></script>`,
@@ -522,7 +567,7 @@ if (res.status === 204) return null; // Slot paused or below floor CPM
 
 const { data } = await res.json();
 // data.decisionToken authorizes 1 /ingest/impression AND 1 /ingest/click
-// data.placement returns live { width, height, filmReel, floorOverride }`,
+// data.placement returns { id, width, height, filmReel, floorOverride, lifecycleStatus, ftdpEnabled, ftdpUnionId, category }`,
                 },
                 {
                   id: "curl",
@@ -543,13 +588,13 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
             <div className="v2-eyebrow">Architecture</div>
             <h2 style={{ fontSize: 26, fontWeight: 800 }}>End-to-End Protocol Data Flow</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              Panorama separates untrusted browser telemetry from on-chain settlement using server-signed{" "}
-              <code className="v2-mono" style={{ color: "#e5dcff" }}>decisionToken</code> claims, viewability dwell gates,
-              RISC Zero zkVM guest proofs, and constant-time Solana settlement vaults.
+              In plain English: a real ad renders on a website, video, or AI assistant → the browser proves a human saw
+              it without sending personal data → RISC Zero 3.1 math verifies the event → Solana splits 96.5% directly to
+              earners (3.5% flat protocol fee).
             </p>
 
             <div className="v2-card" style={{ padding: 20, overflowX: "auto" }}>
-              <svg viewBox="0 0 880 210" width="100%" style={{ minWidth: 640, display: "block" }} role="img" aria-label="Panorama Protocol Architecture Diagram">
+              <svg viewBox="0 0 880 215" width="100%" style={{ minWidth: 640, display: "block" }} role="img" aria-label="Panorama Protocol Architecture Diagram">
                 <defs>
                   <linearGradient id="archBox" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stopColor="#1b1046" />
@@ -563,46 +608,51 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                   </marker>
                 </defs>
 
-                {/* Box 1: Publisher Browser */}
-                <rect x="10" y="34" width="180" height="132" rx="14" fill="url(#archBox)" stroke="#a78bfa" strokeOpacity="0.55" />
-                <text x="26" y="60" fill="#a78bfa" fontSize="10" fontFamily="monospace" fontWeight="700">01 · EDGE CLIENT</text>
-                <text x="26" y="83" fill="#ffffff" fontSize="14" fontWeight="700">Publisher Surface</text>
-                <text x="26" y="106" fill="#b8aed0" fontSize="11">TopNews / 1-Line Embed</text>
-                <text x="26" y="124" fill="#b8aed0" fontSize="11">IO &gt;=45% · 750ms dwell</text>
-                <text x="26" y="142" fill="#6ee7b7" fontSize="11">keepalive /ingest/click</text>
+                {/* Box 1: Publisher Browser / Video / AI App */}
+                <rect x="10" y="28" width="180" height="150" rx="14" fill="url(#archBox)" stroke="#a78bfa" strokeOpacity="0.55" />
+                <text x="26" y="54" fill="#a78bfa" fontSize="10" fontFamily="monospace" fontWeight="700">01 · EDGE CLIENT</text>
+                <text x="26" y="76" fill="#ffffff" fontSize="13.5" fontWeight="700">Web · Video · AI Apps</text>
+                <text x="26" y="99" fill="#b8aed0" fontSize="11">1-Line Embed + FTDP</text>
+                <text x="26" y="117" fill="#b8aed0" fontSize="11">IO &gt;=45% · 750ms dwell</text>
+                <text x="26" y="135" fill="#b8aed0" fontSize="11">AI Sponsor Cards</text>
+                <text x="26" y="153" fill="#6ee7b7" fontSize="11">keepalive /ingest/click</text>
 
                 {/* Arrow 1 -> 2 */}
-                <line x1="190" y1="100" x2="232" y2="100" stroke="#a78bfa" strokeWidth="2" markerEnd="url(#arrowViolet)" />
+                <line x1="190" y1="103" x2="232" y2="103" stroke="#a78bfa" strokeWidth="2" markerEnd="url(#arrowViolet)" />
 
                 {/* Box 2: market-api */}
-                <rect x="236" y="34" width="192" height="132" rx="14" fill="url(#archBox)" stroke="#60a5fa" strokeOpacity="0.55" />
-                <text x="252" y="60" fill="#60a5fa" fontSize="10" fontFamily="monospace" fontWeight="700">02 · AD SERVER &amp; API</text>
-                <text x="252" y="83" fill="#ffffff" fontSize="14" fontWeight="700">panorama-market-api</text>
-                <text x="252" y="106" fill="#b8aed0" fontSize="11">Auction + Floor CPM</text>
-                <text x="252" y="124" fill="#b8aed0" fontSize="11">Signed JTI decisionToken</text>
-                <text x="252" y="142" fill="#93c5fd" fontSize="11">Neon Postgres + SIWS JWT</text>
+                <rect x="236" y="28" width="192" height="150" rx="14" fill="url(#archBox)" stroke="#60a5fa" strokeOpacity="0.55" />
+                <text x="252" y="54" fill="#60a5fa" fontSize="10" fontFamily="monospace" fontWeight="700">02 · AD SERVER &amp; MCP</text>
+                <text x="252" y="76" fill="#ffffff" fontSize="13.5" fontWeight="700">panorama-market-api</text>
+                <text x="252" y="99" fill="#b8aed0" fontSize="11">Auction + Floor CPM</text>
+                <text x="252" y="117" fill="#b8aed0" fontSize="11">Signed JTI decisionToken</text>
+                <text x="252" y="135" fill="#b8aed0" fontSize="11">Privy ES256 · SIWS · /mcp</text>
+                <text x="252" y="153" fill="#93c5fd" fontSize="11">Neon Postgres + R2</text>
 
                 {/* Arrow 2 -> 3 */}
-                <line x1="428" y1="100" x2="470" y2="100" stroke="#34d399" strokeWidth="2" markerEnd="url(#arrowMint)" />
+                <line x1="428" y1="103" x2="470" y2="103" stroke="#34d399" strokeWidth="2" markerEnd="url(#arrowMint)" />
 
                 {/* Box 3: RISC Zero Prover */}
-                <rect x="474" y="34" width="180" height="132" rx="14" fill="url(#archBox)" stroke="#34d399" strokeOpacity="0.65" />
-                <text x="490" y="60" fill="#34d399" fontSize="10" fontFamily="monospace" fontWeight="700">03 · ZK VERIFIER</text>
-                <text x="490" y="83" fill="#ffffff" fontSize="14" fontWeight="700">RISC Zero zkVM</text>
-                <text x="490" y="106" fill="#b8aed0" fontSize="11">VIEWABILITY_V1</text>
-                <text x="490" y="124" fill="#b8aed0" fontSize="11">PLAYBACK_QUARTILES_V1</text>
-                <text x="490" y="142" fill="#6ee7b7" fontSize="11">Zero PII Receipt Hash</text>
+                <rect x="474" y="28" width="180" height="150" rx="14" fill="url(#archBox)" stroke="#34d399" strokeOpacity="0.65" />
+                <text x="490" y="54" fill="#34d399" fontSize="10" fontFamily="monospace" fontWeight="700">03 · ZK VERIFIER 3.1</text>
+                <text x="490" y="76" fill="#ffffff" fontSize="13.5" fontWeight="700">RISC Zero zkVM</text>
+                <text x="490" y="98" fill="#b8aed0" fontSize="10.5">VIEWABILITY_V1</text>
+                <text x="490" y="115" fill="#b8aed0" fontSize="10.5">PLAYBACK_QUARTILES_V1</text>
+                <text x="490" y="132" fill="#b8aed0" fontSize="10.5">DYNAMIC_RENDER_V1</text>
+                <text x="490" y="149" fill="#b8aed0" fontSize="10.5">AGENT_CITATION_V1</text>
+                <text x="490" y="167" fill="#6ee7b7" fontSize="10.5">Zero PII Receipt Hash</text>
 
                 {/* Arrow 3 -> 4 */}
-                <line x1="654" y1="100" x2="696" y2="100" stroke="#34d399" strokeWidth="2" markerEnd="url(#arrowMint)" />
+                <line x1="654" y1="103" x2="696" y2="103" stroke="#34d399" strokeWidth="2" markerEnd="url(#arrowMint)" />
 
                 {/* Box 4: Solana Mainnet */}
-                <rect x="700" y="34" width="170" height="132" rx="14" fill="url(#archBox)" stroke="#fbbf24" strokeOpacity="0.65" />
-                <text x="716" y="60" fill="#fbbf24" fontSize="10" fontFamily="monospace" fontWeight="700">04 · SETTLEMENT</text>
-                <text x="716" y="83" fill="#ffffff" fontSize="14" fontWeight="700">Solana Mainnet</text>
-                <text x="716" y="106" fill="#b8aed0" fontSize="11">panorama-market</text>
-                <text x="716" y="124" fill="#b8aed0" fontSize="11">panorama-splitter O(1)</text>
-                <text x="716" y="142" fill="#fde68a" fontSize="11">SOL / USDC Claims</text>
+                <rect x="700" y="28" width="170" height="150" rx="14" fill="url(#archBox)" stroke="#fbbf24" strokeOpacity="0.65" />
+                <text x="716" y="54" fill="#fbbf24" fontSize="10" fontFamily="monospace" fontWeight="700">04 · SETTLEMENT</text>
+                <text x="716" y="76" fill="#ffffff" fontSize="13.5" fontWeight="700">Solana Mainnet</text>
+                <text x="716" y="99" fill="#b8aed0" fontSize="11">panorama-market</text>
+                <text x="716" y="117" fill="#b8aed0" fontSize="11">panorama-splitter O(1)</text>
+                <text x="716" y="135" fill="#b8aed0" fontSize="11">96.5% Direct · 3.5% Fee</text>
+                <text x="716" y="153" fill="#fde68a" fontSize="11">SOL / USDC Claims</text>
               </svg>
             </div>
           </section>
@@ -688,18 +738,18 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
             <div className="v2-eyebrow">Publisher Integration</div>
             <h2 style={{ fontSize: 26, fontWeight: 800 }}>1-Line Embed SDK &amp; Live Dashboard Controls</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              The Panorama display loader (<code className="v2-mono" style={{ color: "#e5dcff" }}>panorama-display-loader.js</code>)
-              uses zero <code className="v2-mono">innerHTML</code>, pins creative asset origins, sets{" "}
+              Drop one lightweight script (<code className="v2-mono" style={{ color: "#e5dcff" }}>panorama-display-loader.js</code>)
+              onto any site — it uses zero <code className="v2-mono">innerHTML</code>, pins creative asset origins, sets{" "}
               <code className="v2-mono">referrerpolicy=&quot;no-referrer&quot;</code>, tracks clicks with{" "}
-              <code className="v2-mono">keepalive: true</code>, and syncs live slot dimensions, frame style, and pause status
-              directly from your Publisher Dashboard without re-pasting HTML.
+              <code className="v2-mono">keepalive: true</code>, syncs size/frame/pause status live from Publisher Studio,
+              and can emit opt-in zero-PII FTDP Data Union signals with zero second script.
             </p>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
               {[
                 { title: "Dynamic Frame Styles", desc: "Switch between Clean (none), Horizontal Film Reel, or Vertical Film Reel in your Publisher Studio." },
                 { title: "Live Pause Collapse", desc: "Pausing a slot makes /v1/display/ads return HTTP 204 — the loader immediately hides the slot with zero layout gap." },
-                { title: "CSP Allowlist", desc: "If your site sets Content-Security-Policy, add panorama-market-api-production.up.railway.app to connect-src." },
+                { title: "CSP Allowlist", desc: "If your site sets Content-Security-Policy, allow panoramaprotocol.com in script-src & img-src, and panorama-market-api-production.up.railway.app in connect-src & img-src." },
               ].map((x) => (
                 <div key={x.title} className="v2-card" style={{ padding: 16 }}>
                   <div style={{ fontSize: 14, fontWeight: 700, color: "#ffffff", marginBottom: 5 }}>{x.title}</div>
@@ -707,17 +757,112 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                 </div>
               ))}
             </div>
+
+            <div className="v2-table-wrap">
+              <table className="v2-table">
+                <thead>
+                  <tr>
+                    <th>Config Key (<code>window.__PANORAMA_AD__</code>)</th>
+                    <th>Required</th>
+                    <th>Default / Values</th>
+                    <th>Purpose</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["apiUrl", "Yes", "https://panorama-market-api-production.up.railway.app", "Panorama API origin for ad decisions, events & FTDP signals."],
+                    ["publisherId", "Yes", "pub_...", "Your Publisher Studio account ID."],
+                    ["placementId", "Yes", "slot_...", "Specific ad slot ID to render."],
+                    ["mountId", "No", "Falls back to [data-panorama-root]", "DOM element ID where the ad frame mounts."],
+                    ["assetOrigin", "No", "https://panoramaprotocol.com", "Pinned origin allowed for static creative assets."],
+                    ["width / height", "No", "1–2000 px", "Override rendered slot dimensions (synced live from Studio)."],
+                    ["filmReel", "No", '"none" | "horizontal" | "vertical"', "Optional multi-card film-reel frame layout."],
+                    ["correlationId", "No", "Auto UUID", "Optional request correlation ID for lineage tracing."],
+                    ["consentGranted", "No", "true", "Set false to pause ad rendering and FTDP signal emission."],
+                    ["ftdpEnabled", "No", "true", "Auto-emit zero-PII aggregate page-category signals to FTDP."],
+                    ["ftdpUnionId", "No", '"du_topnews_crypto_pulse"', "Target FTDP Data Union ID for 96.5% query revenue share."],
+                    ["ftdpCategory", "No", '"web3"', "Anonymous page-category tag (never full URLs or cookies)."],
+                    ["window.__FTDP_CONSENT__", "No", "Global flag", "Set false anywhere on the page to globally block FTDP signals."],
+                  ].map(([key, req, def, desc]) => (
+                    <tr key={key}>
+                      <td><code className="v2-mono" style={{ fontSize: 12, color: "#6ee7b7" }}>{key}</code></td>
+                      <td style={{ fontSize: 12.5, color: "#fde68a" }}>{req}</td>
+                      <td><code className="v2-mono" style={{ fontSize: 11.5, color: "#dcd4f4" }}>{def}</code></td>
+                      <td style={{ fontSize: 12.5, color: "var(--v2-text-muted)" }}>{desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </section>
 
-          {/* SIWS AUTH */}
+          {/* FTDP 1-SNIPPET & 6 DATA UNIONS */}
+          <section id="ftdp-data-unions" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
+            <div className="v2-eyebrow" style={{ color: "#c084fc" }}>Zero-PII Data Monetization</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>FTDP 1-Snippet Integration &amp; 6 Live Data Unions</h2>
+            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+              In plain English: websites and opt-in FTDP Browser Extension users earn <strong>96.5%</strong> whenever AI
+              agents or brands buy anonymous, aggregate trend queries (<code>\$0.01–\$0.05 USDC</code> each). Publishers
+              turn it on with a checkbox inside Publisher Studio — no second script needed. Signals sent to{" "}
+              <code className="v2-mono">POST /v1/x402/data-unions/:id/signals</code> are gated by{" "}
+              <code className="v2-mono">FTDP_CONSENT_V1</code> receipts and <strong>fail closed</strong> if consent is
+              missing or any PII field appears (cookies, IP, user ID, full URL).
+            </p>
+            <div className="v2-table-wrap">
+              <table className="v2-table">
+                <thead>
+                  <tr>
+                    <th>Data Union ID</th>
+                    <th>Price / Query (USDC)</th>
+                    <th>Split</th>
+                    <th>Focus / Source</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["du_topnews_crypto_pulse", "$0.010", "96.5% / 3.5%", "Real-time crypto news viewability & category trends."],
+                    ["du_web3_ctr_benchmarks", "$0.025", "96.5% / 3.5%", "Aggregated Web3 CTR & display placement benchmarks."],
+                    ["du_ugc_creator_trends", "$0.015", "96.5% / 3.5%", "Short-form creator video engagement & hook trends."],
+                    ["du_ai_training_verified", "$0.050", "96.5% / 3.5%", "FTDP Browser Extension & consented open-web AI training / RAG signals."],
+                    ["ftdp-panorama-behavioral-ad-union", "$0.020", "96.5% / 3.5%", "Zero-PII behavioral ad-relevance cohort trends."],
+                    ["split_du_verified_viewers", "$0.020", "96.5% / 3.5%", "Verified Viewers Data Union (Zero-PII Merkle Epoch Pool)."],
+                  ].map(([id, price, split, desc]) => (
+                    <tr key={id}>
+                      <td><code className="v2-mono" style={{ fontSize: 12, color: "#6ee7b7" }}>{id}</code></td>
+                      <td><code className="v2-mono" style={{ fontSize: 12, color: "#93c5fd" }}>{price}</code></td>
+                      <td style={{ fontSize: 12.5, color: "#fde68a" }}>{split}</td>
+                      <td style={{ fontSize: 12.5, color: "var(--v2-text-muted)" }}>{desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p style={{ margin: 0, fontSize: 13, color: "var(--v2-text-dim)" }}>
+              Sister FTDP Node (DefraDB + 8-tool Hosted Remote MCP):{" "}
+              <code className="v2-mono" style={{ color: "#c4b5fd" }}>https://ftdp-node-production.up.railway.app/mcp</code>{" "}
+              · Agent Card: <code className="v2-mono" style={{ color: "#c4b5fd" }}>/.well-known/agent.json</code>
+            </p>
+          </section>
+
+          {/* AUTH (PRIVY / SIWS / AGENT KEYS) */}
           <section id="siws-auth" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
             <div className="v2-eyebrow">Authentication</div>
-            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Sign-In With Solana (SIWS) Wallet Auth</h2>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Auth: Privy ES256, SIWS Wallet &amp; Agent Keys</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              Browser studios authenticate via Privy Email + Embedded/External Solana Wallets using automatic Privy ES256
-              JWKS JWT verification (<code>Authorization: Bearer &lt;privy_jwt&gt;</code>), while programmatic scripts,
-              MCP clients (<code>pan_agt_...</code>), and wallet-native apps authenticate directly using Ed25519 SIWS signatures.
+              Pick the login method that matches what you&apos;re building:
             </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+              {[
+                { title: "Web App Users → Privy JWT", desc: "Email or wallet login in Publisher / Advertiser / Creator Studio. Sends Authorization: Bearer <privy_es256_jwt> (auto-verified via Privy JWKS)." },
+                { title: "Scripts & Wallets → SIWS Ed25519", desc: "Sign a 1-time message with Phantom, Solflare, or a Keypair to exchange for a role-scoped HS256 JWT (default role: viewer)." },
+                { title: "AI Agents & MCP → pan_agt_ Key", desc: "Mint scoped keys in /saas → AI Agents. Accepted via Authorization: Bearer pan_agt_... or x-panorama-agent-key." },
+              ].map((item) => (
+                <div key={item.title} className="v2-card" style={{ padding: 15 }}>
+                  <div style={{ fontSize: 13.5, fontWeight: 700, color: "#ffffff", marginBottom: 4 }}>{item.title}</div>
+                  <div style={{ fontSize: 12.5, lineHeight: 1.5, color: "var(--v2-text-muted)" }}>{item.desc}</div>
+                </div>
+              ))}
+            </div>
 
             <CodeTabs
               tabs={[
@@ -727,25 +872,40 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                   filename: "siws-login.ts",
                   code: `import bs58 from "bs58";
 
-// 1. Request single-use 5-minute nonce bound to Base58 Solana public key (JSON:API envelope)
+const DOMAIN = "panoramaprotocol.com";
+const ROLE = "self_serve"; // production requires "Role: <role>" for non-viewer roles
+const walletAddr = wallet.publicKey.toBase58();
+
+// 1. Request single-use 5-minute nonce (returns { account_address, nonce, cluster, expires_at })
 const nonceRes = await fetch("${API_URL}/market_public/accounts/nonce", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
     data: {
       type: "market_accounts",
-      attributes: { account_address: wallet.publicKey.toBase58() },
+      attributes: { account_address: walletAddr },
     },
   }),
 });
-const { data: { attributes: nonceAttrs } } = await nonceRes.json();
-const nonce = nonceAttrs.nonce;
-const message = nonceAttrs.message || \`Sign in to Panorama Protocol\\nWallet: \${wallet.publicKey.toBase58()}\\nNonce: \${nonce}\`;
+const { data: { attributes: { nonce, cluster } } } = await nonceRes.json();
 
-// 2. Sign message with Phantom / Solflare / Keypair Ed25519
+// 2. Construct canonical SIWS message matching AUTH_ALLOWED_SIWS_DOMAINS + Role binding
+const message = [
+  \`\${DOMAIN} wants you to sign in with your Solana account:\`,
+  walletAddr,
+  "",
+  "Sign in to Panorama Protocol",
+  \`URI: https://\${DOMAIN}\`,
+  "Version: 1",
+  \`Chain ID: \${cluster || "mainnet-beta"}\`,
+  \`Nonce: \${nonce}\`,
+  \`Role: \${ROLE}\`,
+  \`Issued At: \${new Date().toISOString()}\`,
+].join("\\n");
+
 const sigBytes = await wallet.signMessage(new TextEncoder().encode(message));
 
-// 3. Exchange signature for scoped bearer JWT
+// 3. Exchange signature for role-scoped bearer JWT
 const verifyRes = await fetch("${API_URL}/market_public/accounts/verify", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -753,15 +913,31 @@ const verifyRes = await fetch("${API_URL}/market_public/accounts/verify", {
     data: {
       type: "market_accounts",
       attributes: {
-        account_address: wallet.publicKey.toBase58(),
+        account_address: walletAddr,
         message,
         signature: bs58.encode(sigBytes),
-        requested_role: "self_serve",
+        requested_role: ROLE,
       },
     },
   }),
 });
 const { data: { attributes: { access_token } } } = await verifyRes.json();`,
+                },
+                {
+                  id: "privy",
+                  label: "Privy ES256 JWT",
+                  filename: "privy-auth.ts",
+                  code: `// Browser Studios verify Privy ES256 JWTs automatically against auth.privy.io JWKS
+const accessToken = await privy.getAccessToken();
+
+const res = await fetch("${API_URL}/v1/publishers/spaces", {
+  headers: {
+    Authorization: \`Bearer \${accessToken}\`,
+    // Optional linked account hints (validated against token claims where applicable):
+    "x-panorama-wallet": solanaWalletAddress,
+    "x-panorama-email": userEmail,
+  },
+});`,
                 },
               ]}
             />
@@ -770,30 +946,42 @@ const { data: { attributes: { access_token } } } = await verifyRes.json();`,
           {/* PROOF OF IMPRESSION */}
           <section id="poi-zkvm" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
             <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>Verifiable Compute</div>
-            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Proof-of-Impression (RISC Zero zkVM)</h2>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Proof of Impression (RISC Zero zkVM 3.1)</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              Each ad decision issues a short-lived HMAC-signed <code className="v2-mono" style={{ color: "#e5dcff" }}>decisionToken</code>{" "}
-              carrying a unique <code className="v2-mono">jti</code>. One token permits at most one{" "}
-              <code className="v2-mono">:impression</code> and one <code className="v2-mono">:click</code> redemption — preventing
-              replay inflation before events enter the RISC Zero prover queue.
+              Why it matters: advertisers shouldn&apos;t pay for bots or hidden pixels, and readers shouldn&apos;t be
+              tracked. Each ad decision issues a short-lived HMAC-signed{" "}
+              <code className="v2-mono" style={{ color: "#e5dcff" }}>decisionToken</code> (unique{" "}
+              <code className="v2-mono">jti</code>) allowing at most one{" "}
+              <code className="v2-mono">:impression</code> and one <code className="v2-mono">:click</code> redemption
+              before zero-knowledge math proves the event across 4 specialized zkVM guests:
             </p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
               <div className="v2-card" style={{ padding: 18 }}>
                 <div className="v2-mono" style={{ fontSize: 12, fontWeight: 700, color: "#6ee7b7" }}>VIEWABILITY_V1</div>
                 <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
-                  Static &amp; dynamic display surfaces. Verifies intersection ratio &gt;=45% held for &gt;=750ms dwell before approving settlement eligibility.
+                  Static display ads (<code>adType: &quot;static&quot;</code>). Verifies &gt;=45% visible on screen for
+                  &gt;=750ms dwell before approving payout eligibility.
                 </p>
               </div>
               <div className="v2-card" style={{ padding: 18 }}>
                 <div className="v2-mono" style={{ fontSize: 12, fontWeight: 700, color: "#a78bfa" }}>PLAYBACK_QUARTILES_V1</div>
                 <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
-                  Creator video surfaces (Streamy.rocks, RateMy.video). Verifies authentic video quartile milestones for creator &amp; clipper attribution.
+                  Creator video ads (Streamy.rocks, RateMy.video). Verifies genuine 25%–100% playback quartiles for
+                  creator &amp; clipper attribution.
+                </p>
+              </div>
+              <div className="v2-card" style={{ padding: 18 }}>
+                <div className="v2-mono" style={{ fontSize: 12, fontWeight: 700, color: "#fbbf24" }}>DYNAMIC_RENDER_V1</div>
+                <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
+                  Interactive &amp; dynamic display creatives (<code>adType: &quot;dynamic&quot;</code>). Proves the
+                  live template rendered cleanly within viewability policy.
                 </p>
               </div>
               <div className="v2-card" style={{ padding: 18 }}>
                 <div className="v2-mono" style={{ fontSize: 12, fontWeight: 700, color: "#60a5fa" }}>AGENT_CITATION_V1</div>
                 <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
-                  AI chat, search, and MCP assistant surfaces. Commits a zero-PII SHA-256 citation receipt proving a labeled sponsor card rendered without ever sending user prompts.
+                  AI chat, search, and MCP assistant surfaces. Commits a zero-PII SHA-256 citation receipt proving a
+                  labeled sponsor card rendered without ever sending user prompts.
                 </p>
               </div>
             </div>
@@ -804,9 +992,12 @@ const { data: { attributes: { access_token } } } = await verifyRes.json();`,
             <div className="v2-eyebrow">Solana Smart Contracts</div>
             <h2 style={{ fontSize: 26, fontWeight: 800 }}>O(1) Revenue Splitter &amp; Merkle Epoch Claims</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              <code className="v2-mono" style={{ color: "#6ee7b7" }}>panorama-splitter</code> supports both continuous
-              scaled-accumulator u128 vaults (constant O(1) claim cost regardless of member count) and double-hashed Merkle
-              epoch claims for dynamic contributor pools (UGC, Comment Threads, Streamy Remixes, and Zero-PII Data Unions).
+              In plain English: money lands in one shared Solana vault and splits to 2 or 20,000 wallets for the same
+              tiny fraction-of-a-cent fee — no spreadsheets or 60-day invoices. Technically,{" "}
+              <code className="v2-mono" style={{ color: "#6ee7b7" }}>panorama-splitter</code> pairs continuous
+              scaled-accumulator <code className="v2-mono">u128</code> vaults with{" "}
+              <strong>domain-separated SHA-256 Merkle epochs</strong> for dynamic contributor pools (UGC, Comment
+              Threads, Streamy Remixes, and Zero-PII Data Unions).
             </p>
             <CodeTabs
               tabs={[
@@ -814,33 +1005,88 @@ const { data: { attributes: { access_token } } } = await verifyRes.json();`,
                   id: "epoch",
                   label: "Compute Merkle Epoch",
                   filename: "compute-epoch.sh",
-                  code: `# Compute deterministic BigInt micro-unit weights & Merkle root for an epoch
+                  code: `# Compute deterministic BigInt weights & SHA-256 Merkle root for an epoch
+# Uses budgetLamports (not totalLamports) + engine-specific inputs; dryRun: true previews only
 curl -X POST "${API_URL}/v1/splits/<poolId>/compute-epoch" \\
   -H "Authorization: Bearer <POOL_OWNER_SIWS_JWT>" \\
   -H "Content-Type: application/json" \\
   -d '{
+    "engine": "data_union",
     "epochIndex": 1,
     "poolPda": "<SPLITTER_POOL_PDA>",
-    "totalLamports": "5000000000",
-    "dryRun": false
+    "budgetLamports": "5000000000",
+    "contributions": [
+      { "payoutWallet": "<FRESH_PAYOUT_WALLET_1>", "verifiedProofCount": 12 },
+      { "payoutWallet": "<FRESH_PAYOUT_WALLET_2>", "verifiedProofCount": 8 }
+    ],
+    "dryRun": true
   }'`,
                 },
                 {
                   id: "leaf",
-                  label: "Double-Hashed Leaf Spec",
+                  label: "SHA-256 Merkle Leaf Spec",
                   filename: "merkle-leaf.rs",
-                  code: `// Audit-hardened double-hashed Merkle leaf prevents second-preimage attacks
-// Claimant MUST sign the claim transaction; EpochClaimReceipt PDA prevents replay
-let inner = keccak::hashv(&[
-    pool.key().as_ref(),
-    &epoch_id.to_le_bytes(),
-    claimant.key().as_ref(),
-    &amount_lamports.to_le_bytes(),
-]);
-let leaf = keccak::hash(inner.as_ref());`,
+                  code: `// Actual on-chain logic in programs/panorama-splitter/src/lib.rs
+// Domain-separated SHA-256 prevents second-preimage attacks between leaves & nodes
+use anchor_lang::solana_program::hash::hashv;
+
+const MERKLE_LEAF_DOMAIN: &[u8] = b"panorama-splitter-leaf-v1";
+const MERKLE_NODE_DOMAIN: &[u8] = b"panorama-splitter-node-v1";
+
+pub fn compute_merkle_leaf(
+    pool: &Pubkey,
+    epoch_index: u64,
+    claimant: &Pubkey,
+    amount: u64,
+) -> [u8; 32] {
+    hashv(&[
+        MERKLE_LEAF_DOMAIN,
+        pool.as_ref(),
+        &epoch_index.to_le_bytes(),
+        claimant.as_ref(),
+        &amount.to_le_bytes(),
+    ])
+    .to_bytes()
+}
+
+pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
+    let (left, right) = if a <= b { (a, b) } else { (b, a) };
+    hashv(&[MERKLE_NODE_DOMAIN, left, right]).to_bytes()
+}`,
                 },
               ]}
             />
+          </section>
+
+          {/* CLICK BOUNTIES */}
+          <section id="click-bounties" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
+            <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>Performance Campaigns</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Click Bounties (Solo or Creator + Agent Splits)</h2>
+            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+              In plain English: a brand locks USDC for <strong>X verified human clicks for Y dollars</strong>. Creators,
+              publishers, and AI agents claim a tracked link solo (<strong>96.5%</strong> payout) or split earnings
+              together (<code>teamMembers</code> summing to <code>9650 bps</code>; <code>350 bps / 3.5%</code> flat
+              protocol fee). Redirects run through <code className="v2-mono">GET /v1/bounties/r/:linkCode</code> with
+              anti-bot filtering (<code>standard</code> or <code>strict</code>), 24h zero-PII deduplication, and
+              automatic completion at <code>targetClicks</code>. Autonomous agents can also fund bounties directly via{" "}
+              <code className="v2-mono">POST /v1/x402/bounties/fund</code>.
+            </p>
+          </section>
+
+          {/* CREATOR GEN-AI STUDIO */}
+          <section id="creator-gen-ai" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
+            <div className="v2-eyebrow" style={{ color: "#f472b6" }}>Creator Tooling</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Creator Generative AI Studio (9 BYO Providers)</h2>
+            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+              Creators can bring their own API keys for <strong>9 image &amp; video providers</strong> (
+              <code>openai</code>, <code>google-gemini</code>, <code>fal</code>, <code>runway</code>,{" "}
+              <code>replicate</code>, <code>luma</code>, <code>xai</code>, <code>stability</code>, or any HTTPS{" "}
+              <code>custom</code> endpoint). Keys are encrypted at rest with AES-256-GCM (or sent ephemerally per run).
+              Generate images synchronously or kick off async video renders via{" "}
+              <code className="v2-mono">POST /v1/creator/gen/generate</code>, poll completion via{" "}
+              <code className="v2-mono">POST /v1/creator/gen/generations/:id/poll</code>, and attach finished assets
+              straight to paid Creator RFV briefs.
+            </p>
           </section>
 
           {/* LIVE INTERACTIVE API PLAYGROUND */}
@@ -949,8 +1195,8 @@ let leaf = keccak::hash(inner.as_ref());`,
           <section id="api-reference" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (60 Paths)</div>
-                <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>Complete REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
+                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (120 Paths · 148 Ops)</div>
+                <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>Core REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
               </div>
               <a
                 href={`${API_URL}/openapi.json`}
@@ -1035,13 +1281,12 @@ let leaf = keccak::hash(inner.as_ref());`,
             <div className="v2-eyebrow" style={{ color: "#c084fc" }}>🤖 Agentic Ad Commerce</div>
             <h2 style={{ fontSize: 26, fontWeight: 800 }}>AI Agents, MCP Server, Native Agent Ads &amp; x402</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              Panorama is built from the ground up for autonomous ad commerce. Advertisers, publishers, and creators can
-              deploy built-in or Bring-Your-Own-Model agents (Claude, OpenAI, Gemini, Grok, OpenRouter, or custom
-              endpoints) directly inside <Link href="/saas" style={{ color: "#a78bfa" }}>/saas</Link> with hard
-              protocol-enforced CPM/spend guardrails, connect external agents via our official{" "}
-              <code className="v2-mono" style={{ color: "#6ee7b7" }}>@panorama-protocol/mcp-server</code>, monetize AI
-              apps with zero-PII native ads, or transact autonomously via HTTP <code className="v2-mono">402</code>{" "}
-              (<code className="v2-mono">x402</code>) Solana USDC micro-buying.
+              In plain English: plug in our free built-in optimizer or your own AI assistant (Claude, OpenAI, Gemini,
+              Grok, OpenRouter, or custom) to manage campaigns under strict 24-hour dollar caps and a 1-click Kill
+              Switch. Connect any MCP client straight to our hosted{" "}
+              <code className="v2-mono" style={{ color: "#6ee7b7" }}>/mcp</code> server (15 tools, 3 resources), earn
+              from native zero-PII ads inside AI chat apps, or buy ad slots and Data Union queries autonomously using
+              HTTP <code className="v2-mono">402</code> (<code className="v2-mono">x402</code>) Solana USDC.
             </p>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 12 }}>
@@ -1105,14 +1350,19 @@ const feed = await x402Fetch("${API_URL}/v1/x402/data-unions/du_topnews_crypto_p
                 {
                   id: "agent-ad",
                   label: "AI Sponsor + AGENT_CITATION_V1",
-                  filename: "ai-sponsor-widget.tsx",
-                  code: `import { PanoramaAgentSponsor } from "@/components/v2/PanoramaAgentSponsor";
+                  filename: "ai-sponsor-widget.ts",
+                  code: `import { fetchAndVerifySponsorCard } from "@panorama-protocol/agent-sponsor";
 
-// Renders a labeled zero-PII sponsored card and commits a SHA-256 AGENT_CITATION_V1
-// proof receipt without ever sending the user's prompt:
-export function ChatAnswerFooter() {
-  return <PanoramaAgentSponsor surface="my-ai-assistant" topic="solana" variant="card" />;
-}`,
+// Computes sha256(sha256(responseText) | adId | nonce) locally — never sends user prompts!
+const { ad, markdown, citationProof } = await fetchAndVerifySponsorCard({
+  surface: "my-ai-assistant",
+  topic: "solana",
+  responseText: assistantAnswer,
+  format: "markdown",
+});
+
+// Append \`markdown\` to your reply (or inspect the React reference card in
+// components/v2/PanoramaAgentSponsor.tsx inside the open-source landing repo).`,
                 },
                 {
                   id: "click-bounties",
@@ -1180,8 +1430,8 @@ console.log("Share this verified link:", link.data.trackingUrl);`,
             <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>Audits &amp; Hardening</div>
             <h2 style={{ fontSize: 26, fontWeight: 800 }}>Security Architecture &amp; Post-Audit Verification</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              All findings from the external smart contract and protocol security review were remediated, covered with
-              regression tests, and verified across EVM, Solana Anchor, market-api, and the embed loader.
+              All findings from the protocol security reviews were remediated, covered with regression tests, and
+              verified across our Solana Anchor programs, <code>market-api</code>, SDKs, MCP server, and embed loader.
             </p>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>

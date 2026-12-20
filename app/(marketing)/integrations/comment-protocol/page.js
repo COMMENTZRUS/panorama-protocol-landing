@@ -170,8 +170,11 @@ export default function CommentProtocolPanoramaPage() {
       <section className="copy">
         <h3>Iframe embed snippet</h3>
         <p className="docs__prose">
-          Paste this snippet into the Comment Protocol frontend and point <code>src</code> at your deployed Panorama
-          domain:
+          <strong>Production live delivery:</strong> Use the 1-line <code>panorama-display-loader.js</code> snippet from{" "}
+          <Link href="/saas/publisher">Publisher Studio</Link> for live auctions, Proof of Impression verification, and
+          optional FTDP Data Union signals. The iframe below hosts{" "}
+          <code>/embed/commentprotocol-stars-panorama.html</code>, which is a <strong>static visual placeholder</strong>{" "}
+          (no JS ad loader).
         </p>
         <pre className="docs__flow" style={{ fontSize: "0.78rem" }}>{`<iframe
   title="Panorama display — Comment Protocol stars"
