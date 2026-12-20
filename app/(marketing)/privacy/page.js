@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Privacy Policy — Panorama Protocol",
   description:
-    "How Unstoppable Code LLC handles ad-delivery telemetry (Zero Viewer PII on the Proof of Impression pipeline) and operator/advertiser/publisher account data on Panorama Protocol.",
+    "How Unstoppable Code LLC handles ad-delivery data (no personal viewer info on the Proof of Impression pipeline), optional FTDP Data Union signals, Creator Studio tools, AI agents, and account data on Panorama Protocol.",
 };
 
 export default function PrivacyPage() {
@@ -13,11 +13,11 @@ export default function PrivacyPage() {
         <p className="eyebrow">Privacy · Unstoppable Code LLC (Wyoming LLC)</p>
         <h1>Privacy Policy</h1>
         <h2>
-          Zero raw viewer PII on our Proof of Impression pipeline—plus clear disclosures for advertiser, publisher, and
-          operator accounts
+          Zero personal viewer info on our Proof of Impression pipeline — plus plain-English disclosures for
+          advertisers, publishers, creators, Data Union members, and AI agents
         </h2>
         <p className="mt-3 text-xs text-[#a89bc4]">
-          Last updated: <time dateTime="2026-12-15">15 December 2026</time> ·{" "}
+          Last updated: <time dateTime="2026-12-20">20 December 2026</time> ·{" "}
           <Link href="/terms" className="text-violet-300 underline">
             Terms of Service &amp; Ad Policy
           </Link>
@@ -29,59 +29,101 @@ export default function PrivacyPage() {
           This Privacy Policy explains how <strong>Unstoppable Code LLC</strong>, a Wyoming limited liability company
           operating <strong>Panorama Protocol</strong> (&ldquo;<strong>we</strong>,&rdquo; &ldquo;<strong>us</strong>
           ,&rdquo; or &ldquo;<strong>our</strong>&rdquo;), handles information across{" "}
-          <a href="https://panoramaprotocol.com">panoramaprotocol.com</a>, our Marketplace and SaaS dashboards, our
-          HTTP APIs, and our Proof of Impression delivery pipeline (the &ldquo;<strong>Services</strong>&rdquo;).
+          <a href="https://panoramaprotocol.com">panoramaprotocol.com</a>, our Marketplace,{" "}
+          <strong>Publisher Studio</strong>, <strong>Advertiser Studio</strong>, and <strong>Creator Studio</strong>,
+          our HTTP APIs and Hosted MCP server, our embed scripts, optional FTDP Data Union integrations, and our Proof
+          of Impression verification pipeline (the &ldquo;<strong>Services</strong>&rdquo;).
+        </p>
+        <p>
+          When we say &ldquo;<strong>PII</strong>&rdquo; (personally identifiable information), we mean details that
+          can identify you as an individual — such as your name, email address, phone number, IP address, or home
+          address.
         </p>
       </section>
 
       <section className="copy">
-        <h3>1. Ad Viewers: Zero Raw Viewer PII on the Proof Pipeline</h3>
+        <h3>1. Ad Viewers: Zero Personal Info on the Proof Pipeline</h3>
         <ul>
           <li>
             <strong>No Third-Party Cross-Site Tracking Cookies:</strong> Panorama does not deploy third-party
             advertising cookies or build cross-site surveillance dossiers on web viewers.
           </li>
           <li>
-            <strong>PII-Free Proof Inputs:</strong> When a publisher site reports a viewable display impression or video
-            playback quartile, our pipeline processes placement IDs, campaign IDs, signed <code>decisionToken</code>s,
-            timestamps, viewability metrics, and cryptographic hashes. Raw viewer names, emails, or personal profiles
-            are <strong>never</strong> placed into RISC Zero journals or written to the Solana blockchain.
+            <strong>PII-Free Proof Inputs (All 4 Proof Types):</strong> When a publisher site reports a display view (
+            <code>VIEWABILITY_V1</code>), video playback milestone (<code>PLAYBACK_QUARTILES_V1</code>), live dynamic
+            ad render (<code>DYNAMIC_RENDER_V1</code>), or AI assistant citation (<code>AGENT_CITATION_V1</code>), our
+            pipeline processes only placement IDs, campaign IDs, signed <code>decisionToken</code>s, timestamps,
+            visibility/playback numbers, and cryptographic hashes. Raw viewer names, emails, or personal profiles are{" "}
+            <strong>never</strong> placed into RISC Zero 3.1 proofs or written to the Solana blockchain.
+          </li>
+          <li>
+            <strong>Bot Shield for Click Bounties &amp; CPA Outcomes:</strong> Verified clicks and conversion outcomes
+            are checked for real human timing and anti-bot signals using anonymous, event-scoped checks rather than
+            cross-site viewer tracking profiles.
           </li>
           <li>
             <strong>Optional First-Party Frequency Key (<code>viewerKey</code>):</strong> A publisher may optionally
-            supply a pseudonymous, publisher-scoped first-party <code>viewerKey</code> (max 128 characters) to enforce
-            per-viewer frequency caps or rotate tied bids. Publishers are responsible for obtaining any viewer consent
-            required by local law before supplying a <code>viewerKey</code>.
+            supply a pseudonymous, publisher-scoped first-party <code>viewerKey</code> (max 128 characters) to limit how
+            often one site visitor sees the same ad or rotate tied bids. Publishers are responsible for obtaining any
+            viewer consent required by local law before supplying a <code>viewerKey</code>.
           </li>
           <li>
-            <strong>Unlinkable Data Union Claims:</strong> Opt-in Data Union cohorts use aggregated signals and
-            domain-separated SHA-256 Merkle proofs so members can claim revenue shares to fresh, unlinkable Solana payout
-            wallets.
+            <strong>Optional FTDP Data Union Signals (Single Snippet &amp; Browser Extension):</strong> Publishers can
+            opt in to contribute aggregate, zero-PII page-category and viewability trends to an FTDP Data Union using
+            the exact same ad-space embed snippet (no second script). Those signals are gated by{" "}
+            <code>FTDP_CONSENT_V1</code> consent receipts and strip cookies, IP addresses, user IDs, and full URLs —
+            requests missing consent or containing PII fields are rejected. Users who separately install the opt-in{" "}
+            <strong>FTDP Browser Extension</strong> (contributing to <code>du_ai_training_verified</code>) control
+            their own consent preferences and contribute only anonymous, consented aggregate signals, never raw personal
+            identities.
+          </li>
+          <li>
+            <strong>Unlinkable Data Union Claims:</strong> Opt-in Data Union groups use aggregated signals and
+            cryptographic claim lists so contributors can collect earned revenue shares to fresh, unlinkable Solana
+            payout wallets.
           </li>
         </ul>
       </section>
 
       <section className="copy">
-        <h3>2. Advertisers, Publishers &amp; Portal Operators</h3>
+        <h3>2. Advertisers, Publishers, Creators &amp; AI Agents</h3>
         <p>
-          When you sign up for our SaaS portals, connect a wallet to the Marketplace, or submit a pilot inquiry, we
-          collect the account and operational data needed to provide those business tools:
+          When you sign in to <strong>Publisher Studio</strong>, <strong>Advertiser Studio</strong>, or{" "}
+          <strong>Creator Studio</strong>, connect a wallet to the Marketplace, configure an AI agent, or submit a
+          pilot inquiry, we collect the account and operational data needed to run those business tools:
         </p>
         <ul>
           <li>
-            <strong>Authentication &amp; Wallets:</strong> Operator sign-in via{" "}
+            <strong>Email &amp; Solana Wallet Sign-In:</strong> Account sign-in powered by{" "}
             <a href="https://www.privy.io/privacy" rel="noopener noreferrer">
               Privy
             </a>{" "}
-            (email, social login, or wallet) and Sign-In With Solana (Ed25519 public keys and single-use nonces).
+            (email or Solana wallet such as Phantom, Solflare, or Backpack, with an automatic embedded payout wallet for
+            email users) plus Sign-In With Solana (wallet public keys and single-use login codes).
           </li>
           <li>
             <strong>Business &amp; Pilot Inquiries:</strong> Name, work email, website/domain, role, and message details
-            you voluntarily submit through our Pilot Request form (<code>/#pilot</code>) or by email.
+            you voluntarily submit through our Pilot Request form or by email.
           </li>
           <li>
-            <strong>Campaign &amp; Publisher Configuration:</strong> Domains, placement settings, uploaded ad creative
-            files, payout wallet addresses, auction snapshots, and settlement records.
+            <strong>Studios, Click Bounties &amp; Paid Video Briefs:</strong> Domains, ad-slot settings, FTDP Data
+            Union selections, uploaded banners/videos, Click Bounty budgets, CPA Outcome rules, creator brief
+            submissions, payout wallet addresses, auction records, and settlement receipts.
+          </li>
+          <li>
+            <strong>Generative AI Studio &amp; Creator AI Twins:</strong> If you use <strong>Creator Studio</strong>{" "}
+            to connect your own image/video AI provider (OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma,
+            Stability, xAI, or a custom HTTPS endpoint) or register a Creator AI Twin, we store your configured provider
+            settings and generated asset metadata needed to fulfill briefs. When you send prompts to a connected
+            external AI provider, that provider processes them under its own privacy policy.
+          </li>
+          <li>
+            <strong>AI Campaign Agents, Hosted MCP, KYA &amp; A2A Deal Room:</strong> If you enable the built-in
+            optimizer, connect your own LLM provider (Claude, OpenAI, Gemini, Grok, or OpenRouter), or connect external
+            agents to our 15-tool Hosted Remote MCP server (<code>/mcp</code>), we process agent configuration, 24-hour
+            spend caps, Co-Pilot/Autopilot logs, Kill Switch state, x402 USDC payment records,{" "}
+            <strong>KYA (Know Your Agent)</strong> trust scores, and <strong>A2A Deal Room</strong> negotiation
+            messages.
           </li>
           <li>
             <strong>Infrastructure &amp; Security Logs:</strong> Standard HTTP request logs (such as IP address, user
@@ -98,11 +140,13 @@ export default function PrivacyPage() {
       <section className="copy">
         <h3>3. How We Use &amp; Share Information</h3>
         <p>
-          We use the information above to operate ad auctions, verify Proof of Impression receipts, settle Solana
-          payouts, prevent bot/click fraud and abusive ads, respond to pilot/support inquiries, and comply with legal
+          We use the information above to run ad auctions, verify Proof of Impression receipts, settle Solana payouts
+          (including Click Bounties, CPA Outcomes, creator briefs, and x402 USDC Data Union queries), operate AI agent
+          guardrails, prevent bot/click fraud and abusive ads, respond to support inquiries, and comply with legal
           obligations. We share data only with infrastructure providers necessary to run the Services (such as Privy,
-          Vercel, database/hosting providers, and Solana RPC nodes) or when required by law. We do{" "}
-          <strong>not</strong> sell personal information to third-party data brokers.
+          Vercel, Railway, Neon Postgres, FTDP node infrastructure when you opt in, and Solana RPC nodes), any
+          third-party AI model provider you explicitly connect, or when required by law. We do <strong>not</strong>{" "}
+          sell personal information to third-party data brokers.
         </p>
       </section>
 

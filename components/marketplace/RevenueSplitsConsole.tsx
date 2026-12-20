@@ -136,7 +136,7 @@ const ARCHETYPES: Record<
     summary:
       "Open a campaign budget to community creators via /v1/display/submissions. Verified RISC Zero impressions + clicks automatically weight each creator's payout.",
     howItWorks:
-      "Approved creatives earn score = verifiedImpressions + 5× verifiedClicks. Unverified bot traffic earns 0 lamports.",
+      "Approved creatives earn score = verifiedImpressions + 5× verifiedClicks. Unverified bot traffic earns $0.00 (0 SOL).",
     mode: "shares",
     defaultDeposit: "25",
     defaultMembers: [
@@ -158,9 +158,9 @@ const ARCHETYPES: Record<
     defaultDeposit: "12",
     defaultMembers: [
       { id: "c1", label: "Host Website (TopNews Network)", wallet: W1, shares: "5000" },
-      { id: "c2", label: "Original Article / Post Author", wallet: W2, shares: "2500" },
+      { id: "c2", label: "Original Article / Post Author", wallet: W2, shares: "2650" },
       { id: "c3", label: "Top-Upvoted Verified Commenters Pool (Merkle Child)", wallet: W3, shares: "2000" },
-      { id: "c4", label: "Protocol Treasury", wallet: W4, shares: "500" },
+      { id: "c4", label: "Protocol Fee (3.5%)", wallet: W4, shares: "350" },
     ],
   },
   streamy_video: {
@@ -201,10 +201,10 @@ const ARCHETYPES: Record<
   data_union: {
     poolKind: 1,
     shortTitle: "Zero-PII Data Unions",
-    title: "Zero-PII Data Union & Attention Dividend Pools",
-    badge: "pool_kind = 1 · SHA-256 Merkle Epoch",
+    title: "Zero-PII Data Union Revenue-Share Pools",
+    badge: "pool_kind = 1 · Verified Batch Claims",
     summary:
-      "Scale consented attention dividends to 100,000+ opt-in users with zero cohort PII on-chain. Contributors claim with fresh unlinkable wallets via claim_merkle_epoch.",
+      "Scale consented revenue shares to 100,000+ opt-in contributors with zero personal data on-chain. Contributors claim with fresh unlinkable wallets via claim_merkle_epoch.",
     howItWorks:
       "Per-wallet Sybil caps bound any single wallet's contribution weight, and every leaf binds (SplitPool PDA, epochIndex, claimant, amount).",
     mode: "merkle",
@@ -222,7 +222,7 @@ const ARCHETYPES: Record<
     title: "Decentralized Prover, Verifier & Optimizer Agent Fee Pools",
     badge: "pool_kind = 5 · Protocol Fee Slice",
     summary:
-      "Route a slice of panorama_market's 250 bps protocol fee into an Infrastructure SplitPool rewarding third-party RISC Zero provers and bounded optimizer agents.",
+      "Route a slice of panorama_market's 350 bps (3.5%) standard protocol fee into an Infrastructure SplitPool rewarding third-party RISC Zero provers and bounded optimizer agents.",
     howItWorks:
       "70% allocated across prover nodes by verified proofs submitted; 30% allocated across optimizer agents by verified ROAS actions.",
     mode: "shares",
@@ -630,7 +630,7 @@ export default function RevenueSplitsConsole() {
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-1 text-xs font-semibold text-violet-200">
               <Sparkles size={13} aria-hidden />
-              7 Ecosystem Split Archetypes · O(1) u128 Solana Splitter
+              7 Automatic Payout Split Templates · Solana Splitter
             </div>
             <h1 className="text-2xl font-bold text-white sm:text-3xl">
               Panorama Revenue Split Hub

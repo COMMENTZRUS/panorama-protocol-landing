@@ -9,34 +9,34 @@ const HomeLiveMiniDemo = dynamic(
 export const metadata = {
   title: "Proof of Impression — Panorama Protocol",
   description:
-    "How Panorama checks viewability and playback, generates RISC Zero receipts, verifies delivery, and settles payouts on Solana without storing user PII.",
+    "How Panorama checks real screen visibility, video watch time, dynamic ads, AI chat citations, and Click Bounties using RISC Zero 3.1 — paying 96.5% direct with zero personal tracking.",
 };
 
 const workflow = [
   {
-    step: "Issue a decision ticket",
+    step: "Issue a tamper-proof ad ticket",
     detail:
-      "When a page requests an ad from GET /v1/display/ads, market-api returns the winning creative alongside a signed decisionToken bound to that placement and campaign.",
+      "When a page loads an ad slot, Panorama picks the winning ad and attaches a one-time tamper-proof digital ticket tied to that exact placement and campaign.",
   },
   {
-    step: "Check real visibility",
+    step: "Check real screen visibility & consent",
     detail:
-      "The publisher component waits for viewer consent and real screen time (45% visible for 750 ms on display, or real playback quartiles on video) before posting to /ingest/impression.",
+      "Ads wait for viewer consent and real screen time (at least 45% visible for 0.75s on banners, watch milestones on video, or verified citations in AI chats) — plus our Click Bounty anti-bot shield blocks fake clicks.",
   },
   {
-    step: "Trace with one ID",
+    step: "Track with one shared ID",
     detail:
-      "Every event carries a correlationId that stays attached through ingestion, proofing, verification, and Solana settlement so nothing vanishes between services.",
+      "Every ad view gets one shared tracking ID that follows it from screen display to verified receipt to final payout, so nothing vanishes between systems.",
   },
   {
-    step: "Prove the rules ran",
+    step: "Prove the rules ran (RISC Zero 3.1)",
     detail:
-      "proof-worker sends hashed, PII-free inputs to risc0-prover (VIEWABILITY_V1 or PLAYBACK_QUARTILES_V1), producing a compact cryptographic receipt that the delivery check passed.",
+      "Our verification engine checks the privacy-safe view facts (never names, emails, or user profiles) across all 4 live circuits (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, AGENT_CITATION_V1) and produces a compact math receipt.",
   },
   {
-    step: "Verify and settle on Solana",
+    step: "Verify and pay 96.5% direct on Solana",
     detail:
-      "verifier-api validates the receipt against allowed image IDs and policy rules. Only passing outcomes create settlement intents recorded by panorama-market on Solana.",
+      "An independent checker confirms the receipt passes our open anti-fraud rules. Only verified human views unlock payouts through Panorama's Solana contracts (96.5% direct, 3.5% flat fee) — paired with FTDP_CONSENT_V1 privacy receipts for Data Unions.",
   },
 ];
 
@@ -86,16 +86,16 @@ export default function ProofOfImpressionPage() {
               viewability dwell check.
             </li>
             <li>
-              <strong>Replay &amp; forged traffic:</strong> Missing decision tokens, duplicate <code>eventId</code>s,
-              and out-of-window timestamps are rejected before settlement.
+              <strong>Replayed &amp; forged traffic:</strong> Missing tickets, duplicate views, expired timestamps, and
+              bot Click Bounty hits are automatically blocked before any money moves.
             </li>
             <li>
-              <strong>Billing disputes &amp; clawbacks:</strong> Buyers and publishers inspect the same correlation ID
-              and verifier status instead of arguing over separate CSV exports.
+              <strong>Billing disputes &amp; clawbacks:</strong> Buyers and publishers inspect the same tracking ID
+              and verification status instead of arguing over separate spreadsheets.
             </li>
             <li>
-              <strong>Surveillance data leaks:</strong> Personal viewer data never enters the RISC Zero journal or the
-              Solana blockchain—only hashed, policy-safe delivery facts do.
+              <strong>Privacy leaks:</strong> Personal viewer details never enter our proof logs or the public Solana
+              blockchain — only anonymous delivery facts do.
             </li>
           </ul>
         </div>
@@ -113,9 +113,10 @@ export default function ProofOfImpressionPage() {
       <section className="copy longTerm">
         <h3>Try it live</h3>
         <p>
-          Watch the pipeline fire in real time on the <Link href="/demo">live display demo</Link>, test all four ad
-          formats in the <Link href="/ad-network">ad network sandbox</Link>, or inspect live pipeline counters on{" "}
-          <Link href="/marketplace/protocol-status">protocol status</Link>.
+          Watch the pipeline fire in real time on the <Link href="/demo">live display demo</Link>, test display, video,
+          dynamic, and creator ads in the <Link href="/ad-network">ad network sandbox</Link>, try AI chat citation
+          proofs on <Link href="/agentic-ad-commerce">/agentic-ad-commerce</Link>, or inspect live pipeline counters on{" "}
+          <Link href="/marketplace/protocol-status">network status</Link>.
         </p>
       </section>
 

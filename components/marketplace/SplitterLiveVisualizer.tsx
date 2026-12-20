@@ -76,9 +76,9 @@ const STANDALONE_PRESETS: StandalonePreset[] = [
     burstSol: "2.5",
     members: [
       { id: "c1", label: "Host Website (TopNews)", wallet: "2JAZcuTm...9pEiD", shares: "5000" },
-      { id: "c2", label: "Original Thread Author", wallet: "6ZcvTkx4...VDEh", shares: "2500" },
+      { id: "c2", label: "Original Thread Author", wallet: "6ZcvTkx4...VDEh", shares: "2650" },
       { id: "c3", label: "Verified Commenters Vault", wallet: "4UvHYu97...76E", shares: "2000" },
-      { id: "c4", label: "Protocol Treasury", wallet: "7fUAJdSt...2K5s", shares: "500" },
+      { id: "c4", label: "Protocol Fee (3.5%)", wallet: "7fUAJdSt...2K5s", shares: "350" },
     ],
   },
   {
@@ -600,7 +600,7 @@ export default function SplitterLiveVisualizer(props: SplitterLiveVisualizerProp
               )}
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
             </span>
-            Real-Time O(1) Solana Splitter Visualizer
+            Real-Time Solana Payout Split Visualizer
           </div>
           <h3 className="text-lg sm:text-xl font-bold text-white flex flex-wrap items-center gap-2">
             {effectiveTitle}

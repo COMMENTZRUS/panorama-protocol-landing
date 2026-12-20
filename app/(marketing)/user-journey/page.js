@@ -4,39 +4,39 @@ import UserJourneyInteractive from "@/components/marketing/UserJourneyInteractiv
 export const metadata = {
   title: "User Journey — Panorama Protocol",
   description:
-    "Follow a real-world 10 SOL campaign end-to-end on Solana Mainnet-Beta: from advertiser booking and RISC Zero Proof of Impression to automatic O(1) splits and 1-click self-custodial wallet claims.",
+    "Follow a real-world campaign end-to-end on Solana: from booking an ad or Click Bounty and verifying real human views with RISC Zero 3.1 to instant 96.5% direct payouts (3.5% fee).",
 };
 
 const comparisonRows = [
   {
     dimension: "Middleman Take Rate",
-    legacy: "30%–50% lost across DSPs, SSPs, ad servers & resellers",
-    panorama: "2.5% flat on-chain protocol fee; 97.5% flows straight into SplitPools",
+    legacy: "30%–50% lost to ad-network middlemen & resellers",
+    panorama: "3.5% flat protocol fee — 96.5% flows straight to earners",
   },
   {
     dimension: "Impression Verification",
-    legacy: "Opaque pixel pings vulnerable to bots, hidden iframes & spoofed clicks",
-    panorama: "Viewability-gated signed decisionTokens verified via RISC Zero zkVM proofs",
+    legacy: "Opaque pixel pings vulnerable to bots, hidden ads & fake clicks",
+    panorama: "Ads must appear on a real screen (≥45% for 0.75s) and pass a tamper-proof RISC Zero 3.1 check",
   },
   {
     dimension: "Payout Speed",
-    legacy: "Net-30 to Net-90 invoices with opaque deductions & retroactive clawbacks",
-    panorama: "~400ms Solana finality with self-custodial 1-click claims anytime",
+    legacy: "Net-30 to Net-90 invoices with surprise deductions & clawbacks",
+    panorama: "Instant payouts on Solana (~0.4s) in USDC or SOL you withdraw anytime",
   },
   {
     dimension: "Multi-Party Splits",
     legacy: "Manual spreadsheets & delayed monthly wire transfers to creators",
-    panorama: "Constant-time O(1) u128 SplitPools + chained parent-to-child thread vaults",
+    panorama: "Automatic instant revenue sharing across websites, creators, and commenters — even with thousands of contributors",
   },
   {
     dimension: "Onboarding & Access",
-    legacy: "Sales calls, minimum ad spend gates, opaque publisher rejections & account bans",
-    panorama: "100% self-service on Solana Mainnet-Beta — connect any wallet to publish, advertise, split, or comment",
+    legacy: "Sales calls, minimum ad spend gates, opaque rejections & account bans",
+    panorama: "Open to everyone — sign in with just your email or Solana wallet across Publisher, Advertiser & Creator Studio",
   },
   {
     dimension: "Viewer Privacy",
     legacy: "Third-party tracking cookies, cross-site profiling & data-broker resale",
-    panorama: "Zero-PII telemetry + opt-in Data Union dividends claimed via SHA-256 Merkle proofs",
+    panorama: "No personal tracking — plus optional opt-in FTDP Data Union revenue shares claimed privately to any wallet",
   },
 ];
 
@@ -47,8 +47,8 @@ export default function UserJourneyPage() {
         <p className="eyebrow">🧭 Example Walkthrough · ⚡ Live on Solana Mainnet-Beta</p>
         <h1>One Campaign, Four Winners, Zero Middlemen 🏆</h1>
         <h2>
-          See exactly how a single SOL ad buy flows from an advertiser&apos;s wallet through Proof of Impression into
-          instant payouts for publishers, creators, commenters, and opt-in viewers.
+          See exactly how a single USDC or SOL ad buy flows from a brand&apos;s account through Proof of Impression into
+          instant 96.5% payouts for publishers, creators, commenters, and opt-in contributors.
         </h2>
         <div className="cta">
           <Link href="/demo">Try the Live Ad + Split Demo →</Link>
@@ -99,13 +99,13 @@ export default function UserJourneyPage() {
         <ul className="docs__list">
           <li>
             <strong>Marketplace &amp; Settlement (<code>panorama-market</code>):</strong>{" "}
-            <code>ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA</code> — manages offers, access grants, 2.5% protocol
-            fees, and PoI settlement records.
+            <code>ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA</code> — manages offers, access grants, 3.5% standard
+            protocol fees (96.5% direct), and verified delivery settlement records.
           </li>
           <li>
-            <strong>O(1) Revenue Splitter (<code>panorama-splitter</code> v2):</strong>{" "}
-            <code>BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ</code> — runs continuous <code>u128</code> splits,
-            chained child pools, time-bounded referrals, and Zero-PII SHA-256 Merkle epochs.
+            <strong>Automatic Revenue Splitter (<code>panorama-splitter</code> v2):</strong>{" "}
+            <code>BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ</code> — runs instant SOL and USDC splits across teams,
+            chained comment pools, time-limited referrals, and private FTDP Data Union claims.
           </li>
           <li>
             <strong>Monetized Threads (<code>comment-protocol</code>):</strong>{" "}
@@ -116,9 +116,9 @@ export default function UserJourneyPage() {
           </li>
         </ul>
         <div className="cta">
-          <Link href="/marketplace/self-serve">Start Today →</Link>
+          <Link href="/saas/signup">Start Free With Email or Wallet →</Link>
           <Link className="cta__secondary" href="/marketplace/splits">
-            Open Split Pool Portal
+            Open Revenue Split Portal
           </Link>
           <Link className="cta__secondary" href="/docs">
             Read Developer Docs

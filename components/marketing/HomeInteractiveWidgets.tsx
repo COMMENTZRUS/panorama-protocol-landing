@@ -90,8 +90,8 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
             <div className="md:col-span-2 space-y-2.5 text-xs text-violet-100/90">
               <p className="leading-relaxed">
                 Unlike a blind tracking pixel, this banner waits until at least <strong>45%</strong> of the frame stays
-                visible for <strong>750 ms</strong> before issuing a signed impression tied to a{" "}
-                <code>decisionToken</code>.
+                visible for <strong>0.75 seconds</strong> before counting a verified view tied to a tamper-proof
+                digital ticket.
               </p>
               <div className="rounded-lg border border-white/10 bg-black/30 p-3 font-mono text-[11px] space-y-1">
                 <div>
@@ -100,8 +100,8 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
                     {metrics ? `VERIFIED (${metrics.visiblePercent}% · ${metrics.dwellMs}ms)` : "Hold in view…"}
                   </strong>
                 </div>
-                <div>PII: 0 fields</div>
-                <div>Guest: VIEWABILITY_V1</div>
+                <div>Personal Data: None (0 fields)</div>
+                <div>Check: On-Screen Viewability</div>
               </div>
               <p className="text-[11px] text-violet-300/80">
                 Want to test your own banner, simulate a hidden bot pixel getting rejected, or inspect the raw JSON proof?{" "}
@@ -127,7 +127,7 @@ export function AdDollarCalculator() {
   const web2Unverified = Math.round(monthlyBudget * 0.14);
   const web2NetValue = monthlyBudget - web2Middlemen - web2Unverified;
 
-  const panoramaFee = Math.round(monthlyBudget * 0.025);
+  const panoramaFee = Math.round(monthlyBudget * 0.035);
   const panoramaNetValue = monthlyBudget - panoramaFee;
   const savings = panoramaNetValue - web2NetValue;
 
@@ -199,7 +199,7 @@ export function AdDollarCalculator() {
           </div>
           <div className="h-3 w-full overflow-hidden rounded-full bg-white/10 flex mb-3">
             <div className="bg-emerald-400/70" style={{ width: "48%" }} title="Net working media / payout" />
-            <div className="bg-amber-400/80" style={{ width: "38%" }} title="DSP / SSP / Ad-tech middlemen" />
+            <div className="bg-amber-400/80" style={{ width: "38%" }} title="Ad-network middlemen" />
             <div className="bg-rose-500/85" style={{ width: "14%" }} title="Unverified / hidden-pixel waste" />
           </div>
           <ul className="space-y-1 text-violet-100/85">
@@ -207,7 +207,7 @@ export function AdDollarCalculator() {
               Net {perspective === "advertiser" ? "verified working media" : "publisher take-home"}:{" "}
               <strong>{formatUsd(web2NetValue)}</strong>
             </li>
-            <li className="text-amber-200/90">Ad-tech middlemen (~38%): -{formatUsd(web2Middlemen)}</li>
+            <li className="text-amber-200/90">Ad-network middlemen (~38%): -{formatUsd(web2Middlemen)}</li>
             <li className="text-rose-200/90">Unverified / off-screen waste (~14%): -{formatUsd(web2Unverified)}</li>
             <li className="text-violet-300/75">Payout timing: Net-30 to Net-90 + clawback risk</li>
           </ul>
@@ -216,30 +216,31 @@ export function AdDollarCalculator() {
         <div className="rounded-xl border border-emerald-400/35 bg-emerald-950/20 p-4 text-xs">
           <div className="flex items-center justify-between mb-2">
             <strong className="text-sm text-emerald-100">Panorama on Solana</strong>
-            <span className="font-mono text-emerald-200">~97.5% effective</span>
+            <span className="font-mono text-emerald-200">96.5% direct</span>
           </div>
           <div className="h-3 w-full overflow-hidden rounded-full bg-white/10 flex mb-3">
-            <div className="bg-emerald-400" style={{ width: "97.5%" }} title="Verified working media / payout" />
-            <div className="bg-violet-400" style={{ width: "2.5%" }} title="Protocol fee" />
+            <div className="bg-emerald-400" style={{ width: "96.5%" }} title="Verified working media / payout" />
+            <div className="bg-violet-400" style={{ width: "3.5%" }} title="Protocol fee" />
           </div>
           <ul className="space-y-1 text-violet-100/90">
             <li>
               Net {perspective === "advertiser" ? "verified working media" : "publisher / creator payout"}:{" "}
               <strong className="text-emerald-200">{formatUsd(panoramaNetValue)}</strong>
             </li>
-            <li className="text-violet-200/90">Transparent protocol fee (2.5% example): -{formatUsd(panoramaFee)}</li>
+            <li className="text-violet-200/90">Flat protocol fee (3.5%): -{formatUsd(panoramaFee)}</li>
             <li className="text-emerald-200/90">
               {perspective === "advertiser" ? "Recovered working budget" : "Extra monthly revenue kept"}:{" "}
               <strong>+{formatUsd(savings)}/mo</strong>
             </li>
-            <li className="text-violet-300/80">Payout timing: Tied directly to verified Solana settlement</li>
+            <li className="text-violet-300/80">Payout timing: Instant payouts on verified views</li>
           </ul>
         </div>
       </div>
 
       <p className="mt-3 text-[11px] text-violet-300/70">
         Illustrative estimate based on published programmatic supply-chain benchmarks (35%–45% intermediary fees +
-        unverified impressions) vs. a 2.5% on-chain protocol fee (`MAX_FEE_BPS` cap enforced in `panorama-market`).
+        unverified impressions) vs. Panorama&apos;s flat 3.5% protocol fee (hard-capped at 10% in our open-source Solana
+        smart contract).
       </p>
     </section>
   );
@@ -290,13 +291,14 @@ export function PilotRequestCard() {
     <section className="copy" id="pilot" aria-label="Self-serve launch or enterprise pilot">
       <h3>Start self-serve right now — or request an enterprise pilot</h3>
       <p className="mb-4 text-sm text-violet-200/85">
-        <strong>Anyone can onboard permissionlessly today</strong> — connect any Solana wallet on the{" "}
-        <Link href="/marketplace/self-serve" className="underline text-violet-100 font-semibold">
-          Self-Serve Portal
+        <strong>Anyone can start right now with zero approval wait</strong> — sign up with just your email or Solana
+        wallet in{" "}
+        <Link href="/saas/signup" className="underline text-violet-100 font-semibold">
+          Publisher, Advertiser, or Creator Studio
         </Link>{" "}
-        to register a publisher site, launch wallet-owned campaigns, or deploy an O(1) revenue split pool on Solana
-        Mainnet-Beta with zero approval wait. Need custom enterprise SLAs or CTV/SSAI integration? Send a 20-second
-        brief below.
+        to add ads to your site, start Click Bounties, post paid video briefs, or launch automatic revenue-sharing
+        pools instantly. Need custom enterprise plans or Connected TV (CTV) ad integration? Send a 20-second brief
+        below.
       </p>
 
       <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Select your role">

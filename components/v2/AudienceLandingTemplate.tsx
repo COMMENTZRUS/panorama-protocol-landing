@@ -45,6 +45,7 @@ export interface AudiencePageSpec {
   };
   closingTitle: string;
   closingBody: string;
+  closingSecondaryCta?: { label: string; href: string };
 }
 
 export function AudienceLandingTemplate({ spec }: { spec: AudiencePageSpec }) {
@@ -60,7 +61,7 @@ export function AudienceLandingTemplate({ spec }: { spec: AudiencePageSpec }) {
             </span>
             <span className="v2-pill">
               <ShieldCheck className="w-3.5 h-3.5 text-violet-300" />
-              ⚡ Solana Mainnet-Beta · 🛡️ RISC Zero PoI
+              ⚡ Live on Solana · 🛡️ Verified Real Views (Proof of Impression)
             </span>
           </div>
 
@@ -204,8 +205,8 @@ export function AudienceLandingTemplate({ spec }: { spec: AudiencePageSpec }) {
               {spec.primaryCta.label}
               <ArrowRight className="w-4 h-4" />
             </Link>
-            <Link href="/docs" className="v2-btn-secondary">
-              Read Developer Docs
+            <Link href={spec.closingSecondaryCta?.href || "/docs"} className="v2-btn-secondary">
+              {spec.closingSecondaryCta?.label || "Read Developer Docs"}
             </Link>
           </div>
         </section>

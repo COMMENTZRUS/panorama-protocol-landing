@@ -16,22 +16,22 @@ const baloo2 = Baloo_2({
 
 export const metadata = {
   metadataBase: new URL("https://panoramaprotocol.com"),
-  title: "Panorama Protocol — Verifiable Advertising on Solana",
+  title: "Panorama Protocol — Verified Ads, Click Bounties & Creator Payouts",
   description:
-    "An open ad network where every view is checked with RISC Zero Proof of Impression and settled transparently on Solana—with zero PII stored on-chain.",
+    "Earn 96.5% on website ads and privacy-safe data feeds, pay only for verified human clicks, commission UGC creators, and run AI ad agents with instant USDC payouts.",
   openGraph: {
-    title: "Panorama Protocol — Verifiable Advertising on Solana",
+    title: "Panorama Protocol — Verified Ads, Click Bounties & Creator Payouts",
     description:
-      "Every ad view is checked for real visibility via RISC Zero before anyone gets paid on Solana.",
+      "Pay only for real views and verified human clicks. Publishers, creators, and data contributors keep 96.5% — with zero personal tracking.",
     url: "https://panoramaprotocol.com",
     siteName: "Panorama Protocol",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Panorama Protocol — Verifiable Advertising on Solana",
+    title: "Panorama Protocol — Verified Ads, Click Bounties & Creator Payouts",
     description:
-      "Test your own ad live: viewability-checked delivery, RISC Zero receipts, and Solana settlement.",
+      "Pay only for real views and verified human clicks. Keep 96.5% with instant USDC & SOL payouts and zero creepy tracking.",
   },
 };
 

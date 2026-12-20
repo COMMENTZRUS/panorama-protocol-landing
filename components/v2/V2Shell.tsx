@@ -38,42 +38,42 @@ const ABOUT_DROPDOWN = [
   {
     href: "/about",
     label: "🏛️ About Panorama",
-    desc: "Our mission, architecture & transparent ad economics",
+    desc: "Our mission, how ads are verified & transparent 96.5% payouts",
     icon: Layers,
     accent: "#a78bfa",
   },
   {
     href: "/for-publishers",
     label: "📰 For Publishers",
-    desc: "Keep 95–97% with 1-line embeds, custom W×H & live controls",
+    desc: "Keep 96.5% with 1-line embeds + automatic FTDP data earnings",
     icon: Newspaper,
     accent: "#34d399",
   },
   {
     href: "/for-advertisers",
     label: "📣 For Advertisers",
-    desc: "Verified RISC Zero reach, live CTR & direct UGC RFV briefs",
+    desc: "Verified human views, Click Bounties, AI agents & creator videos",
     icon: Megaphone,
     accent: "#60a5fa",
   },
   {
     href: "/for-creators",
     label: "🎬 For UGC Creators",
-    desc: "Paid brand briefs, BYO AI image/video studio & Solana splits",
+    desc: "Paid brand video briefs, Click Bounties, AI studio & 96.5% payouts",
     icon: Video,
     accent: "#c084fc",
   },
   {
     href: "/for-data-unions",
     label: "🔐 For Data Unions",
-    desc: "Zero-PII opt-in cohorts & unlinkable Merkle epoch claims",
+    desc: "Privacy-safe opt-in data feeds earning 96.5% per AI query",
     icon: Database,
     accent: "#fbbf24",
   },
   {
     href: "/agentic-ad-commerce",
     label: "🤖 Agentic Ad Commerce",
-    desc: "BYO AI agents, MCP server, native agent ads & x402 USDC",
+    desc: "AI campaign agents, 15 MCP tools, AI chat ads & instant USDC pay",
     icon: Bot,
     accent: "#34d399",
   },
@@ -90,70 +90,56 @@ const USE_CASES_DROPDOWN = [
   {
     href: "/ad-network",
     label: "📡 Ad Network",
-    desc: "Live verifiable display & video ad delivery",
+    desc: "Live verified display, video, dynamic & AI chat ad delivery",
     icon: Radio,
     accent: "#34d399",
   },
   {
     href: "/saas/creator",
-    label: "🎥 UGC Creators & RFV Hub",
-    desc: "Live brand Request-for-Video marketplace",
+    label: "🎥 Creator Studio",
+    desc: "Paid brand video briefs, Click Bounties & Generative AI Studio",
     icon: Video,
     accent: "#c084fc",
   },
   {
     href: "/user-journey",
     label: "🧭 User Journey",
-    desc: "Interactive walkthrough for every participant",
+    desc: "Simple walkthrough for every website, brand, creator & viewer",
     icon: Compass,
     accent: "#60a5fa",
   },
   {
-    href: "/about",
-    label: "🏗️ How It Works",
-    desc: "Core architecture & transparent ad economics",
-    icon: Layers,
-    accent: "#f5efe2",
-  },
-  {
-    href: "/ftdp",
-    label: "🛡️ FTDP × Panorama",
-    desc: "4 easy steps: how FTDP & Panorama protect privacy",
-    icon: ShieldCheck,
-    accent: "#34d399",
-  },
-  {
     href: "/proof-of-impression",
     label: "🛡️ Proof of Impression",
-    desc: "RISC Zero zkVM viewability & quartile proofs",
+    desc: "How we verify real human views, video watches & AI citations",
     icon: ShieldCheck,
     accent: "#34d399",
   },
   {
     href: "/data-unions",
     label: "🤝 Data Unions",
-    desc: "Zero-PII viewer cohorts & unlinkable Merkle claims",
+    desc: "6 opt-in privacy-safe data feeds earning 96.5% from AI queries",
     icon: Database,
     accent: "#34d399",
   },
   {
     href: "/dcommerce",
     label: "🛍️ dCommerce",
-    desc: "Direct ecommerce attribution & self-serve buying",
+    desc: "Direct ecommerce, Click Bounties & pay-per-result campaigns",
     icon: ShoppingBag,
     accent: "#fbbf24",
   },
   {
     href: "/integrations/comment-protocol",
     label: "💬 Comment Protocol Guide",
-    desc: "Embed widgets & human-verified thread split pools",
+    desc: "Monetize comment sections & share revenue with verified writers",
     icon: MessageSquare,
     accent: "#93c5fd",
   },
   {
     href: "/roadmap",
     label: "🗺️ Roadmap",
-    desc: "Solana Mainnet milestones & upcoming releases",
+    desc: "What is live today on Solana & what is shipping next",
     icon: Map,
     accent: "#fbbf24",
   },
@@ -708,12 +694,12 @@ export function V2Footer() {
               <span style={{ fontSize: 16, fontWeight: 800, color: "#f5efe2" }}>Panorama Protocol</span>
             </div>
             <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
-              Verifiable advertising, cryptographic Proof-of-Impression via RISC Zero, and O(1) Solana revenue splits
-              with zero PII on-chain.
+              Verified ads, Click Bounties, privacy-safe Data Unions, and instant 96.5% payouts — with zero personal
+              tracking.
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#6ee7b7" }}>
               <span className="v2-live-dot" />
-              <span className="v2-mono">Solana Mainnet-Beta</span>
+              <span className="v2-mono">Live on Solana</span>
             </div>
           </div>
 
@@ -731,6 +717,7 @@ export function V2Footer() {
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
             <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Use Cases &amp; Learn</div>
             <Link href="/use-cases" className="v2-nav-link" style={{ padding: 0 }}>Use Cases &amp; Case Studies</Link>
+            <Link href="/demo" className="v2-nav-link" style={{ padding: 0 }}>Interactive Demo</Link>
             <Link href="/user-journey" className="v2-nav-link" style={{ padding: 0 }}>User Journey</Link>
             <Link href="/ad-network" className="v2-nav-link" style={{ padding: 0 }}>Ad Network</Link>
             <Link href="/proof-of-impression" className="v2-nav-link" style={{ padding: 0 }}>Proof of Impression</Link>
@@ -741,12 +728,15 @@ export function V2Footer() {
 
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
             <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Developers &amp; Studios</div>
+            <Link href="/marketplace" className="v2-nav-link" style={{ padding: 0 }}>Live Marketplace</Link>
             <Link href="/docs" className="v2-nav-link" style={{ padding: 0 }}>Developer Docs</Link>
             <Link href="/docs#api-playground" className="v2-nav-link" style={{ padding: 0 }}>API Playground</Link>
             <Link href="/saas/publisher" className="v2-nav-link" style={{ padding: 0 }}>Publisher Studio</Link>
-            <Link href="/saas/advertiser" className="v2-nav-link" style={{ padding: 0 }}>Advertiser Console</Link>
-            <Link href="/saas/creator" className="v2-nav-link" style={{ padding: 0 }}>UGC Creator RFV Hub</Link>
-            <Link href="/marketplace/splits" className="v2-nav-link" style={{ padding: 0 }}>Solana Split Pools</Link>
+            <Link href="/saas/advertiser" className="v2-nav-link" style={{ padding: 0 }}>Advertiser Studio</Link>
+            <Link href="/saas/creator" className="v2-nav-link" style={{ padding: 0 }}>Creator Studio</Link>
+            <Link href="/marketplace/self-serve" className="v2-nav-link" style={{ padding: 0 }}>Self-Serve Setup</Link>
+            <Link href="/marketplace/splits" className="v2-nav-link" style={{ padding: 0 }}>Automatic Revenue Splits</Link>
+            <Link href="/marketplace/protocol-status" className="v2-nav-link" style={{ padding: 0 }}>Network Status</Link>
           </div>
 
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
@@ -759,6 +749,9 @@ export function V2Footer() {
             </a>
             <a href="https://ratemy.video" target="_blank" rel="noopener noreferrer" className="v2-nav-link" style={{ padding: 0 }}>
               RateMy.video ↗
+            </a>
+            <a href="https://commentprotocol.com" target="_blank" rel="noopener noreferrer" className="v2-nav-link" style={{ padding: 0 }}>
+              CommentProtocol.com ↗
             </a>
             <Link href="/terms" className="v2-nav-link" style={{ padding: 0, color: "#dcd4f4" }}>
               Terms of Service &amp; Ad Policy

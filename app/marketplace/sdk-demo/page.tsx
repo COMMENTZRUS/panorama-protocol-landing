@@ -21,12 +21,16 @@ export default function SdkDemoPage() {
     <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-main_background text-slate-100 p-4 sm:p-8">
       <h1 className="text-2xl font-semibold mb-2">Panorama SDK Demo</h1>
       <p className="text-slate-300 mb-4 max-w-2xl">
-        Server-to-server PoI ingestion (<code>POST /ingestion/events</code>) requires an HMAC-SHA256{" "}
-        <code>x-panorama-signature</code> computed on your publisher backend using a server-only secret.
-        Client browsers must never embed ingestion signing secrets.
+        For server-to-server Proof of Impression events (<code>POST /ingestion/events</code>), your backend signs each
+        request with a private key (HMAC-SHA256 <code>x-panorama-signature</code>) so nobody can fake views. Never put
+        signing secrets inside browser code.
       </p>
       <p className="text-sm text-amber-200 mb-6 max-w-2xl">
-        For browser-side ad surfaces, use the decision-bound publisher flow documented on{" "}
+        Just want to add ads to a website? Grab your 1-line snippet from{" "}
+        <Link href="/saas/publisher" className="underline text-violet-300">
+          Publisher Studio
+        </Link>{" "}
+        or explore{" "}
         <Link href="/demo" className="underline text-violet-300">
           /demo
         </Link>{" "}

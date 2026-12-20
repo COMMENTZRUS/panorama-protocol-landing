@@ -55,20 +55,20 @@ export function resolveOfferTheme(offer: OfferType): OfferTheme {
       points: [38, 52, 49, 68, 74, 88, 94],
       donutSplits: [
         { label: "Host", pct: 50, color: "#34d399" },
-        { label: "Author", pct: 25, color: "#22d3ee" },
+        { label: "Author", pct: 26.5, color: "#22d3ee" },
         { label: "Commenters", pct: 20, color: "#a78bfa" },
-        { label: "Treasury", pct: 5, color: "#fbbf24" },
+        { label: "Protocol Fee", pct: 3.5, color: "#fbbf24" },
       ],
       metrics: isDisplay
         ? [
-            { label: "Viewability", value: "94.6%" },
+            { label: "Viewability", value: "94.6%*" },
             { label: "Unit", value: "300×250" },
-            { label: "Split", value: "O(1) SOL" },
+            { label: "Payout", value: "Solana" },
           ]
         : [
-            { label: "Human Score", value: "98.1%" },
-            { label: "Payout", value: "50/25/20" },
-            { label: "Proof", value: "Merkle ✓" },
+            { label: "Human Score", value: "98.1%*" },
+            { label: "Split", value: "50/26.5/20" },
+            { label: "Proof", value: "Verified ✓" },
           ],
     };
   }
@@ -231,7 +231,7 @@ export default function OfferDataGraphic({
           {theme.category}
         </span>
         <span className="font-mono text-[10px] text-slate-300/80">
-          {offer.purchaseOnChain === false ? "DEMO FEED" : "ON-CHAIN"}
+          {offer.purchaseOnChain === false ? "ILLUSTRATIVE DEMO" : "ON-CHAIN"}
         </span>
       </div>
 

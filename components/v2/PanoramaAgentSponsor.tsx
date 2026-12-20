@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { CheckCircle2, ExternalLink, ShieldCheck, Sparkles } from "lucide-react";
 import { sanitizeNavHref } from "@/lib/security";
+import { resolveSaasApiUrl } from "@/lib/saasRoles";
 
 interface SponsorAdDecision {
   adId?: string;
@@ -24,8 +25,8 @@ const FALLBACK_SPONSOR_AD: SponsorAdDecision = {
   creativeId: "pan_demo_agent_slot",
   headline: "Panorama Protocol — Open-Source Verifiable Ad Network",
   title: "Panorama Protocol — Open-Source Verifiable Ad Network",
-  description: "RISC Zero Proof of Impression + O(1) Solana USDC splits for web publishers and AI apps.",
-  summary: "RISC Zero Proof of Impression + O(1) Solana USDC splits for web publishers and AI apps.",
+  description: "RISC Zero Proof of Impression + automatic 96.5% Solana USDC splits for web publishers and AI apps.",
+  summary: "RISC Zero Proof of Impression + automatic 96.5% Solana USDC splits for web publishers and AI apps.",
   clickUrl: "https://panoramaprotocol.com/docs#agents",
 };
 
@@ -70,7 +71,7 @@ export function PanoramaAgentSponsor({
   surface = "panorama-ai-demo",
   topic = "solana",
   variant = "card",
-  apiBase = "https://panorama-market-api-production.up.railway.app",
+  apiBase = resolveSaasApiUrl(),
 }: {
   surface?: string;
   topic?: string;

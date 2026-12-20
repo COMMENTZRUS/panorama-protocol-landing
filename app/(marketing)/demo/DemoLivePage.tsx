@@ -171,32 +171,33 @@ function DemoSideAd({ href, src, alt }: { href: string; src: string; alt: string
 const pipeline = [
   {
     id: "01",
-    title: "Publisher unit",
-    caption: "Waits for consent + real viewability, then sends a signed impression with decisionToken.",
+    title: "Your ad slot",
+    caption: "Checks consent and real screen visibility (≥45% for 0.75s), then sends a signed view event.",
     Icon: MonitorSmartphone,
   },
   {
     id: "02",
-    title: "Market API",
-    caption: "Validates /ingest/impression, checks the token, and stamps a correlation ID.",
+    title: "API safety check",
+    caption: "Checks the signed ad ticket, blocks replays, and tags the event with a private tracking ID.",
     Icon: Database,
   },
   {
     id: "03",
-    title: "RISC Zero prover",
-    caption: "Proves VIEWABILITY_V1 rules over hashed inputs (simulated digest here; Rust prover in prod).",
+    title: "RISC Zero 3.1 proof",
+    caption:
+      "Proves VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, or AGENT_CITATION_V1 (instant preview here; Rust prover live).",
     Icon: ShieldCheck,
   },
   {
     id: "04",
-    title: "Verifier API",
-    caption: "Checks the cryptographic receipt and policy rules before allowing settlement.",
+    title: "Verifier check",
+    caption: "Confirms the math receipt and payout rules match before any money moves.",
     Icon: BadgeCheck,
   },
   {
     id: "05",
-    title: "Solana settle",
-    caption: "Records verified payout via panorama-market and feeds budget optimization.",
+    title: "Solana payout",
+    caption: "Sends 96.5% straight to earners (3.5% fee) and updates your AI agent & FTDP reports.",
     Icon: Coins,
     ExtraIcon: BrainCircuit,
   },
@@ -666,8 +667,8 @@ export default function DemoLivePage() {
                 onChange={(e) => setRiscZeroMode(e.target.value as "sim" | "exec")}
                 className="rounded-md border border-violet-400/40 bg-[#1a0d45] px-2 py-0.5 text-[11px] text-violet-100"
               >
-                <option value="sim">sim — preview journal digest here</option>
-                <option value="exec">exec — server-side prover service</option>
+                <option value="sim">Browser Preview — instant local receipt</option>
+                <option value="exec">Full Server Proof — RISC Zero 3.1 prover</option>
               </select>
             </label>
             <button
@@ -894,7 +895,7 @@ export default function DemoLivePage() {
                   <div className="flex flex-wrap gap-3 font-mono text-[11px] text-rose-200/80">
                     <span>Visible: {botResult.visiblePercent}%</span>
                     <span>Dwell: {botResult.dwellMs} ms</span>
-                    <span>Settlement: 0 lamports</span>
+                    <span>Settlement: $0.00 (0 SOL)</span>
                     <span>At: {botResult.attemptedAt}</span>
                   </div>
                 </div>
@@ -981,16 +982,16 @@ export default function DemoLivePage() {
                     <th scope="row">Getting paid</th>
                     <td>Net-30 to net-90 invoices with 30%–50% lost to ad-tech middlemen and surprise clawbacks.</td>
                     <td>
-                      Verified receipts create settlement records on <strong>Solana</strong> via{" "}
-                      <code>panorama-market</code>, tying payouts directly to proven delivery.
+                      <strong>96.5% goes directly to earners</strong> (3.5% protocol fee) via automatic Solana payouts
+                      tied straight to verified delivery.
                     </td>
                   </tr>
                   <tr>
                     <th scope="row">Integrating a site</th>
                     <td>Proprietary scripts and lock-in contracts make switching networks painful.</td>
                     <td>
-                      Plain HTTP endpoints plus drop-in iframe or React embeds—any site can list a placement and track
-                      live delivery here.
+                      One drop-in snippet from <strong>Publisher Studio</strong> handles ads, Proof of Impression, and
+                      optional zero-PII FTDP Data Union signals — no second script needed.
                     </td>
                   </tr>
                 </tbody>
@@ -1053,7 +1054,7 @@ export default function DemoLivePage() {
       <section className="demo-v3-stage mx-auto mt-10 max-w-5xl" aria-label="Backend verification pipeline">
         <header className="demo-v3-header">
           <p>What happens behind the scenes after your view counts</p>
-          <span>ingest → proof-worker → RISC Zero → verifier → Solana settlement</span>
+          <span>your ad slot → API safety check → RISC Zero 3.1 proof → verifier check → Solana payout</span>
         </header>
         <div className="demo-v3-pipeline" role="list">
           {pipeline.map((step, idx) => (
@@ -1076,8 +1077,8 @@ export default function DemoLivePage() {
           ))}
         </div>
         <div className="demo-v3-trustline">
-          <strong>Privacy boundary:</strong> Personal viewer data stays out of the journal—only hashed, policy-safe
-          delivery fields reach RISC Zero and Solana.
+          <strong>Privacy boundary:</strong> Zero personal viewer info enters the proof — only anonymous, policy-safe
+          delivery fields reach RISC Zero 3.1 and Solana.
         </div>
       </section>
 
@@ -1094,21 +1095,23 @@ export default function DemoLivePage() {
             Watch verified ad revenue split in real time on Solana
           </h2>
           <p className="mx-auto max-w-xl text-xs text-violet-200/85">
-            Switch across all 7 Panorama splitter archetypes below—drop live SOL/USDC settlement batches, watch the{" "}
-            <code>O(1)</code> fixed-point accumulator update the pie chart and revenue pipes, test referral expiry, or
-            claim Zero-PII Merkle proofs.
+            Switch across all 7 Panorama payout split templates below — drop live SOL/USDC batches, watch the pie chart
+            and revenue pipes update instantly, test referral time limits, or preview privacy-safe Data Union claims.
           </p>
         </div>
         <SplitterLiveVisualizer showStandaloneCta />
       </section>
 
       <section className="cta">
-        <Link href="/marketplace">Book a Placement in Marketplace →</Link>
-        <Link className="cta__secondary" href="/marketplace/splits">
-          Open 7-Archetype Split Hub
+        <Link href="/saas/publisher">Open Publisher Studio →</Link>
+        <Link className="cta__secondary" href="/saas/advertiser">
+          Open Advertiser Studio
         </Link>
-        <Link className="cta__secondary" href="/ad-network">
-          Get Your Embed Snippet
+        <Link className="cta__secondary" href="/saas/creator">
+          Open Creator Studio
+        </Link>
+        <Link className="cta__secondary" href="/marketplace">
+          Browse Marketplace
         </Link>
       </section>
     </main>

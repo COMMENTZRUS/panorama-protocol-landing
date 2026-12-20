@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { ShieldCheck, X } from "lucide-react";
 import { DisplayAdAnalyticsLive } from "@/components/ad-network";
 import { getApiBaseUrl } from "@/lib/security";
@@ -50,40 +49,41 @@ const STAGE_DETAILS: Record<
   { label: string; owner: string; checks: string; privacy: string }
 > = {
   events: {
-    label: "Ingested Events",
-    owner: "market-api (:4010) · POST /ingest/impression & /ingest/click",
-    checks: "Validates signed decisionToken, correlationId, placementId, and consent-gated viewability/quartile context.",
-    privacy: "Zero raw IP addresses, cookies, or wallet identities stored in event journals.",
+    label: "Incoming Ad Events",
+    owner: "Panorama API (views & clicks)",
+    checks: "Checks the signed ad ticket, placement ID, and real screen-visibility / playback numbers.",
+    privacy: "No cookies, IP addresses, or personal viewer profiles stored in event records.",
   },
   verifiedProofs: {
     label: "Verified Proofs",
-    owner: "proof-worker → risc0-prover (:4020) → verifier-api (:4011)",
-    checks: "Runs VIEWABILITY_V1 / PLAYBACK_QUARTILES_V1 rules and confirms receipts against allowed image IDs.",
-    privacy: "Only hashed, policy-safe delivery inputs enter the RISC Zero guest journal.",
+    owner: "Proof worker → RISC Zero 3.1 prover & verifier",
+    checks:
+      "Checks VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, and AGENT_CITATION_V1 rules against allowed proof keys.",
+    privacy: "Only anonymous, hashed delivery numbers enter the math proof.",
   },
   settledIntents: {
-    label: "Settled Intents",
-    owner: "settlement worker (svm / svmSim / dryRun) → Solana panorama-market",
-    checks: "Records verified payout receipts on Solana via Anchor record_settlement or SPL Memo.",
-    privacy: "On-chain PDAs store hashed intent/event/proof digests—never viewer profiles.",
+    label: "Paid Payouts",
+    owner: "Settlement worker → Solana panorama-market",
+    checks: "Sends 96.5% direct payouts (3.5% fee) and records verified receipts on Solana.",
+    privacy: "On-chain records store hashed receipt IDs — never personal viewer details.",
   },
   pendingIntents: {
-    label: "Pending Intents",
-    owner: "market-api settlement queue",
-    checks: "Verified batches awaiting Solana transaction confirmation or retry with idempotency keys.",
-    privacy: "Same PII-free settlement payload structure as settled intents.",
+    label: "Queued Payouts",
+    owner: "Panorama payout queue",
+    checks: "Verified batches waiting for Solana confirmation or safe automatic retry.",
+    privacy: "Same zero-personal-data format as completed payouts.",
   },
   optimizerActions: {
-    label: "Optimizer Actions",
-    owner: "optimizer-agent",
-    checks: "Evaluates verified campaign delivery and applies bounded pacing/budget adjustments within safety caps.",
-    privacy: "Operates purely on aggregated campaign performance counts.",
+    label: "AI Agent Updates",
+    owner: "Campaign optimizer & connected AI agents",
+    checks: "Reviews verified performance and adjusts pacing or budgets within 24-hour safety caps.",
+    privacy: "Works strictly from aggregate campaign counts.",
   },
   attributionRecords: {
-    label: "Attribution Records",
-    owner: "market-api attribution ledger",
-    checks: "Links verified impressions and clicks to downstream campaign conversions by correlationId.",
-    privacy: "Cohort-level and correlation-scoped—no cross-site user profiling.",
+    label: "Verified Outcomes",
+    owner: "Outcome & click-bounty tracker",
+    checks: "Links verified views and bot-shielded clicks to campaign conversions without cross-site tracking.",
+    privacy: "Scoped to the single campaign event — never follows visitors across sites.",
   },
 };
 
@@ -166,37 +166,10 @@ export default function ProtocolStatusPage() {
 
   return (
     <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden bg-main_background text-slate-100 p-4 sm:p-8">
-      <div className="mb-6 flex gap-3 flex-wrap">
-        <Link
-          href="/marketplace"
-          className="border border-violet-400/40 text-slate-200 rounded px-3 py-2 text-sm"
-        >
-          Marketplace
-        </Link>
-        <Link
-          href="/marketplace/protocol-status"
-          className="bg-violet-600 text-white rounded px-3 py-2 text-sm font-medium"
-        >
-          Protocol Status
-        </Link>
-        <Link
-          href="/marketplace/splits"
-          className="border border-violet-400/40 text-slate-200 rounded px-3 py-2 text-sm"
-        >
-          Revenue Splits &amp; Data Unions
-        </Link>
-        <Link href="/demo" className="border border-violet-400/40 text-slate-200 rounded px-3 py-2 text-sm">
-          Live Demo
-        </Link>
-        <Link href="/roadmap" className="border border-violet-400/40 text-slate-200 rounded px-3 py-2 text-sm">
-          Roadmap
-        </Link>
-      </div>
-
       <h1 className="text-2xl font-semibold mb-2">Panorama Protocol Status</h1>
       <p className="text-slate-300 mb-4">
-        Sanitized public pipeline counters from <code>GET /v1/status/summary</code>. Click any counter card or recent
-        event row below to inspect how that stage verifies delivery without storing PII.
+        Live public pipeline counters from <code>GET /v1/status/summary</code>. Click any counter card or recent event
+        row below to see how each step verifies real views and clicks without storing personal viewer info.
       </p>
       <div className="mb-5 flex flex-wrap items-center gap-3 text-sm">
         <button

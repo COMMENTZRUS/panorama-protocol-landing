@@ -14,7 +14,9 @@ import { Alerts } from "@/components/Modals/Alerts";
 const inter = Inter({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Panorama Marketplace — Solana Ad & Data Union Exchange",
+  title: "Panorama Marketplace — Ads, Click Bounties & FTDP Data Unions",
+  description:
+    "Browse live Click Bounties, 6 zero-PII FTDP Data Unions ($0.01–$0.05 USDC/query, 96.5% direct), AI agent deal-room offers, and verified Solana ad placements.",
   icons: [{ rel: "icon", url: "/favicon.svg" }],
 };
 

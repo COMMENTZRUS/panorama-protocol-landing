@@ -66,8 +66,8 @@ export function HeroCodePreview() {
   const snippets: Record<typeof tab, { filename: string; lang: string; code: string }> = {
     embed: {
       filename: "index.html",
-      lang: "HTML · 1-Line SDK",
-      code: `<!-- Drop into any website, Shopify, WordPress, or Next.js -->
+      lang: "HTML · Drop-In Embed (includes optional FTDP Data Union)",
+      code: `<!-- Drop into any website, Shopify, WordPress, or Next.js (zero second script needed) -->
 <div id="panorama-slot-hero"></div>
 <script>
   window.__PANORAMA_AD__ = {
@@ -77,7 +77,9 @@ export function HeroCodePreview() {
     mountId: "panorama-slot-hero",
     width: 1200,
     height: 198,
-    filmReel: "${reel}" // "none" | "horizontal" | "vertical"
+    filmReel: "${reel}", // "none" | "horizontal" | "vertical"
+    ftdpEnabled: true, // optional zero-PII FTDP Data Union trends (96.5% payout)
+    ftdpUnionId: "du_topnews_crypto_pulse"
   };
 </script>
 <script async src="https://panoramaprotocol.com/embed/panorama-display-loader.js"></script>`,
@@ -156,7 +158,7 @@ const [epochReceiptPda] = PublicKey.findProgramAddressSync(
           </span>
           {(
             [
-              { id: "embed", label: "⚡ 1-Line Embed" },
+              { id: "embed", label: "⚡ Drop-In Embed" },
               { id: "api", label: "🔌 REST API" },
               { id: "solana", label: "☀️ Solana Mainnet" },
               { id: "zk", label: "🛡️ RISC Zero PoI" },
@@ -318,12 +320,12 @@ export function LiveProtocolMetricsBar() {
           Solana {live.cluster}
         </div>
         <div className="v2-mono" style={{ fontSize: 11.5, color: "var(--v2-text-dim)", marginTop: 3 }}>
-          Storage: {live.storage} · Zero PII On-Chain
+          Status: Live · Zero Personal Data Collected
         </div>
       </div>
 
       <div>
-        <div className="v2-eyebrow">📈 Verified Telemetry</div>
+        <div className="v2-eyebrow">📈 Verified Activity</div>
         <div style={{ fontSize: 22, fontWeight: 800, marginTop: 6, color: "#ffffff" }}>
           {live.ready && live.eventsTotal > 0 ? (
             <>
@@ -333,7 +335,7 @@ export function LiveProtocolMetricsBar() {
           ) : (
             <>
               Live Proofs{" "}
-              <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>RISC Zero PoI</span>
+              <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>Verified Views</span>
             </>
           )}
         </div>
@@ -376,7 +378,7 @@ export function LiveProtocolMetricsBar() {
           rel="noopener noreferrer"
           style={{ fontSize: 11.5, color: "#6ee7b7", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, marginTop: 4 }}
         >
-          Inspect O(1) Vault <ExternalLink className="w-3 h-3" />
+          Inspect Payout Contract <ExternalLink className="w-3 h-3" />
         </a>
       </div>
     </div>
@@ -386,15 +388,15 @@ export function LiveProtocolMetricsBar() {
 const PIPELINE_STAGES = [
   {
     num: "01",
-    title: "🎫 Signed Ad Decision",
+    title: "🎫 Ad Match & Digital Ticket",
     badge: "GET /v1/display/ads",
     accent: "#a78bfa",
     summary:
-      "Publisher slot requests an eligible campaign. market-api evaluates floor CPM, active budget, frequency caps, and allowlists, returning the winning creative plus a short-lived HMAC-signed decisionToken.",
+      "When a website loads an ad slot, Panorama picks the highest-paying eligible ad and attaches a one-time tamper-proof security ticket.",
     guarantees: [
-      "Server-signed claims bind placementId, publisherId, campaignId, and creativeId",
-      "Paused slots return HTTP 204 and collapse cleanly on the publisher site",
-      "Dynamic frame style (clean / horizontal / vertical) & dimensions sync live",
+      "Locks the ticket to that exact website, ad slot, campaign, and creative",
+      "Paused slots collapse cleanly with zero broken boxes or empty white space",
+      "Frame style (clean, horizontal, or vertical reel) and size update live",
     ],
     payload: `{
   "decisionId": "8f2d6acf-9748-4bc0-b5b0-a8a45fe1f455",
@@ -406,15 +408,15 @@ const PIPELINE_STAGES = [
   },
   {
     num: "02",
-    title: "👁️ Viewability & Click Gate",
+    title: "👁️ Real-Screen View & Click Check",
     badge: "POST /ingest/impression & /click",
     accent: "#60a5fa",
     summary:
-      "Hidden iframes and instant-fire pixels are rejected at the browser edge. IntersectionObserver enforces >=45% viewport visibility held for 750ms (or video playback quartiles) before redeeming the decisionToken.",
+      "Hidden ads and fake instant-load clicks are blocked in the browser. An ad must stay at least 45% visible on screen for 0.75 seconds (or pass video watch milestones) to count.",
     guarantees: [
-      "Single-use JTI replay protection per eventType (:impression & :click)",
-      "keepalive: true click telemetry rotates to a fresh token for repeat clicks",
-      "Zero cookies, zero third-party ad trackers, zero PII in telemetry context",
+      "One-time anti-replay protection blocks duplicate views and spoofed clicks",
+      "Reliable click tracking stays accurate even as visitors open the sponsor page",
+      "Zero cookies, zero third-party trackers, and zero personal viewer data",
     ],
     payload: `{
   "eventId": "evt_tn_imp_448a10bc",
@@ -429,41 +431,41 @@ const PIPELINE_STAGES = [
   },
   {
     num: "03",
-    title: "🛡️ RISC Zero zkVM Proof",
-    badge: "VIEWABILITY_V1 · PLAYBACK_QUARTILES_V1",
+    title: "🛡️ Tamper-Proof Receipt (RISC Zero 3.1)",
+    badge: "VIEWABILITY_V1 · PLAYBACK_QUARTILES_V1 · DYNAMIC_RENDER_V1 · AGENT_CITATION_V1",
     accent: "#34d399",
     summary:
-      "Pending events are batched through Panorama's RISC Zero guest programs. The prover verifies viewability and quartile thresholds inside a zkVM and emits a cryptographic receipt anyone can audit.",
+      "Verified views, video watch milestones, dynamic renders, and AI chat sponsor citations are checked by RISC Zero zkVM 3.1 to create a compact math receipt anyone can audit.",
     guarantees: [
-      "Deterministic guest tags for static display and creator video playback",
-      "Advertisers verify delivery math without inspecting raw viewer identity",
-      "Proof hash + correlation lineage persisted in PostgreSQL before payout",
+      "Four live verification circuits for display, video, dynamic ads, and AI chat ads",
+      "Brands verify real delivery without ever seeing who watched the ad",
+      "Receipt hashes are saved and linked to the payout before money moves",
     ],
     payload: `{
   "eventId": "evt_tn_imp_448a10bc",
   "status": "verified",
   "guestTag": "VIEWABILITY_V1",
   "proofHash": "0x9f3b...e24a",
-  "verifier": "risc0-prover-v1"
+  "verifier": "risc0-zkvm-3.1"
 }`,
   },
   {
     num: "04",
-    title: "⚡ Solana O(1) Settlement",
+    title: "⚡ Instant Automatic Payouts",
     badge: "panorama-market · panorama-splitter",
     accent: "#fbbf24",
     summary:
-      "Verified outcomes settle directly on Solana Mainnet-Beta. Publishers, UGC creators, co-ops, and opted-in Data Union members claim SOL or SPL USDC from constant-time u128 vaults or Merkle epoch roots.",
+      "Verified views settle on Solana in under a second. Publishers, creators, click-bounty teams, and opted-in Data Union members receive 96.5% direct in USDC or SOL (3.5% flat protocol fee).",
     guarantees: [
-      "O(1) constant compute per claim regardless of pool participant count",
-      "Double-hashed Merkle leaves + user signature required on withdrawal",
-      "Zero-share holding buffer prevents lost funds when vaults initialize",
+      "Fast, low-fee withdrawals whether a pool has 3 partners or 100,000 contributors",
+      "Private claim receipts prevent duplicate withdrawals and keep browsing anonymous",
+      "Safety buffer holds funds securely even before every member joins a pool",
     ],
     payload: `{
   "cluster": "mainnet-beta",
   "program": "${MAINNET_SPLITTER_ID}",
   "instruction": "claim_epoch_merkle",
-  "leafEncoding": "keccak256(keccak256(pool, epoch, wallet, lamports))",
+  "leafEncoding": "sha256(domain, pool, epoch, wallet, amount)",
   "settlementTime": "~400ms finality"
 }`,
   },
@@ -571,89 +573,89 @@ const SPLIT_ARCHETYPES = [
   {
     id: "ugc",
     name: "🎬 UGC Creative Pool",
-    tag: "Engine 1",
-    desc: "Distributes campaign payouts across approved UGC video creators weighted by verified impressions and clicks.",
+    tag: "Template 1",
+    desc: "Distributes campaign payouts across approved video creators based on verified views and clicks.",
     shares: [
-      { label: "Top Creator (Verified Views + Clicks)", pct: 55, color: "#34d399" },
+      { label: "Top Creator (Verified Views + Clicks)", pct: 54.5, color: "#34d399" },
       { label: "Supporting Creators", pct: 30, color: "#a78bfa" },
-      { label: "Publisher Host Surface", pct: 12, color: "#60a5fa" },
-      { label: "Protocol Settlement", pct: 3, color: "#fbbf24" },
+      { label: "Publisher Host Site", pct: 12, color: "#60a5fa" },
+      { label: "Protocol Fee", pct: 3.5, color: "#fbbf24" },
     ],
-    guardrail: "Only RISC Zero / verified engagement counts; unverified bot clicks are excluded from epoch weights.",
+    guardrail: "Only verified human views and clicks count; fake bot traffic is excluded automatically.",
   },
   {
     id: "comment",
     name: "💬 Comment Thread Pool",
-    tag: "Engine 2",
-    desc: "Rewards human curators and top commenters on CommentProtocol & TopNews threads that drive real reader dwell.",
+    tag: "Template 2",
+    desc: "Rewards verified human curators and top commenters on CommentProtocol & TopNews threads that keep readers engaged.",
     shares: [
       { label: "Verified Top Commenters", pct: 50, color: "#34d399" },
-      { label: "Thread Author / Curator", pct: 30, color: "#a78bfa" },
-      { label: "Host News Category", pct: 17, color: "#60a5fa" },
-      { label: "Protocol Settlement", pct: 3, color: "#fbbf24" },
+      { label: "Thread Author / Curator", pct: 29.5, color: "#a78bfa" },
+      { label: "Host News Site", pct: 17, color: "#60a5fa" },
+      { label: "Protocol Fee", pct: 3.5, color: "#fbbf24" },
     ],
-    guardrail: "Enforces verifiedHuman fail-closed flag, minUpvotes threshold, and per-wallet upvote caps.",
+    guardrail: "Verified humans only, with minimum upvote rules and per-person vote caps to stop brigading.",
   },
   {
     id: "remix",
     name: "🎞️ Streamy Remix Chain",
-    tag: "Engine 3",
-    desc: "Splits video ad revenue automatically across the primary creator, collaborators, and verified quartile clippers on Streamy.rocks.",
+    tag: "Template 3",
+    desc: "Splits video ad revenue automatically across the main creator, collaborators, and verified clippers on Streamy.rocks.",
     shares: [
-      { label: "Primary Video Creator", pct: 52, color: "#34d399" },
+      { label: "Primary Video Creator", pct: 51.5, color: "#34d399" },
       { label: "Collaborators", pct: 23, color: "#a78bfa" },
-      { label: "Verified Quartile Clippers", pct: 22, color: "#60a5fa" },
-      { label: "Protocol Settlement", pct: 3, color: "#fbbf24" },
+      { label: "Verified Clippers", pct: 22, color: "#60a5fa" },
+      { label: "Protocol Fee", pct: 3.5, color: "#fbbf24" },
     ],
-    guardrail: "Weights clippers strictly by PLAYBACK_QUARTILES_V1 completion proofs across Streamy playback.",
+    guardrail: "Clippers earn based strictly on verified video watch-time milestones (25%–100%).",
   },
   {
     id: "coop",
     name: "📰 Publisher Co-Op Syndicate",
-    tag: "Engine 4",
-    desc: "Lets independent newsletters, blogs, and news sites pool inventory into one unified buy and split SOL/USDC automatically.",
+    tag: "Template 4",
+    desc: "Lets independent newsletters, blogs, and news sites bundle ad space together and split earnings automatically.",
     shares: [
-      { label: "Member Publishers (Pro-Rata Views)", pct: 87, color: "#34d399" },
-      { label: "Syndicate Operator", pct: 10, color: "#a78bfa" },
-      { label: "Protocol Settlement", pct: 3, color: "#fbbf24" },
+      { label: "Member Publishers (Verified Views)", pct: 86.5, color: "#34d399" },
+      { label: "Syndicate Organizer", pct: 10, color: "#a78bfa" },
+      { label: "Protocol Fee", pct: 3.5, color: "#fbbf24" },
     ],
-    guardrail: "Placement ownership checks prevent hijacking; zero-share holding buffer protects early deposits.",
+    guardrail: "Ownership checks stop slot hijacking; a built-in safety buffer holds early deposits safely.",
   },
   {
     id: "data-union",
-    name: "🔐 Zero-PII Data Union",
-    tag: "Engine 5",
-    desc: "Opt-in viewers pool anonymized cohort signals and claim campaign revenue shares via double-hashed Merkle epoch roots.",
+    name: "🔐 Privacy-Safe Data Union (FTDP)",
+    tag: "Template 5",
+    desc: "Opt-in visitors and publishers pool anonymous trend signals (zero personal info) and receive 96.5% of AI query revenue privately.",
     shares: [
-      { label: "Opt-In Union Members (Sybil-Capped)", pct: 75, color: "#34d399" },
-      { label: "Union Steward / Schema Maintainer", pct: 20, color: "#a78bfa" },
-      { label: "Protocol Settlement", pct: 5, color: "#fbbf24" },
+      { label: "Opt-In Contributors", pct: 76.5, color: "#34d399" },
+      { label: "Union Organizer", pct: 20, color: "#a78bfa" },
+      { label: "Protocol Fee", pct: 3.5, color: "#fbbf24" },
     ],
-    guardrail: "Per-wallet Sybil cap + bounded valueScore + BigInt floor micro-units guarantee exact lamport conservation.",
+    guardrail: "Per-person anti-bot limits and penny-exact math ensure 100% of every pool goes to real members.",
   },
   {
     id: "infra",
     name: "⚙️ Prover & Optimizer Pool",
-    tag: "Engine 6",
-    desc: "Compensates RISC Zero proof-workers and yield-routing optimizer agents per verified epoch.",
+    tag: "Template 6",
+    desc: "Compensates proof generators and yield-routing optimizer agents for every verified payout cycle.",
     shares: [
-      { label: "RISC Zero Proof Workers", pct: 60, color: "#34d399" },
-      { label: "Yield Optimizer Agents", pct: 35, color: "#a78bfa" },
-      { label: "Reserve", pct: 5, color: "#fbbf24" },
+      { label: "Verification Proof Workers", pct: 60, color: "#34d399" },
+      { label: "Yield Optimizer Agents", pct: 36.5, color: "#a78bfa" },
+      { label: "Protocol Reserve", pct: 3.5, color: "#fbbf24" },
     ],
-    guardrail: "Anchored to settled proof receipts with immutable EpochClaimReceipt PDA replay guards.",
+    guardrail: "Tied to verified receipts with tamper-proof duplicate-claim protection.",
   },
   {
     id: "referral",
     name: "🤝 Referral Bounties",
-    tag: "Engine 7",
-    desc: "Automated on-chain referral attribution for agencies and partners onboarding new publishers or brands.",
+    tag: "Template 7",
+    desc: "Automatic referral payouts for agencies and partners who bring new websites or brands onto Panorama.",
     shares: [
-      { label: "Publisher / Creator Base", pct: 75, color: "#34d399" },
+      { label: "Publisher / Creator Base", pct: 74.5, color: "#34d399" },
       { label: "Active Referrer (25% Hard Cap)", pct: 22, color: "#fbbf24" },
-      { label: "Protocol Settlement", pct: 3, color: "#a78bfa" },
+      { label: "Protocol Fee", pct: 3.5, color: "#a78bfa" },
     ],
-    guardrail: "Excludes expired referrals automatically and enforces a protocol-level 25% hard cap.",
+    guardrail: "Expired referrals stop earning automatically while keeping every dollar already earned safe.",
   },
 ];
 
@@ -693,7 +695,7 @@ export function InteractiveSplitterExplorer() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 12 }}>
           <div style={{ maxWidth: 680 }}>
             <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>
-              {current.tag} · O(1) u128 Solana Splitter Vault
+              {current.tag} · Automatic Solana Revenue-Split Vault
             </div>
             <h3 style={{ fontSize: 22, fontWeight: 800, marginTop: 6 }}>{current.name}</h3>
             <p style={{ margin: "8px 0 0", fontSize: 14.5, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
@@ -738,7 +740,7 @@ export function InteractiveSplitterExplorer() {
                 <span>{s.label}</span>
               </div>
               <div className="v2-mono" style={{ fontSize: 20, fontWeight: 800, marginTop: 4, color: "#ffffff" }}>
-                {s.pct}% <span style={{ fontSize: 11.5, fontWeight: 500, color: "var(--v2-text-dim)" }}>({s.pct * 100} bps)</span>
+                {s.pct}%
               </div>
             </div>
           ))}

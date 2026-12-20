@@ -77,7 +77,7 @@ const PERSONAS: Persona[] = [
     accentHex: "#34d399",
     badgeClass: "border-emerald-400/50 bg-emerald-500/15 text-emerald-200",
     sharePct: 15,
-    summary: "Views the ad on-screen without cookies or PII tracking and claims a Zero-PII Data Union dividend via Merkle proof.",
+    summary: "Views the ad on-screen without cookies or personal tracking and claims an opt-in Data Union revenue share privately.",
     ctaHref: "/marketplace/splits",
     ctaLabel: "Open Wallet Claim Portal",
   },
@@ -116,11 +116,11 @@ const STAGES: JourneyStage[] = [
     narrative:
       "Maya wants real developer & crypto readers for SolCraft Coffee—not invisible bot traffic. She connects Phantom on /marketplace, selects Devon's verified 300×250 slot on TopNews, and signs a single SOL purchase transaction.",
     whatHappensOnChain: [
-      "panorama-market (ANaRsx…qEpzA) mints a deterministic AccessGrant PDA for Maya's campaign.",
-      "Transparent 2.5% protocol fee routes to the dedicated Mainnet Treasury; 97.5% net budget routes to verified payout escrow.",
-      "Zero opaque ad-agency retainers, zero 35–50% DSP/SSP middleman spread.",
+      "panorama-market (ANaRsx…qEpzA) mints an on-chain access grant for Maya's campaign.",
+      "Flat 3.5% protocol fee routes to the Treasury; 96.5% net budget flows directly into verified payout pools.",
+      "Zero opaque ad-agency retainers, zero 35–50% middleman spread.",
     ],
-    artifactTag: "AccessGrant PDA · 2.5% Flat Fee",
+    artifactTag: "Access Grant · 3.5% Flat Fee (96.5% Direct)",
     ctaHref: "/marketplace",
     ctaLabel: "Inspect Marketplace",
   },
@@ -158,11 +158,11 @@ const STAGES: JourneyStage[] = [
     timing: "T + 1.5s",
     surface: "IntersectionObserver · VIEWABILITY_V1",
     narrative:
-      "If a bot opens a hidden tab or scrolls past in 80 milliseconds, nothing counts and Maya pays 0 SOL. Because Alex actually reads the page with >= 50% of the banner visible for >= 1,000 ms, the client emits a verified impression telemetry packet.",
+      "If a bot opens a hidden tab or scrolls past in 80 milliseconds, nothing counts and Maya pays 0 SOL. Because Alex actually reads the page with >= 45% of the banner visible for >= 750 ms (0.75s), the browser emits a verified impression event.",
     whatHappensOnChain: [
-      "Enforces MRC-grade viewability (display >= 50% visible for >= 1s; video tracks 25/50/75/100% quartiles).",
-      "Single-use decisionToken is redeemed atomically in Neon Postgres (FOR UPDATE) to block replay.",
-      "A correlationId links the impression, proof receipt, and Solana payout end-to-end without storing personal identity.",
+      "Enforces real-screen viewability (display >= 45% visible for 0.75s; video tracks 25/50/75/100% watch milestones).",
+      "Single-use digital ticket is redeemed atomically in Postgres to block replay.",
+      "A shared tracking ID links the view, proof receipt, and payout end-to-end without storing personal identity.",
     ],
     artifactTag: "VIEWABILITY_V1 · Replay-Protected",
     ctaHref: "/demo",
@@ -227,7 +227,7 @@ const STAGES: JourneyStage[] = [
       "No net-60 invoices, no minimum payout holdbacks, and no retroactive ad-network clawbacks. Devon, Sora, and Alex connect Phantom on /marketplace/splits, verify their SHA-256 Merkle proofs locally in the browser, and sign 1-click self-custodial claims straight from Solana Mainnet-Beta.",
     whatHappensOnChain: [
       "Devon claims continuous MemberShare earnings via claim_member_share directly from the SplitVault PDA.",
-      "Alex claims Data Union dividends via claim_merkle_epoch with an EpochClaimReceipt PDA blocking double-claims.",
+      "Alex claims opt-in Data Union revenue shares via private proof claim with built-in duplicate-claim protection.",
       "Every lamport settles with ~400ms finality and a public Solana Explorer receipt Maya can audit anytime.",
     ],
     artifactTag: "~400ms Finality · 100% Self-Custodial",
@@ -267,7 +267,7 @@ export default function UserJourneyInteractive() {
   }, [isPlaying]);
 
   const current = STAGES[activeStep - 1] ?? STAGES[0];
-  const protocolFee = campaignSol * 0.025;
+  const protocolFee = campaignSol * 0.035;
   const netPool = campaignSol - protocolFee;
   const devonSol = netPool * 0.55;
   const soraSol = netPool * 0.25;
@@ -346,7 +346,7 @@ export default function UserJourneyInteractive() {
             />
             <div className="flex justify-between text-[10px] font-mono text-slate-400">
               <span>1 SOL Pilot</span>
-              <span>2.5% Protocol Fee ({formatSol(protocolFee)} SOL)</span>
+              <span>3.5% Protocol Fee ({formatSol(protocolFee)} SOL)</span>
               <span>100 SOL Flight</span>
             </div>
           </div>

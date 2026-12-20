@@ -133,7 +133,7 @@ const DUMMY_MARKET_OFFERS: OfferType[] = [
     beneficiary: "Pan7Auc...7C66",
     title: "UGC Marketplace Auction Quality Layer",
     description:
-      "Cohort-level bid density, fraud flags, and creator-tier scores for the decentralized UGC ad network — feeds the auction engine mock.",
+      "Aggregate bid density, fraud checks, and creator quality scores for the open creator ad network (illustrative demo listing).",
     requiredFlags: "",
     readRoles: "buyer,analyst",
     term: "172800",
@@ -372,7 +372,7 @@ export default function HomeContent() {
               >
                 TopNews Network
               </a>{" "}
-              — backed by RISC Zero proofs and <code>O(1)</code> Solana revenue splits.
+              — backed by RISC Zero 3.1 proofs and automatic Solana revenue splits.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -388,7 +388,7 @@ export default function HomeContent() {
               className="v2-btn-primary"
               style={{ padding: "8px 14px", fontSize: 12.5, borderRadius: 999 }}
             >
-              <GitFork size={13} /> 🔀 7-Archetype Split Hub
+              <GitFork size={13} /> 🔀 7 Payout Split Templates
             </Link>
             <Link
               href="/agentic-ad-commerce"
@@ -430,7 +430,7 @@ export default function HomeContent() {
                 {liveLoading ? "…" : `${liveTotals.campaignsActive} · ${liveTotals.placementsActive}`}
               </p>
               <span className="text-[10px] font-mono text-emerald-300">
-                {liveTotals.proofsVerified > 0 ? `${liveTotals.proofsVerified.toLocaleString()} zk proofs verified` : "Live on Railway Postgres"}
+                {liveTotals.proofsVerified > 0 ? `${liveTotals.proofsVerified.toLocaleString()} zk proofs verified` : "Live pipeline active"}
               </span>
             </div>
             <svg viewBox="0 0 80 40" className="w-20 h-10 shrink-0" aria-hidden="true">
@@ -482,9 +482,9 @@ export default function HomeContent() {
             <div>
               <p className="text-[11px] font-semibold text-sky-200/80">🤖 Split Vaults &amp; MCP</p>
               <p className="text-2xl font-extrabold text-white tabular-nums">
-                {liveLoading ? "…" : `${liveSplitCount || 7} · 14`}
+                {liveLoading ? "…" : `${liveSplitCount || 7} · 15`}
               </p>
-              <span className="text-[10px] font-mono text-sky-300">O(1) Splits · 14 MCP Tools</span>
+              <span className="text-[10px] font-mono text-sky-300">Auto Splits · 15 MCP Tools · 3 Resources</span>
             </div>
             <svg viewBox="0 0 44 44" className="w-11 h-11 -rotate-90 shrink-0" aria-hidden="true">
               <circle cx="22" cy="22" r="16" fill="none" stroke="#34d399" strokeWidth="6" strokeDasharray="48 101" strokeDashoffset="0" />

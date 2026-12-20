@@ -118,7 +118,7 @@ function WorkspaceBody({
               }}
             >
               <SaasRoleIcon role={role} />
-              {roleMeta.label} Dashboard
+              {roleMeta.label} Studio
             </span>
             <span style={{ fontSize: 12.5, color: "#c9bce9" }}>
               {authenticated ? `Signed in as ${displayLabel}` : "Live Read-Only Preview"}
@@ -240,7 +240,7 @@ function WorkspaceBody({
               }}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              Sign in with Privy →
+              Sign in with Email or Wallet →
             </button>
           ) : null}
         </div>
@@ -303,8 +303,7 @@ function WorkspaceBody({
             </>
           ) : (
             <span>
-              Read-only guest preview active. Set <code>NEXT_PUBLIC_PRIVY_APP_ID</code> in this environment to enable
-              Publisher, Advertiser, and UGC Creator sign-in.
+              Read-only guest preview active. Sign-in is temporarily unavailable in this environment.
             </span>
           )}
         </div>

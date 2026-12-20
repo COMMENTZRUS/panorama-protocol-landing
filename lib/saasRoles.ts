@@ -20,15 +20,15 @@ export interface SaasRoleMeta {
 export const SAAS_ROLES: SaasRoleMeta[] = [
   {
     id: "publisher",
-    label: "📰 Publisher",
-    shortLabel: "📰 Publisher",
-    tagline: "Monetize your website & ad spaces",
+    label: "Publisher",
+    shortLabel: "Publisher",
+    tagline: "Keep 96.5% from ads & zero-PII data feeds",
     description:
-      "Track live revenue, ad slot usage, verified impressions, and grab your 1-line website embed code.",
+      "Track live revenue, grab your 1-line embed code (with optional FTDP Data Union toggle — no second script), and claim Click Bounty payouts.",
     highlights: [
-      "💰 Live revenue & ad space utilization stats",
-      "📊 Per-slot impression, fill & CTR breakdown",
-      "⚡ 1-click embed snippet + Solana split claims",
+      "96.5% direct payout (3.5% flat protocol fee)",
+      "1-line embed with built-in FTDP Data Union opt-in",
+      "Verified views, live fill stats & instant Solana splits",
     ],
     href: "/saas/publisher",
     accent: "#34d399",
@@ -37,15 +37,15 @@ export const SAAS_ROLES: SaasRoleMeta[] = [
   },
   {
     id: "advertiser",
-    label: "📣 Advertiser",
-    shortLabel: "📣 Advertiser",
-    tagline: "Bid on ad spaces & track clicks",
+    label: "Advertiser",
+    shortLabel: "Advertiser",
+    tagline: "Buy real views, Click Bounties & AI agents",
     description:
-      "See real click-through data, browse open publisher placements to bid on, and request UGC brand videos.",
+      "Pay only for verified human views and clicks, launch fixed-price Click Bounties, post paid creator video briefs, and run guarded AI agents.",
     highlights: [
-      "📈 Live click-through rate (CTR) & delivery data",
-      "🎯 Open ad space marketplace ready to bid on",
-      "🎬 Post brand video requests (RFVs) to creators",
+      "Fixed-price Click Bounties & CPA Outcome rules",
+      "Built-in or BYO AI agents (24h caps + Kill Switch)",
+      "A2A Deal Room & open ad placements to bid on",
     ],
     href: "/saas/advertiser",
     accent: "#60a5fa",
@@ -54,15 +54,15 @@ export const SAAS_ROLES: SaasRoleMeta[] = [
   },
   {
     id: "creator",
-    label: "🎬 UGC Creator",
-    shortLabel: "🎬 Creator",
-    tagline: "RFV bounties + BYO AI Image & Video Studio",
+    label: "Creator",
+    shortLabel: "Creator",
+    tagline: "Paid video briefs + Generative AI Studio",
     description:
-      "Pick paid brand video briefs, connect your own AI image & video models (OpenAI, Veo, fal.ai, Runway, Kling, Luma), and submit pitches.",
+      "Pick paid brand video briefs, claim Click Bounties solo or in teams, connect your own AI image/video providers, and launch Creator AI Twins.",
     highlights: [
-      "🎥 Live Request for Video (RFV) board from brands",
-      "✨ Connect your own AI image & video models right inside studio",
-      "💸 Upfront bounties + instant on-chain Solana rev-splits",
+      "Paid video briefs & Click Bounties (96.5% direct)",
+      "Generative AI Studio (9 BYO image & video providers)",
+      "Creator AI Twins + automatic Solana team splits",
     ],
     href: "/saas/creator",
     accent: "#f472b6",

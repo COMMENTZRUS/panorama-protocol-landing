@@ -72,13 +72,13 @@ function PrivyRoleAuthCard({
             letterSpacing: "0.06em",
           }}
         >
-          Signed in with Privy
+          Signed in
         </div>
         <h2 style={{ margin: 0, color: "#ffffff", fontSize: 22 }}>
           Welcome back, {getPrivyDisplayLabel(user)}
         </h2>
         <p style={{ margin: 0, color: "#d8ccec", fontSize: 14 }}>
-          Opening your <strong>{roleMeta.label} Dashboard</strong>… Or jump straight into any workspace below:
+          Opening your <strong>{roleMeta.label} Studio</strong>… Or jump straight into any workspace below:
         </p>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
           {SAAS_ROLES.map((item) => (
@@ -96,7 +96,7 @@ function PrivyRoleAuthCard({
                 textDecoration: "none",
               }}
             >
-              Open {item.label} Dashboard →
+              Open {item.label} Studio →
             </Link>
           ))}
           <button
@@ -279,7 +279,7 @@ function PrivyRoleAuthCard({
               fontWeight: 600,
             }}
           >
-            Selected: {roleMeta.label} Dashboard
+            Selected: {roleMeta.label} Studio
           </span>
         </div>
 
@@ -304,15 +304,16 @@ function PrivyRoleAuthCard({
         >
           <Sparkles className="w-4 h-4" />
           {!ready
-            ? "Loading Privy sign-in…"
+            ? "Loading sign-in…"
             : isSignup
               ? `Create ${roleMeta.label} Account with Email or Wallet →`
-              : `Log in to ${roleMeta.label} Dashboard →`}
+              : `Sign in with Email or Wallet →`}
         </button>
 
         <p style={{ margin: 0, color: "#c9bce9", fontSize: 13, lineHeight: 1.45 }}>
-          No crypto wallet required — sign up with your email and Privy automatically sets up a secure Solana payout
-          wallet in the background. Already have Phantom or Solflare? You can connect that too.
+          No crypto wallet required — sign up with your email and an embedded Solana payout wallet is created
+          automatically in the background (secured by Privy). Already have Phantom, Solflare, or Backpack? Connect that
+          instead.
         </p>
       </div>
     </div>
@@ -360,8 +361,8 @@ export function AuthForm({ mode, initialRole }: Props) {
         <h1 style={{ color: "#f4ecd8", fontSize: "clamp(24px, 4vw, 34px)", margin: "0 0 8px 0" }}>{title}</h1>
         <p style={{ color: "#d8ccec", margin: 0, fontSize: 15 }}>
           {isSignup
-            ? "Choose whether you are a Publisher, Advertiser, or UGC Creator — then sign up with just your email or Solana wallet."
-            : "Choose the dashboard you want to open and sign in with Privy."}
+            ? "Choose Publisher, Advertiser, or Creator Studio — then sign up with just your email or Solana wallet."
+            : "Pick the studio you want to open and sign in with your email or Solana wallet."}
         </p>
       </div>
 
@@ -382,8 +383,8 @@ export function AuthForm({ mode, initialRole }: Props) {
             fontSize: 14,
           }}
         >
-          Authentication is unavailable because <code>NEXT_PUBLIC_PRIVY_APP_ID</code> is not configured in this
-          environment.
+          Sign-in is temporarily unavailable in this environment. Please try again shortly or explore the live
+          Marketplace and Demo.
         </div>
       )}
 

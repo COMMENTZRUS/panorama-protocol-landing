@@ -13,7 +13,7 @@ import {
 export const metadata = {
   title: "Roadmap — Panorama Protocol",
   description:
-    "Live status of Panorama Protocol on Solana Mainnet-Beta: what is live today across our 3 Anchor programs, O(1) Revenue Splitter, Neon Postgres API, and what comes next.",
+    "Live status of Panorama Protocol: what is live today across our 3 self-serve studios, Click Bounties, 6 FTDP Data Unions, AI campaign agents, RISC Zero 3.1 verification, and Solana payouts — plus what comes next.",
 };
 
 function statusBadgeClass(status) {
@@ -44,10 +44,10 @@ export default function RoadmapPage() {
   return (
     <main className="page roadmap">
       <section className="hero">
-        <p className="eyebrow">🗺️ Delivery Tracker · ⚡ Solana Mainnet-Beta Live</p>
+        <p className="eyebrow">🗺️ Delivery Tracker · ⚡ Live on Solana Mainnet-Beta</p>
         <h1>Panorama Roadmap 🚀</h1>
         <h2>
-          An honest, visual look at what is live today on Solana Mainnet-Beta, what is underway in Guarded Beta, and what comes next.
+          A clear, honest look at what is live today across our studios, Click Bounties, Data Unions, and AI agents — and what comes next.
         </h2>
       </section>
 
@@ -91,8 +91,8 @@ export default function RoadmapPage() {
       <section className="copy">
         <h3>Delivery ledger by workstream</h3>
         <p className="docs__prose">
-          Grouped by layer of the stack, starting with publisher-facing ad units and moving through Solana settlement,
-          O(1) revenue splitting, security hardening, and zkRTB research.
+          Grouped by layer of the platform — from publisher ad slots, Click Bounties, and creator tools to AI agents,
+          FTDP Data Unions, instant Solana payouts, and future research.
         </p>
         <div className="docs__table-scroll">
           <table className="docs__table roadmap__ledger" aria-label="Panorama delivery ledger">
@@ -168,12 +168,15 @@ export default function RoadmapPage() {
       </section>
 
       <section className="cta">
-        <Link href="/demo">Try the live demo</Link>
-        <Link className="cta__secondary" href="/marketplace/splits">
-          Open 7-Archetype Split Hub
+        <Link href="/saas/signup">Start Free Studio</Link>
+        <Link className="cta__secondary" href="/ftdp">
+          FTDP × Panorama Guide
         </Link>
         <Link className="cta__secondary" href="/marketplace">
           Explore Marketplace
+        </Link>
+        <Link className="cta__secondary" href="/use-cases">
+          Use Cases
         </Link>
         <Link className="cta__secondary" href="/docs">
           API &amp; docs

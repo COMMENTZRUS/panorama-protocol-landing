@@ -18,10 +18,10 @@ export default function CommentProtocolPanoramaPage() {
       <section className="copy">
         <h3>Slot scope: Web display (300×250)</h3>
         <p>
-          This integration targets a standard <strong>300×250 web display placement</strong> sitting directly beneath
-          the Comment Protocol starfield header. It uses Panorama&apos;s live web display pipeline:{" "}
-          <code>GET /v1/display/ads</code> returns the winning creative and signed <code>decisionToken</code>, and{" "}
-          <code>/ingest/impression</code> logs viewability-checked impressions with a shared correlation ID.
+          This integration places a standard <strong>300×250 banner ad</strong> directly beneath the Comment Protocol
+          starfield header. It uses Panorama&apos;s live display system: <code>GET /v1/display/ads</code> picks the
+          winning ad and attaches a signed ticket (<code>decisionToken</code>), and <code>/ingest/impression</code>{" "}
+          records the view once a real human actually sees it on screen.
         </p>
         <p>
           <strong>Note on streaming video:</strong> Web display banners and Connected TV (CTV) / server-side stitched
@@ -69,12 +69,13 @@ export default function CommentProtocolPanoramaPage() {
             .
           </li>
           <li>
-            <strong>2) Drop the embed into Comment Protocol:</strong> Paste the iframe snippet below (or mount the
-            hosted reference unit at{" "}
+            <strong>2) Drop the embed into Comment Protocol:</strong> Paste the 1-line snippet from{" "}
+            <Link href="/saas/publisher">Publisher Studio</Link> (which also includes optional, zero-PII FTDP Data
+            Union signals — no second script needed), or mount the hosted iframe snippet below /{" "}
             <a href="/embed/commentprotocol-stars-panorama.html" target="_blank" rel="noopener noreferrer">
               <code>/embed/commentprotocol-stars-panorama.html</code>
-            </a>
-            ) inside the Comment Protocol frontend beneath the stars region.
+            </a>{" "}
+            beneath the stars region.
           </li>
           <li>
             <strong>3) Verify live delivery:</strong> Point the embed at your production <code>market-api</code> origin.
@@ -152,15 +153,16 @@ export default function CommentProtocolPanoramaPage() {
             <strong>50% Host Website:</strong> Rewards the publisher hosting the page and ad slot (e.g., TopNews).
           </li>
           <li>
-            <strong>25% Original Author:</strong> Pays the writer or creator who sparked the discussion.
+            <strong>26.5% Original Author:</strong> Pays the writer or creator who sparked the discussion.
           </li>
           <li>
-            <strong>20% Top-Upvoted Verified Commenters:</strong> Distributed via weekly SHA-256 Merkle Epoch—unverified
-            bots and low-signal comments below <code>minUpvotes</code> earn 0, and per-commenter upvote caps prevent
-            brigading.
+            <strong>20% Top-Upvoted Verified Commenters:</strong> Paid out through weekly verified claim lists — bots
+            and low-signal replies below the minimum upvote threshold (<code>minUpvotes</code>) earn $0, and per-person
+            caps stop upvote brigading.
           </li>
           <li>
-            <strong>5% Protocol Treasury:</strong> Funds open verification and proving infrastructure.
+            <strong>3.5% Protocol Fee:</strong> Standard Panorama fee supporting open verification and proving
+            infrastructure.
           </li>
         </ul>
       </section>
