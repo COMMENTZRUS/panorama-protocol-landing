@@ -197,6 +197,14 @@ const API_ENDPOINTS = [
   { method: "POST", path: "/v1/bounties/:id/join", category: "Click Bounties", auth: "Public / Agent", desc: "Claim a tracked Click Bounty link solo (96.5% payout) or as a Creator + AI Agent Team Split totaling 9650 bps." },
   { method: "GET", path: "/v1/bounties/r/:linkCode", category: "Click Bounties", auth: "Public", desc: "Verified redirect tracker with bot UA shield, zero-PII 24h salted visitor deduplication, burst cap, and auto-completion at targetClicks." },
   { method: "POST", path: "/v1/x402/bounties/fund", category: "Click Bounties", auth: "HTTP 402 / USDC", desc: "Autonomous agent Click Bounty funding via HTTP 402 Solana USDC transfer + SPL Memo." },
+  { method: "GET", path: "/v1/audit/receipts", category: "Audit Receipts", auth: "Owner/JWT", desc: "List sanitized daily RFC-6962 campaign audit receipts with Arweave & Solscan links (never exposes spend salts)." },
+  { method: "POST", path: "/v1/audit/receipts/generate", category: "Audit Receipts", auth: "Owner/JWT", desc: "Generate a daily zero-PII RFC-6962 receipt (default salted private spend), pin to Arweave Turbo (< 100 KB free tier) and anchor SPL Memo v2." },
+  { method: "POST", path: "/v1/audit/receipts/batch-daily", category: "Audit Receipts", auth: "Service / Op", desc: "Batch-generate daily audit receipts for all campaigns with activity on epochDate (default yesterday UTC)." },
+  { method: "GET", path: "/v1/audit/receipts/pending-anchor", category: "Audit Receipts", auth: "Service / Op", desc: "List audit receipts awaiting Arweave pinning or Solana SPL Memo v2 anchoring." },
+  { method: "GET", path: "/v1/audit/receipts/:receiptId", category: "Audit Receipts", auth: "Public / Owner", desc: "Fetch sanitized panorama-campaign-receipt.v1 JSON document and permanent Arweave / Solscan anchor URLs." },
+  { method: "GET", path: "/v1/audit/receipts/:receiptId/reveal", category: "Audit Receipts", auth: "Owner/JWT", desc: "Download full advertiser spend salt + breakdown OR single-publisher salted RFC-6962 Merkle payout proof." },
+  { method: "GET", path: "/v1/audit/receipts/:receiptId/leaf-proof/:eventId", category: "Audit Receipts", auth: "Owner/JWT", desc: "Return the RFC-6962 inclusion proof for a verified impression or click event leaf." },
+  { method: "POST", path: "/v1/audit/receipts/:receiptId/mark-anchored", category: "Audit Receipts", auth: "Service / Op", desc: "Record verified Arweave TX ID and/or Solana SPL Memo v2 anchor signature." },
   { method: "GET", path: "/v1/agents/models", category: "Agents", auth: "Public", desc: "List supported built-in Quant & BYO LLM providers (Claude, OpenAI, Gemini, Grok, OpenRouter, Custom) and role templates." },
   { method: "GET / PUT", path: "/v1/agents/tenant-guardrails", category: "Safety", auth: "Owner/JWT", desc: "Read or update hard 24h USDC spend ceilings across all agents for an owner." },
   { method: "GET", path: "/v1/agents/ledger", category: "Safety", auth: "Owner/JWT", desc: "Unified chronological Live Agent Spend Ledger combining autonomous actions, x402 receipts, CPA payouts & kill-switch events." },
@@ -1195,8 +1203,12 @@ pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
           <section id="api-reference" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (120 Paths · 148 Ops)</div>
+                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (128 Paths · 156 Ops)</div>
                 <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>Core REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
+                <p style={{ marginTop: 8, fontSize: 13.5, color: "#c4bbd9", lineHeight: 1.55 }}>
+                  Verify any daily Arweave + Solana SPL Memo v2 campaign receipt offline without trusting Panorama&apos;s database using our zero-dependency CLI:{" "}
+                  <code className="v2-mono">node scripts/verify-campaign.mjs --tx &lt;SOLANA_MEMO_TX&gt; --reveal &lt;reveal.json&gt;</code>
+                </p>
               </div>
               <a
                 href={`${API_URL}/openapi.json`}
