@@ -27,6 +27,7 @@ import {
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
 import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
 import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
+import { AuditReceiptsPanel } from "@/components/saas/AuditReceiptsPanel";
 import {
   AdDimensionBlueprint,
   AreaTrendChart,
@@ -106,13 +107,14 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     [ctx.isAuthenticated, ctx.ownerKey]
   );
   const { isCopied, copy } = useClipboardCopy();
-  const [tab, setTab] = useState<"overview" | "designer" | "bounties" | "settings" | "agents">("overview");
+  const [tab, setTab] = useState<"overview" | "designer" | "bounties" | "audit" | "settings" | "agents">("overview");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const requested = new URLSearchParams(window.location.search).get("tab");
     if (
       requested === "bounties" ||
+      requested === "audit" ||
       requested === "overview" ||
       requested === "designer" ||
       requested === "settings" ||
@@ -553,7 +555,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const previewW = clampDimension(customWidth || 300, 100, 1200);
   const previewH = clampDimension(customHeight || 250, 50, 1200);
 
-  const sidebarGroups: SaasSidebarNavGroup<"overview" | "designer" | "bounties" | "settings" | "agents">[] = [
+  const sidebarGroups: SaasSidebarNavGroup<"overview" | "designer" | "bounties" | "audit" | "settings" | "agents">[] = [
     {
       heading: "Publisher Workspace",
       items: [
@@ -577,6 +579,13 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           badge: "NEW",
           accent: "#34d399",
           icon: <MousePointerClick className="w-4 h-4" />,
+        },
+        {
+          id: "audit",
+          label: "Audit Receipts",
+          hint: "Arweave & Solscan daily proofs",
+          accent: "#6ee7b7",
+          icon: <ShieldCheck className="w-4 h-4" />,
         },
       ],
     },
@@ -612,6 +621,12 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           instruction:
             "Claim a verified tracking link for any open brand Click Bounty and drop it into articles, newsletters, or widgets to earn per-click USDC alongside display CPM.",
         }
+      : tab === "audit"
+        ? {
+            title: "Daily Audit Receipts — Arweave & Solana Proofs",
+            instruction:
+              "Verify your daily earnings against immutable RFC-6962 Merkle roots pinned on Arweave and anchored via Solana SPL Memo v2 — without exposing other publishers' revenue.",
+          }
       : tab === "designer"
       ? {
           title: "Custom Ad Space & Dimension Builder",
@@ -1476,6 +1491,16 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
       {tab === "bounties" ? (
         <ClickBountiesPanel
+          role="publisher"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
+          accent="#34d399"
+        />
+      ) : null}
+
+      {tab === "audit" ? (
+        <AuditReceiptsPanel
           role="publisher"
           ctx={ctx}
           apiUrl={apiUrl}

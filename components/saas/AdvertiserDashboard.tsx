@@ -14,6 +14,7 @@ import {
   Play,
   Plus,
   Send,
+  ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
   Sparkles,
@@ -25,6 +26,7 @@ import {
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
 import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
 import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
+import { AuditReceiptsPanel } from "@/components/saas/AuditReceiptsPanel";
 import {
   AdDimensionBlueprint,
   AreaTrendChart,
@@ -105,12 +107,19 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     () => (ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon" ? { "x-panorama-owner-key": ctx.ownerKey } : undefined),
     [ctx.isAuthenticated, ctx.ownerKey]
   );
-  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "bounties" | "agents">("ctr");
+  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "bounties" | "audit" | "agents">("ctr");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const requested = new URLSearchParams(window.location.search).get("tab");
-    if (requested === "bounties" || requested === "spaces" || requested === "rfv" || requested === "agents" || requested === "ctr") {
+    if (
+      requested === "bounties" ||
+      requested === "audit" ||
+      requested === "spaces" ||
+      requested === "rfv" ||
+      requested === "agents" ||
+      requested === "ctr"
+    ) {
       setTab(requested);
     }
   }, []);
@@ -704,7 +713,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const previewBidW = clampDimension(bidWidth || 300, 100, 1200);
   const previewBidH = clampDimension(bidHeight || 250, 50, 1200);
 
-  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "bounties" | "agents">[] = [
+  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "bounties" | "audit" | "agents">[] = [
     {
       heading: "Campaigns & Buying",
       items: [
@@ -722,6 +731,13 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           badge: "NEW",
           accent: "#34d399",
           icon: <MousePointerClick className="w-4 h-4" />,
+        },
+        {
+          id: "audit",
+          label: "Audit Receipts",
+          hint: "Arweave & Solscan daily proofs",
+          accent: "#93c5fd",
+          icon: <ShieldCheck className="w-4 h-4" />,
         },
         {
           id: "spaces",
@@ -762,6 +778,12 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           instruction:
             "Set a fixed USDC bounty for an exact number of verified human clicks. Creators, publishers, and AI agents team up to drive traffic — bots & duplicates are blocked automatically.",
         }
+      : tab === "audit"
+        ? {
+            title: "Daily Audit Receipts — Arweave & Solana Proofs",
+            instruction:
+              "Batch verified impressions into permanent RFC-6962 Merkle receipts pinned on Arweave and anchored via Solana SPL Memo v2 — with salted private spend by default.",
+          }
       : tab === "spaces"
       ? {
           title: "Open Publisher Ad Spaces",
@@ -1820,6 +1842,20 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           apiUrl={apiUrl}
           ownerHeaders={ownerHeaders}
           accent="#34d399"
+        />
+      ) : null}
+
+      {tab === "audit" ? (
+        <AuditReceiptsPanel
+          role="advertiser"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
+          accent="#60a5fa"
+          campaigns={myCampaigns.map((c) => ({
+            campaignId: c.campaignId,
+            title: c.title || c.campaignName || c.campaignId,
+          }))}
         />
       ) : null}
 
