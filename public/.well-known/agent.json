@@ -68,6 +68,18 @@
       "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "DYNAMIC_RENDER_V1", "AGENT_CITATION_V1"],
       "zeroPiiOnChain": true
     },
+    "auditReceipts": {
+      "schema": "panorama-campaign-receipt.v1",
+      "merkleSpec": "RFC-6962-SHA256",
+      "defaultSpendPrivacy": "salted",
+      "arweavePermanentDa": true,
+      "solanaMemoAnchor": true,
+      "listEndpoint": "https://panorama-market-api-production.up.railway.app/v1/audit/receipts",
+      "generateEndpoint": "https://panorama-market-api-production.up.railway.app/v1/audit/receipts/generate",
+      "revealEndpoint": "https://panorama-market-api-production.up.railway.app/v1/audit/receipts/{receiptId}/reveal",
+      "leafProofEndpoint": "https://panorama-market-api-production.up.railway.app/v1/audit/receipts/{receiptId}/leaf-proof/{eventId}",
+      "offlineVerifierCli": "scripts/verify-campaign.mjs"
+    },
     "ftdpInteroperability": {
       "sisterProtocol": "Fair Trade Data Protocol (FTDP)",
       "ftdpNodeUrl": "https://ftdp-node-production.up.railway.app",

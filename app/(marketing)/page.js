@@ -47,7 +47,7 @@ const CREATOR_WHY_CARDS = [
     accent: "#60a5fa",
     eyebrow: "NO MYSTERY CUTS OR 90-DAY WAITS",
     title: "Honest View Counts & Instant Payouts",
-    body: "Big Tech platforms can slash your ad rate, shave views, or demonetize your account overnight with zero explanation — and still make you wait 30–90 days to get paid. Panorama verifies every real view with open, tamper-proof math and pays straight to your account fast.",
+    body: "Big Tech platforms can slash your ad rate, shave views, or demonetize your account overnight with zero explanation — and still make you wait 30–90 days to get paid. Panorama verifies every real view with open, tamper-proof math, seals permanent daily audit receipts you can double-check yourself without trusting our database, and pays straight to your account fast.",
   },
   {
     emoji: "🤝",
@@ -131,7 +131,7 @@ const COMPARISON_ROWS = [
     feature: "Impression Verification",
     legacy: "Self-reported black-box spreadsheets",
     basicCrypto: "Basic pixel ping (easily spoofed)",
-    panorama: "On-screen check (45% / 0.75s) + tamper-proof RISC Zero 3.1 receipt",
+    panorama: "On-screen check (45% / 0.75s) + RISC Zero 3.1 receipt + permanent Arweave & Solana daily audit receipts (private spend by default)",
   },
   {
     feature: "Payout Speed & Disputes",

@@ -38,6 +38,11 @@ const workflow = [
     detail:
       "An independent checker confirms the receipt passes our open anti-fraud rules. Only verified human views unlock payouts through Panorama's Solana contracts (96.5% direct, 3.5% flat fee) — paired with FTDP_CONSENT_V1 privacy receipts for Data Unions.",
   },
+  {
+    step: "Seal permanent daily audit receipts (Arweave + Solana)",
+    detail:
+      "Each day's verified views are bundled into one unforgeable fingerprint (like a sealed daily bank statement) pinned permanently on Arweave and stamped on Solana so nobody can quietly alter old numbers later. Dollar totals stay private by default, and brands or publishers can double-check their own invoice offline anytime using our free open-source checker.",
+  },
 ];
 
 export default function ProofOfImpressionPage() {
@@ -66,7 +71,7 @@ export default function ProofOfImpressionPage() {
 
       <section className="grid">
         <div className="card">
-          <h3>Five-step receipt pipeline</h3>
+          <h3>Six-step receipt pipeline</h3>
           <ul>
             {workflow.map((item, idx) => (
               <li key={item.step}>
@@ -96,6 +101,11 @@ export default function ProofOfImpressionPage() {
             <li>
               <strong>Privacy leaks:</strong> Personal viewer details never enter our proof logs or the public Solana
               blockchain — only anonymous delivery facts do.
+            </li>
+            <li>
+              <strong>&quot;Trust our database&quot; accounting:</strong> Advertisers and publishers can verify daily
+              receipts straight from permanent Arweave &amp; Solscan anchors — without showing competitors private budgets
+              or earnings.
             </li>
           </ul>
         </div>
