@@ -192,12 +192,13 @@ export default function TermsPage() {
             hypothetical estimates only, not guarantees of earnings.
           </li>
           <li>
-            <strong>Opt-In Consent &amp; FTDP Browser Extension:</strong> Data Union operators and publishers enabling
+            <strong>Opt-In Consent &amp; Living History App (v3.3.0):</strong> Data Union operators and publishers enabling
             the single-snippet FTDP signal bridge must ensure participating viewers provide clear, informed, revocable
             opt-in consent backed by <code>FTDP_CONSENT_V1</code> receipts before contributing zero-PII signals. Users
-            who opt in to the separate <strong>FTDP Browser Extension</strong> (<code>du_ai_training_verified</code>)
-            agree to contribute only consented, anonymized signals under the extension&apos;s controls and may revoke
-            consent at any time.
+            who opt in to the separate <strong>Living History App (v3.3.0)</strong> (<code>du_ai_training_verified</code>)
+            agree to contribute only consented, anonymized signals under the extension&apos;s controls and may force-revoke
+            consent on Solana L1 at any time. 100% of the 96.5% FTDP publisher pool goes to verified participating B2B
+            websites &amp; publishers (3.5% Fair Trade Data Foundation) — no direct consumer USDC payout is promised.
           </li>
           <li>
             <strong>Creator Studio, Paid Video Briefs &amp; Generative AI Studio:</strong> Creators fulfilling paid

@@ -13,6 +13,7 @@ import {
   Sparkles,
   Users,
 } from "lucide-react";
+import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 
 export interface LiveBountyRow {
   id: string;
@@ -228,7 +229,7 @@ export function LiveMarketplaceBoards({
                   <Database size={12} /> 🔐 LIVE FTDP x402 DATA UNIONS
                 </span>
                 <span className="font-mono text-[11px] text-emerald-300">
-                  96.5% Publishers / 3.5% Protocol · 1-Snippet Auto-Ingest · Zero PII
+                  96.5% Participating Websites &amp; Publishers / 3.5% Fair Trade Data Foundation · 1-Snippet Auto-Ingest · Zero PII
                 </span>
               </div>
               <h2 className="text-lg font-extrabold text-white">
@@ -253,6 +254,8 @@ export function LiveMarketplaceBoards({
               </Link>
             </div>
           </div>
+
+          <FtdpZeroPiiBadge compact showRevocationStatus />
 
           {dataUnions.length === 0 ? (
             <div className="rounded-xl border border-white/10 bg-black/25 p-4 text-xs text-violet-200/80">

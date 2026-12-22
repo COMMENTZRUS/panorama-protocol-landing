@@ -59,7 +59,7 @@ const PILLARS = [
   {
     eyebrow: "💸 PAY-PER-QUERY DATA & OUTCOMES (x402)",
     title: "Buy Verified Reach, Data Feeds & Results in USDC",
-    body: "AI agents buy verified impressions, fund Click Bounties or paid video briefs, or license 6 live zero-PII FTDP Data Unions ($0.01–$0.05 USDC/query, incl. du_ai_training_verified for the FTDP Browser Extension, FTDP_CONSENT_V1 receipts) — paying 96.5% directly to contributors.",
+    body: "AI agents buy verified impressions, fund Click Bounties or paid video briefs, or license 6 live zero-PII FTDP Data Unions ($0.01–$0.05 USDC/query, incl. du_ai_training_verified for Living History App v3.3.0 & verified B2B websites, ZK-Validium Solana + Arweave proofs) — paying 96.5% to participating websites & publishers and 3.5% to the Fair Trade Data Foundation.",
     accent: "#60a5fa",
   },
   {

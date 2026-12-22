@@ -238,7 +238,10 @@ const API_ENDPOINTS = [
   { method: "POST", path: "/v1/x402/rfv/fund", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous Creator RFV funding: returns HTTP 402 instructions and publishes a funded brief on Solana USDC settlement." },
   { method: "GET", path: "/v1/x402/data-unions", category: "FTDP x402", auth: "Public", desc: "List all 6 live zero-PII FTDP Data Union feeds (96.5% Contributors & Publishers / 3.5% Protocol)." },
   { method: "POST", path: "/v1/x402/data-unions/:id/signals", category: "FTDP x402", auth: "Consent Gated", desc: "Automatic zero-PII signal bridge called by panorama-display-loader.js when FTDP consent is ON (fail-closed on PII)." },
-  { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "HTTP 402 / USDC", desc: "Pay-per-query ($0.01–$0.05 USDC across 6 unions incl. du_ai_training_verified & split_du_verified_viewers) backed by FTDP_CONSENT_V1 receipts." },
+  { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "HTTP 402 / USDC", desc: "Pay-per-query ($0.01–$0.05 USDC across 6 unions incl. du_ai_training_verified & split_du_verified_viewers) — 96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation." },
+  { method: "GET", path: "/v1/x402/ftdp/zk-receipt/:unionId", category: "FTDP x402", auth: "Public", desc: "30s-cached proxy returning live FTDP ZK-Validium zero-PII Groth16 proof, Arweave receipt URL & Solscan timestamp." },
+  { method: "GET", path: "/v1/x402/ftdp/consent-revocations", category: "FTDP x402", auth: "Public", desc: "30s-cached proxy returning active consentRevocationRoot, revokedCount & Arweave revocation log." },
+  { method: "GET", path: "/v1/x402/ftdp/compliance", category: "FTDP x402", auth: "Public", desc: "Combined 30s-cached FTDP ZK proof + Solana L1 force-revocation status payload powering the Zero Personal Info Verified badge." },
   { method: "POST / GET", path: "/v1/cpa/campaigns", category: "CPA Outcomes", auth: "Owner/JWT", desc: "Launch or list Pay-Per-Outcome (CPA) smart escrow campaigns with 4-way Publisher/Creator/Data Union/Protocol splits." },
   { method: "POST", path: "/v1/cpa/conversions", category: "CPA Outcomes", auth: "HMAC / Solana Tx", desc: "Submit verified conversion proof to atomically release CPA payout splits with replay protection." },
   { method: "GET", path: "/v1/cpa/payouts", category: "CPA Outcomes", auth: "Owner/JWT", desc: "List settled CPA outcome payouts and 4-way split breakdowns." },
@@ -813,15 +816,19 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
 
           {/* FTDP 1-SNIPPET & 6 DATA UNIONS */}
           <section id="ftdp-data-unions" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
-            <div className="v2-eyebrow" style={{ color: "#c084fc" }}>Zero-PII Data Monetization</div>
-            <h2 style={{ fontSize: 26, fontWeight: 800 }}>FTDP 1-Snippet Integration &amp; 6 Live Data Unions</h2>
+            <div className="v2-eyebrow" style={{ color: "#c084fc" }}>Zero-PII Data Monetization · Living History v3.3.0</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>FTDP ZK-Validium Integration &amp; 6 Live Data Unions</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              In plain English: websites and opt-in FTDP Browser Extension users earn <strong>96.5%</strong> whenever AI
-              agents or brands buy anonymous, aggregate trend queries (<code>\$0.01–\$0.05 USDC</code> each). Publishers
-              turn it on with a checkbox inside Publisher Studio — no second script needed. Signals sent to{" "}
-              <code className="v2-mono">POST /v1/x402/data-unions/:id/signals</code> are gated by{" "}
-              <code className="v2-mono">FTDP_CONSENT_V1</code> receipts and <strong>fail closed</strong> if consent is
-              missing or any PII field appears (cookies, IP, user ID, full URL).
+              In plain English: verified participating websites &amp; publishers keep <strong>96.5%</strong> whenever AI
+              agents or brands buy anonymous, aggregate trend queries (<code>$0.01–$0.05 USDC</code> each), with{" "}
+              <strong>3.5%</strong> going to the Fair Trade Data Foundation. Users stay in control through the{" "}
+              <strong>Living History App (v3.3.0)</strong> and can force-revoke consent directly on Solana L1 at any
+              time (<code>POST /v1/consent/force-revoke/prepare</code> &amp; <code>/ingest</code>). Panorama&apos;s
+              single ad embed forwards strictly 6 zero-PII fields (<code>unionId</code>, <code>publisherId</code>,{" "}
+              <code>category</code>, <code>engagementBucket</code>, <code>consentGranted: true</code>,{" "}
+              <code>piiFields: 0</code>) to <code>FTDP_API_BASE_URL</code> using authenticated{" "}
+              <code>x-ftdp-agent-key</code> (<code>ftdp_agt_...</code>) or <code>x-ftdp-api-key</code> — never
+              unauthenticated <code>x-ftdp-actor-id</code>.
             </p>
             <div className="v2-table-wrap">
               <table className="v2-table">
@@ -829,7 +836,7 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                   <tr>
                     <th>Data Union ID</th>
                     <th>Price / Query (USDC)</th>
-                    <th>Split</th>
+                    <th>Split (B2B Websites / Foundation)</th>
                     <th>Focus / Source</th>
                   </tr>
                 </thead>
@@ -838,8 +845,8 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                     ["du_topnews_crypto_pulse", "$0.010", "96.5% / 3.5%", "Real-time crypto news viewability & category trends."],
                     ["du_web3_ctr_benchmarks", "$0.025", "96.5% / 3.5%", "Aggregated Web3 CTR & display placement benchmarks."],
                     ["du_ugc_creator_trends", "$0.015", "96.5% / 3.5%", "Short-form creator video engagement & hook trends."],
-                    ["du_ai_training_verified", "$0.050", "96.5% / 3.5%", "FTDP Browser Extension & consented open-web AI training / RAG signals."],
-                    ["ftdp-panorama-behavioral-ad-union", "$0.020", "96.5% / 3.5%", "Zero-PII behavioral ad-relevance cohort trends."],
+                    ["du_ai_training_verified", "$0.050", "96.5% / 3.5%", "Living History App (v3.3.0) & verified B2B websites for AI training / RAG."],
+                    ["ftdp-panorama-behavioral-ad-union", "$0.020", "96.5% / 3.5%", "Zero-PII behavioral ad-relevance cohort trends (ZK-Validium Groth16 verified)."],
                     ["split_du_verified_viewers", "$0.020", "96.5% / 3.5%", "Verified Viewers Data Union (Zero-PII Merkle Epoch Pool)."],
                   ].map(([id, price, split, desc]) => (
                     <tr key={id}>
@@ -852,8 +859,47 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                 </tbody>
               </table>
             </div>
+            <CodeTabs
+              tabs={[
+                {
+                  id: "ftdp-snippet-v14",
+                  label: "FTDP Website Snippet (v1.4.0)",
+                  filename: "ftdp-snippet.html",
+                  code: `<!-- Standalone FTDP v1.4.0 website snippet (optional; Panorama's ad embed already includes zero-PII signals) -->
+<script
+  src="https://fairtradedata.org/sdk/ftdp-snippet.js"
+  data-union="ftdp-panorama-behavioral-ad-union"
+  data-auto-capture='{"pageViews":true,"clicks":true,"scrollDepth":true,"forms":true,"cookies":true}'
+  async
+></script>`,
+                },
+                {
+                  id: "ftdp-zk-compliance",
+                  label: "ZK Proof & Revocations",
+                  filename: "ftdp-compliance.sh",
+                  code: `# Combined 30s-cached compliance payload via Panorama API (CORS-safe for browsers)
+curl "${API_URL}/v1/x402/ftdp/compliance?unionId=ftdp-panorama-behavioral-ad-union"
+
+# Direct FTDP node endpoints (FTDP_API_BASE_URL, default https://ftdp-node-production.up.railway.app)
+curl "https://ftdp-node-production.up.railway.app/v1/zk/receipts/ftdp-panorama-behavioral-ad-union"
+curl "https://ftdp-node-production.up.railway.app/v1/consent/revocations"`,
+                },
+                {
+                  id: "ftdp-vault-key",
+                  label: "Optional User Vault Key",
+                  filename: "ftdp-records-vault.sh",
+                  code: `# Optional: when storing user PII in FTDP POST /v1/records with zero-knowledge-to-operator encryption,
+# pass a user-held 32+ char x-ftdp-user-vault-key header (v1-client: AES-256-GCM envelope).
+curl -X POST "https://ftdp-node-production.up.railway.app/v1/records" \\
+  -H "x-ftdp-agent-key: ftdp_agt_..." \\
+  -H "x-ftdp-user-vault-key: <USER_HELD_32_PLUS_CHAR_KEY>" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "unionId": "ftdp-panorama-behavioral-ad-union", "payload": { ... } }'`,
+                },
+              ]}
+            />
             <p style={{ margin: 0, fontSize: 13, color: "var(--v2-text-dim)" }}>
-              Sister FTDP Node (DefraDB + 8-tool Hosted Remote MCP):{" "}
+              Sister FTDP Node (ZK-Validium &amp; Living History v3.3.0 · 8-tool Hosted Remote MCP):{" "}
               <code className="v2-mono" style={{ color: "#c4b5fd" }}>https://ftdp-node-production.up.railway.app/mcp</code>{" "}
               · Agent Card: <code className="v2-mono" style={{ color: "#c4b5fd" }}>/.well-known/agent.json</code>
             </p>
@@ -1291,7 +1337,7 @@ pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
           <section id="api-reference" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (128 Paths · 156 Ops)</div>
+                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (131 Paths · 159 Ops)</div>
                 <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>Core REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
                 <p style={{ marginTop: 8, fontSize: 13.5, color: "#c4bbd9", lineHeight: 1.55 }}>
                   Verify any daily Arweave + Solana SPL Memo v2 campaign receipt offline without trusting Panorama&apos;s database using our zero-dependency CLI:{" "}

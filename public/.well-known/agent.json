@@ -82,10 +82,17 @@
     },
     "ftdpInteroperability": {
       "sisterProtocol": "Fair Trade Data Protocol (FTDP)",
+      "livingHistoryVersion": "3.3.0",
+      "ftdpSnippetUrl": "https://fairtradedata.org/sdk/ftdp-snippet.js",
+      "ftdpSnippetVersion": "1.4.0",
       "ftdpNodeUrl": "https://ftdp-node-production.up.railway.app",
       "ftdpRemoteMcp": "https://ftdp-node-production.up.railway.app/mcp",
       "ftdpAgentCard": "https://ftdp-node-production.up.railway.app/.well-known/agent.json",
+      "ftdpComplianceProxyEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/ftdp/compliance",
+      "zkReceiptEndpoint": "https://ftdp-node-production.up.railway.app/v1/zk/receipts/ftdp-panorama-behavioral-ad-union",
+      "consentRevocationsEndpoint": "https://ftdp-node-production.up.railway.app/v1/consent/revocations",
       "consentReceiptFormat": "FTDP_CONSENT_V1",
+      "revenueSplitBps": { "publishers": 9650, "foundation": 350 },
       "signalEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions/{id}/signals",
       "featuredUnions": [
         "du_topnews_crypto_pulse",

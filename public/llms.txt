@@ -45,16 +45,19 @@
 ## Autonomous Micro-Buying & 6 Live FTDP Data Unions (`x402` Solana USDC)
 - Buy verified impression batch: `POST /v1/x402/impressions/buy`
 - Fund & publish a Creator RFV video brief: `POST /v1/x402/rfv/fund`
-- List all 6 live FTDP Data Union feeds (96.5% Contributors & Publishers / 3.5% Protocol): `GET /v1/x402/data-unions`
+- List all 6 live FTDP Data Union feeds (96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation): `GET /v1/x402/data-unions`
   - `du_topnews_crypto_pulse` ($0.01 USDC/query)
   - `du_web3_ctr_benchmarks` ($0.025 USDC/query)
   - `du_ugc_creator_trends` ($0.015 USDC/query)
-  - `du_ai_training_verified` ($0.05 USDC/query — FTDP Browser Extension + open-web AI training/RAG)
-  - `ftdp-panorama-behavioral-ad-union` ($0.02 USDC/query)
+  - `du_ai_training_verified` ($0.05 USDC/query — Living History App v3.3.0 + verified B2B websites for AI training/RAG)
+  - `ftdp-panorama-behavioral-ad-union` ($0.02 USDC/query — ZK-Validium Groth16 zero-PII verified)
   - `split_du_verified_viewers` ($0.02 USDC/query — Verified Viewers Data Union Merkle Epoch Pool)
-- Publisher 1-snippet auto-ingest signal bridge (consent-gated, fail-closed on PII): `POST /v1/x402/data-unions/:id/signals`
+- Publisher 1-snippet auto-ingest signal bridge (consent-gated, fail-closed on PII, forwards strict 6-key payload via `x-ftdp-agent-key`/`x-ftdp-api-key` to `FTDP_API_BASE_URL`): `POST /v1/x402/data-unions/:id/signals`
+- Standalone FTDP website snippet (`v1.4.0`): `https://fairtradedata.org/sdk/ftdp-snippet.js`
+- 30s-cached Zero-PII proof & permissionless Solana L1 revocation proxies: `GET /v1/x402/ftdp/compliance`, `GET /v1/x402/ftdp/zk-receipt/:unionId`, `GET /v1/x402/ftdp/consent-revocations`
+- Optional zero-knowledge-to-operator record encryption header (`POST /v1/records`): `x-ftdp-user-vault-key` (`>= 32` chars, `v1-client:` AES-256-GCM envelope)
 - Query zero-PII Data Union cohort trends per-query via HTTP 402 ($0.01–$0.05 USDC): `GET /v1/x402/data-unions/:id/query`
-- Sister FTDP Node (DefraDB + `FTDP_CONSENT_V1` receipts + 8-tool Hosted Remote MCP + A2A Request-for-Data Deal Room): `https://ftdp-node-production.up.railway.app/mcp` & `https://ftdp-node-production.up.railway.app/.well-known/agent.json`
+- Sister FTDP Node (ZK-Validium & Living History v3.3.0 + `FTDP_CONSENT_V1` receipts + 8-tool Hosted Remote MCP + A2A Request-for-Data Deal Room): `https://ftdp-node-production.up.railway.app/mcp` & `https://ftdp-node-production.up.railway.app/.well-known/agent.json`
 
 ## Creator Generative AI Studio, Click Bounties, CPA, Bandit & A2A Deal Room
 - Creator Generative AI Studio (9 BYO providers: OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma, Stability, xAI, Custom): `GET /v1/creator/gen/providers`, `GET/POST /v1/creator/gen/connections`, `POST /v1/creator/gen/generate`, `POST /v1/creator/gen/generations/:id/poll`

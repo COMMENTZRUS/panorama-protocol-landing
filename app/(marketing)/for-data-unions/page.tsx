@@ -15,14 +15,14 @@ export default function ForDataUnionsPage() {
         headline: "Turn Collective Attention Into Income With",
         gradientHighlight: "Zero Personal Data Shared.",
         subtitle:
-          "Let communities, FTDP Browser Extension users, and websites pool anonymous, opt-in trend data across 6 live FTDP Data Unions — earning $0.01–$0.05 USDC per AI query and sending 96.5% straight to contributors privately.",
+          "Let communities, Living History App (v3.3.0) users, and websites pool anonymous, opt-in trend data across 6 live FTDP Data Unions — earning $0.01–$0.05 USDC per AI query, with 96.5% paid to participating verified websites & publishers and 3.5% to the Fair Trade Data Foundation.",
         primaryCta: { label: "🔀 Launch a Data Union Pool", href: "/marketplace/splits" },
         secondaryCta: { label: "🛒 Browse 6 Live Data Unions", href: "/marketplace" },
         stats: [
           { label: "🔒 Personal Data Stored", value: "Zero", sub: "No names, emails, or IPs ever collected" },
-          { label: "💰 Contributor Payout", value: "96.5% Direct", sub: "Flat 3.5% fee · USDC or SOL" },
+          { label: "💰 Website / Publisher Pool", value: "96.5% Direct", sub: "3.5% Fair Trade Data Foundation · USDC" },
           { label: "💸 Live AI Query Rate", value: "$0.01–$0.05", sub: "Across 6 featured FTDP Data Unions" },
-          { label: "🛡️ Consent Receipts", value: "FTDP_CONSENT_V1", sub: "Anti-bot limits + private payouts" },
+          { label: "🛡️ Consent Receipts", value: "ZK-Validium", sub: "Solana L1 force-revoke + Arweave proof" },
         ],
         featuresHeading: "Real Privacy Meets Collective Earning Power",
         featuresSub:
@@ -43,13 +43,13 @@ export default function ForDataUnionsPage() {
           {
             eyebrow: "💸 6 LIVE FTDP PAY-PER-QUERY FEEDS",
             title: "Earn $0.01–$0.05 USDC Every Time AI Queries Your Feed",
-            body: "AI apps and brands license live anonymous trends per query — including du_ai_training_verified ($0.05/query for FTDP Browser Extension & consented websites) and ftdp-panorama-behavioral-ad-union ($0.02/query) — streaming 96.5% straight to contributors.",
+            body: "AI apps and brands license live anonymous trends per query — including du_ai_training_verified ($0.05/query for Living History App v3.3.0 & consented websites) and ftdp-panorama-behavioral-ad-union ($0.02/query) — paying 96.5% to participating websites & publishers and 3.5% to the Fair Trade Data Foundation.",
             accent: "#60a5fa",
           },
           {
             eyebrow: "🔌 BUILT INTO EVERY AD SNIPPET",
-            title: "Zero Second Script Required for Websites",
-            body: "Websites don't install extra code: Panorama's single ad embed automatically shares anonymous page trends whenever consent is turned ON — blocking IPs, emails, and cookies automatically with FTDP_CONSENT_V1 receipts.",
+            title: "Zero Second Script (or Standalone FTDP Snippet v1.4.0)",
+            body: "Websites using Panorama Ads get FTDP built right into their single ad embed — or install the standalone https://fairtradedata.org/sdk/ftdp-snippet.js (v1.4.0). Users can force-revoke consent directly on Solana L1 at any time, and revoked hashes are excluded automatically.",
             accent: "#fbbf24",
           },
         ],
@@ -63,17 +63,17 @@ export default function ForDataUnionsPage() {
           {
             num: "02",
             title: "Collect Explicit Opt-In Consent",
-            desc: "Members opt in via the FTDP Browser Extension or a website's consent switches — zero personal info is ever shared.",
+            desc: "Members opt in via the Living History App (v3.3.0) or a website's consent switches — zero personal info is shared, and Solana L1 force-revoke works anytime.",
           },
           {
             num: "03",
             title: "Earn From Ads & AI Queries",
-            desc: "Pool income from Panorama ad campaigns or $0.01–$0.05/query AI data feeds backed by FTDP_CONSENT_V1 receipts.",
+            desc: "Pool income from Panorama ad campaigns or $0.01–$0.05/query AI data feeds backed by ZK-Validium zero-PII proofs on Solana & Arweave.",
           },
           {
             num: "04",
-            title: "Claim Revenue Shares Privately",
-            desc: "At each payout cycle, contributors claim their 96.5% share in USDC or SOL straight to any wallet they choose.",
+            title: "Distribute 96.5% to Participating Websites",
+            desc: "100% of the 96.5% FTDP publisher pool flows automatically to verified participating B2B websites & publishers (3.5% Fair Trade Data Foundation).",
           },
         ],
         proofBanner: {

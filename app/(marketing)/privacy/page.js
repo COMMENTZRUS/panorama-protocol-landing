@@ -68,14 +68,16 @@ export default function PrivacyPage() {
             viewer consent required by local law before supplying a <code>viewerKey</code>.
           </li>
           <li>
-            <strong>Optional FTDP Data Union Signals (Single Snippet &amp; Browser Extension):</strong> Publishers can
+            <strong>Optional FTDP Data Union Signals (Single Snippet &amp; Living History App v3.3.0):</strong> Publishers can
             opt in to contribute aggregate, zero-PII page-category and viewability trends to an FTDP Data Union using
-            the exact same ad-space embed snippet (no second script). Those signals are gated by{" "}
-            <code>FTDP_CONSENT_V1</code> consent receipts and strip cookies, IP addresses, user IDs, and full URLs —
+            the exact same ad-space embed snippet (or the standalone <code>ftdp-snippet.js</code> v1.4.0). Those signals
+            are gated by <code>FTDP_CONSENT_V1</code> receipts and strip cookies, IP addresses, user IDs, and full URLs —
             requests missing consent or containing PII fields are rejected. Users who separately install the opt-in{" "}
-            <strong>FTDP Browser Extension</strong> (contributing to <code>du_ai_training_verified</code>) control
-            their own consent preferences and contribute only anonymous, consented aggregate signals, never raw personal
-            identities.
+            <strong>Living History App (v3.3.0)</strong> (contributing to <code>du_ai_training_verified</code>) control
+            their own consent preferences, can force-revoke consent directly on Solana L1 at any time, and contribute
+            only anonymous, consented aggregate signals, never raw personal identities. Optional PII records sent to FTDP{" "}
+            <code>POST /v1/records</code> can be client-side encrypted with a user-held 32+ char{" "}
+            <code>x-ftdp-user-vault-key</code> header (<code>v1-client:</code> AES-256-GCM envelope).
           </li>
           <li>
             <strong>Unlinkable Data Union Claims:</strong> Opt-in Data Union groups use aggregated signals and

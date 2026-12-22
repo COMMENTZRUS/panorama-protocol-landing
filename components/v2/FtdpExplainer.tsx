@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, CheckCircle2, Lock, ShieldCheck, Split, Terminal } from "lucide-react";
+import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 
 type SwitchKey = "stats" | "news" | "ai" | "ads";
 
@@ -21,10 +22,10 @@ const SWITCH_ITEMS: { key: SwitchKey; emoji: string; label: string }[] = [
 ];
 
 const FTDP_OWNERSHIP = [
-  "User consent switches (Stats, News, AI, Fair Ads) enforced automatically—when a switch is OFF, both ad measurement and FTDP Data Union signals stop right away.",
-  "Built directly into Panorama's single website ad embed (no second script needed): when consent is ON, anonymous topic & viewability signals stream into FTDP Data Unions with zero personal info.",
-  "Strict wall between your Locked Private Safe (name, email, IP address—encrypted and never shared) and anonymous trend cohorts safe for ad matching or AI queries.",
-  "6 live pay-per-query Data Unions ($0.01–$0.05 USDC/query) — including du_ai_training_verified ($0.05/query for the FTDP Browser Extension & consented websites) and ftdp-panorama-behavioral-ad-union ($0.02/query) — backed by FTDP_CONSENT_V1 receipts, FTDP's 8-tool MCP server, and Request-for-Data Deal Rooms (96.5% direct to contributors, 3.5% fee).",
+  "User consent switches (Stats, News, AI, Fair Ads) enforced automatically—when a switch is OFF, both ad measurement and FTDP Data Union signals stop right away, and users can force-revoke directly on Solana L1 anytime.",
+  "Built directly into Panorama's single website ad embed (or standalone FTDP snippet https://fairtradedata.org/sdk/ftdp-snippet.js v1.4.0): when consent is ON, anonymous topic & viewability signals stream into FTDP Data Unions with zero personal info.",
+  "Strict wall between your Locked Private Safe (name, email, IP address—encrypted with optional user-held x-ftdp-user-vault-key and never shared) and anonymous trend cohorts safe for ad matching or AI queries.",
+  "6 live pay-per-query Data Unions ($0.01–$0.05 USDC/query) — including du_ai_training_verified ($0.05/query for Living History App v3.3.0 & verified B2B websites) and ftdp-panorama-behavioral-ad-union ($0.02/query) — paying 96.5% to participating websites & publishers and 3.5% to the Fair Trade Data Foundation.",
 ];
 
 const PANORAMA_OWNERSHIP = [
@@ -78,8 +79,9 @@ export function FtdpExplainer() {
             encrypted safe and only exposes anonymous, opt-in trend signals when a user turns a switch ON.{" "}
             <strong style={{ color: "#c4b5fd" }}>Panorama Protocol</strong> runs on top as the verifiable ad network—matching
             campaigns to those anonymous signals, proving real screen visibility through Zero-Knowledge math, and
-            instantly splitting <strong style={{ color: "#fde68a" }}>96.5%</strong> of ad spend across viewers,
-            publishers, and creators on Solana (with only a 3.5% protocol fee).
+            instantly splitting <strong style={{ color: "#fde68a" }}>96.5%</strong> of FTDP Data Union spend to
+            participating verified websites &amp; publishers (and <strong style={{ color: "#c4b5fd" }}>3.5%</strong> to
+            the Fair Trade Data Foundation) on Solana.
           </p>
         </section>
 
@@ -470,9 +472,9 @@ export function FtdpExplainer() {
                   }}
                 >
                   {[
-                    { emoji: "🙋‍♀️", role: "You (Viewer)", accent: "#60a5fa" },
-                    { emoji: "📰", role: "Publisher", accent: "#a78bfa" },
-                    { emoji: "🎬", role: "Creator", accent: "#34d399" },
+                    { emoji: "🌐", role: "Participating Sites", accent: "#60a5fa" },
+                    { emoji: "📰", role: "Publishers", accent: "#a78bfa" },
+                    { emoji: "🎬", role: "Creators", accent: "#34d399" },
                   ].map((winner) => (
                     <div
                       key={winner.role}
@@ -507,7 +509,8 @@ export function FtdpExplainer() {
                 }}
               >
                 Everyone claims their USDC share straight to their wallet in seconds—
-                <strong style={{ color: "#fde68a" }}>no 60-day waiting</strong> &amp; no greedy middlemen!
+                <strong style={{ color: "#fde68a" }}>100% of the 96.5% FTDP publisher pool</strong> goes to verified B2B
+                websites &amp; publishers (3.5% Fair Trade Data Foundation)!
               </p>
             </article>
           </div>
@@ -529,6 +532,8 @@ export function FtdpExplainer() {
             Automatically 💰
           </div>
         </section>
+
+        <FtdpZeroPiiBadge showRevocationStatus />
 
         {/* ============================================================
             VERBAL DEEP-DIVE — DIVISION OF RESPONSIBILITIES
@@ -683,12 +688,12 @@ export function FtdpExplainer() {
             {[
               {
                 title: "🔐 For Viewers & Communities",
-                body: "Your name, email, and IP never leave your encrypted FTDP vault. Turn any category ON to earn a 96.5% revenue share via private wallet claims that can't be traced back to your browsing — or flip it OFF anytime.",
+                body: "Your name, email, and IP never leave your encrypted FTDP vault. With Living History App (v3.3.0), control your consent switches or force-revoke directly on Solana L1 at any time — 100% of the 96.5% FTDP publisher pool funds verified B2B websites you support.",
                 accent: "#60a5fa",
               },
               {
                 title: "📰 For Publishers & Creators",
-                body: "Keep 96.5% of ad and data revenue (3.5% protocol fee) with zero third-party cookie bloat, custom ad sizes, and automatic instant Solana payouts across publisher groups, video remixers, and curators.",
+                body: "Keep 96.5% of ad and data revenue (3.5% Fair Trade Data Foundation fee on FTDP Data Unions) with zero third-party cookie bloat, custom ad sizes, and automatic instant Solana payouts across verified websites and publisher groups.",
                 accent: "#34d399",
               },
               {

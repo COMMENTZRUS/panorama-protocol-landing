@@ -34,6 +34,7 @@ import {
   useClipboardCopy,
 } from "@/lib/saasApi";
 import { sanitizeExternalUrl } from "@/lib/security";
+import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 
 export interface AuditReceiptItem {
   receiptId: string;
@@ -259,6 +260,8 @@ export function AuditReceiptsPanel({
           only you can download the private reveal JSON and verify your invoice independently with our open-source CLI.
         </p>
       </SaasCard>
+
+      <FtdpZeroPiiBadge apiUrl={apiUrl} showRevocationStatus />
 
       {!ctx.isAuthenticated ? (
         <div
