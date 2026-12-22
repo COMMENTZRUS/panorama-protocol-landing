@@ -135,6 +135,12 @@ export const roadmapLedger = [
       },
       {
         status: "Live Now",
+        deliverable: "Daily Campaign Audit Receipts (Arweave + Solana Memo + Offline CLI)",
+        detail:
+          "Verified impressions and clicks batch daily into zero-PII RFC-6962 SHA-256 Merkle roots with private salted spend by default, permanent Arweave Turbo DA, Solana SPL Memo v2 anchors, clickable links inside Advertiser & Publisher Studio, and the free scripts/verify-campaign.mjs offline verifier.",
+      },
+      {
+        status: "Live Now",
         deliverable: "Public live network health & Marketplace",
         detail:
           "Real-time verified activity counters on /marketplace/protocol-status plus live Click Bounties, FTDP Data Unions, and Deal Room boards on /marketplace.",
@@ -149,7 +155,7 @@ export const roadmapLedger = [
     rows: [
       {
         status: "Live Now",
-        deliverable: "Full-stack security audits remediated (206+ automated tests)",
+        deliverable: "Full-stack security audits remediated (270+ automated tests)",
         detail:
           "Hardened strict browser security headers, magic-byte upload checks, tamper-proof ad tickets, Privy ES256 JWKS auth, x402 payment binding, and encrypted BYO API key storage — all verified by automated regression tests.",
       },

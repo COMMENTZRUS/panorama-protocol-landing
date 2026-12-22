@@ -23,7 +23,7 @@ const CORE_VALUES = [
     icon: Eye,
     accent: "#34d399",
     title: "🛡️ Verify Before Payout",
-    body: "Advertisers shouldn't pay for hidden ads, fake instant-load clicks, or bot farms. Every ad view is checked on screen first and backed by a tamper-proof RISC Zero 3.1 receipt before money moves.",
+    body: "Advertisers shouldn't pay for hidden ads, fake instant-load clicks, or bot farms. Every ad view is checked on screen first with RISC Zero 3.1, then sealed daily into permanent Arweave & Solana audit receipts you can double-check yourself — with private spend totals by default.",
   },
   {
     icon: Lock,
@@ -65,6 +65,11 @@ const LIFECYCLE_STAGES = [
     step: "04",
     title: "💸 Instant Automatic Payouts",
     body: "Verified views unlock direct USDC or SOL payouts on Solana — routing 96.5% straight to publishers, creators, Click Bounty teams, and opted-in Data Unions.",
+  },
+  {
+    step: "05",
+    title: "🧾 Permanent Daily Audit Receipts",
+    body: "Every day's verified views are sealed into a permanent Arweave receipt and stamped on Solana — like a tamper-proof daily bank statement. Dollar amounts stay private by default, and brands or publishers can verify their own share offline anytime with our free open-source checker.",
   },
 ];
 

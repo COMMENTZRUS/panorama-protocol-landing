@@ -29,9 +29,9 @@ export default function ForAdvertisersPage() {
           "Replace hidden middleman fees with direct publisher slots, tamper-proof delivery receipts, and built-in creator sourcing.",
         features: [
           {
-            eyebrow: "🛡️ VERIFIED VIEWS",
-            title: "Tamper-Proof Delivery Receipts",
-            body: "Hidden ads and fake instant-load clicks are blocked automatically. Every billed view stays at least 45% on screen for 0.75 seconds (or hits video watch milestones) and carries a tamper-proof RISC Zero 3.1 receipt.",
+            eyebrow: "🛡️ VERIFIED VIEWS & DAILY AUDIT RECEIPTS",
+            title: "Tamper-Proof Delivery Receipts You Can Verify Yourself",
+            body: "Hidden ads and fake instant-load clicks are blocked automatically. Every billed view stays at least 45% on screen for 0.75 seconds (or hits video watch milestones) with a RISC Zero 3.1 receipt — then seals into permanent daily Arweave & Solana audit receipts with private spend by default so competitors never see your budgets.",
             accent: "#34d399",
           },
           {
@@ -72,8 +72,8 @@ export default function ForAdvertisersPage() {
           },
           {
             num: "04",
-            title: "Track Real Results & Pause Anytime",
-            desc: "Watch verified views, accurate click-through rates, proof status, and your live spend log update in real time.",
+            title: "Track Real Results & Verify Receipts Offline",
+            desc: "Watch verified views, accurate click-through rates, and live spend update in real time — then grab your private reveal file from the Audit Receipts tab to double-check any daily invoice independently without trusting our database.",
           },
         ],
         proofBanner: {

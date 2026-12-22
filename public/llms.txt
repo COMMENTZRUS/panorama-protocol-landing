@@ -63,3 +63,15 @@
 - Thompson Sampling Creative Self-Healing: `POST /v1/campaigns/:id/bandit/variants`, `/select`, `/self-heal`
 - Creator Agent Twins (RFV auto-pitch + storyboard): `POST /v1/creator/agent-twin/scan`, `GET /v1/creator/agent-twin/proposals`, `POST /v1/creator/agent-twin/proposals/:id/approve`
 - Agent-to-Agent (A2A) Deal Room: `GET/POST /v1/a2a/rfps`, `POST /v1/a2a/rfps/:id/quotes`, `POST /v1/a2a/rfps/:id/clear`
+
+## Daily Campaign Audit Receipts (Arweave + Solana SPL Memo v2 + Offline CLI)
+- Plain English: Every day's verified ad views and clicks bundle into one unforgeable fingerprint (like a sealed daily bank statement) pinned permanently on Arweave and stamped on Solana via SPL Memo v2 — with private spend totals by default so competitors never see budgets or earnings.
+- Spec: `panorama-campaign-receipt.v1` · `RFC-6962-SHA256` Merkle roots · 16-key zero-PII scan · default `spendPrivacyMode: "salted"` · optional ArDrive Turbo `< 100 KB` free tier pinning (`PANORAMA_ARWEAVE_SOLANA_KEYPAIR`) + Solana SPL Memo v2 anchor (`panorama-audit.v1`)
+- Endpoints:
+  - List sanitized receipts: `GET /v1/audit/receipts` (never exposes `spendSalt` or private payout breakdowns)
+  - Generate daily receipt: `POST /v1/audit/receipts/generate` (`{ campaignId, epochDate, spendPrivacyMode }`)
+  - Fetch public receipt + links: `GET /v1/audit/receipts/:receiptId`
+  - Owner-only reveal (full advertiser spend salt + breakdown OR single-publisher Merkle proof): `GET /v1/audit/receipts/:receiptId/reveal`
+  - Verified impression/click RFC-6962 leaf proof: `GET /v1/audit/receipts/:receiptId/leaf-proof/:eventId`
+  - Service/operator batch & anchor lifecycle: `POST /v1/audit/receipts/batch-daily`, `GET /v1/audit/receipts/pending-anchor`, `POST /v1/audit/receipts/:receiptId/mark-anchored`
+- Zero-dependency offline verifier CLI: `node scripts/verify-campaign.mjs --self-test` and `node scripts/verify-campaign.mjs --tx <SOLANA_MEMO_TX> --reveal panorama-reveal-<receiptId>.json`

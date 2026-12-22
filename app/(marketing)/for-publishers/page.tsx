@@ -72,8 +72,8 @@ export default function ForPublishersPage() {
           },
           {
             num: "04",
-            title: "Track Live Revenue & Withdraw",
-            desc: "Watch verified views, clicks, real earnings per 1,000 views, and instant USDC/SOL payouts update live in Publisher Studio.",
+            title: "Track Live Revenue, Verify Receipts & Withdraw",
+            desc: "Watch verified views, clicks, and instant USDC/SOL payouts update live in Publisher Studio — and independently verify your exact daily payout from the Audit Receipts tab against permanent Arweave & Solana anchors, without exposing any other site's revenue.",
           },
         ],
         proofBanner: {

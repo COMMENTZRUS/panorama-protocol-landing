@@ -61,6 +61,7 @@ const SIDEBAR_GROUPS = [
       { id: "ftdp-data-unions", label: "🔐 FTDP & 6 Data Unions" },
       { id: "siws-auth", label: "🔑 Auth (Privy / SIWS / Keys)" },
       { id: "poi-zkvm", label: "🛡️ Proof of Impression (zkVM)" },
+      { id: "audit-receipts", label: "🧾 Daily Audit Receipts" },
       { id: "splitter", label: "🔀 O(1) Revenue Splitter" },
       { id: "click-bounties", label: "🎯 Click Bounties" },
       { id: "creator-gen-ai", label: "🎬 Creator Gen-AI Studio" },
@@ -137,6 +138,12 @@ const PLAYGROUND_PRESETS = [
     label: "GET /v1/x402/data-unions",
     desc: "List all 6 live zero-PII FTDP Data Union feeds licensed per query via HTTP 402 (96.5% Contributors & Publishers / 3.5% Protocol).",
     path: "/v1/x402/data-unions",
+  },
+  {
+    id: "audit-receipts",
+    label: "GET /v1/audit/receipts",
+    desc: "List sanitized daily RFC-6962 campaign audit receipts (returns empty list when unauthenticated; never exposes spend salts).",
+    path: "/v1/audit/receipts",
   },
   {
     id: "mcp-discover",
@@ -267,7 +274,7 @@ const AUDIT_CHECKS = [
   { id: "SPL Balance Delta", scope: "panorama-splitter (Solana)", status: "Verified", detail: "create_merkle_epoch and SPL transfers verify post-transfer token balance deltas to defend against fee-on-transfer mints." },
   { id: "Finding #7 & #8", scope: "panorama-market (Solana)", status: "Verified", detail: "Explicit deployment owner with transfer_deployment_owner & set_deployment_active; grant renewals validate exact market & offer ownership." },
   { id: "Merkle & Claims", scope: "panorama-splitter (Solana)", status: "Verified", detail: "Domain-separated SHA-256 leaves (panorama-splitter-leaf-v1) & sorted internal nodes (panorama-splitter-node-v1), claimant signature required, and EpochClaimReceipt PDA discriminator/length anti-griefing checks." },
-  { id: "API & Embed", scope: "market-api, SDKs & Loader", status: "Verified", detail: "250+ automated API, SDK, MCP, Anchor/Rust contract & frontend security regression tests (zero innerHTML, pinned asset origins, Privy ES256 JWKS auth, single-use JTI tokens, magic-byte upload checks)." },
+  { id: "API & Embed", scope: "market-api, SDKs & Loader", status: "Verified", detail: "270+ automated API, SDK, MCP, Anchor/Rust contract, audit-receipt & frontend security regression tests (zero innerHTML, pinned asset origins, Privy ES256 JWKS auth, single-use JTI tokens, magic-byte upload checks)." },
 ];
 
 function CopyBtn({ text, label }: { text: string; label?: string }) {
@@ -993,6 +1000,87 @@ const res = await fetch("${API_URL}/v1/publishers/spaces", {
                 </p>
               </div>
             </div>
+          </section>
+
+          {/* DAILY AUDIT RECEIPTS */}
+          <section id="audit-receipts" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
+            <div className="v2-eyebrow" style={{ color: "#93c5fd" }}>Independent Auditability</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Daily Campaign Audit Receipts (Arweave + Solana)</h2>
+            <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+              In plain English: think of a Daily Audit Receipt like a{" "}
+              <strong style={{ color: "#ffffff" }}>sealed daily bank statement</strong> you can double-check yourself
+              without trusting Panorama&apos;s database — and without showing competitors what you spent or earned. You
+              can also generate receipts, open permanent links, and download Reveal JSON files directly inside{" "}
+              <Link href="/saas/advertiser?tab=audit" style={{ color: "#93c5fd" }}>Advertiser Studio</Link> and{" "}
+              <Link href="/saas/publisher?tab=audit" style={{ color: "#6ee7b7" }}>Publisher Studio</Link>.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+              <div className="v2-card" style={{ padding: 18 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: "#6ee7b7" }}>1. Daily Fingerprint (RFC-6962 SHA-256)</div>
+                <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
+                  Batches every verified impression and click for a UTC day into one tamper-evident Merkle root with
+                  strictly zero PII (rejects 16 forbidden PII keys; never stores IPs, cookies, or fraud heuristics).
+                </p>
+              </div>
+              <div className="v2-card" style={{ padding: 18 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: "#93c5fd" }}>2. Permanent Public Anchor</div>
+                <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
+                  Pinned permanently to Arweave via ArDrive Turbo (Solana Ed25519 ANS-104, <code>&lt; 100 KB</code> free
+                  tier) and stamped on Solana with SPL Memo v2 (<code>panorama-audit.v1</code>).
+                </p>
+              </div>
+              <div className="v2-card" style={{ padding: 18 }}>
+                <div style={{ fontSize: 13.5, fontWeight: 700, color: "#c4b5fd" }}>3. Private Spend by Default (salted)</div>
+                <p style={{ margin: "6px 0 0", fontSize: 13, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
+                  Exact dollar totals stay hidden behind a secret 32-byte salt (<code>spendCommitment</code>).
+                  Advertisers download the full Reveal JSON; publishers receive only their own row plus a Merkle proof
+                  against <code>publisherPayoutMerkleRoot</code>.
+                </p>
+              </div>
+            </div>
+            <CodeTabs
+              tabs={[
+                {
+                  id: "gen-receipt",
+                  label: "Generate Receipt",
+                  filename: "generate-receipt.sh",
+                  code: `# Generate a daily zero-PII receipt (salted private spend by default)
+curl -X POST "${API_URL}/v1/audit/receipts/generate" \\
+  -H "Authorization: Bearer <PRIVY_OR_SIWS_JWT>" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "campaignId": "camp_demo_01",
+    "epochDate": "2026-12-21",
+    "spendPrivacyMode": "salted"
+  }'`,
+                },
+                {
+                  id: "reveal-leaf",
+                  label: "Reveal & Leaf Proof",
+                  filename: "reveal-and-leaf.sh",
+                  code: `# 1. Download owner-only reveal JSON (advertiser: full salt+breakdown; publisher: own Merkle proof only)
+curl -H "Authorization: Bearer <PRIVY_OR_SIWS_JWT>" \\
+  "${API_URL}/v1/audit/receipts/<receiptId>/reveal" \\
+  -o panorama-reveal-<receiptId>.json
+
+# 2. Prove a single verified impression or click is included in the daily RFC-6962 Merkle root
+curl -H "Authorization: Bearer <PRIVY_OR_SIWS_JWT>" \\
+  "${API_URL}/v1/audit/receipts/<receiptId>/leaf-proof/<eventId>"`,
+                },
+                {
+                  id: "verify-cli",
+                  label: "Offline Verifier CLI",
+                  filename: "verify-offline.sh",
+                  code: `# Run the built-in zero-dependency cryptographic self-test (15 checks)
+node scripts/verify-campaign.mjs --self-test
+
+# Independently verify from a Solana SPL Memo v2 TX -> Arweave receipt -> Reveal JSON
+node scripts/verify-campaign.mjs \\
+  --tx <SOLANA_MEMO_TX> \\
+  --reveal panorama-reveal-<receiptId>.json`,
+                },
+              ]}
+            />
           </section>
 
           {/* O(1) SPLITTER */}
