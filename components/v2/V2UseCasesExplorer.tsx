@@ -156,14 +156,14 @@ const USE_CASES: UseCaseItem[] = [
     anchor: "ai-data",
     category: "data-ai",
     badge: "FTDP Data Unions & Privacy",
-    title: "6 Live Privacy-Safe Data Unions Paying 96.5% to Contributors",
-    tagline: "Websites & FTDP Browser Extension users earn $0.01–$0.05/query with zero personal data shared.",
+    title: "6 Live Privacy-Safe Data Unions Paying 96.5% to Participating Websites",
+    tagline: "Verified B2B websites & Living History App (v3.3.0) users power $0.01–$0.05/query zero-PII feeds.",
     icon: Database,
     accent: "#34d399",
     problem:
       "Web2 data brokers harvest and resell browsing histories secretly, while putting user profiles on public blockchains destroys privacy.",
     solution:
-      "Panorama integrates directly with Fair Trade Data Protocol (FTDP) across 6 live Data Unions — including du_ai_training_verified ($0.05/query via the FTDP Browser Extension & consented websites) and ftdp-panorama-behavioral-ad-union ($0.02/query). Backed by FTDP_CONSENT_V1 receipts, anti-bot caps, and penny-exact private payouts.",
+      "Panorama integrates directly with Fair Trade Data Protocol (FTDP) across 6 live Data Unions — including du_ai_training_verified ($0.05/query via Living History App v3.3.0 & verified B2B websites) and ftdp-panorama-behavioral-ad-union ($0.02/query). Backed by ZK-Validium zero-PII proofs (Solana + Arweave), Solana L1 force-revoke, and 96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation split.",
     flow: [
       "Opt-in consent (FTDP)",
       "Anonymous trend signals",

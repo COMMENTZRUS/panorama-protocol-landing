@@ -27,6 +27,7 @@ import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/Workspac
 import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
 import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
 import { AuditReceiptsPanel } from "@/components/saas/AuditReceiptsPanel";
+import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 import {
   AdDimensionBlueprint,
   AreaTrendChart,
@@ -1398,6 +1399,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     Close
                   </SaasButton>
                 </div>
+
+                <FtdpZeroPiiBadge apiUrl={apiUrl} compact />
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 10 }}>
                   <label style={SAAS_LABEL_STYLE}>

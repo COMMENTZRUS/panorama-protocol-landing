@@ -27,12 +27,13 @@ export default function DataUnionsPage() {
         <p>
           <strong>Fair Trade Data Protocol (FTDP) × Panorama Data Unions</strong> turn that upside down. Instead of
           selling individual user profiles, <strong>6 live FTDP Data Unions</strong> pool opt-in anonymous trends from
-          websites (built right into Panorama&apos;s single ad embed — zero second script) and{" "}
-          <strong>FTDP Browser Extension</strong> users — including{" "}
+          websites (built right into Panorama&apos;s single ad embed or the standalone <code>ftdp-snippet.js</code>{" "}
+          v1.4.0) and <strong>Living History App (v3.3.0)</strong> users — including{" "}
           <strong>du_ai_training_verified ($0.05/query)</strong> and{" "}
           <strong>ftdp-panorama-behavioral-ad-union ($0.02/query)</strong>. AI apps and brands pay{" "}
-          <strong>$0.01–$0.05 USDC per query</strong> backed by <strong>FTDP_CONSENT_V1</strong> receipts, and{" "}
-          <strong>96.5% goes straight to contributors</strong> (flat 3.5% protocol fee).
+          <strong>$0.01–$0.05 USDC per query</strong> backed by ZK-Validium zero-PII proofs (Solana + Arweave) and
+          permissionless Solana L1 consent revocation — sending <strong>96.5% to participating websites &amp; publishers</strong>{" "}
+          and <strong>3.5% to the Fair Trade Data Foundation</strong>.
         </p>
         <p>
           New to FTDP? Read our interactive 4-step walkthrough on{" "}

@@ -22,6 +22,7 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { buildOwnerBody, buildOwnerQuery, getErrorMessage, saasFetchJson } from "@/lib/saasApi";
+import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 
 interface A2aQuote {
   id: string;
@@ -569,7 +570,9 @@ export function AgenticCommerceHubPanel({
       ) : null}
 
       {tab === "data_unions" ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+        <div style={{ display: "grid", gap: 12 }}>
+          <FtdpZeroPiiBadge apiUrl={apiUrl} compact showRevocationStatus />
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
           {unions.map((u) => (
             <div key={u.id} style={{ ...SAAS_SUBCARD_STYLE, display: "grid", gap: 6 }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
@@ -578,13 +581,14 @@ export function AgenticCommerceHubPanel({
               </div>
               <p style={{ margin: 0, fontSize: 12.2, color: "#cfc3ec", lineHeight: 1.45 }}>{u.description}</p>
               <div style={{ fontSize: 11.2, color: "#a594d4", fontFamily: "monospace" }}>
-                GET /v1/x402/data-unions/{u.id}/query · 96.5% Publishers / 3.5% Protocol
+                GET /v1/x402/data-unions/{u.id}/query · 96.5% Participating Websites &amp; Publishers / 3.5% Fair Trade Data Foundation
               </div>
               <div style={{ fontSize: 11.8, color: "#6ee7b7" }}>
                 Queries: {u.stats.queriesCount} · Earned: ${u.stats.publisherShareUsdc.toFixed(4)} USDC
               </div>
             </div>
           ))}
+          </div>
         </div>
       ) : null}
 
