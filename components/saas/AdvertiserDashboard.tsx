@@ -441,7 +441,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setBidError("Ad headline must be at least 2 characters.");
       return;
     }
-    if (!trimmedUrl.startsWith("https://")) {
+    const safeClickUrl = sanitizeExternalUrl(trimmedUrl);
+    if (!safeClickUrl) {
       setBidError("Destination link must be a valid https:// URL.");
       return;
     }
@@ -465,7 +466,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         body: {
           ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
           title: trimmedHeadline,
-          clickUrl: trimmedUrl,
+          clickUrl: safeClickUrl,
           bid: parsedBid,
           budget: parsedBudget,
           width: safeW,
@@ -603,6 +604,12 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setRfvError("Creative brief must be at least 10 characters.");
       return;
     }
+    const rawRefUrl = rfvRefUrl.trim();
+    const safeRefUrl = rawRefUrl ? sanitizeExternalUrl(rawRefUrl) : undefined;
+    if (rawRefUrl && !safeRefUrl) {
+      setRfvError("Product or brief link must be a valid https:// URL.");
+      return;
+    }
 
     setPostingRfv(true);
     setRfvError(null);
@@ -620,7 +627,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           revShareBps: Math.round(Number(rfvRevShare || 0) * 100),
           brief: trimmedBrief,
           deliverables: rfvDeliverables,
-          referenceUrl: rfvRefUrl.trim() || undefined,
+          referenceUrl: safeRefUrl || undefined,
         },
         fallbackError: "Failed to publish RFV",
       });

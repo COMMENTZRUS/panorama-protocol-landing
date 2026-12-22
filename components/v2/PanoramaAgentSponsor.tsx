@@ -49,9 +49,17 @@ export function parseAgentSponsorDecision(json: unknown): SponsorAdDecision {
 interface CitationProofReceipt {
   id: string;
   guestTag: string;
-  journalDigest: string;
+  journalDigest?: string | null;
   status: string;
   piiFields: number;
+}
+
+function randomHexNonce(byteLength = 8): string {
+  const bytes = new Uint8Array(byteLength);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
 }
 
 async function sha256BrowserHex(input: string): Promise<string> {
@@ -97,7 +105,7 @@ export function PanoramaAgentSponsor({
         setAd(picked);
 
         // Zero-PII browser-side SHA-256 commitment (never sends user prompt)
-        const sessionNonce = `${Date.now().toString(16)}_${Math.random().toString(16).slice(2, 10)}`;
+        const sessionNonce = `${Date.now().toString(16)}_${randomHexNonce(8)}`;
         const creativeId = String(picked.creativeId || picked.adId || "pan_demo_agent_slot");
         const campaignId = picked.campaignId ? String(picked.campaignId) : undefined;
         const decisionId = picked.decisionId ? String(picked.decisionId) : undefined;
@@ -175,6 +183,11 @@ export function PanoramaAgentSponsor({
   const isExternal = /^https?:\/\//i.test(safeHref);
   const title = ad?.headline || ad?.title || "Panorama Verified Sponsor";
   const bodyCopy = ad?.description || ad?.summary || "";
+  const isProofVerified = receipt?.status === "verified";
+  const digestPrefix =
+    typeof receipt?.journalDigest === "string" && receipt.journalDigest.trim()
+      ? receipt.journalDigest.trim()
+      : null;
 
   if (variant === "inline") {
     return (
@@ -205,8 +218,15 @@ export function PanoramaAgentSponsor({
           {title}
         </a>
         {receipt ? (
-          <span style={{ fontSize: 11, color: "#6ee7b7", fontFamily: "monospace" }}>
-            ✓ {receipt.guestTag} · {receipt.journalDigest.slice(0, 10)}…
+          <span
+            style={{
+              fontSize: 11,
+              color: isProofVerified ? "#6ee7b7" : "#d8ccec",
+              fontFamily: "monospace",
+            }}
+          >
+            {isProofVerified ? "✓" : "·"} {receipt.guestTag}
+            {digestPrefix ? ` · ${digestPrefix.slice(0, 10)}…` : ""}
           </span>
         ) : null}
       </div>
@@ -248,13 +268,17 @@ export function PanoramaAgentSponsor({
             fontWeight: 700,
             padding: "3px 9px",
             borderRadius: 999,
-            background: receipt ? "rgba(16, 185, 129, 0.16)" : "rgba(139, 114, 214, 0.16)",
-            color: receipt ? "#6ee7b7" : "#d8ccec",
-            border: receipt ? "1px solid rgba(52, 211, 153, 0.4)" : "1px solid rgba(139, 114, 214, 0.3)",
+            background: isProofVerified ? "rgba(16, 185, 129, 0.16)" : "rgba(139, 114, 214, 0.16)",
+            color: isProofVerified ? "#6ee7b7" : "#d8ccec",
+            border: isProofVerified ? "1px solid rgba(52, 211, 153, 0.4)" : "1px solid rgba(139, 114, 214, 0.3)",
           }}
         >
-          {receipt ? <CheckCircle2 className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3" />}
-          {loading ? "Proving citation..." : receipt ? `${receipt.guestTag} · VERIFIED` : "Zero-Cookie Slot"}
+          {isProofVerified ? <CheckCircle2 className="w-3 h-3" /> : <ShieldCheck className="w-3 h-3" />}
+          {loading
+            ? "Proving citation..."
+            : receipt
+              ? `${receipt.guestTag} · ${isProofVerified ? "VERIFIED" : String(receipt.status || "PENDING").toUpperCase()}`
+              : "Zero-Cookie Slot"}
         </span>
       </div>
 
@@ -300,8 +324,9 @@ export function PanoramaAgentSponsor({
           PII: 0 fields · Prompt shared: NO · Surface: {surface}
         </span>
         {receipt ? (
-          <span style={{ color: "#6ee7b7" }}>
-            Receipt: {receipt.id} ({receipt.journalDigest.slice(0, 12)}…)
+          <span style={{ color: isProofVerified ? "#6ee7b7" : "#d8ccec" }}>
+            Receipt: {receipt.id}
+            {digestPrefix ? ` (${digestPrefix.slice(0, 12)}…)` : ""}
           </span>
         ) : null}
       </div>

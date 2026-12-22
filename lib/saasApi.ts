@@ -209,9 +209,14 @@ export interface SaasFetchOptions extends Omit<RequestInit, "body"> {
 export type SaasAuthTokenProvider = () => Promise<string | null | undefined> | string | null | undefined;
 
 let saasAuthTokenProvider: SaasAuthTokenProvider | null = null;
+let saasIdentityTokenProvider: SaasAuthTokenProvider | null = null;
 
 export function setSaasAuthTokenProvider(provider: SaasAuthTokenProvider | null): void {
   saasAuthTokenProvider = provider;
+}
+
+export function setSaasIdentityTokenProvider(provider: SaasAuthTokenProvider | null): void {
+  saasIdentityTokenProvider = provider;
 }
 
 export async function getSaasAuthToken(): Promise<string | null> {
@@ -224,9 +229,19 @@ export async function getSaasAuthToken(): Promise<string | null> {
   }
 }
 
+export async function getSaasIdentityToken(): Promise<string | null> {
+  if (!saasIdentityTokenProvider) return null;
+  try {
+    const token = await saasIdentityTokenProvider();
+    return typeof token === "string" && token.trim() ? token.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Shared JSON fetch wrapper for SaaS endpoints with consistent no-store caching,
- * automatic Privy Bearer JWT forwarding when authenticated, and error extraction.
+ * automatic Privy Bearer JWT + identity token forwarding when authenticated, and error extraction.
  */
 export async function saasFetchJson<T = unknown>(url: string, options: SaasFetchOptions = {}): Promise<T> {
   const { body, fallbackError, headers, cache = "no-store", ...rest } = options;
@@ -239,6 +254,14 @@ export async function saasFetchJson<T = unknown>(url: string, options: SaasFetch
     const authToken = await getSaasAuthToken();
     if (authToken) {
       resolvedHeaders.set("Authorization", `Bearer ${authToken}`);
+    }
+  }
+  const currentAuth = (resolvedHeaders.get("Authorization") || "").trim();
+  const isAgentKeyAuth = /^Bearer\s+pan_agt_/i.test(currentAuth);
+  if (!resolvedHeaders.has("x-privy-id-token") && !isAgentKeyAuth) {
+    const identityToken = await getSaasIdentityToken();
+    if (identityToken) {
+      resolvedHeaders.set("x-privy-id-token", identityToken);
     }
   }
 
@@ -256,10 +279,13 @@ export async function saasFetchJson<T = unknown>(url: string, options: SaasFetch
   return json as T;
 }
 
-export function buildOwnerQuery(ownerKey: string, solanaWallet?: string, email?: string): string {
+/**
+ * Build owner query string without placing email addresses in URL query params (M20).
+ */
+export function buildOwnerQuery(ownerKey: string, solanaWallet?: string, _email?: string): string {
+  void _email;
   const params = new URLSearchParams({ ownerKey });
   if (solanaWallet) params.set("wallet", solanaWallet);
-  if (email && email.trim()) params.set("email", email.trim().toLowerCase());
   return `?${params.toString()}`;
 }
 

@@ -9,6 +9,12 @@ export const SOLANA_SYSTEM_PROGRAM_ID = "11111111111111111111111111111111";
 export const LAMPORTS_PER_SOL_BIGINT = BigInt(1_000_000_000);
 export const U64_MAX = BigInt("18446744073709551615");
 const RELATIVE_HREF_FORBIDDEN_RE = /[\u0000-\u001f\u007f\\]/;
+const ARWEAVE_URL_RE = /^https:\/\/arweave\.net\/([A-Za-z0-9_-]{32,64})(\/[A-Za-z0-9._-]+)*$/;
+const SOLSCAN_TX_URL_RE =
+  /^https:\/\/solscan\.io\/tx\/([1-9A-HJ-NP-Za-km-z]{64,90})(?:\?cluster=(devnet|testnet|mainnet-beta))?$/;
+const SAFE_RECEIPT_ID_RE = /^[A-Za-z0-9_-]{1,96}$/;
+const ALLOWED_SOLANA_CLUSTERS = new Set(["devnet", "testnet", "mainnet-beta"] as const);
+export type AllowedSolanaCluster = "devnet" | "testnet" | "mainnet-beta";
 
 export function isDevelopmentRuntime(): boolean {
   return process.env.NODE_ENV === "development";
@@ -254,4 +260,66 @@ export function isValidOfferIdPathSegment(id: string | null | undefined): boolea
     return false;
   }
   return /^[a-zA-Z0-9._:-]+$/.test(trimmed);
+}
+
+/**
+ * Strict sanitizer for Arweave gateway receipt URLs (https://arweave.net/<txId>[/<safe-segment>]*).
+ * Blocks arbitrary hosts, query/fragment injection, backslashes, control chars, and dot-dot traversal.
+ */
+export function sanitizeArweaveUrl(raw: string | null | undefined): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || RELATIVE_HREF_FORBIDDEN_RE.test(trimmed)) return null;
+  if (!ARWEAVE_URL_RE.test(trimmed)) return null;
+  const rawPath = trimmed.slice("https://arweave.net/".length);
+  if (rawPath.split("/").some((seg) => seg === "." || seg === "..")) {
+    return null;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.origin !== "https://arweave.net" || parsed.search || parsed.hash) {
+      return null;
+    }
+    const normalized = parsed.toString();
+    return ARWEAVE_URL_RE.test(normalized) ? normalized : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Strict allowlist validator for Solana cluster names.
+ */
+export function sanitizeSolanaCluster(raw: string | null | undefined): AllowedSolanaCluster | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim().toLowerCase();
+  return ALLOWED_SOLANA_CLUSTERS.has(trimmed as AllowedSolanaCluster)
+    ? (trimmed as AllowedSolanaCluster)
+    : null;
+}
+
+/**
+ * Strict sanitizer for Solscan transaction URLs with exact 64-byte Base58 signature
+ * validation and allowlisted optional cluster query param (devnet | testnet | mainnet-beta).
+ */
+export function sanitizeSolscanTxUrl(raw: string | null | undefined): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed || RELATIVE_HREF_FORBIDDEN_RE.test(trimmed)) return null;
+  const match = SOLSCAN_TX_URL_RE.exec(trimmed);
+  if (!match) return null;
+  const signature = match[1];
+  if (!isValidSolanaSignature(signature)) return null;
+  const cluster = match[2];
+  return cluster
+    ? `https://solscan.io/tx/${signature}?cluster=${cluster}`
+    : `https://solscan.io/tx/${signature}`;
+}
+
+/**
+ * Strict receipt identifier check safe for CLI interpolation, filenames, and URL path segments.
+ */
+export function isSafeReceiptId(val: string | null | undefined): boolean {
+  if (typeof val !== "string") return false;
+  return SAFE_RECEIPT_ID_RE.test(val);
 }

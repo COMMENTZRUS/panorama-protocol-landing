@@ -6,7 +6,8 @@ const baseCspDirectives = [
   "img-src 'self' data: blob: https:",
   "font-src 'self' data: https://fonts.gstatic.com",
   "media-src 'self' blob: https:",
-  "connect-src 'self' https://api.devnet.solana.com wss://api.devnet.solana.com https://api.mainnet-beta.solana.com wss://api.mainnet-beta.solana.com https://api.testnet.solana.com https://panorama-market-api-production.up.railway.app https://ftdp-node-production.up.railway.app https://auth.privy.io https://*.privy.io https://*.rpc.privy.systems https://challenges.cloudflare.com https://*.helius-rpc.com wss://*.helius-rpc.com",
+  "connect-src 'self' https://api.devnet.solana.com wss://api.devnet.solana.com https://api.mainnet-beta.solana.com wss://api.mainnet-beta.solana.com https://api.testnet.solana.com wss://api.testnet.solana.com https://panorama-market-api-production.up.railway.app https://ftdp-node-production.up.railway.app https://auth.privy.io https://*.privy.io https://*.rpc.privy.systems https://challenges.cloudflare.com https://*.helius-rpc.com wss://*.helius-rpc.com",
+  "worker-src 'self' blob:",
   "frame-src 'self' https://auth.privy.io https://*.privy.io https://challenges.cloudflare.com",
   "object-src 'none'",
   "base-uri 'self'",
@@ -35,6 +36,10 @@ const commonSecurityHeaders = [
 
 const appHeaders = [
   ...commonSecurityHeaders,
+  {
+    key: "Cross-Origin-Opener-Policy",
+    value: "same-origin-allow-popups",
+  },
   {
     key: "X-Frame-Options",
     value: "DENY",

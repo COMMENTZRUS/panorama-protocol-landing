@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Data Unions (FTDP × Panorama) — Panorama Protocol",
   description:
-    "Pool anonymous, opt-in trends across 6 live FTDP Data Unions ($0.01–$0.05 USDC/query), backed by FTDP_CONSENT_V1 receipts and 96.5% direct payouts on Solana.",
+    "Pool anonymous, opt-in trends across 6 live FTDP Data Unions ($0.01–$0.05 USDC/query) with ZK-Validium zero-PII proofs, 96.5% B2B website/publisher payouts, and optional community pools via panorama-splitter.",
 };
 
 export default function DataUnionsPage() {
@@ -13,27 +13,28 @@ export default function DataUnionsPage() {
         <p className="eyebrow">🔐 Collective Data Ownership</p>
         <h1>Data Unions on Panorama 🤝</h1>
         <h2>
-          Think of a Data Union like a co-op for attention: people opt in together, stay anonymous individually, and
-          share the ad revenue they help generate.
+          Two clear payout tracks: B2B FTDP Data Unions pay verified websites &amp; publishers directly, while custom
+          community pools use <code>panorama-splitter</code> for organizer-configured contributor splits.
         </h2>
       </section>
 
       <section className="copy">
         <p>
           On today&apos;s web, platforms quietly collect everyone&apos;s browsing history, package it into targeting
-          segments, and keep 100% of the ad check. Viewers get tracked across the internet and receive nothing in return,
-          while small publishers struggle to prove the quality of their audience.
+          segments, and keep 100% of the ad check. Viewers get tracked across the internet with no visibility or consent
+          controls, while small publishers struggle to prove the quality of their audience.
         </p>
         <p>
-          <strong>Fair Trade Data Protocol (FTDP) × Panorama Data Unions</strong> turn that upside down. Instead of
-          selling individual user profiles, <strong>6 live FTDP Data Unions</strong> pool opt-in anonymous trends from
-          websites (built right into Panorama&apos;s single ad embed or the standalone <code>ftdp-snippet.js</code>{" "}
-          v1.4.0) and <strong>Living History App (v3.3.0)</strong> users — including{" "}
-          <strong>du_ai_training_verified ($0.05/query)</strong> and{" "}
+          <strong>Fair Trade Data Protocol (FTDP) × Panorama Data Unions</strong> run a strictly zero-PII B2B model:
+          instead of selling individual user profiles, <strong>6 live FTDP Data Unions</strong> pool opt-in anonymous
+          trends from websites (built into Panorama&apos;s single ad embed or the standalone{" "}
+          <code>ftdp-snippet.js</code> v1.4.0) and <strong>Living History App (v3.3.0)</strong> integrations —
+          including <strong>du_ai_training_verified ($0.05/query)</strong> and{" "}
           <strong>ftdp-panorama-behavioral-ad-union ($0.02/query)</strong>. AI apps and brands pay{" "}
           <strong>$0.01–$0.05 USDC per query</strong> backed by ZK-Validium zero-PII proofs (Solana + Arweave) and
-          permissionless Solana L1 consent revocation — sending <strong>96.5% to participating websites &amp; publishers</strong>{" "}
-          and <strong>3.5% to the Fair Trade Data Foundation</strong>.
+          permissionless Solana L1 consent revocation — sending{" "}
+          <strong>96.5% exclusively to participating verified websites &amp; publishers</strong> and{" "}
+          <strong>3.5% to the Fair Trade Data Foundation</strong> (zero direct consumer USDC payout under FTDP).
         </p>
         <p>
           New to FTDP? Read our interactive 4-step walkthrough on{" "}
@@ -115,8 +116,9 @@ export default function DataUnionsPage() {
               checks before qualifying for payout.
             </li>
             <li>
-              <strong>5) Proceeds split automatically:</strong> Verified campaign earnings distribute to the publisher,
-              creator, and union pool according to preset rules.
+              <strong>5) Proceeds split by track:</strong> FTDP B2B query fees pay 96.5% to participating verified
+              websites &amp; publishers (3.5% Fair Trade Data Foundation; zero consumer direct USDC payout). Separately,
+              custom community pools launched via <code>panorama-splitter</code> follow organizer-configured rules.
             </li>
           </ul>
         </div>
@@ -132,8 +134,8 @@ export default function DataUnionsPage() {
               walled gardens.
             </li>
             <li>
-              <strong>Fair share for users:</strong> The people supplying the attention and signal finally share in the
-              revenue it creates.
+              <strong>Real consent control for users:</strong> FTDP gives individuals transparent consent switches and
+              permissionless Solana L1 revocation — while zero personal data is ever shared or sold.
             </li>
             <li>
               <strong>Inspectable accounting:</strong> Contributions, verification status, and payout splits tie back to
@@ -144,24 +146,27 @@ export default function DataUnionsPage() {
       </section>
 
       <section className="copy">
-        <h3>Instant, private payouts for thousands of contributors</h3>
+        <h3>Optional community pools via <code>panorama-splitter</code> (separate from B2B FTDP)</h3>
         <p>
-          Paying thousands of people from one campaign usually costs too much in fees and exposes user wallets. On
-          Panorama, earnings pool into one Solana vault and publish a privacy-safe claim list at the end of each cycle —
-          sending <strong>96.5% direct</strong> to contributors (3.5% flat protocol fee).
+          FTDP Data Union query payouts are strictly <strong>B2B to verified websites &amp; publishers</strong> (96.5%
+          websites/publishers · 3.5% Fair Trade Data Foundation · zero direct consumer USDC payout). Separately,
+          communities, creators, or DAOs can deploy their own <code>panorama-splitter</code> Solana vault with custom
+          on-chain claim lists for their members — keeping 96.5% after the flat 3.5% protocol fee.
         </p>
         <ul>
           <li>
-            <strong>Private, Untraceable Claims:</strong> Each contributor claims their exact USDC or SOL share once to
-            any fresh wallet address — keeping identity and payouts completely separate.
+            <strong>Private, Untraceable Community Claims:</strong> For custom <code>panorama-splitter</code> pools,
+            eligible recipients claim their exact USDC or SOL share once to any fresh wallet address — keeping identity
+            and payouts separate.
           </li>
           <li>
-            <strong>Anti-Bot Limits &amp; Duplicate Protection:</strong> Per-person limits block fake bot accounts from
-            draining pools, and tamper-proof receipts stop anyone from claiming twice.
+            <strong>Anti-Bot Limits &amp; Duplicate Protection:</strong> Per-recipient caps and on-chain claim receipts
+            stop duplicate claims from draining a pool.
           </li>
           <li>
-            <strong>Built Into Your Single Ad Embed:</strong> Publishers enable FTDP Data Union opt-in right inside
-            Publisher Studio — zero second script needed — and AI apps pay $0.01–$0.05 USDC per query automatically.
+            <strong>Opt-In Inside Your Single Ad Embed:</strong> Publishers can explicitly opt in to B2B FTDP Data
+            Unions inside Publisher Studio — zero second script needed — and AI apps pay $0.01–$0.05 USDC per query
+            automatically.
           </li>
         </ul>
       </section>

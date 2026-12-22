@@ -3,10 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
+import { sanitizeArweaveUrl, sanitizeSolscanTxUrl } from "@/lib/security";
 
-const ARWEAVE_URL_RE = /^https:\/\/arweave\.net\/[A-Za-z0-9_-]{32,64}(\/.*)?$/;
-const SOLSCAN_URL_RE = /^https:\/\/solscan\.io\/tx\/[1-9A-HJ-NP-Za-km-z]{64,96}(\?.*)?$/;
 const DEFAULT_UNION_ID = "ftdp-panorama-behavioral-ad-union";
+const FTDP_NODE_URL = "https://ftdp-node-production.up.railway.app";
 
 interface FtdpZkReceipt {
   ok: boolean;
@@ -45,24 +45,14 @@ export interface FtdpZeroPiiBadgeProps {
   showRevocationStatus?: boolean;
 }
 
-function validateArweaveUrl(raw: string | null | undefined): string | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  return ARWEAVE_URL_RE.test(trimmed) ? trimmed : null;
-}
-
-function validateSolscanUrl(raw: string | null | undefined): string | null {
-  if (typeof raw !== "string") return null;
-  const trimmed = raw.trim();
-  return SOLSCAN_URL_RE.test(trimmed) ? trimmed : null;
-}
-
 function shortenRoot(raw: string | null | undefined): string {
   const s = String(raw || "").trim();
   if (!s) return "pending";
   if (s.length <= 18) return s;
   return `${s.slice(0, 10)}…${s.slice(-6)}`;
 }
+
+type BadgeStatus = "loading" | "verified" | "verification_failed" | "offline";
 
 export function FtdpZeroPiiBadge({
   apiUrl,
@@ -72,11 +62,14 @@ export function FtdpZeroPiiBadge({
 }: FtdpZeroPiiBadgeProps) {
   const resolvedApi = useMemo(() => (apiUrl || resolveSaasApiUrl() || "").replace(/\/+$/, ""), [apiUrl]);
   const [data, setData] = useState<FtdpCompliancePayload | null>(null);
+  const [fetchError, setFetchError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
     if (!resolvedApi) {
+      setData(null);
+      setFetchError(true);
       setLoading(false);
       return;
     }
@@ -84,19 +77,28 @@ export function FtdpZeroPiiBadge({
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     setLoading(true);
+    setFetchError(false);
     fetch(`${resolvedApi}/v1/x402/ftdp/compliance?unionId=${encodeURIComponent(unionId)}`, {
       method: "GET",
       signal: controller.signal,
       headers: { Accept: "application/json" },
     })
-      .then((res) => (res.ok ? res.json() : null))
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
       .then((json) => {
-        if (!cancelled && json?.data) {
-          setData(json.data as FtdpCompliancePayload);
+        if (!cancelled) {
+          if (json?.data) {
+            setData(json.data as FtdpCompliancePayload);
+          } else {
+            setData(null);
+            setFetchError(true);
+          }
         }
       })
       .catch(() => {
-        // Graceful offline fallback — badge keeps rendering safely without throwing
+        if (!cancelled) {
+          setData(null);
+          setFetchError(true);
+        }
       })
       .finally(() => {
         clearTimeout(timer);
@@ -112,9 +114,18 @@ export function FtdpZeroPiiBadge({
   const receipt = data?.receipt;
   const revocations = data?.revocations;
   const isVerified = Boolean(receipt?.ok && receipt.piiFields === 0 && receipt.zkClaim?.groth16Verified);
-  const arweaveHref = validateArweaveUrl(receipt?.arweaveUrl);
-  const solscanHref = validateSolscanUrl(receipt?.solanaExplorerUrl);
-  const revocationArweaveHref = validateArweaveUrl(revocations?.arweaveUrl);
+  const isOffline = fetchError || !receipt || receipt.offline === true;
+  const status: BadgeStatus = loading
+    ? "loading"
+    : isOffline
+      ? "offline"
+      : isVerified
+        ? "verified"
+        : "verification_failed";
+  const isFailed = status === "verification_failed";
+  const arweaveHref = sanitizeArweaveUrl(receipt?.arweaveUrl);
+  const solscanHref = sanitizeSolscanTxUrl(receipt?.solanaExplorerUrl);
+  const revocationArweaveHref = sanitizeArweaveUrl(revocations?.arweaveUrl);
   const revocationRoot = revocations?.consentRevocationRoot || receipt?.consentRevocationRoot || null;
   const revokedCount =
     typeof revocations?.revokedCount === "number"
@@ -123,27 +134,44 @@ export function FtdpZeroPiiBadge({
         ? receipt.revokedCount
         : null;
 
+  const badgeLabel =
+    status === "loading"
+      ? "Checking proof…"
+      : status === "verified"
+        ? "0 PII · Groth16 Verified"
+        : status === "verification_failed"
+          ? "Verification failed"
+          : "ZK-Validium · Offline";
+
   return (
     <div
       style={{
         borderRadius: compact ? 12 : 16,
-        border: isVerified
+        border: isVerified && status === "verified"
           ? "1px solid rgba(52, 211, 153, 0.42)"
-          : "1px solid rgba(167, 139, 250, 0.28)",
-        background: isVerified
+          : isFailed
+            ? "1px solid rgba(248, 113, 113, 0.48)"
+            : "1px solid rgba(167, 139, 250, 0.28)",
+        background: isVerified && status === "verified"
           ? "linear-gradient(135deg, rgba(16, 185, 129, 0.11), rgba(16, 9, 44, 0.88))"
-          : "rgba(16, 9, 44, 0.78)",
+          : isFailed
+            ? "linear-gradient(135deg, rgba(239, 68, 68, 0.12), rgba(16, 9, 44, 0.88))"
+            : "rgba(16, 9, 44, 0.78)",
         padding: compact ? "12px 14px" : "18px 20px",
         display: "grid",
         gap: compact ? 8 : 11,
       }}
       data-testid="ftdp-zero-pii-badge"
+      data-status={status}
     >
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <ShieldCheck
             className={compact ? "w-4 h-4" : "w-5 h-5"}
-            style={{ color: isVerified ? "#34d399" : "#a78bfa", flexShrink: 0 }}
+            style={{
+              color: status === "verified" ? "#34d399" : isFailed ? "#f87171" : "#a78bfa",
+              flexShrink: 0,
+            }}
           />
           <strong style={{ fontSize: compact ? 12.5 : 14.5, color: "#ffffff" }}>
             Zero Personal Info Verified (Solana + Arweave)
@@ -154,15 +182,16 @@ export function FtdpZeroPiiBadge({
               fontWeight: 700,
               padding: "2px 8px",
               borderRadius: 999,
-              background: isVerified ? "rgba(16,185,129,0.22)" : "rgba(139,92,246,0.22)",
-              color: isVerified ? "#6ee7b7" : "#d8ccec",
+              background:
+                status === "verified"
+                  ? "rgba(16,185,129,0.22)"
+                  : isFailed
+                    ? "rgba(239,68,68,0.22)"
+                    : "rgba(139,92,246,0.22)",
+              color: status === "verified" ? "#6ee7b7" : isFailed ? "#fca5a5" : "#d8ccec",
             }}
           >
-            {loading
-              ? "Checking proof…"
-              : isVerified
-                ? "0 PII · Groth16 Verified"
-                : "ZK-Validium · Offline fallback"}
+            {badgeLabel}
           </span>
         </div>
 
@@ -200,7 +229,7 @@ export function FtdpZeroPiiBadge({
           <a
             href={arweaveHref}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             style={{
               fontSize: 12,
               fontWeight: 700,
@@ -222,7 +251,7 @@ export function FtdpZeroPiiBadge({
           <a
             href={solscanHref}
             target="_blank"
-            rel="noreferrer"
+            rel="noopener noreferrer"
             style={{
               fontSize: 12,
               fontWeight: 700,
@@ -274,7 +303,7 @@ export function FtdpZeroPiiBadge({
               <a
                 href={revocationArweaveHref}
                 target="_blank"
-                rel="noreferrer"
+                rel="noopener noreferrer"
                 style={{ color: "#93c5fd", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 3 }}
               >
                 Revocation Log <ExternalLink className="w-3 h-3" />
@@ -282,9 +311,9 @@ export function FtdpZeroPiiBadge({
             ) : null}
           </div>
           <div style={{ fontSize: compact ? 11 : 11.5, color: "#9e94ba", lineHeight: 1.45 }}>
-            Users can force-revoke consent directly on Solana L1 at any time (
-            <code>POST /v1/consent/force-revoke/prepare</code> &amp; <code>/ingest</code>), and FTDP excludes revoked
-            hashes automatically.
+            Users can force-revoke consent directly on Solana L1 at any time via the FTDP node (
+            <code>{FTDP_NODE_URL}</code> — <code>POST /v1/consent/force-revoke/prepare</code> &amp;{" "}
+            <code>/ingest</code>), and FTDP excludes revoked hashes automatically.
           </div>
         </div>
       ) : null}

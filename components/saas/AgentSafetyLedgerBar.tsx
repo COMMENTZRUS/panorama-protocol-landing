@@ -27,6 +27,7 @@ import {
   saasFetchJson,
   useClipboardCopy,
 } from "@/lib/saasApi";
+import { isValidSolanaSignature, sanitizeSolscanTxUrl } from "@/lib/security";
 
 interface LedgerEntry {
   id: string;
@@ -377,16 +378,22 @@ export function AgentSafetyLedgerBar({
                   {item.amountUsdc > 0 ? (
                     <strong style={{ color: "#6ee7b7" }}>${item.amountUsdc.toFixed(4)} USDC</strong>
                   ) : null}
-                  {item.txSignature && /^[1-9A-HJ-NP-Za-km-z]{32,90}$/.test(item.txSignature) ? (
-                    <a
-                      href={`https://solscan.io/tx/${item.txSignature}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 3, textDecoration: "none" }}
-                    >
-                      Solscan <ExternalLink className="w-3 h-3" />
-                    </a>
-                  ) : null}
+                  {(() => {
+                    const sig = item.txSignature?.trim() || "";
+                    const solHref = isValidSolanaSignature(sig)
+                      ? sanitizeSolscanTxUrl(`https://solscan.io/tx/${sig}`)
+                      : null;
+                    return solHref ? (
+                      <a
+                        href={solHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 3, textDecoration: "none" }}
+                      >
+                        Solscan <ExternalLink className="w-3 h-3" />
+                      </a>
+                    ) : null;
+                  })()}
                   <span style={{ color: "#9a8cc2", fontSize: 11 }}>
                     {new Date(item.createdAt).toLocaleString()}
                   </span>

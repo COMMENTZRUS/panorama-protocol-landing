@@ -747,3 +747,203 @@ test("Audit remediation: next.config.mjs CORP cross-origin header on /embed/:pat
   assert.equal(fs.existsSync(path.join(repoRoot, "public", "next.svg")), false);
   assert.equal(fs.existsSync(path.join(repoRoot, "public", "vercel.svg")), false);
 });
+
+test("v2 audit: sanitizeArweaveUrl, sanitizeSolscanTxUrl, sanitizeSolanaCluster, and isSafeReceiptId", async () => {
+  const sec = await import(pathToFileURL(path.join(repoRoot, "lib", "security.ts")).href);
+  const validTxId = "A".repeat(43);
+  const validSig = "1".repeat(64); // 64 zero bytes in Base58
+
+  // Arweave URL sanitizer
+  assert.equal(sec.sanitizeArweaveUrl(`https://arweave.net/${validTxId}`), `https://arweave.net/${validTxId}`);
+  assert.equal(
+    sec.sanitizeArweaveUrl(`https://arweave.net/${validTxId}/receipt.json`),
+    `https://arweave.net/${validTxId}/receipt.json`
+  );
+  assert.equal(sec.sanitizeArweaveUrl("https://arweave.net/too-short"), null);
+  assert.equal(sec.sanitizeArweaveUrl(`https://arweave.net/${validTxId}/../escape`), null);
+  assert.equal(sec.sanitizeArweaveUrl(`https://arweave.net/${validTxId}?foo=bar`), null);
+  assert.equal(sec.sanitizeArweaveUrl(`https://arweave.net/${validTxId}#frag`), null);
+  assert.equal(sec.sanitizeArweaveUrl(`https://evil.example/${validTxId}`), null);
+  assert.equal(sec.sanitizeArweaveUrl("javascript:alert(1)"), null);
+
+  // Solscan TX URL sanitizer (64-byte Base58 sig + allowlisted cluster)
+  assert.equal(sec.sanitizeSolscanTxUrl(`https://solscan.io/tx/${validSig}`), `https://solscan.io/tx/${validSig}`);
+  assert.equal(
+    sec.sanitizeSolscanTxUrl(`https://solscan.io/tx/${validSig}?cluster=devnet`),
+    `https://solscan.io/tx/${validSig}?cluster=devnet`
+  );
+  assert.equal(
+    sec.sanitizeSolscanTxUrl(`https://solscan.io/tx/${validSig}?cluster=testnet`),
+    `https://solscan.io/tx/${validSig}?cluster=testnet`
+  );
+  assert.equal(
+    sec.sanitizeSolscanTxUrl(`https://solscan.io/tx/${validSig}?cluster=mainnet-beta`),
+    `https://solscan.io/tx/${validSig}?cluster=mainnet-beta`
+  );
+  assert.equal(sec.sanitizeSolscanTxUrl(`https://solscan.io/tx/${validSig}?cluster=custom`), null);
+  assert.equal(sec.sanitizeSolscanTxUrl(`https://solscan.io/tx/${validSig}?cluster=devnet&x=1`), null);
+  assert.equal(sec.sanitizeSolscanTxUrl(`https://solscan.io/tx/${"2".repeat(64)}`), null);
+  assert.equal(sec.sanitizeSolscanTxUrl(`https://solscan.io/tx/${"z".repeat(88)}`), null);
+  assert.equal(sec.sanitizeSolscanTxUrl(`https://solscan.io/tx/${"0OIl".repeat(16)}`), null);
+  assert.equal(sec.sanitizeSolscanTxUrl(`https://evil.example/tx/${validSig}`), null);
+
+  // Cluster allowlist
+  assert.equal(sec.sanitizeSolanaCluster("mainnet-beta"), "mainnet-beta");
+  assert.equal(sec.sanitizeSolanaCluster("devnet"), "devnet");
+  assert.equal(sec.sanitizeSolanaCluster("testnet"), "testnet");
+  assert.equal(sec.sanitizeSolanaCluster("custom --rpc evil"), null);
+
+  // Receipt ID validation
+  assert.equal(sec.isSafeReceiptId("rcpt_2026-12-22_abc123"), true);
+  assert.equal(sec.isSafeReceiptId("a".repeat(96)), true);
+  assert.equal(sec.isSafeReceiptId("a".repeat(97)), false);
+  assert.equal(sec.isSafeReceiptId("../etc/passwd"), false);
+  assert.equal(sec.isSafeReceiptId("rcpt;rm -rf /"), false);
+  assert.equal(sec.isSafeReceiptId("rcpt with space"), false);
+  assert.equal(sec.isSafeReceiptId(""), false);
+});
+
+test("v2 audit: buildOwnerQuery omits email and saasFetchJson forwards x-privy-id-token without overriding custom agent keys", async () => {
+  const saasApi = loadTsModule("lib/saasApi.ts");
+
+  assert.equal(
+    saasApi.buildOwnerQuery("owner_123", "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY", "user@example.com"),
+    "?ownerKey=owner_123&wallet=6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"
+  );
+  assert.equal(
+    saasApi.buildOwnerQuery("owner_123", undefined, "user@example.com").includes("email="),
+    false
+  );
+
+  // Verify CreatorDashboard does not append email to query params
+  const creatorSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "CreatorDashboard.tsx"),
+    "utf8"
+  );
+  assert.equal(creatorSrc.includes('creatorSubParams.set("email"'), false);
+
+  // Verify saasFetchJson attaches both Authorization and x-privy-id-token when providers are set
+  const captured = [];
+  const prevFetch = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url, init) => {
+      captured.push({ url, headers: new Headers(init?.headers) });
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true }),
+      };
+    };
+    saasApi.setSaasAuthTokenProvider(async () => "access_tok_123");
+    saasApi.setSaasIdentityTokenProvider(async () => "id_tok_456");
+
+    await saasApi.saasFetchJson("https://panorama-market-api-production.up.railway.app/v1/publishers/spaces");
+    assert.equal(captured[0].headers.get("Authorization"), "Bearer access_tok_123");
+    assert.equal(captured[0].headers.get("x-privy-id-token"), "id_tok_456");
+
+    // Must not attach Privy identity token onto explicit scoped agent key auth
+    await saasApi.saasFetchJson("https://panorama-market-api-production.up.railway.app/v1/agents/tools/telemetry", {
+      headers: { Authorization: "Bearer pan_agt_secret" },
+    });
+    assert.equal(captured[1].headers.get("Authorization"), "Bearer pan_agt_secret");
+    assert.equal(captured[1].headers.get("x-privy-id-token"), null);
+  } finally {
+    saasApi.setSaasAuthTokenProvider(null);
+    saasApi.setSaasIdentityTokenProvider(null);
+    globalThis.fetch = prevFetch;
+  }
+
+  // PrivyProvider registers auth bridge synchronously before children mount
+  const privySrc = fs.readFileSync(path.join(repoRoot, "providers", "PrivyProvider.tsx"), "utf8");
+  assert.ok(privySrc.includes("PrivyAuthBridge"));
+  assert.ok(privySrc.includes("setSaasAuthTokenProvider(authProvider)"));
+  assert.ok(privySrc.includes("setSaasIdentityTokenProvider(identityProvider)"));
+  const workspaceSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "WorkspaceShell.tsx"),
+    "utf8"
+  );
+  assert.equal(workspaceSrc.includes("setSaasAuthTokenProvider(() => getAccessToken())"), false);
+});
+
+test("v2 audit: opt-in FTDP defaults in embedSnippet & loader, CSP M22 headers, and agent.json commentProtocol", async () => {
+  const embedSnippet = loadTsModule("lib/embedSnippet.ts");
+  const defaultBuilt = embedSnippet.buildEmbedSnippet({
+    publisherId: "pub_test",
+    placementId: "slot_1",
+    apiUrl: "https://panorama-market-api-production.up.railway.app",
+  });
+  assert.ok(defaultBuilt.includes("ftdpEnabled: false"), "buildEmbedSnippet must default ftdpEnabled to false");
+
+  const optInBuilt = embedSnippet.buildEmbedSnippet({
+    publisherId: "pub_test",
+    placementId: "slot_1",
+    apiUrl: "https://panorama-market-api-production.up.railway.app",
+    ftdpEnabled: true,
+  });
+  assert.ok(optInBuilt.includes("ftdpEnabled: true"), "buildEmbedSnippet must emit ftdpEnabled: true when explicitly opted in");
+
+  const loaderPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.js");
+  const loader = require(loaderPath);
+  assert.equal(
+    loader.isFtdpSignalAllowed({ impressionOk: true, consent: true, cfgFtdpEnabled: undefined, cfgConsentGranted: true }),
+    false
+  );
+  assert.equal(
+    loader.isFtdpSignalAllowed({ impressionOk: true, consent: true, cfgFtdpEnabled: true, cfgConsentGranted: undefined, windowFtdpConsent: undefined }),
+    false
+  );
+  assert.equal(
+    loader.isFtdpSignalAllowed({ impressionOk: true, consent: true, cfgFtdpEnabled: true, cfgConsentGranted: true }),
+    true
+  );
+  assert.equal(
+    loader.isFtdpSignalAllowed({ impressionOk: true, consent: true, cfgFtdpEnabled: true, windowFtdpConsent: true }),
+    true
+  );
+  assert.equal(
+    loader.isFtdpSignalAllowed({ impressionOk: true, consent: true, cfgFtdpEnabled: true, cfgConsentGranted: true, windowFtdpConsent: false }),
+    false
+  );
+  assert.equal(
+    loader.isFtdpSignalAllowed({ impressionOk: true, consent: true, cfgFtdpEnabled: true, cfgConsentGranted: true, placementFtdpEnabled: false }),
+    false
+  );
+
+  const loaderSrc = fs.readFileSync(loaderPath, "utf8");
+  assert.ok(loaderSrc.includes('credentials: "omit"'));
+  assert.ok(loaderSrc.includes('document.visibilityState === "visible"'));
+  assert.ok(loaderSrc.includes("clickToken = \"\""));
+  assert.equal(loaderSrc.includes("campaignId = nd.campaignId || campaignId"), false);
+
+  // M22 headers
+  const mod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const rules = await mod.default.headers();
+  const appRule = rules.find((r) => r.source === "/((?!embed/).*)");
+  const appCsp = appRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+  assert.ok(appCsp.includes("wss://api.testnet.solana.com"));
+  assert.ok(appCsp.includes("worker-src 'self' blob:"));
+  const coop = appRule.headers.find((h) => h.key === "Cross-Origin-Opener-Policy");
+  assert.equal(coop?.value, "same-origin-allow-popups");
+
+  // agent.json commentProtocol
+  const agentCard = JSON.parse(fs.readFileSync(path.join(repoRoot, "public", ".well-known", "agent.json"), "utf8"));
+  assert.equal(agentCard.solana.programs.commentProtocol, "3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY");
+
+  // PanoramaAgentSponsor avoids Math.random and checks status === "verified"
+  const sponsorSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "v2", "PanoramaAgentSponsor.tsx"),
+    "utf8"
+  );
+  assert.equal(sponsorSrc.includes("Math.random"), false);
+  assert.ok(sponsorSrc.includes("crypto.getRandomValues"));
+  assert.ok(sponsorSrc.includes('receipt?.status === "verified"'));
+
+  // PublisherDashboard defaults ftdpEnabled to false
+  const pubSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "PublisherDashboard.tsx"),
+    "utf8"
+  );
+  assert.equal(pubSrc.includes("p.ftdpEnabled ?? true"), false);
+  assert.ok(pubSrc.includes("const createdFtdpEnabled = created.ftdpEnabled === true;"));
+  assert.ok(pubSrc.includes("ftdpEnabled: editingSlot.ftdpEnabled"));
+});

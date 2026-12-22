@@ -29,6 +29,7 @@ export function PublisherEmbedBuilder() {
   const [mode, setMode] = useState<EmbedMode>("loader");
   const [placementInput, setPlacementInput] = useState("pub_my_site-banner-1");
   const [publisherInput, setPublisherInput] = useState("pub_my_site");
+  const [ftdpEnabled, setFtdpEnabled] = useState(false);
   const [copied, setCopied] = useState(false);
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -51,6 +52,7 @@ export function PublisherEmbedBuilder() {
         width: meta.w,
         height: meta.h,
         filmReel,
+        ftdpEnabled,
       });
     }
 
@@ -151,7 +153,7 @@ export function MyBannerSlot() {
     </PanoramaAdProvider>
   );
 }`;
-  }, [filmReel, format, meta.h, meta.label, meta.w, mode, placementId, publisherId]);
+  }, [filmReel, format, ftdpEnabled, meta.h, meta.label, meta.w, mode, placementId, publisherId]);
 
   const handleCopy = async () => {
     try {
@@ -200,7 +202,7 @@ export function MyBannerSlot() {
                 : "border border-violet-400/35 bg-black/25 text-violet-200 hover:bg-violet-500/20"
             }`}
           >
-            HTML &lt;iframe&gt;
+            Static Badge Preview &lt;iframe&gt;
           </button>
           <button
             type="button"
@@ -266,6 +268,30 @@ export function MyBannerSlot() {
           />
         </label>
       </div>
+
+      {mode === "loader" ? (
+        <label className="mb-4 flex items-start gap-2 rounded-lg border border-violet-400/25 bg-[#120733]/70 px-3 py-2 text-xs text-violet-100 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={ftdpEnabled}
+            onChange={(e) => setFtdpEnabled(e.target.checked)}
+            className="mt-0.5 accent-emerald-400"
+          />
+          <span>
+            <strong>Optional opt-in:</strong> enable zero-PII FTDP Data Union signals (defaults to{" "}
+            <code>false</code>; only emits when your page also grants consent via{" "}
+            <code>consentGranted: true</code> or <code>window.__FTDP_CONSENT__ = true</code>).
+          </span>
+        </label>
+      ) : null}
+
+      {mode === "iframe" ? (
+        <p className="mb-4 rounded-lg border border-amber-400/35 bg-amber-500/10 px-3 py-2 text-xs text-amber-100">
+          This iframe loads a static preview badge (<code>script-src &apos;none&apos;</code>) — it does not serve
+          dynamic per-placement ads or Proof-of-Impression receipts. Use <strong>Live JS Loader</strong> for live ad
+          delivery.
+        </p>
+      ) : null}
 
       <div className="relative">
         <pre className="docs__flow pr-24" style={{ fontSize: "0.78rem" }}>

@@ -158,6 +158,11 @@ export function ClickBountiesPanel({
       ctx.openLogin();
       return;
     }
+    const safeTarget = sanitizeExternalUrl(targetUrl.trim());
+    if (!safeTarget) {
+      setError("Destination URL must be a valid https:// URL.");
+      return;
+    }
     setBusy("create");
     setError(null);
     setNotice(null);
@@ -171,7 +176,7 @@ export function ClickBountiesPanel({
           brandName: brandName.trim() || "Panorama Brand",
           title: title.trim(),
           description: description.trim() || "Drive verified human clicks and earn USDC per click.",
-          targetUrl: targetUrl.trim(),
+          targetUrl: safeTarget,
           targetClicks: parsedClicks,
           totalBountyUsdc: parsedUsdc,
           botShieldMode,

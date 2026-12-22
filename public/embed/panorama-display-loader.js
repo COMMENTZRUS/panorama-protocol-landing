@@ -11,12 +11,12 @@
  *     height?,             // optional — slot height in px (1..2000)
  *     filmReel?,           // optional — "none" | "horizontal" | "vertical"
  *     correlationId?,      // optional — custom UUID (auto-generated if omitted)
- *     consentGranted?,     // optional — boolean (default true; false pauses ad render & FTDP)
- *     ftdpEnabled?,        // optional — boolean (default true; emit zero-PII FTDP signals)
+ *     consentGranted?,     // optional — boolean (default true for ad render; explicit true required for FTDP)
+ *     ftdpEnabled?,        // optional — boolean (default false; explicit opt-in required for zero-PII FTDP signals)
  *     ftdpUnionId?,        // optional — FTDP union ID (default "du_topnews_crypto_pulse")
  *     ftdpCategory?,       // optional — page category tag (default "web3")
  *   }
- * Setting window.__FTDP_CONSENT__ = false disables FTDP signal emission globally.
+ * Setting window.__FTDP_CONSENT__ = true grants FTDP consent; false disables FTDP signal emission globally.
  */
 (function () {
   "use strict";
@@ -179,6 +179,15 @@
       return (prefix || "evt") + "_" + globalThis.crypto.randomUUID().replace(/-/g, "").slice(0, 16);
     }
     return (prefix || "evt") + "_" + Date.now().toString(36) + "_" + randomHex(6);
+  }
+
+  function isFtdpSignalAllowed(opts) {
+    if (!opts || opts.impressionOk !== true) return false;
+    if (opts.consent === false || opts.cfgConsentGranted === false) return false;
+    if (opts.cfgFtdpEnabled !== true) return false;
+    if (opts.placementFtdpEnabled === false) return false;
+    if (opts.windowFtdpConsent === false) return false;
+    return opts.cfgConsentGranted === true || opts.windowFtdpConsent === true;
   }
 
   function sanitizeFilmReel(raw) {
@@ -402,24 +411,27 @@
         var decisionId = d.decisionId;
         var decisionToken = d.decisionToken;
         var creativeId = d.creativeId;
+        var clickToken = d.decisionToken;
+        var clickDecisionId = d.decisionId;
+        var clickCreativeId = d.creativeId;
         var emitted = false;
 
         function emitClick(clickedUrl) {
-          if (!campaignId || !decisionToken || typeof decisionToken !== "string") return;
-          var usedToken = decisionToken;
-          var usedDecisionId = decisionId;
+          if (!campaignId || !clickToken || typeof clickToken !== "string") return;
+          var usedToken = clickToken;
+          var usedDecisionId = clickDecisionId;
           var usedCampaignId = campaignId;
-          var usedCreativeId = creativeId;
-          decisionToken = "";
-          // Refresh token in background so repeat clicks also register cleanly.
+          var usedCreativeId = clickCreativeId;
+          // Clear only the click token copy so an early click cannot wipe the impression decisionToken.
+          clickToken = "";
+          // Refresh click token in background for repeat clicks without overwriting campaignId or impression metadata.
           requestDecision()
             .then(function (nextJson) {
               var nd = nextJson && nextJson.data;
-              if (nd && nd.decisionToken) {
-                campaignId = nd.campaignId || campaignId;
-                decisionId = nd.decisionId || decisionId;
-                decisionToken = nd.decisionToken;
-                creativeId = nd.creativeId || creativeId;
+              if (nd && nd.decisionToken && (!nd.campaignId || nd.campaignId === campaignId)) {
+                clickDecisionId = nd.decisionId || clickDecisionId;
+                clickToken = nd.decisionToken;
+                clickCreativeId = nd.creativeId || clickCreativeId;
               }
             })
             .catch(function () {});
@@ -508,14 +520,15 @@
               },
               body: JSON.stringify(bodyObj),
             }).then(function (resp) {
-              // Automatic FTDP Data Union zero-PII signal emission (strictly gated on verified impression & consent)
-              var ftdpAllowed =
-                Boolean(resp && resp.ok) &&
-                consent &&
-                cfg.consentGranted !== false &&
-                cfg.ftdpEnabled !== false &&
-                !(d.placement && d.placement.ftdpEnabled === false) &&
-                (typeof window === "undefined" || window.__FTDP_CONSENT__ !== false);
+              // Explicit opt-in FTDP Data Union zero-PII signal emission (gated on verified impression & explicit consent)
+              var ftdpAllowed = isFtdpSignalAllowed({
+                impressionOk: Boolean(resp && resp.ok),
+                consent: consent,
+                cfgConsentGranted: cfg.consentGranted,
+                cfgFtdpEnabled: cfg.ftdpEnabled,
+                placementFtdpEnabled: d.placement ? d.placement.ftdpEnabled : undefined,
+                windowFtdpConsent: typeof window !== "undefined" ? window.__FTDP_CONSENT__ : undefined,
+              });
               if (ftdpAllowed) {
                 var unionId = String(
                   cfg.ftdpUnionId ||
@@ -531,6 +544,7 @@
                 if (unionId) {
                   fetch(api + "/v1/x402/data-unions/" + encodeURIComponent(unionId) + "/signals", {
                     method: "POST",
+                    credentials: "omit",
                     keepalive: true,
                     referrerPolicy: "no-referrer",
                     headers: { "Content-Type": "application/json" },
@@ -550,32 +564,71 @@
           });
         }
 
+        function isPageVisible() {
+          return typeof document === "undefined" || document.visibilityState === "visible";
+        }
+
+        var inView = false;
+        var dwellTimer = null;
+
+        function clearDwellTimer() {
+          if (dwellTimer !== null) {
+            clearTimeout(dwellTimer);
+            dwellTimer = null;
+          }
+        }
+
+        function onVisibilityChange() {
+          if (emitted) {
+            clearDwellTimer();
+            return;
+          }
+          if (!isPageVisible()) {
+            clearDwellTimer();
+          } else if (inView) {
+            scheduleDwellEmit();
+          }
+        }
+
+        function scheduleDwellEmit() {
+          clearDwellTimer();
+          if (emitted || !inView || !isPageVisible()) return;
+          dwellTimer = setTimeout(function () {
+            dwellTimer = null;
+            if (emitted || !inView || !isPageVisible()) return;
+            var rect = slot && slot.getBoundingClientRect();
+            var box = rect
+              ? {
+                  w: Math.round(rect.width),
+                  h: Math.round(rect.height),
+                  top: Math.round(rect.top),
+                }
+              : null;
+            if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+              document.removeEventListener("visibilitychange", onVisibilityChange);
+            }
+            io.disconnect();
+            emit(box).catch(function () {});
+          }, 750);
+        }
+
         var io = new IntersectionObserver(
           function (entries) {
             if (emitted) return;
-            var hit = entries.some(function (e) {
+            inView = entries.some(function (e) {
               return e.isIntersecting && e.intersectionRatio >= 0.45;
             });
-            if (hit) {
-              clearTimeout(io._t);
-              io._t = setTimeout(function () {
-                var rect = slot && slot.getBoundingClientRect();
-                var box = rect
-                  ? {
-                      w: Math.round(rect.width),
-                      h: Math.round(rect.height),
-                      top: Math.round(rect.top),
-                    }
-                  : null;
-                io.disconnect();
-                emit(box).catch(function () {});
-              }, 750);
+            if (inView && isPageVisible()) {
+              scheduleDwellEmit();
             } else {
-              clearTimeout(io._t);
+              clearDwellTimer();
             }
           },
           { threshold: [0, 0.45, 0.99] }
         );
+        if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+          document.addEventListener("visibilitychange", onVisibilityChange);
+        }
         if (slot) io.observe(slot);
       })
       .catch(function (err) {
@@ -596,6 +649,7 @@
       sanitizeDimension: sanitizeDimension,
       resolveAssetUrl: resolveAssetUrl,
       renderCreative: renderCreative,
+      isFtdpSignalAllowed: isFtdpSignalAllowed,
     };
   } else if (typeof document !== "undefined") {
     if (document.readyState === "loading") {

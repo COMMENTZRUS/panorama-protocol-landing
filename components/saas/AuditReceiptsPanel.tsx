@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   Check,
   Copy,
@@ -33,7 +33,13 @@ import {
   saasFetchJson,
   useClipboardCopy,
 } from "@/lib/saasApi";
-import { sanitizeExternalUrl } from "@/lib/security";
+import {
+  isSafeReceiptId,
+  isValidSolanaSignature,
+  sanitizeArweaveUrl,
+  sanitizeSolanaCluster,
+  sanitizeSolscanTxUrl,
+} from "@/lib/security";
 import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 
 export interface AuditReceiptItem {
@@ -110,12 +116,15 @@ export function AuditReceiptsPanel({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const todayUtc = useMemo(() => new Date().toISOString().slice(0, 10), []);
   const [selectedCampaignId, setSelectedCampaignId] = useState<string>(campaigns[0]?.campaignId || "");
-  const [epochDate, setEpochDate] = useState<string>(todayUtc);
+  const [epochDate, setEpochDate] = useState<string>("");
   const [spendPrivacyMode, setSpendPrivacyMode] = useState<"salted" | "public">("salted");
   const [generating, setGenerating] = useState(false);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setEpochDate((prev) => prev || new Date().toISOString().slice(0, 10));
+  }, []);
 
   useEffect(() => {
     if (!selectedCampaignId && campaigns.length > 0 && campaigns[0]?.campaignId) {
@@ -164,6 +173,7 @@ export function AuditReceiptsPanel({
       setError("Enter or select a campaign ID to generate its daily audit receipt.");
       return;
     }
+    const targetEpochDate = epochDate || new Date().toISOString().slice(0, 10);
     setGenerating(true);
     setError(null);
     setNotice(null);
@@ -176,7 +186,7 @@ export function AuditReceiptsPanel({
           body: JSON.stringify({
             ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
             campaignId: cid,
-            epochDate,
+            epochDate: targetEpochDate,
             spendPrivacyMode,
           }),
           fallbackError: "Could not generate daily audit receipt",
@@ -198,6 +208,10 @@ export function AuditReceiptsPanel({
 
   const handleDownloadReveal = async (receipt: AuditReceiptItem) => {
     if (!ctx.isAuthenticated || !receipt.canDownloadReveal) return;
+    if (!isSafeReceiptId(receipt.receiptId)) {
+      setError("Invalid receipt ID; refusing to download reveal bundle.");
+      return;
+    }
     setDownloadingId(receipt.receiptId);
     setError(null);
     try {
@@ -220,7 +234,9 @@ export function AuditReceiptsPanel({
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1000);
       setNotice(`Downloaded ${filename}. Verify it offline anytime using scripts/verify-campaign.mjs.`);
     } catch (err) {
       setError(getErrorMessage(err, "Could not download reveal bundle"));
@@ -229,14 +245,21 @@ export function AuditReceiptsPanel({
     }
   };
 
-  const buildCliCommand = (receipt: AuditReceiptItem): string => {
+  const buildCliCommand = (receipt: AuditReceiptItem): string | null => {
+    if (!isSafeReceiptId(receipt.receiptId)) return null;
     const revealFile = `panorama-reveal-${receipt.receiptId}.json`;
     if (receipt.solanaMemoTx) {
-      const clusterFlag =
-        receipt.solanaCluster && receipt.solanaCluster !== "mainnet-beta"
-          ? ` --cluster ${receipt.solanaCluster}`
-          : "";
-      return `node scripts/verify-campaign.mjs --tx ${receipt.solanaMemoTx}${clusterFlag} --reveal ${revealFile}`;
+      const memoTx = receipt.solanaMemoTx.trim();
+      if (!isValidSolanaSignature(memoTx)) return null;
+      let clusterFlag = "";
+      if (receipt.solanaCluster) {
+        const safeCluster = sanitizeSolanaCluster(receipt.solanaCluster);
+        if (!safeCluster) return null;
+        if (safeCluster !== "mainnet-beta") {
+          clusterFlag = ` --cluster ${safeCluster}`;
+        }
+      }
+      return `node scripts/verify-campaign.mjs --tx ${memoTx}${clusterFlag} --reveal ${revealFile}`;
     }
     return `node scripts/verify-campaign.mjs --receipt ${receipt.receiptId}.json --reveal ${revealFile}`;
   };
@@ -385,8 +408,9 @@ export function AuditReceiptsPanel({
             </thead>
             <tbody>
               {receipts.map((receipt) => {
-                const arHref = sanitizeExternalUrl(receipt.arweaveUrl);
-                const solHref = sanitizeExternalUrl(receipt.solscanUrl);
+                const arHref = sanitizeArweaveUrl(receipt.arweaveUrl);
+                const solHref = sanitizeSolscanTxUrl(receipt.solscanUrl);
+                const safeReceiptId = isSafeReceiptId(receipt.receiptId);
                 const cliCmd = buildCliCommand(receipt);
                 const rootCopyKey = `root:${receipt.receiptId}`;
                 const cliCopyKey = `cli:${receipt.receiptId}`;
@@ -477,7 +501,7 @@ export function AuditReceiptsPanel({
                           <SaasButton
                             variant="secondary"
                             size="sm"
-                            disabled={downloadingId === receipt.receiptId}
+                            disabled={!safeReceiptId || downloadingId === receipt.receiptId}
                             onClick={() => void handleDownloadReveal(receipt)}
                           >
                             <Download className="w-3.5 h-3.5" />
@@ -487,8 +511,11 @@ export function AuditReceiptsPanel({
                         <SaasButton
                           variant="secondary"
                           size="sm"
-                          onClick={() => copy(cliCmd, cliCopyKey)}
-                          title={cliCmd}
+                          disabled={!cliCmd}
+                          onClick={() => {
+                            if (cliCmd) void copy(cliCmd, cliCopyKey);
+                          }}
+                          title={cliCmd || "Invalid receipt ID, signature, or cluster"}
                         >
                           {isCopied(cliCopyKey) ? <Check className="w-3.5 h-3.5" style={{ color: "#6ee7b7" }} /> : <Terminal className="w-3.5 h-3.5" />}
                           {isCopied(cliCopyKey) ? "Copied CLI" : "Copy CLI"}

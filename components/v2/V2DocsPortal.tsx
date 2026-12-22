@@ -866,10 +866,11 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                   label: "FTDP Website Snippet (v1.4.0)",
                   filename: "ftdp-snippet.html",
                   code: `<!-- Standalone FTDP v1.4.0 website snippet (optional; Panorama's ad embed already includes zero-PII signals) -->
+<!-- Zero-PII default: keep "forms" and "cookies" false unless your privacy notice and consent banner explicitly cover them -->
 <script
   src="https://fairtradedata.org/sdk/ftdp-snippet.js"
   data-union="ftdp-panorama-behavioral-ad-union"
-  data-auto-capture='{"pageViews":true,"clicks":true,"scrollDepth":true,"forms":true,"cookies":true}'
+  data-auto-capture='{"pageViews":true,"clicks":true,"scrollDepth":true,"forms":false,"cookies":false}'
   async
 ></script>`,
                 },
@@ -1337,7 +1338,7 @@ pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
           <section id="api-reference" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (131 Paths · 159 Ops)</div>
+                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (156 Paths · 187 Ops)</div>
                 <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>Core REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
                 <p style={{ marginTop: 8, fontSize: 13.5, color: "#c4bbd9", lineHeight: 1.55 }}>
                   Verify any daily Arweave + Solana SPL Memo v2 campaign receipt offline without trusting Panorama&apos;s database using our zero-dependency CLI:{" "}

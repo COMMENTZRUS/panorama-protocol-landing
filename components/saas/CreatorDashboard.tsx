@@ -189,7 +189,6 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
     const creatorSubParams = new URLSearchParams({ creatorKey: ctx.ownerKey });
     if (ctx.solanaWallet) creatorSubParams.set("wallet", ctx.solanaWallet);
-    if (ctx.email && ctx.email.trim()) creatorSubParams.set("email", ctx.email.trim().toLowerCase());
 
     const [rfvRes, subRes, profRes] = await Promise.allSettled([
       saasFetchJson<{ data?: RfvRequestItem[] }>(`${apiUrl}/v1/rfv/requests`, {
@@ -317,7 +316,8 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setSubmitError("Creator handle must be at least 2 characters.");
       return;
     }
-    if (!trimmedVideo.startsWith("https://")) {
+    const safeVideoUrl = sanitizeExternalUrl(trimmedVideo);
+    if (!safeVideoUrl) {
       setSubmitError("Video draft or portfolio link must be a valid https:// URL.");
       return;
     }
@@ -332,7 +332,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           method: "POST",
           body: {
             creatorHandle: trimmedHandle,
-            videoUrl: trimmedVideo,
+            videoUrl: safeVideoUrl,
             pitchNote: pitchNote.trim(),
             payoutWallet: payoutWallet.trim() || ctx.solanaWallet,
             creatorKey: ctx.ownerKey,
@@ -387,6 +387,12 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       ctx.openLogin();
       return;
     }
+    const rawPortfolioUrl = portfolioUrl.trim();
+    const safePortfolioUrl = rawPortfolioUrl ? sanitizeExternalUrl(rawPortfolioUrl) : undefined;
+    if (rawPortfolioUrl && !safePortfolioUrl) {
+      setProfileError("Portfolio or reel link must be a valid https:// URL.");
+      return;
+    }
     setSavingProfile(true);
     setProfileNotice(null);
     setProfileError(null);
@@ -400,7 +406,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           handle: creatorHandle.trim(),
           niche: niche.trim(),
           bio: bio.trim(),
-          portfolioUrl: portfolioUrl.trim() || undefined,
+          portfolioUrl: safePortfolioUrl || undefined,
           payoutWallet: payoutWallet.trim() || undefined,
         },
         fallbackError: "Failed to save profile",

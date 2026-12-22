@@ -100,6 +100,29 @@ const PUBLISHER_TOOL_LINKS = [
   { href: "/demo", label: "Live Embed Demo →", color: "#c4b5fd" },
 ];
 
+const FTDP_DATA_UNIONS = [
+  {
+    id: "du_topnews_crypto_pulse",
+    label: "TopNews Verified Crypto & Web3 Pulse ($0.01 USDC / AI query · 96.5% split)",
+  },
+  {
+    id: "du_web3_ctr_benchmarks",
+    label: "Panorama RISC Zero CTR & CPM Benchmarks ($0.025 USDC / AI query · 96.5% split)",
+  },
+  {
+    id: "du_ugc_creator_trends",
+    label: "UGC Creator Video & RFV Demand Index ($0.015 USDC / AI query · 96.5% split)",
+  },
+  {
+    id: "du_ai_training_verified",
+    label: "Verified AI Training & RAG Union — Living History App v3.3.0 + B2B Websites ($0.05 USDC / query · 96.5% split)",
+  },
+  {
+    id: "ftdp-panorama-behavioral-ad-union",
+    label: "Panorama Behavioral Ad Data Union — Solana USDC MultiSplitter ($0.02 USDC / query · 96.5% split)",
+  },
+] as const;
+
 function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
   const ownerHeaders = useMemo(
@@ -149,7 +172,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [customHeight, setCustomHeight] = useState<number>(250);
   const [filmReel, setFilmReel] = useState<FilmReelStyle>("none");
   const [floorCpm, setFloorCpm] = useState<string>("3.50");
-  const [ftdpEnabled, setFtdpEnabled] = useState<boolean>(true);
+  const [ftdpEnabled, setFtdpEnabled] = useState<boolean>(false);
   const [ftdpUnionId, setFtdpUnionId] = useState<string>("du_topnews_crypto_pulse");
   const [creatingSpace, setCreatingSpace] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -170,6 +193,8 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     height: number;
     filmReel: FilmReelStyle;
     floorOverride: number;
+    ftdpEnabled: boolean;
+    ftdpUnionId: string;
   } | null>(null);
   const [savingResize, setSavingResize] = useState(false);
   const [busySlotId, setBusySlotId] = useState<string | null>(null);
@@ -187,6 +212,8 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setPubWebsite("");
       setSiteName("");
       setSiteDomain("");
+      setFtdpEnabled(false);
+      setFtdpUnionId("du_topnews_crypto_pulse");
       setPayoutWallet("");
       return;
     }
@@ -195,6 +222,8 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setPubName("");
       setPubWebsite("");
       setSiteDomain("");
+      setFtdpEnabled(false);
+      setFtdpUnionId("du_topnews_crypto_pulse");
       setPayoutWallet(ctx.solanaWallet || "");
     }
   }, [ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet]);
@@ -365,6 +394,9 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             width: number;
             height: number;
             filmReel?: FilmReelStyle;
+            ftdpEnabled?: boolean;
+            ftdpUnionId?: string | null;
+            category?: string | null;
           };
           embedSnippet?: string;
         };
@@ -380,14 +412,17 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           filmReel,
           floorOverride: parsedFloor,
           ftdpEnabled,
-          ftdpUnionId,
+          ftdpUnionId: ftdpEnabled ? ftdpUnionId : null,
           payoutWallet: payoutWallet.trim() || ctx.solanaWallet,
         },
         fallbackError: "Failed to create ad space",
       });
       const created = json?.data?.placement;
       if (!created) throw new Error("Server returned an empty placement response.");
-      const createdReel = normalizeFilmReelStyle(created.filmReel, filmReel);
+      const createdReel = normalizeFilmReelStyle(created.filmReel, "none");
+      const createdFtdpEnabled = created.ftdpEnabled === true;
+      const createdFtdpUnionId = created.ftdpUnionId || "du_topnews_crypto_pulse";
+      const createdCategory = created.category || "web3";
       setCreatedSnippet({
         placementId: created.id,
         name: created.name,
@@ -401,9 +436,9 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           width: created.width,
           height: created.height,
           filmReel: createdReel,
-          ftdpEnabled,
-          ftdpUnionId,
-          ftdpCategory: category,
+          ftdpEnabled: createdFtdpEnabled,
+          ftdpUnionId: createdFtdpUnionId,
+          ftdpCategory: createdCategory,
         }),
       });
       setSiteName("");
@@ -445,6 +480,8 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             height: safeH,
             filmReel: editingSlot.filmReel,
             floorOverride: editingSlot.floorOverride,
+            ftdpEnabled: editingSlot.ftdpEnabled,
+            ftdpUnionId: editingSlot.ftdpEnabled ? editingSlot.ftdpUnionId : null,
           },
           fallbackError: "Failed to update ad space",
         }
@@ -908,6 +945,50 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                       />
                     </label>
                   </div>
+                  <div
+                    style={{
+                      borderRadius: 10,
+                      border: editingSlot.ftdpEnabled
+                        ? "1px solid rgba(52, 211, 153, 0.45)"
+                        : "1px solid rgba(139, 114, 214, 0.28)",
+                      background: editingSlot.ftdpEnabled ? "rgba(16, 185, 129, 0.08)" : "rgba(14, 7, 40, 0.65)",
+                      padding: 12,
+                      display: "grid",
+                      gap: 8,
+                    }}
+                  >
+                    <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer" }}>
+                      <input
+                        type="checkbox"
+                        checked={editingSlot.ftdpEnabled}
+                        onChange={(e) =>
+                          setEditingSlot({ ...editingSlot, ftdpEnabled: e.target.checked })
+                        }
+                        style={{ marginTop: 2, width: 15, height: 15, accentColor: "#34d399" }}
+                      />
+                      <span style={{ fontSize: 12.2, color: "#e5dcf5", fontWeight: 700 }}>
+                        Opt in to zero-PII FTDP Data Union signals for this slot
+                      </span>
+                    </label>
+                    {editingSlot.ftdpEnabled ? (
+                      <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
+                        Target FTDP Data Union
+                        <select
+                          value={editingSlot.ftdpUnionId}
+                          onChange={(e) =>
+                            setEditingSlot({ ...editingSlot, ftdpUnionId: e.target.value })
+                          }
+                          style={SAAS_INPUT_STYLE}
+                        >
+                          {FTDP_DATA_UNIONS.map((u) => (
+                            <option key={u.id} value={u.id}>
+                              {u.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : null}
+                  </div>
                   <div style={{ display: "flex", justifyContent: "flex-end" }}>
                     <SaasButton type="submit" variant="primary" size="md" disabled={savingResize}>
                       {savingResize ? "Saving…" : "Save Changes"}
@@ -976,7 +1057,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                           width: w,
                           height: h,
                           filmReel: slotFilmReel,
-                          ftdpEnabled: p.ftdpEnabled ?? true,
+                          ftdpEnabled: p.ftdpEnabled === true,
                           ftdpUnionId: p.ftdpUnionId || "du_topnews_crypto_pulse",
                           ftdpCategory: p.category || "web3",
                         });
@@ -1045,6 +1126,8 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                                           height: h,
                                           filmReel: slotFilmReel,
                                           floorOverride: Number(p.floorOverride || 0),
+                                          ftdpEnabled: p.ftdpEnabled === true,
+                                          ftdpUnionId: p.ftdpUnionId || "du_topnews_crypto_pulse",
                                         })
                                       }
                                       style={{
@@ -1310,21 +1393,11 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     onChange={(e) => setFtdpUnionId(e.target.value)}
                     style={SAAS_INPUT_LG_STYLE}
                   >
-                    <option value="du_topnews_crypto_pulse">
-                      TopNews Verified Crypto &amp; Web3 Pulse ($0.01 USDC / AI query · 96.5% split)
-                    </option>
-                    <option value="du_web3_ctr_benchmarks">
-                      Panorama RISC Zero CTR &amp; CPM Benchmarks ($0.025 USDC / AI query · 96.5% split)
-                    </option>
-                    <option value="du_ugc_creator_trends">
-                      UGC Creator Video &amp; RFV Demand Index ($0.015 USDC / AI query · 96.5% split)
-                    </option>
-                    <option value="du_ai_training_verified">
-                      Verified AI Training &amp; RAG Union — Living History App v3.3.0 + B2B Websites ($0.05 USDC / query · 96.5% split)
-                    </option>
-                    <option value="ftdp-panorama-behavioral-ad-union">
-                      Panorama Behavioral Ad Data Union — Solana USDC MultiSplitter ($0.02 USDC / query · 96.5% split)
-                    </option>
+                    {FTDP_DATA_UNIONS.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.label}
+                      </option>
+                    ))}
                   </select>
                 </label>
               ) : null}

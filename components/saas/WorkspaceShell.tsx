@@ -9,7 +9,7 @@ import { Header } from "@/components/saas/Header";
 import { Footer } from "@/components/saas/Footer";
 import { SaasRoleIcon } from "@/components/saas/saasUi";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
-import { setSaasAuthTokenProvider, useClipboardCopy } from "@/lib/saasApi";
+import { setSaasAuthTokenProvider, setSaasIdentityTokenProvider, useClipboardCopy } from "@/lib/saasApi";
 import {
   SAAS_ROLES,
   SAAS_ROLE_MAP,
@@ -317,19 +317,8 @@ function WorkspaceBody({
 }
 
 function AuthenticatedWorkspace(props: WorkspaceShellProps) {
-  const { ready, authenticated, user, login, logout, getAccessToken } = usePrivy();
+  const { ready, authenticated, user, login, logout } = usePrivy();
   const roleMeta = SAAS_ROLE_MAP[props.role];
-
-  useEffect(() => {
-    if (authenticated) {
-      setSaasAuthTokenProvider(() => getAccessToken());
-    } else {
-      setSaasAuthTokenProvider(null);
-    }
-    return () => {
-      setSaasAuthTokenProvider(null);
-    };
-  }, [authenticated, getAccessToken]);
 
   const solanaWallet = getPrivySolanaAddress(user);
   const displayLabel = getPrivyDisplayLabel(user);
@@ -343,6 +332,7 @@ function AuthenticatedWorkspace(props: WorkspaceShellProps) {
 
   const handleLogout = useCallback(() => {
     setSaasAuthTokenProvider(null);
+    setSaasIdentityTokenProvider(null);
     clearSaasSessionUi();
     void logout().catch(() => {});
   }, [logout]);
@@ -382,6 +372,7 @@ function AuthenticatedWorkspace(props: WorkspaceShellProps) {
 function GuestPreviewWorkspace(props: WorkspaceShellProps) {
   useEffect(() => {
     setSaasAuthTokenProvider(null);
+    setSaasIdentityTokenProvider(null);
   }, []);
 
   const noopLogin = useCallback(() => {}, []);

@@ -131,7 +131,7 @@ export function buildEmbedSnippet(options: EmbedSnippetOptions): string {
   const safeFtdpCategory = sanitizeEmbedId(options.ftdpCategory || "web3", "web3", true);
   configLines.push(
     `    filmReel: "${safeFilmReel}",`,
-    `    ftdpEnabled: ${options.ftdpEnabled === false ? "false" : "true"},`,
+    `    ftdpEnabled: ${options.ftdpEnabled === true ? "true" : "false"},`,
     `    ftdpUnionId: "${safeFtdpUnion}",`,
     `    ftdpCategory: "${safeFtdpCategory}"`
   );
