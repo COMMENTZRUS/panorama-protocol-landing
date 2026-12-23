@@ -59,6 +59,61 @@ export function NavMenu() {
             Purchased Datasets
           </DropdownMenuItem>
         </Link>
+        <Link href="/marketplace/analytics">
+          <DropdownMenuItem
+            className={cn(
+              "focus:bg-main_gray cursor-pointer text-base rounded py-2 mx-1",
+              pathname === "/marketplace/analytics" ? "text-sky-400" : "text-slate-200"
+            )}
+          >
+            <DatasetIcon fontSize="small" className="mr-2" />
+            Analytics
+          </DropdownMenuItem>
+        </Link>
+        <Link href="/marketplace/ad-analytics">
+          <DropdownMenuItem
+            className={cn(
+              "focus:bg-main_gray cursor-pointer text-base rounded py-2 mx-1",
+              pathname === "/marketplace/ad-analytics" ? "text-sky-400" : "text-slate-200"
+            )}
+          >
+            <DatasetIcon fontSize="small" className="mr-2" />
+            Ad Analytics
+          </DropdownMenuItem>
+        </Link>
+        <Link href="/marketplace/publisher-analytics">
+          <DropdownMenuItem
+            className={cn(
+              "focus:bg-main_gray cursor-pointer text-base rounded py-2 mx-1",
+              pathname === "/marketplace/publisher-analytics" ? "text-sky-400" : "text-slate-200"
+            )}
+          >
+            <DatasetIcon fontSize="small" className="mr-2" />
+            Publisher Analytics
+          </DropdownMenuItem>
+        </Link>
+        <Link href="/marketplace/creator-videos">
+          <DropdownMenuItem
+            className={cn(
+              "focus:bg-main_gray cursor-pointer text-base rounded py-2 mx-1",
+              pathname === "/marketplace/creator-videos" ? "text-sky-400" : "text-slate-200"
+            )}
+          >
+            <LocalOfferIcon fontSize="small" className="mr-2" />
+            Creator Videos
+          </DropdownMenuItem>
+        </Link>
+        <Link href="/marketplace/operator">
+          <DropdownMenuItem
+            className={cn(
+              "focus:bg-main_gray cursor-pointer text-base rounded py-2 mx-1",
+              pathname === "/marketplace/operator" ? "text-sky-400" : "text-slate-200"
+            )}
+          >
+            <LocalOfferIcon fontSize="small" className="mr-2" />
+            Operator Console
+          </DropdownMenuItem>
+        </Link>
         <CustomDivider />
         <DropdownMenuItem
           onClick={() => void disconnect()}

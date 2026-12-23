@@ -323,3 +323,213 @@ export function isSafeReceiptId(val: string | null | undefined): boolean {
   if (typeof val !== "string") return false;
   return SAFE_RECEIPT_ID_RE.test(val);
 }
+
+// ─── Marketplace Analytics & Operator Upload Helpers (ported from PANORAMA-market-develop) ───
+
+const PUBLISHER_ID_RE = /^[a-zA-Z0-9._-]{1,128}$/;
+
+export const MAX_CREATIVE_IMAGE_BYTES = 2 * 1024 * 1024;
+export const ALLOWED_CREATIVE_IMAGE_MIMES = [
+  "image/png",
+  "image/jpeg",
+  "image/gif",
+  "image/webp",
+] as const;
+
+export const MAX_CREATOR_VIDEO_BYTES = 100 * 1024 * 1024;
+export const ALLOWED_CREATOR_VIDEO_MIMES = [
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+] as const;
+
+export function resolveApiUrl(): string {
+  return getApiBaseUrl();
+}
+
+export function sanitizeUrl(
+  raw: string | null | undefined,
+  options: { allowRelative?: boolean; allowHttp?: boolean } = {}
+): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return null;
+
+  const { allowRelative = false, allowHttp = true } = options;
+
+  if (allowRelative && trimmed.startsWith("/")) {
+    if (trimmed.startsWith("//") || trimmed.includes("\\")) return null;
+    return trimmed;
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:") return parsed.toString();
+    if (allowHttp && parsed.protocol === "http:") return parsed.toString();
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function resolveSafePreviewUrl(
+  assetUrl: string | null | undefined,
+  apiBase: string
+): string {
+  if (!assetUrl) return "";
+  const trimmed = assetUrl.trim();
+  if (!trimmed || /[\u0000-\u001F\u007F\\]/.test(trimmed)) return "";
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    return sanitizeUrl(trimmed, { allowHttp: true }) ?? "";
+  }
+
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || trimmed.startsWith("//")) {
+    return "";
+  }
+
+  const normalizedPath = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  if (normalizedPath.startsWith("//") || normalizedPath.includes("..")) {
+    return "";
+  }
+
+  const safeBase = sanitizeUrl(apiBase, { allowHttp: true });
+  if (!safeBase) return "";
+  return `${safeBase.replace(/\/+$/, "")}${normalizedPath}`;
+}
+
+export function parsePollIntervalMs(
+  rawValue: string | number | undefined = process.env.NEXT_PUBLIC_PROTOCOL_STATUS_POLL_MS,
+  fallbackMs = 5000,
+  minMs = 1000,
+  maxMs = 300000
+): number {
+  if (rawValue === undefined || rawValue === null || String(rawValue).trim() === "") {
+    return fallbackMs;
+  }
+  const n = Number(rawValue);
+  if (!Number.isFinite(n) || n < minMs) {
+    return fallbackMs;
+  }
+  return Math.min(Math.floor(n), maxMs);
+}
+
+export function sanitizeErrorMessage(
+  status: number,
+  rawBody: string,
+  operation: string
+): string {
+  const fallback = `${operation} failed (HTTP ${status})`;
+  if (!rawBody || typeof rawBody !== "string") return fallback;
+  const trimmed = rawBody.trim();
+  if (!trimmed) return fallback;
+
+  let extracted = trimmed;
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      const parsed = JSON.parse(trimmed) as {
+        error?: string | { message?: string };
+        message?: string;
+      };
+      if (typeof parsed?.message === "string" && parsed.message.trim()) {
+        extracted = parsed.message.trim();
+      } else if (typeof parsed?.error === "string" && parsed.error.trim()) {
+        extracted = parsed.error.trim();
+      } else if (
+        parsed?.error &&
+        typeof parsed.error === "object" &&
+        typeof parsed.error.message === "string" &&
+        parsed.error.message.trim()
+      ) {
+        extracted = parsed.error.message.trim();
+      } else {
+        return fallback;
+      }
+    } catch {
+      return fallback;
+    }
+  }
+
+  const clean = extracted
+    .replace(/[\r\n\t]+/g, " ")
+    .replace(/[\u0000-\u001F\u007F]/g, "")
+    .trim();
+  if (!clean) return fallback;
+  const truncated = clean.length > 180 ? `${clean.slice(0, 180)}...` : clean;
+  return `${operation} failed (${status}): ${truncated}`;
+}
+
+export function validateUploadFile(
+  file: { size: number; type: string; name: string },
+  options: { maxBytes: number; allowedMimeTypes: readonly string[]; label: string }
+): void {
+  if (!file || typeof file.size !== "number" || file.size <= 0) {
+    throw new Error(`${options.label} file is empty.`);
+  }
+  if (file.size > options.maxBytes) {
+    const maxMb = Math.round((options.maxBytes / (1024 * 1024)) * 10) / 10;
+    throw new Error(`${options.label} exceeds maximum size of ${maxMb}MB.`);
+  }
+  const mime = (file.type || "").toLowerCase().trim();
+  if (!options.allowedMimeTypes.includes(mime)) {
+    throw new Error(
+      `Unsupported ${options.label.toLowerCase()} type "${mime || "unknown"}". Allowed: ${options.allowedMimeTypes.join(", ")}.`
+    );
+  }
+}
+
+export function parseCreatorBindingsDraft(draft: string): {
+  bindings: Record<string, string>;
+  errors: string[];
+} {
+  const bindings: Record<string, string> = {};
+  const errors: string[] = [];
+  const lines = draft.split(/\r?\n/);
+
+  lines.forEach((rawLine, index) => {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed.startsWith("#")) return;
+    const parts = trimmed.split(":");
+    if (parts.length !== 2) {
+      errors.push(`Line ${index + 1}: expected "<SolanaWalletAddress>:publisher_id"`);
+      return;
+    }
+    const wallet = parts[0].trim();
+    const publisherId = parts[1].trim();
+    if (!isNonZeroSolanaAddress(wallet)) {
+      errors.push(`Line ${index + 1}: invalid Solana Base58 wallet address`);
+      return;
+    }
+    if (!PUBLISHER_ID_RE.test(publisherId)) {
+      errors.push(`Line ${index + 1}: invalid publisher id "${publisherId}"`);
+      return;
+    }
+    bindings[wallet] = publisherId;
+  });
+
+  return { bindings, errors };
+}
+
+export function isJwtExpired(
+  token: string,
+  nowSec = Math.floor(Date.now() / 1000)
+): boolean {
+  if (!token) return true;
+  const parts = token.split(".");
+  if (parts.length !== 3) return false;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+    const json =
+      typeof atob === "function"
+        ? atob(padded)
+        : Buffer.from(padded, "base64").toString("utf8");
+    const payload = JSON.parse(json) as { exp?: unknown };
+    if (typeof payload.exp === "number" && Number.isFinite(payload.exp)) {
+      return payload.exp <= nowSec;
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
