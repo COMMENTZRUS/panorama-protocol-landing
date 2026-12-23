@@ -347,6 +347,7 @@ export function PanoramaDisplayAd({
               }}
               className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
             >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={safeAssetUrl}
                 alt={serverCreative.title || label}
@@ -360,6 +361,7 @@ export function PanoramaDisplayAd({
               />
             </a>
           ) : (
+            // eslint-disable-next-line @next/next/no-img-element
             <img
               src={safeAssetUrl}
               alt={serverCreative.title || label}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import {
   Dialog,
   DialogContent,
@@ -57,7 +57,7 @@ export default function AddOfferDialog({ deploymentId }: AddOfferDialogProps) {
     undefined
   );
 
-  const clearState = () => {
+  const clearState = useCallback(() => {
     setOfferTitle("");
     setOfferDescription("");
     setOfferPrice("");
@@ -65,7 +65,7 @@ export default function AddOfferDialog({ deploymentId }: AddOfferDialogProps) {
     setReadRoles("1");
     setTerm("86400");
     setSubmitError(null);
-  };
+  }, []);
 
   const closeDialog = () => {
     setOpen(false);
@@ -175,7 +175,7 @@ export default function AddOfferDialog({ deploymentId }: AddOfferDialogProps) {
       setOfferId(null);
       clearState();
     }
-  }, [offerId]);
+  }, [offerId, createOfferApiCall, clearState]);
 
   return (
     <div className="flex flex-col items-end gap-1">

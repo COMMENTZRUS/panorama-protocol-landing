@@ -1409,6 +1409,7 @@ export function CreatorGenStudioPanel({
                           }}
                         />
                       ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={safeOut}
                           alt={item.prompt.slice(0, 80)}

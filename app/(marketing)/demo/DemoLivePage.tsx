@@ -139,6 +139,7 @@ function DemoDisplaySlotCreative() {
       rel="noreferrer noopener sponsored"
       className="mx-auto block w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/demo/adexample.png"
         alt="Sponsored crypto: Ostium RWA DEX on TopNews — Explore Today (opens topnews.network/crypto)"
@@ -163,6 +164,7 @@ function DemoSideAd({ href, src, alt }: { href: string; src: string; alt: string
       aria-label={alt}
       className="demo-filmreel-slot demo-filmreel-slot--side focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 no-underline"
     >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} loading="lazy" decoding="async" className="h-full w-full object-contain" />
     </a>
   );
@@ -384,6 +386,7 @@ export default function DemoLivePage() {
           rel="noreferrer noopener sponsored"
           className="mx-auto block w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
         >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={customCreative.objectUrl}
             alt={customTitle || customCreative.fileName}
@@ -399,6 +402,7 @@ export default function DemoLivePage() {
         </a>
       ) : (
         <div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={customCreative.objectUrl}
             alt={customTitle || customCreative.fileName}

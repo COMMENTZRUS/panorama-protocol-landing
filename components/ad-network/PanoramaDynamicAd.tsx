@@ -130,6 +130,7 @@ export function PanoramaDynamicAd({
       </div>
       <div className="px-5 pb-4 pt-10">
         {safeImgUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={safeImgUrl}
             alt={displayDecision?.creative?.title || label}

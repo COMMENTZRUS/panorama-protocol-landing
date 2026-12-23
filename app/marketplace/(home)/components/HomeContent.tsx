@@ -254,19 +254,19 @@ export default function HomeContent() {
 
   useEffect(() => {
     getApiPublicOffers();
-  }, []);
+  }, [getApiPublicOffers]);
 
   useEffect(() => {
     if (apiPublicOffersData) {
       dispatch(setApiPublicOffers(apiPublicOffersData));
     }
-  }, [apiPublicOffersData]);
+  }, [apiPublicOffersData, dispatch]);
 
   useEffect(() => {
     if (apiPublicOffers) {
       void getAllOffers(connection, apiPublicOffers);
     }
-  }, [apiPublicOffers, connection]);
+  }, [apiPublicOffers, connection, getAllOffers]);
 
   useEffect(() => {
     if (!placement) return;
@@ -295,7 +295,7 @@ export default function HomeContent() {
       }
     };
     void runAuction();
-  }, [publicOffers]);
+  }, [publicOffers, runAuctionBidRequest]);
 
   const offersToRender = mergeHomeOffersWithCatalog(
     publicOffers,

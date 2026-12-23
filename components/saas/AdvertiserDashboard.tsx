@@ -1528,6 +1528,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                 {uploadedBanner?.previewUrl ? (
                   <div style={{ borderRadius: 12, border: "1px solid rgba(96,165,250,0.4)", background: "rgba(10,5,30,0.8)", padding: 10, textAlign: "center" }}>
                     <div style={{ fontSize: 11.5, color: "#93c5fd", marginBottom: 6 }}>Uploaded Creative Preview</div>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={uploadedBanner.previewUrl}
                       alt="Uploaded banner preview"

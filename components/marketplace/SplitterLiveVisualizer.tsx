@@ -376,6 +376,7 @@ export default function SplitterLiveVisualizer(props: SplitterLiveVisualizerProp
     totalDeposited,
     totalAccounted,
     pushEvent,
+    flashClaimHighlight,
   ]);
 
   // Keep latest burst callback in a ref so the 2.6s interval never resets on state updates

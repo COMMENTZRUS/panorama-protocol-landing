@@ -119,19 +119,19 @@ export default function OffersContent() {
     if (deploymentId) {
       getApiPublicOffers();
     }
-  }, [deploymentId]);
+  }, [deploymentId, getApiPublicOffers]);
 
   useEffect(() => {
     if (apiPublicOffersData) {
       dispatch(setApiPublicOffers(apiPublicOffersData));
     }
-  }, [apiPublicOffersData]);
+  }, [apiPublicOffersData, dispatch]);
 
   useEffect(() => {
     if (apiPublicOffers && address) {
       void getAccountOffers(connection, apiPublicOffers, deploymentId, address);
     }
-  }, [apiPublicOffers, deploymentId, address, connection]);
+  }, [apiPublicOffers, deploymentId, address, connection, getAccountOffers]);
 
   const offersToRender =
     Array.isArray(accountOffers) && accountOffers.length > 0

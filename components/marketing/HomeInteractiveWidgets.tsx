@@ -69,6 +69,7 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
                 rel="noreferrer noopener sponsored"
                 className="mx-auto block w-full"
               >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src="/demo/adexample.png"
                   alt="Live Panorama display ad preview"

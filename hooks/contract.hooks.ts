@@ -1,5 +1,6 @@
 "use client";
 
+import { useCallback } from "react";
 import { Connection } from "@solana/web3.js";
 import { useDispatch } from "react-redux";
 import {
@@ -14,10 +15,10 @@ import { ApiOfferType, OfferType } from "@/types/offers";
 export const useGetContractOffers = () => {
   const dispatch = useDispatch();
 
-  async function getAllOffers(
+  const getAllOffers = useCallback(async (
     connection: Connection,
     apiPublicOffers: ApiOfferType[]
-  ) {
+  ) => {
     dispatch(clearPublicOffers());
     try {
       const onchainOffers = await fetchAllOffers(connection);
@@ -41,14 +42,14 @@ export const useGetContractOffers = () => {
     } catch {
       // ignore offline RPC failures so catalog and demo offers still render
     }
-  }
+  }, [dispatch]);
 
-  async function getAccountOffers(
+  const getAccountOffers = useCallback(async (
     connection: Connection,
     apiPublicOffers: ApiOfferType[],
     deploymentId: string | null | undefined,
     address: string
-  ) {
+  ) => {
     dispatch(clearAccountOffers());
     const targetAddr = address.trim();
     try {
@@ -77,7 +78,7 @@ export const useGetContractOffers = () => {
     } catch {
       // ignore offline RPC failures so demo offers still render
     }
-  }
+  }, [dispatch]);
 
   return { getAllOffers, getAccountOffers };
 };

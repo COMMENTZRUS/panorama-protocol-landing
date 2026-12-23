@@ -89,6 +89,7 @@ export default function LiveAdNetworkDemo() {
           <div>
             <h4 className="mb-3 text-sm font-semibold uppercase tracking-wide text-violet-200">Static display</h4>
             <PanoramaDisplayAd label="Panorama static display ad">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/demo/crypto-display-ad-demo.png"
                 alt="Demo display creative"
