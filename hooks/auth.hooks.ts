@@ -114,12 +114,16 @@ export const useAccountVerify = (
       onError: () => {
         dispatch(setIsAuth(false));
       },
-      onSuccess: (result: any) => {
-        const accessToken = result?.data?.data?.attributes?.access_token;
+      onSuccess: (result: any, overrides?: AccountVerifyOverrides) => {
+        const attrs = result?.data?.data?.attributes;
+        const accessToken = attrs?.access_token;
         const verifiedAddress =
-          result?.data?.data?.attributes?.account_address || account_address;
+          attrs?.account_address || overrides?.account_address || account_address;
         if (accessToken && typeof accessToken === "string") {
-          setApiAuthSession(accessToken, verifiedAddress);
+          setApiAuthSession(accessToken, verifiedAddress, {
+            role: typeof attrs?.role === "string" ? attrs.role : null,
+            creatorId: typeof attrs?.creator_id === "string" ? attrs.creator_id : null,
+          });
           dispatch(setIsAuth(true));
         } else {
           dispatch(setIsAuth(false));

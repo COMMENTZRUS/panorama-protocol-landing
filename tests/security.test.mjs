@@ -947,3 +947,55 @@ test("v2 audit: opt-in FTDP defaults in embedSnippet & loader, CSP M22 headers, 
   assert.ok(pubSrc.includes("const createdFtdpEnabled = created.ftdpEnabled === true;"));
   assert.ok(pubSrc.includes("ftdpEnabled: editingSlot.ftdpEnabled"));
 });
+
+test("Wave C audit: CSV formula injection, prod http rejection, Privy WSS CSP, Header nonce split, and loader FTDP badge", async () => {
+  const csv = loadTsModule("lib/csvExport.ts");
+  assert.equal(csv.escapeCell("=CMD|' /C calc'!A0"), "'=CMD|' /C calc'!A0");
+  assert.equal(csv.escapeCell("|calc"), "'|calc");
+  assert.equal(csv.escapeCell("\t=SUM(A1)"), "'\t=SUM(A1)");
+  assert.equal(csv.escapeCell("\r=1+1"), "\"'\r=1+1\"");
+  assert.equal(csv.escapeCell("\n=1+1"), "\"'\n=1+1\"");
+  assert.equal(csv.escapeCell("  |evil"), "'  |evil");
+  assert.equal(csv.escapeCell("safe text"), "safe text");
+
+  const sec = loadTsModule("lib/security.ts");
+  assert.equal(sec.MAX_CREATOR_VIDEO_BYTES, 3 * 1024 * 1024);
+  const prevEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = "production";
+    assert.equal(sec.sanitizeUrl("http://insecure.example/a.png"), null);
+    assert.equal(sec.sanitizeUrl("https://secure.example/a.png"), "https://secure.example/a.png");
+    assert.equal(sec.resolveSafePreviewUrl("http://insecure.example/a.png", "https://api.example"), "");
+  } finally {
+    if (prevEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevEnv;
+  }
+
+  // CSP includes wss://*.rpc.privy.systems and only @solana-program/memo is aliased to false among Solana pkgs
+  const mod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const rules = await mod.default.headers();
+  const appRule = rules.find((r) => r.source === "/((?!embed/).*)");
+  const appCsp = appRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+  assert.ok(appCsp.includes("wss://*.rpc.privy.systems"));
+  const wpCfg = mod.default.webpack({ resolve: { alias: {} } });
+  assert.equal(wpCfg.resolve.alias["@solana-program/memo"], false);
+  assert.equal(wpCfg.resolve.alias["@solana/kit"], undefined);
+  assert.equal(wpCfg.resolve.alias["@solana-program/system"], undefined);
+  assert.equal(wpCfg.resolve.alias["@solana-program/token"], undefined);
+
+  // Header includes /marketplace/publisher-analytics and separates nonce effect from pathname guard
+  const headerSrc = fs.readFileSync(path.join(repoRoot, "components", "Header", "index.tsx"), "utf8");
+  assert.ok(headerSrc.includes('"/marketplace/publisher-analytics"'));
+  assert.ok(headerSrc.includes("onUnauthorizedSession"));
+  assert.ok(headerSrc.includes("}, [address, dispatch]);"));
+  assert.ok(headerSrc.includes("}, [address, pathname, router]);"));
+
+  // PrivyProvider uses layout effect instead of render-body mutation
+  const privySrc = fs.readFileSync(path.join(repoRoot, "providers", "PrivyProvider.tsx"), "utf8");
+  assert.ok(privySrc.includes("useIsomorphicLayoutEffect"));
+
+  // Loader gates + FTDP footer text on ftdpActive
+  const loaderSrc = fs.readFileSync(path.join(repoRoot, "public", "embed", "panorama-display-loader.js"), "utf8");
+  assert.ok(loaderSrc.includes('consent && ftdpActive ? "PoI + FTDP" : "PoI-ready"'));
+  assert.ok(loaderSrc.includes("var ftdpActive = cfg.ftdpEnabled === true"));
+});

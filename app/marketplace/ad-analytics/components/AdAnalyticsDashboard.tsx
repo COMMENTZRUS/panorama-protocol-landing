@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import { StoreStateType } from "@/types/store";
@@ -46,14 +46,17 @@ export default function AdAnalyticsDashboard() {
   const [decisions, setDecisions] = useState<AuctionDecisionSnapshot[]>([]);
   const [placementFilter, setPlacementFilter] = useState("");
   const [loading, setLoading] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [error, setError] = useState("");
+  const inFlightRef = useRef(false);
 
   const load = useCallback(async () => {
-    if (!isConnected || !isAuth) return;
+    if (!isConnected || !isAuth || inFlightRef.current) return;
+    inFlightRef.current = true;
     setLoading(true);
     setError("");
     try {
-      const [d, s, dec] = await Promise.all([
+      const [d, s, dec] = await Promise.allSettled([
         fetchDisplayAnalytics({
           placementId: placementFilter || undefined,
           recentLimit: 25,
@@ -61,12 +64,15 @@ export default function AdAnalyticsDashboard() {
         fetchOpsSlo(),
         fetchAuctionDecisions({ limit: 12, placementId: placementFilter || undefined }),
       ]);
-      setDisplay(d);
-      setSlo(s);
-      setDecisions(dec);
+      if (d.status === "fulfilled") setDisplay(d.value);
+      else setError(d.reason instanceof Error ? d.reason.message : String(d.reason));
+      if (s.status === "fulfilled") setSlo(s.value);
+      if (dec.status === "fulfilled") setDecisions(dec.value);
+      setLoadedOnce(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   }, [isConnected, isAuth, placementFilter]);
@@ -119,11 +125,15 @@ export default function AdAnalyticsDashboard() {
     <div className="w-full max-w-6xl mx-auto space-y-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs uppercase tracking-widest text-violet-300/90 mb-1">Phase 6 · Analytics</p>
+          <p className="text-xs uppercase tracking-widest text-violet-300/90 mb-1">Analytics</p>
           <h1 className="text-3xl font-semibold text-slate-50 tracking-tight">Ad analytics</h1>
           <p className="text-slate-400 text-sm mt-2 max-w-xl">
-            Live display performance by placement, proof health, and recent auction decisions. API:{" "}
-            <span className="text-slate-500 font-mono text-xs break-all">{apiBase}</span>
+            Live display performance by placement, proof health, and recent auction decisions.
+            {apiBase ? (
+              <>
+                {" "}API: <span className="text-slate-500 font-mono text-xs break-all">{apiBase}</span>
+              </>
+            ) : null}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -223,7 +233,20 @@ export default function AdAnalyticsDashboard() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80">
-              {(display?.placements || []).map((row) => (
+              {loading && !loadedOnce ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-6 text-center text-slate-400">
+                    Loading placements…
+                  </td>
+                </tr>
+              ) : (display?.placements || []).length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
+                    No placements found for the current filter.
+                  </td>
+                </tr>
+              ) : (
+                (display?.placements || []).map((row) => (
                 <tr key={row.placementId} className="hover:bg-slate-800/30">
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-100">{row.name}</div>
@@ -263,7 +286,8 @@ export default function AdAnalyticsDashboard() {
                     </div>
                   </td>
                 </tr>
-              ))}
+              ))
+              )}
             </tbody>
           </table>
         </div>

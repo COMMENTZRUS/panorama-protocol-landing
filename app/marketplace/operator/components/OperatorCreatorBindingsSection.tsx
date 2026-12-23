@@ -58,7 +58,7 @@ export default function OperatorCreatorBindingsSection() {
         <code className="text-violet-300">requested_role: creator</code>. One
         per line:
         <code className="block mt-1 text-xs text-slate-500">
-          6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY:pub_your_publisher_id
+          &lt;CreatorSolanaWalletAddress&gt;:pub_your_publisher_id
         </code>
       </p>
       {error && (
@@ -73,7 +73,7 @@ export default function OperatorCreatorBindingsSection() {
         className="w-full min-h-[120px] rounded bg-slate-800 px-3 py-2 text-sm font-mono text-slate-200"
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        placeholder="6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY:pub_topnews_network"
+        placeholder="<CreatorSolanaWalletAddress>:pub_topnews_network"
       />
       <div className="mt-3 flex flex-wrap items-center gap-3">
         <button

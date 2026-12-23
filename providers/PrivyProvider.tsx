@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useMemo, useRef } from "react";
+import React, { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   PrivyProvider as BasePrivyProvider,
   getIdentityToken,
@@ -54,11 +54,9 @@ function PrivyAuthBridge({ children }: { children: React.ReactNode }) {
     [authenticated]
   );
 
-  // Register synchronously before children render or fire mount effects.
-  setSaasAuthTokenProvider(authProvider);
-  setSaasIdentityTokenProvider(identityProvider);
+  const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-  useEffect(() => {
+  useIsomorphicLayoutEffect(() => {
     setSaasAuthTokenProvider(authProvider);
     setSaasIdentityTokenProvider(identityProvider);
     return () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import { StoreStateType } from "@/types/store";
@@ -64,6 +64,10 @@ export default function CreatorVideosContent() {
   });
   const [form, setForm] = useState<CreateCreatorVideoInput>(DEFAULT_FORM);
   const [uploadBusy, setUploadBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const draftSeqRef = useRef(0);
 
   const videoCreatives = creatives.filter((c) => c.adType === "video");
 
@@ -74,6 +78,7 @@ export default function CreatorVideosContent() {
 
   const load = useCallback(async () => {
     if (!isConnected || !isAuth) return;
+    setLoading(true);
     setError("");
     const cid = storedCreatorId();
     try {
@@ -85,15 +90,24 @@ export default function CreatorVideosContent() {
       setVideos(v);
       setCreatives(cr);
       setAnalytics(an);
-      const slotEntries = await Promise.all(
+      const slotResults = await Promise.allSettled(
         v.map(async (video) => {
           const slots = await fetchVideoAdSlots(video.id);
           return [video.id, slots] as const;
         })
       );
-      setSlotsByVideo(Object.fromEntries(slotEntries));
+      const entries: Array<readonly [string, VideoAdSlotRecord[]]> = [];
+      for (let i = 0; i < slotResults.length; i += 1) {
+        const res = slotResults[i];
+        if (res.status === "fulfilled") entries.push(res.value);
+        else entries.push([v[i].id, []]);
+      }
+      setSlotsByVideo(Object.fromEntries(entries));
+      setLoadedOnce(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
     }
   }, [isConnected, isAuth]);
 
@@ -109,12 +123,11 @@ export default function CreatorVideosContent() {
         .filter((s) => s.src.trim())
         .map((s) => {
           const safeSrc = sanitizeUrl(s.src.trim(), {
-            allowHttp: true,
             allowRelative: true,
           });
           if (!safeSrc) {
             throw new Error(
-              "Video source URL must be a valid https://, http://, or relative URL."
+              "Video source URL must be a valid https:// or relative URL."
             );
           }
           return { ...s, src: safeSrc };
@@ -128,12 +141,11 @@ export default function CreatorVideosContent() {
       let safePoster: string | undefined;
       if (rawPoster) {
         const validatedPoster = sanitizeUrl(rawPoster, {
-          allowHttp: true,
           allowRelative: true,
         });
         if (!validatedPoster) {
           throw new Error(
-            "Poster URL must be a valid https://, http://, or relative URL."
+            "Poster URL must be a valid https:// or relative URL."
           );
         }
         safePoster = validatedPoster;
@@ -176,6 +188,7 @@ export default function CreatorVideosContent() {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setUploadBusy(false);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -225,10 +238,14 @@ export default function CreatorVideosContent() {
     }
     const existing = slotsByVideo[videoId] || [];
     const creative = videoCreatives.find((c) => c.id === slotDraft.creativeId);
+    const draftId =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `vas_draft_${crypto.randomUUID()}`
+        : `vas_draft_${++draftSeqRef.current}`;
     const next: VideoAdSlotRecord[] = [
       ...existing,
       {
-        id: `vas_draft_${Date.now()}`,
+        id: draftId,
         videoId,
         slotType: slotDraft.slotType as VideoAdSlotRecord["slotType"],
         creativeId: slotDraft.creativeId,
@@ -336,8 +353,9 @@ export default function CreatorVideosContent() {
               }
             />
             <label className="block text-xs text-slate-400">
-              Or upload MP4 / WebM (max 100MB)
+              Or upload MP4 / WebM (max 3MB)
               <input
+                ref={fileInputRef}
                 type="file"
                 accept="video/mp4,video/webm,video/quicktime"
                 disabled={uploadBusy}
@@ -388,12 +406,14 @@ export default function CreatorVideosContent() {
                   min={0}
                   className="block mt-1 w-full rounded bg-slate-800 px-2 py-1 text-sm"
                   value={form.adPolicy?.skipAfterSec ?? 5}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (!Number.isFinite(n) || n < 0) return;
                     setForm((f) => ({
                       ...f,
-                      adPolicy: { ...f.adPolicy!, skipAfterSec: Number(e.target.value) },
-                    }))
-                  }
+                      adPolicy: { ...f.adPolicy!, skipAfterSec: n },
+                    }));
+                  }}
                 />
               </label>
               <label className="text-xs text-slate-400">
@@ -403,12 +423,14 @@ export default function CreatorVideosContent() {
                   min={0}
                   className="block mt-1 w-full rounded bg-slate-800 px-2 py-1 text-sm"
                   value={form.adPolicy?.maxAdDurationSec ?? 120}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (!Number.isFinite(n) || n < 0) return;
                     setForm((f) => ({
                       ...f,
-                      adPolicy: { ...f.adPolicy!, maxAdDurationSec: Number(e.target.value) },
-                    }))
-                  }
+                      adPolicy: { ...f.adPolicy!, maxAdDurationSec: n },
+                    }));
+                  }}
                 />
               </label>
               <label className="text-xs text-slate-400">
@@ -419,15 +441,17 @@ export default function CreatorVideosContent() {
                   max={100}
                   className="block mt-1 w-full rounded bg-slate-800 px-2 py-1 text-sm"
                   value={Math.round((form.adPolicy?.defaultMidrollAtPercent ?? 0.5) * 100)}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (!Number.isFinite(n) || n < 0 || n > 100) return;
                     setForm((f) => ({
                       ...f,
                       adPolicy: {
                         ...f.adPolicy!,
-                        defaultMidrollAtPercent: Number(e.target.value) / 100,
+                        defaultMidrollAtPercent: n / 100,
                       },
-                    }))
-                  }
+                    }));
+                  }}
                 />
               </label>
             </div>
@@ -443,6 +467,15 @@ export default function CreatorVideosContent() {
         )}
 
         <div className="space-y-4">
+          {loading && !loadedOnce ? (
+            <div className="rounded border border-slate-700 bg-slate-900/40 p-6 text-center text-sm text-slate-400">
+              Loading videos…
+            </div>
+          ) : videos.length === 0 ? (
+            <div className="rounded border border-slate-700 bg-slate-900/40 p-6 text-center text-sm text-slate-500">
+              No creator videos yet. Click &ldquo;New video&rdquo; to register your first video.
+            </div>
+          ) : null}
           {videos.map((video) => {
             const slots = slotsByVideo[video.id] || [];
             const isEditing = editingSlotsVideoId === video.id;
@@ -480,7 +513,19 @@ export default function CreatorVideosContent() {
                     )}
                     <button
                       type="button"
-                      onClick={() => setEditingSlotsVideoId(isEditing ? null : video.id)}
+                      onClick={() => {
+                        if (isEditing) {
+                          setSlotsByVideo((prev) => ({
+                            ...prev,
+                            [video.id]: (prev[video.id] || []).filter(
+                              (s) => !s.id.startsWith("vas_draft_")
+                            ),
+                          }));
+                          setEditingSlotsVideoId(null);
+                        } else {
+                          setEditingSlotsVideoId(video.id);
+                        }
+                      }}
                       className="text-xs px-2 py-1 rounded bg-violet-700 hover:bg-violet-600"
                     >
                       {isEditing ? "Close slots" : "Edit ad slots"}
@@ -545,12 +590,14 @@ export default function CreatorVideosContent() {
                           max={99}
                           className="block mt-1 w-20 rounded bg-slate-800 px-2 py-1 text-sm"
                           value={Math.round(slotDraft.midrollAtPercent * 100)}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            const n = Number(e.target.value);
+                            if (!Number.isFinite(n) || n < 0 || n > 100) return;
                             setSlotDraft((d) => ({
                               ...d,
-                              midrollAtPercent: Number(e.target.value) / 100,
-                            }))
-                          }
+                              midrollAtPercent: n / 100,
+                            }));
+                          }}
                         />
                       </label>
                     )}

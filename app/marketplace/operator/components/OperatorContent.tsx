@@ -37,6 +37,8 @@ export default function OperatorContent() {
   const [offers, setOffers] = useState<OfferRecord[]>([]);
   const [error, setError] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
   const [showCreateLineItem, setShowCreateLineItem] = useState(false);
   const [lineItemForm, setLineItemForm] = useState<CreateLineItemInput>({
@@ -62,6 +64,7 @@ export default function OperatorContent() {
 
   const load = useCallback(async () => {
     if (!isConnected || !isAuth) return;
+    setLoading(true);
     setError("");
     try {
       const [p, c, cr, li, o] = await Promise.all([
@@ -76,8 +79,11 @@ export default function OperatorContent() {
       setCreatives(cr);
       setLineItems(li);
       setOffers(o);
+      setLoadedOnce(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoading(false);
     }
   }, [isConnected, isAuth]);
 
@@ -220,7 +226,11 @@ export default function OperatorContent() {
                 step={0.01}
                 className="mt-1 w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100"
                 value={createForm.floorOverride ?? 0}
-                onChange={(e) => setCreateForm((f) => ({ ...f, floorOverride: Number(e.target.value) }))}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (!Number.isFinite(n) || n < 0) return;
+                  setCreateForm((f) => ({ ...f, floorOverride: n }));
+                }}
               />
             </label>
           </div>
@@ -298,16 +308,30 @@ export default function OperatorContent() {
               </tr>
             </thead>
             <tbody>
-              {placements.map((p) => (
-                <PlacementRow
-                  key={p.id}
-                  placement={p}
-                  busy={busyId === p.id}
-                  onBusy={setBusyId}
-                  onError={setError}
-                  onUpdated={(next) => setPlacements((prev) => prev.map((x) => (x.id === p.id ? next : x)))}
-                />
-              ))}
+              {loading && !loadedOnce ? (
+                <tr>
+                  <td colSpan={5} className="px-3 py-4 text-center text-slate-400">
+                    Loading placements…
+                  </td>
+                </tr>
+              ) : placements.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-3 py-4 text-center text-slate-500">
+                    No placements yet.
+                  </td>
+                </tr>
+              ) : (
+                placements.map((p) => (
+                  <PlacementRow
+                    key={p.id}
+                    placement={p}
+                    busy={busyId === p.id}
+                    onBusy={setBusyId}
+                    onError={setError}
+                    onUpdated={(next) => setPlacements((prev) => prev.map((x) => (x.id === p.id ? next : x)))}
+                  />
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -344,7 +368,11 @@ export default function OperatorContent() {
                   step={0.01}
                   className="mt-1 w-full bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100"
                   value={lineItemForm.bid}
-                  onChange={(e) => setLineItemForm((f) => ({ ...f, bid: Number(e.target.value) }))}
+                  onChange={(e) => {
+                    const n = Number(e.target.value);
+                    if (!Number.isFinite(n) || n < 0) return;
+                    setLineItemForm((f) => ({ ...f, bid: n }));
+                  }}
                 />
               </label>
               <label className="text-xs text-slate-400 sm:col-span-2">
@@ -429,21 +457,35 @@ export default function OperatorContent() {
               </tr>
             </thead>
             <tbody>
-              {lineItems.map((li) => (
-                <LineItemRow
-                  key={li.id}
-                  lineItem={li}
-                  placements={placements}
-                  campaigns={campaigns}
-                  creatives={creatives}
-                  offers={offers}
-                  busy={busyId === li.id}
-                  onBusy={setBusyId}
-                  onError={setError}
-                  onUpdated={(next) => setLineItems((prev) => prev.map((x) => (x.id === li.id ? next : x)))}
-                  onOffersChanged={setOffers}
-                />
-              ))}
+              {loading && !loadedOnce ? (
+                <tr>
+                  <td colSpan={6} className="px-3 py-4 text-center text-slate-400">
+                    Loading line items…
+                  </td>
+                </tr>
+              ) : lineItems.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-3 py-4 text-center text-slate-500">
+                    No line items yet.
+                  </td>
+                </tr>
+              ) : (
+                lineItems.map((li) => (
+                  <LineItemRow
+                    key={li.id}
+                    lineItem={li}
+                    placements={placements}
+                    campaigns={campaigns}
+                    creatives={creatives}
+                    offers={offers}
+                    busy={busyId === li.id}
+                    onBusy={setBusyId}
+                    onError={setError}
+                    onUpdated={(next) => setLineItems((prev) => prev.map((x) => (x.id === li.id ? next : x)))}
+                    onOffersChanged={setOffers}
+                  />
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -464,9 +506,23 @@ export default function OperatorContent() {
               </tr>
             </thead>
             <tbody>
-              {campaigns.map((c) => (
-                <CampaignRow key={c.id} initial={c} onError={setError} onSaved={(u) => setCampaigns((prev) => prev.map((x) => (x.id === u.id ? u : x)))} />
-              ))}
+              {loading && !loadedOnce ? (
+                <tr>
+                  <td colSpan={6} className="px-3 py-4 text-center text-slate-400">
+                    Loading campaigns…
+                  </td>
+                </tr>
+              ) : campaigns.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-3 py-4 text-center text-slate-500">
+                    No campaigns yet.
+                  </td>
+                </tr>
+              ) : (
+                campaigns.map((c) => (
+                  <CampaignRow key={c.id} initial={c} onError={setError} onSaved={(u) => setCampaigns((prev) => prev.map((x) => (x.id === u.id ? u : x)))} />
+                ))
+              )}
             </tbody>
           </table>
         </div>
@@ -475,7 +531,7 @@ export default function OperatorContent() {
       <p className="text-xs text-slate-500">
         Analytics:{" "}
         <Link href="/marketplace/analytics" className="text-sky-400 hover:underline">
-          /analytics
+          /marketplace/analytics
         </Link>
       </p>
     </div>
@@ -507,8 +563,12 @@ function PlacementRow({
     onBusy(placement.id);
     onError("");
     try {
+      const floorVal = Number(floor);
+      if (!Number.isFinite(floorVal) || floorVal < 0) {
+        throw new Error("Floor override must be a non-negative number.");
+      }
       const next = await patchPlacement(placement.id, {
-        floorOverride: Number(floor),
+        floorOverride: floorVal,
         allowlistCampaignIds: allowlist.split(",").map((s) => s.trim()).filter(Boolean),
       });
       onUpdated(next);
@@ -617,8 +677,12 @@ function LineItemRow({
     onBusy(lineItem.id);
     onError("");
     try {
+      const bidVal = Number(bid);
+      if (!Number.isFinite(bidVal) || bidVal < 0) {
+        throw new Error("Bid must be a non-negative number.");
+      }
       const next = await patchLineItem(lineItem.id, {
-        bid: Number(bid),
+        bid: bidVal,
         status,
         offerId: offerId.trim() || null,
       });
@@ -729,10 +793,20 @@ function CampaignRow({
     setSaving(true);
     onError("");
     try {
+      const budgetVal = Number(budget);
+      const spendVal = Number(spend);
+      const targetCpaVal = Number(targetCpa);
+      if (
+        !Number.isFinite(budgetVal) || budgetVal < 0 ||
+        !Number.isFinite(spendVal) || spendVal < 0 ||
+        !Number.isFinite(targetCpaVal) || targetCpaVal < 0
+      ) {
+        throw new Error("Budget, spend, and target CPA must be non-negative numbers.");
+      }
       const updated = await patchCampaign(initial.id, {
-        budget: Number(budget),
-        spend: Number(spend),
-        targetCpa: Number(targetCpa),
+        budget: budgetVal,
+        spend: spendVal,
+        targetCpa: targetCpaVal,
         status,
       });
       onSaved(updated);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
+import { useEffect, useCallback, useRef } from "react";
 import Box from "@mui/material/Box";
 import { ConnectWalletBtn } from "@/components/Buttons";
 import { NavMenu } from "@/components/NavMenu";
@@ -19,9 +19,10 @@ import { useAccountNonce, useSolanaWallet } from "@/hooks";
 import {
   clearApiAuthSession,
   getApiAuthSession,
+  onUnauthorizedSession,
   setApiAuthSession,
 } from "@/lib/apiClient";
-import { isDevBypassAuthEnabled, isNonZeroSolanaAddress } from "@/lib/security";
+import { isDevBypassAuthEnabled, isJwtExpired, isNonZeroSolanaAddress } from "@/lib/security";
 import {
   bytesToHex32,
   fetchDeploymentsForOwner,
@@ -35,6 +36,7 @@ const PUBLIC_MARKETPLACE_PATHS = new Set([
   "/marketplace/protocol-status",
   "/marketplace/splits",
   "/marketplace/sdk-demo",
+  "/marketplace/publisher-analytics",
 ]);
 
 export default function Header() {
@@ -45,6 +47,15 @@ export default function Header() {
 
   const { isConnected } = useSelector((state: StoreStateType) => state.auth);
   const { mutate: accountNonceCall } = useAccountNonce(address);
+  const accountNonceRef = useRef(accountNonceCall);
+  accountNonceRef.current = accountNonceCall;
+
+  useEffect(() => {
+    return onUnauthorizedSession(() => {
+      dispatch(setIsAuth(false));
+      dispatch(setSigninMessage(null));
+    });
+  }, [dispatch]);
 
   const resolveDeploymentId = useCallback(async () => {
     if (!publicKey || !address || !isNonZeroSolanaAddress(address)) return;
@@ -76,12 +87,12 @@ export default function Header() {
         return;
       }
 
-      accountNonceCall();
+      accountNonceRef.current();
 
       const { accessToken, accountAddress } = getApiAuthSession();
 
       // Solana Base58 addresses are case-sensitive
-      if (accessToken && accountAddress) {
+      if (accessToken && !isJwtExpired(accessToken) && accountAddress) {
         if (accountAddress === address) {
           dispatch(setIsAuth(true));
         } else {
@@ -100,9 +111,12 @@ export default function Header() {
       dispatch(setNonce(""));
       dispatch(setSigninMessage(null));
       dispatch(setDeploymentId(null));
-      if (pathname && !PUBLIC_MARKETPLACE_PATHS.has(pathname)) {
-        router.push("/marketplace");
-      }
+    }
+  }, [address, dispatch]);
+
+  useEffect(() => {
+    if (!address && pathname && !PUBLIC_MARKETPLACE_PATHS.has(pathname)) {
+      router.push("/marketplace");
     }
   }, [address, pathname, router]);
 

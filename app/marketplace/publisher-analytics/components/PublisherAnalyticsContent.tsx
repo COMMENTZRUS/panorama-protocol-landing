@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   fetchPublisherAnalytics,
@@ -15,21 +15,25 @@ export default function PublisherAnalyticsContent() {
   const [data, setData] = useState<PublisherAnalyticsPayload | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const reqIdRef = useRef(0);
 
   const load = useCallback(async (targetPublisherId: string, key?: string) => {
     if (!targetPublisherId.trim()) return;
+    const reqId = ++reqIdRef.current;
     setLoading(true);
     setError("");
     try {
       const payload = await fetchPublisherAnalytics(targetPublisherId.trim(), {
         publisherKey: key?.trim() || undefined,
       });
+      if (reqId !== reqIdRef.current) return;
       setData(payload);
     } catch (e: unknown) {
+      if (reqId !== reqIdRef.current) return;
       setError(e instanceof Error ? e.message : String(e));
       setData(null);
     } finally {
-      setLoading(false);
+      if (reqId === reqIdRef.current) setLoading(false);
     }
   }, []);
 
@@ -97,6 +101,10 @@ export default function PublisherAnalyticsContent() {
         </p>
       ) : null}
 
+      {loading && !data ? (
+        <p className="text-slate-400 text-sm">Loading publisher analytics…</p>
+      ) : null}
+
       {data ? (
         <>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -126,25 +134,33 @@ export default function PublisherAnalyticsContent() {
                 </tr>
               </thead>
               <tbody>
-                {data.placements.map((p) => (
-                  <tr key={p.placementId} className="border-b border-violet-400/10">
-                    <td className="px-3 py-2">
-                      <div>{p.name}</div>
-                      <div className="text-xs font-mono text-slate-500">
-                        {p.placementId}
-                      </div>
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {p.impressions}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {p.clicks}
-                    </td>
-                    <td className="px-3 py-2 text-right tabular-nums">
-                      {(p.ctr * 100).toFixed(2)}%
+                {data.placements.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="px-3 py-4 text-center text-slate-500">
+                      No placements found for this publisher.
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  data.placements.map((p) => (
+                    <tr key={p.placementId} className="border-b border-violet-400/10">
+                      <td className="px-3 py-2">
+                        <div>{p.name}</div>
+                        <div className="text-xs font-mono text-slate-500">
+                          {p.placementId}
+                        </div>
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {p.impressions}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {p.clicks}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        {(p.ctr * 100).toFixed(2)}%
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -155,11 +171,11 @@ export default function PublisherAnalyticsContent() {
       <p className="text-xs text-slate-500">
         Operator tools:{" "}
         <Link href="/marketplace/operator" className="text-sky-400 hover:underline">
-          /operator
+          /marketplace/operator
         </Link>
         {" · "}
         <Link href="/marketplace/analytics" className="text-sky-400 hover:underline">
-          /analytics
+          /marketplace/analytics
         </Link>
       </p>
     </div>

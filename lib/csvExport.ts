@@ -1,4 +1,4 @@
-const FORMULA_PREFIX_RE = /^[\t\r ]*[=+\-@]/;
+const FORMULA_PREFIX_RE = /^[\s]*[=+\-@|]|^[\t\r]/;
 
 export function escapeCell(value: unknown): string {
   let s = value === null || value === undefined ? "" : String(value);
@@ -32,5 +32,7 @@ export function downloadCsv(filename: string, csv: string): void {
   a.href = url;
   a.download = sanitizeCsvFilename(filename);
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 1000);
 }

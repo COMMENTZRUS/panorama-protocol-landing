@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   createCreative,
   getMarketApiUrl,
@@ -42,6 +42,7 @@ export default function OperatorCreativesSection({
 }: OperatorCreativesSectionProps) {
   const [showCreate, setShowCreate] = useState(false);
   const [uploadName, setUploadName] = useState("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [form, setForm] = useState<CreateCreativeInput>({
     id: "",
     campaignId: "",
@@ -72,6 +73,7 @@ export default function OperatorCreativesSection({
       onError(e instanceof Error ? e.message : String(e));
     } finally {
       onBusy(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -82,9 +84,9 @@ export default function OperatorCreativesSection({
       const clickUrlRaw = form.clickUrl?.trim() || "";
       let safeClickUrl: string | undefined;
       if (clickUrlRaw) {
-        const validated = sanitizeUrl(clickUrlRaw, { allowHttp: true });
+        const validated = sanitizeUrl(clickUrlRaw);
         if (!validated) {
-          throw new Error("Click URL must be a valid https:// or http:// URL.");
+          throw new Error("Click URL must be a valid https:// URL.");
         }
         safeClickUrl = validated;
       }
@@ -113,10 +115,10 @@ export default function OperatorCreativesSection({
       if (form.adType === "video") {
         const rawSources = (form.sources || []).filter((s) => s.src.trim());
         payload.sources = rawSources.map((s) => {
-          const safeSrc = sanitizeUrl(s.src.trim(), { allowHttp: true });
+          const safeSrc = sanitizeUrl(s.src.trim());
           if (!safeSrc) {
             throw new Error(
-              "Video source URL must be a valid https:// or http:// URL."
+              "Video source URL must be a valid https:// URL."
             );
           }
           return { ...s, src: safeSrc };
@@ -126,10 +128,10 @@ export default function OperatorCreativesSection({
       if (form.adType === "dynamic") {
         const endpointRaw = form.renderEndpoint?.trim() || "";
         if (endpointRaw) {
-          const safeEndpoint = sanitizeUrl(endpointRaw, { allowHttp: true });
+          const safeEndpoint = sanitizeUrl(endpointRaw);
           if (!safeEndpoint) {
             throw new Error(
-              "Render endpoint must be a valid https:// or http:// URL."
+              "Render endpoint must be a valid https:// URL."
             );
           }
           payload.renderEndpoint = safeEndpoint;
@@ -158,6 +160,7 @@ export default function OperatorCreativesSection({
       onError(e instanceof Error ? e.message : String(e));
     } finally {
       onBusy(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -252,6 +255,7 @@ export default function OperatorCreativesSection({
               <label className="block text-xs text-slate-400">
                 Image upload (PNG/JPG/GIF/WebP, max 2MB)
                 <input
+                  ref={fileInputRef}
                   type="file"
                   accept="image/png,image/jpeg,image/gif,image/webp"
                   className="mt-1 block w-full text-xs text-slate-300"
@@ -281,9 +285,11 @@ export default function OperatorCreativesSection({
                     type="number"
                     className="mt-1 w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100"
                     value={form.width ?? 300}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, width: Number(e.target.value) }))
-                    }
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      if (!Number.isFinite(n) || n < 0) return;
+                      setForm((f) => ({ ...f, width: n }));
+                    }}
                   />
                 </label>
                 <label className="text-xs text-slate-400">
@@ -292,9 +298,11 @@ export default function OperatorCreativesSection({
                     type="number"
                     className="mt-1 w-24 bg-slate-900 border border-slate-600 rounded px-2 py-1 text-sm text-slate-100"
                     value={form.height ?? 250}
-                    onChange={(e) =>
-                      setForm((f) => ({ ...f, height: Number(e.target.value) }))
-                    }
+                    onChange={(e) => {
+                      const n = Number(e.target.value);
+                      if (!Number.isFinite(n) || n < 0) return;
+                      setForm((f) => ({ ...f, height: n }));
+                    }}
                   />
                 </label>
               </div>
@@ -362,7 +370,14 @@ export default function OperatorCreativesSection({
             </tr>
           </thead>
           <tbody>
-            {creatives.map((cr) => {
+            {creatives.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="px-3 py-4 text-center text-slate-500">
+                  No creatives yet.
+                </td>
+              </tr>
+            ) : (
+              creatives.map((cr) => {
               const previewSrc =
                 cr.adType === "static" && cr.assetUrl
                   ? resolvePreviewUrl(cr.assetUrl)
@@ -399,7 +414,8 @@ export default function OperatorCreativesSection({
                   </td>
                 </tr>
               );
-            })}
+              })
+            )}
           </tbody>
         </table>
       </div>

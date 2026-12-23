@@ -336,7 +336,7 @@ export const ALLOWED_CREATIVE_IMAGE_MIMES = [
   "image/webp",
 ] as const;
 
-export const MAX_CREATOR_VIDEO_BYTES = 100 * 1024 * 1024;
+export const MAX_CREATOR_VIDEO_BYTES = 3 * 1024 * 1024;
 export const ALLOWED_CREATOR_VIDEO_MIMES = [
   "video/mp4",
   "video/webm",
@@ -355,7 +355,7 @@ export function sanitizeUrl(
   const trimmed = raw.trim();
   if (!trimmed || /[\u0000-\u001F\u007F]/.test(trimmed)) return null;
 
-  const { allowRelative = false, allowHttp = true } = options;
+  const { allowRelative = false, allowHttp = isDevelopmentRuntime() } = options;
 
   if (allowRelative && trimmed.startsWith("/")) {
     if (trimmed.startsWith("//") || trimmed.includes("\\")) return null;
@@ -381,7 +381,7 @@ export function resolveSafePreviewUrl(
   if (!trimmed || /[\u0000-\u001F\u007F\\]/.test(trimmed)) return "";
 
   if (/^https?:\/\//i.test(trimmed)) {
-    return sanitizeUrl(trimmed, { allowHttp: true }) ?? "";
+    return sanitizeUrl(trimmed, { allowHttp: isDevelopmentRuntime() }) ?? "";
   }
 
   if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed) || trimmed.startsWith("//")) {
@@ -393,7 +393,7 @@ export function resolveSafePreviewUrl(
     return "";
   }
 
-  const safeBase = sanitizeUrl(apiBase, { allowHttp: true });
+  const safeBase = sanitizeUrl(apiBase, { allowHttp: isDevelopmentRuntime() });
   if (!safeBase) return "";
   return `${safeBase.replace(/\/+$/, "")}${normalizedPath}`;
 }

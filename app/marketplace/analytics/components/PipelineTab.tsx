@@ -121,14 +121,18 @@ export function PipelineTab({ apiBase, slo, attribution, reconciliation, dispute
                     <td className="px-3 py-2">{a.conversionType}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{a.value}</td>
                     <td className="px-3 py-2">
-                      <a
-                        href={`${apiBase}/lineage/${encodeURIComponent(a.proofEventId)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sky-400 text-xs hover:underline"
-                      >
-                        JSON
-                      </a>
+                      {apiBase ? (
+                        <a
+                          href={`${apiBase}/lineage/${encodeURIComponent(a.proofEventId)}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-sky-400 text-xs hover:underline"
+                        >
+                          JSON
+                        </a>
+                      ) : (
+                        <span className="text-slate-600 text-xs">—</span>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -175,7 +179,7 @@ export function PipelineTab({ apiBase, slo, attribution, reconciliation, dispute
                 <span className="text-slate-500 text-xs">{d.createdAt}</span>
                 <span className="font-mono text-xs">{d.eventId || "—"}</span>
                 <span>{d.reason || ""}</span>
-                {d.eventId ? (
+                {d.eventId && apiBase ? (
                   <a
                     href={`${apiBase}/lineage/${encodeURIComponent(String(d.eventId))}`}
                     target="_blank"

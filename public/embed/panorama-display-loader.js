@@ -215,7 +215,7 @@
     return rail;
   }
 
-  function buildSlotShell(mount, consent, filmReel) {
+  function buildSlotShell(mount, consent, filmReel, ftdpActive) {
     while (mount.firstChild) {
       mount.removeChild(mount.firstChild);
     }
@@ -266,7 +266,7 @@
     foot.style.padding = "6px 8px";
     foot.style.borderTop = "1px solid rgba(255,255,255,0.1)";
     foot.textContent =
-      (consent ? "PoI + FTDP" : "PoI-ready") + " \u00b7 consent " + (consent ? "on" : "off");
+      (consent && ftdpActive ? "PoI + FTDP" : "PoI-ready") + " \u00b7 consent " + (consent ? "on" : "off");
 
     inner.appendChild(badge);
     inner.appendChild(body);
@@ -369,7 +369,8 @@
     var consent = cfg.consentGranted !== false;
 
     var filmReel = sanitizeFilmReel(cfg.filmReel);
-    var shell = buildSlotShell(mount, consent, filmReel);
+    var ftdpActive = cfg.ftdpEnabled === true && (typeof window === "undefined" || window.__FTDP_CONSENT__ !== false);
+    var shell = buildSlotShell(mount, consent, filmReel, ftdpActive);
     var body = shell.body;
     var slot = shell.slot;
 
@@ -402,7 +403,7 @@
         var liveFilmReel = d.placement && d.placement.filmReel ? sanitizeFilmReel(d.placement.filmReel) : filmReel;
         if (liveFilmReel !== filmReel) {
           filmReel = liveFilmReel;
-          shell = buildSlotShell(mount, consent, filmReel);
+          shell = buildSlotShell(mount, consent, filmReel, ftdpActive);
           body = shell.body;
           slot = shell.slot;
         }

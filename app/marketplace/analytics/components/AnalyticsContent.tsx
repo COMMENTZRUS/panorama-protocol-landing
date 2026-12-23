@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSelector } from "react-redux";
 import { StoreStateType } from "@/types/store";
@@ -112,24 +112,30 @@ export default function AnalyticsContent() {
   const [filterFrom, setFilterFrom] = useState("");
   const [filterTo, setFilterTo] = useState("");
   const [granularity, setGranularity] = useState<"hour" | "day">("day");
+  const hydratedRef = useRef(false);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(SAVED_VIEW_KEY);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      setFilterPlacement(String(parsed?.placementId || ""));
-      setFilterCampaign(String(parsed?.campaignId || ""));
-      setFilterSearch(String(parsed?.search || ""));
-      setFilterFrom(String(parsed?.from || ""));
-      setFilterTo(String(parsed?.to || ""));
-      setGranularity(parsed?.granularity === "hour" ? "hour" : "day");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        setFilterPlacement(String(parsed?.placementId || ""));
+        setFilterCampaign(String(parsed?.campaignId || ""));
+        setFilterSearch(String(parsed?.search || ""));
+        setFilterFrom(String(parsed?.from || ""));
+        setFilterTo(String(parsed?.to || ""));
+        setGranularity(parsed?.granularity === "hour" ? "hour" : "day");
+      }
     } catch (_err) {
       // ignore invalid saved view payload
+    } finally {
+      hydratedRef.current = true;
     }
   }, []);
 
   useEffect(() => {
+    if (!hydratedRef.current) return;
     const payload = {
       placementId: filterPlacement,
       campaignId: filterCampaign,
@@ -138,11 +144,16 @@ export default function AnalyticsContent() {
       to: filterTo,
       granularity,
     };
-    localStorage.setItem(SAVED_VIEW_KEY, JSON.stringify(payload));
+    try {
+      localStorage.setItem(SAVED_VIEW_KEY, JSON.stringify(payload));
+    } catch {
+      // ignore storage quota/availability errors
+    }
   }, [filterPlacement, filterCampaign, filterSearch, filterFrom, filterTo, granularity]);
 
   const load = useCallback(async () => {
-    if (!isConnected || !isAuth) return;
+    if (!isConnected || !isAuth || inFlightRef.current) return;
+    inFlightRef.current = true;
     setLoading(true);
     setError("");
     try {
@@ -153,7 +164,7 @@ export default function AnalyticsContent() {
         to: filterTo || undefined,
         granularity,
       };
-      const [d, s, c, o, a, r, di] = await Promise.all([
+      const [d, s, c, o, a, r, di] = await Promise.allSettled([
         fetchDisplayAnalytics(analyticsQuery),
         fetchOpsSlo(),
         fetchCampaigns(),
@@ -162,17 +173,21 @@ export default function AnalyticsContent() {
         fetchReconciliationRuns(),
         fetchDisputes(),
       ]);
-      setDisplay(d);
-      setSlo(s);
-      setCampaigns(c);
-      setOptimizerActions(o);
-      setAttribution(a);
-      setReconciliation(r);
-      setDisputes(di);
+      const errors: string[] = [];
+      if (d.status === "fulfilled") setDisplay(d.value);
+      else errors.push(d.reason instanceof Error ? d.reason.message : String(d.reason));
+      if (s.status === "fulfilled") setSlo(s.value);
+      if (c.status === "fulfilled") setCampaigns(c.value);
+      if (o.status === "fulfilled") setOptimizerActions(o.value);
+      if (a.status === "fulfilled") setAttribution(a.value);
+      if (r.status === "fulfilled") setReconciliation(r.value);
+      if (di.status === "fulfilled") setDisputes(di.value);
+      if (errors.length > 0) setError(errors.join("; "));
       setLoadedOnce(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   }, [isConnected, isAuth, filterPlacement, filterCampaign, filterFrom, filterTo, granularity]);
@@ -234,7 +249,7 @@ export default function AnalyticsContent() {
         <div>
           <h1 className="text-2xl font-semibold text-slate-100">Ad &amp; campaign analytics</h1>
           <p className="text-slate-400 text-sm mt-1">
-            Display rollups, campaign book + delivery, pipeline (M3.3–M3.5). Refreshes every {Math.round(POLL_MS / 1000)}
+            Display rollups, campaign book, delivery, and pipeline health. Refreshes every {Math.round(POLL_MS / 1000)}
             s.{" "}
             <Link href="/marketplace/operator" className="text-sky-400 hover:underline">
               Operator console
@@ -793,14 +808,16 @@ function ActivityTab({
                 <span>{r.slotId}</span>
                 <span className="text-violet-300/90">{r.campaignId || "—"}</span>
                 <span className="text-slate-500">proof:{r.proofStatus || "none"}</span>
-                <a
-                  href={`${apiBase}/lineage/${encodeURIComponent(r.id)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sky-400 hover:underline ml-auto"
-                >
-                  lineage
-                </a>
+                {apiBase ? (
+                  <a
+                    href={`${apiBase}/lineage/${encodeURIComponent(r.id)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sky-400 hover:underline ml-auto"
+                  >
+                    lineage
+                  </a>
+                ) : null}
               </div>
             ))
           )}
