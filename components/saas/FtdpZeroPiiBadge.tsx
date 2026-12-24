@@ -34,6 +34,11 @@ interface FtdpConsentRevocations {
 
 interface FtdpCompliancePayload {
   unionId: string;
+  ftdpVersion?: string;
+  antiReconstructionMode?: string;
+  groth16VerifiedUnions?: number;
+  activeLightNodes?: number;
+  edgeDpProtectedBatches?: number;
   receipt?: FtdpZkReceipt;
   revocations?: FtdpConsentRevocations;
 }
@@ -311,6 +316,29 @@ export function FtdpZeroPiiBadge({
             ) : null}
           </div>
           <div style={{ fontSize: compact ? 11 : 11.5, color: "#9e94ba", lineHeight: 1.45 }}>
+            {data?.antiReconstructionMode ? (
+              <>
+                <strong style={{ color: "#fcd34d" }}>FTDP v{data.ftdpVersion || "3.6.0"}:</strong>{" "}
+                Anti-reconstruction <code>{data.antiReconstructionMode}</code>
+                {typeof data.groth16VerifiedUnions === "number" ? ` · ${data.groth16VerifiedUnions} Groth16 unions` : ""}
+                {typeof data.activeLightNodes === "number" && data.activeLightNodes > 0
+                  ? ` · ${data.activeLightNodes} light nodes`
+                  : ""}
+                {typeof data.edgeDpProtectedBatches === "number" && data.edgeDpProtectedBatches > 0
+                  ? ` · ${data.edgeDpProtectedBatches} Edge-DP batches`
+                  : ""}
+                {" · "}
+                <a
+                  href="https://fairtradedata.org/#data-attacks"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#fcd34d", textDecoration: "none" }}
+                >
+                  Spec ↗
+                </a>
+                <br />
+              </>
+            ) : null}
             Users can force-revoke consent directly on Solana L1 at any time via the FTDP node (
             <code>{FTDP_NODE_URL}</code> — <code>POST /v1/consent/force-revoke/prepare</code> &amp;{" "}
             <code>/ingest</code>), and FTDP excludes revoked hashes automatically.

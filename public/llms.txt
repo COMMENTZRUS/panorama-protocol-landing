@@ -1,15 +1,16 @@
 # Panorama Protocol — Agentic Ad Commerce on Solana & RISC Zero
 
-> Open-source verifiable advertising protocol. Every display impression (`VIEWABILITY_V1`, >=45% visible for 750ms), video quartile (`PLAYBACK_QUARTILES_V1`), dynamic display render (`DYNAMIC_RENDER_V1`), and AI chat sponsor citation (`AGENT_CITATION_V1`) is cryptographically proven via RISC Zero zkVM 3.1 and settled via automatic O(1) Solana split vaults (96.5% direct / 3.5% protocol fee) — with zero PII on-chain.
+> Open-source verifiable advertising protocol. Every display impression (`VIEWABILITY_V1`, >=45% visible for 750ms), video quartile (`PLAYBACK_QUARTILES_V1`), dynamic display render (`DYNAMIC_RENDER_V1`), AI chat sponsor citation (`AGENT_CITATION_V1`), and zero-biometric human traffic cohort (`HUMAN_TRAFFIC_V1`, k >= 10, piiFields === 0) is cryptographically proven via RISC Zero zkVM 3.1 and settled via automatic O(1) Solana split vaults (96.5% direct / 3.5% protocol fee) — with zero PII on-chain.
 
 ## Key URLs
 - Website: https://panoramaprotocol.com
+- Verified Human Traffic (Zero-Biometric HUMAN_TRAFFIC_V1): https://panoramaprotocol.com/human-traffic
 - Agentic Ad Commerce Overview: https://panoramaprotocol.com/agentic-ad-commerce
 - Developer Docs & Playground: https://panoramaprotocol.com/docs
 - Agentic Commerce & MCP Guide: https://panoramaprotocol.com/docs#agents
 - A2A Agent Card: https://panoramaprotocol.com/.well-known/agent.json
 - Live API Base URL: https://panorama-market-api-production.up.railway.app
-- Hosted Remote MCP (Streamable HTTP JSON-RPC 2.0, 15 tools, 3 resources): https://panorama-market-api-production.up.railway.app/mcp
+- Hosted Remote MCP (Streamable HTTP JSON-RPC 2.0, 16 tools, 3 resources): https://panorama-market-api-production.up.railway.app/mcp
 - OpenAPI 3.1 Specification: https://panorama-market-api-production.up.railway.app/openapi.json
 - Self-Serve Studios (Advertiser / Publisher / Creator + AI Agents & Gen-AI Studio): https://panoramaprotocol.com/saas
 
@@ -29,10 +30,11 @@
 - `@panorama-protocol/x402-client` — 10-line drop-in HTTP 402 Solana USDC auto-pay `fetch` wrapper
 - `@panorama-protocol/agent-sdk` — Typed client + tool adapters for Vercel AI SDK, OpenAI Agents SDK, LangChain/LangGraph & Solana Agent Kit
 - `@panorama-protocol/agent-sponsor` — Zero-PII sponsored card + `AGENT_CITATION_V1` SHA-256 citation proof helper
-- `@panorama-protocol/mcp-server` — Local stdio/HTTP MCP server (15 tools, 3 resources; or connect directly to hosted `/mcp`)
+- `@panorama-protocol/mcp-server` — Local stdio/HTTP MCP server (16 tools, 3 resources; or connect directly to hosted `/mcp`)
 
 ## Connecting an AI Agent via Hosted Remote MCP
-- Endpoint: `POST https://panorama-market-api-production.up.railway.app/mcp` (15 tools, 3 resources: `panorama://agent-card`, `panorama://models`, `panorama://openapi`)
+- Endpoint: `POST https://panorama-market-api-production.up.railway.app/mcp` (16 tools, 3 resources: `panorama://agent-card`, `panorama://models`, `panorama://openapi`)
+- Tool #16: `panorama_verify_human_traffic` — inspect or submit zero-biometric `HUMAN_TRAFFIC_V1` cohort proofs (`GET/POST /v1/campaigns/:id/human-proofs`)
 - Auth header: `Authorization: Bearer pan_agt_...` or `x-panorama-agent-key: pan_agt_...` (mint scoped keys in `/saas` -> **AI Agents**)
 - Guardrails & Safety: `GET/PUT /v1/agents/tenant-guardrails`, `GET /v1/agents/ledger`, `POST /v1/agents/kill-switch`
 - Know Your Agent (KYA) Trust Score: `GET /v1/kya/:actorId` & `GET /v1/agents/:id/reputation`
@@ -42,22 +44,21 @@
 - Submit zero-PII SHA-256 citation proof: `POST /v1/agent-ads/citation-proof`
 - Inspect verified receipt: `GET /v1/agent-ads/citations/:id`
 
-## Autonomous Micro-Buying & 6 Live FTDP Data Unions (`x402` Solana USDC)
+## Autonomous Micro-Buying & 4 Canonical FTDP v3.6.0 Data Unions (`x402` Solana USDC)
 - Buy verified impression batch: `POST /v1/x402/impressions/buy`
 - Fund & publish a Creator RFV video brief: `POST /v1/x402/rfv/fund`
-- List all 6 live FTDP Data Union feeds (96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation): `GET /v1/x402/data-unions`
+- List canonical FTDP v3.6.0 Data Union feeds (96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation): `GET /v1/x402/data-unions`
+  - `ftdp-panorama-behavioral-ad-union` ($0.02 USDC/query — ZK-Validium Groth16 zero-PII verified; legacy aliases: `split_du_verified_viewers`, `du_web3_ctr_benchmarks`)
+  - `du_ai_training_verified` ($0.05 USDC/query — Living History App v3.6.0 + verified B2B websites for AI training/RAG)
   - `du_topnews_crypto_pulse` ($0.01 USDC/query)
-  - `du_web3_ctr_benchmarks` ($0.025 USDC/query)
   - `du_ugc_creator_trends` ($0.015 USDC/query)
-  - `du_ai_training_verified` ($0.05 USDC/query — Living History App v3.3.0 + verified B2B websites for AI training/RAG)
-  - `ftdp-panorama-behavioral-ad-union` ($0.02 USDC/query — ZK-Validium Groth16 zero-PII verified)
-  - `split_du_verified_viewers` ($0.02 USDC/query — Verified Viewers Data Union Merkle Epoch Pool)
-- Publisher 1-snippet auto-ingest signal bridge (consent-gated, fail-closed on PII, forwards strict 6-key payload via `x-ftdp-agent-key`/`x-ftdp-api-key` to `FTDP_API_BASE_URL`): `POST /v1/x402/data-unions/:id/signals`
+- Zero-Biometric Proof of Real Human Traffic (`HUMAN_TRAFFIC_V1`): `GET/POST /v1/campaigns/:id/human-proofs` (k >= 10, piiFields === 0, zero biometrics/CAPTCHAs/fingerprinting, anti-reconstruction spec: https://fairtradedata.org/#data-attacks)
+- Publisher 1-snippet auto-ingest signal bridge (consent-gated, fail-closed on PII & fingerprinting, forwards strict 6-key payload via `x-ftdp-agent-key`/`x-ftdp-api-key` to `FTDP_API_BASE_URL`): `POST /v1/x402/data-unions/:id/signals`
 - Standalone FTDP website snippet (`v1.4.0`): `https://fairtradedata.org/sdk/ftdp-snippet.js`
 - 30s-cached Zero-PII proof & permissionless Solana L1 revocation proxies: `GET /v1/x402/ftdp/compliance`, `GET /v1/x402/ftdp/zk-receipt/:unionId`, `GET /v1/x402/ftdp/consent-revocations`
 - Optional zero-knowledge-to-operator record encryption header (`POST /v1/records`): `x-ftdp-user-vault-key` (`>= 32` chars, `v1-client:` AES-256-GCM envelope)
 - Query zero-PII Data Union cohort trends per-query via HTTP 402 ($0.01–$0.05 USDC): `GET /v1/x402/data-unions/:id/query`
-- Sister FTDP Node (ZK-Validium & Living History v3.3.0 + `FTDP_CONSENT_V1` receipts + 8-tool Hosted Remote MCP + A2A Request-for-Data Deal Room): `https://ftdp-node-production.up.railway.app/mcp` & `https://ftdp-node-production.up.railway.app/.well-known/agent.json`
+- Sister FTDP Node (ZK-Validium & Living History v3.6.0 + `FTDP_CONSENT_V1` receipts + Edge LDP + Source DefraDB + 8-tool Hosted Remote MCP + A2A Request-for-Data Deal Room): `https://ftdp-node-production.up.railway.app/mcp` & `https://ftdp-node-production.up.railway.app/.well-known/agent.json`
 
 ## Creator Generative AI Studio, Click Bounties, CPA, Bandit & A2A Deal Room
 - Creator Generative AI Studio (9 BYO providers: OpenAI, Google Imagen/Veo, fal.ai, Runway, Replicate, Luma, Stability, xAI, Custom): `GET /v1/creator/gen/providers`, `GET/POST /v1/creator/gen/connections`, `POST /v1/creator/gen/generate`, `POST /v1/creator/gen/generations/:id/poll`

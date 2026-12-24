@@ -102,24 +102,20 @@ const PUBLISHER_TOOL_LINKS = [
 
 const FTDP_DATA_UNIONS = [
   {
+    id: "ftdp-panorama-behavioral-ad-union",
+    label: "Panorama Behavioral Ad Data Union — Solana USDC MultiSplitter ($0.02 USDC / query · 96.5% split)",
+  },
+  {
+    id: "du_ai_training_verified",
+    label: "Verified AI Training & RAG Union — Living History App v3.6.0 + B2B Websites ($0.05 USDC / query · 96.5% split)",
+  },
+  {
     id: "du_topnews_crypto_pulse",
     label: "TopNews Verified Crypto & Web3 Pulse ($0.01 USDC / AI query · 96.5% split)",
   },
   {
-    id: "du_web3_ctr_benchmarks",
-    label: "Panorama RISC Zero CTR & CPM Benchmarks ($0.025 USDC / AI query · 96.5% split)",
-  },
-  {
     id: "du_ugc_creator_trends",
     label: "UGC Creator Video & RFV Demand Index ($0.015 USDC / AI query · 96.5% split)",
-  },
-  {
-    id: "du_ai_training_verified",
-    label: "Verified AI Training & RAG Union — Living History App v3.3.0 + B2B Websites ($0.05 USDC / query · 96.5% split)",
-  },
-  {
-    id: "ftdp-panorama-behavioral-ad-union",
-    label: "Panorama Behavioral Ad Data Union — Solana USDC MultiSplitter ($0.02 USDC / query · 96.5% split)",
   },
 ] as const;
 

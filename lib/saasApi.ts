@@ -91,7 +91,43 @@ export interface AdvertiserCampaignItem {
   ctr: number;
   proofsPending: number;
   proofsVerified: number;
+  humanTrafficRequired?: boolean;
+  minHumanScoreBps?: number;
+  verifiedHumanImpressions?: number;
+  rejectedBotImpressions?: number;
+  humanScoreBps?: number;
+  estimatedSpendSavedUsdc?: number;
   createdAt: string | null;
+}
+
+export interface CampaignHumanProofPayload {
+  campaignId: string;
+  humanTrafficRequired: boolean;
+  minHumanScoreBps: number;
+  verifiedHumanImpressions: number;
+  rejectedBotImpressions: number;
+  totalEvaluatedImpressions: number;
+  humanScoreBps: number;
+  avgActiveReadSec: number;
+  estimatedSpendSavedUsdc: number;
+  refundedBotSpendUsdc: number;
+  piiFields: number;
+  antiReconstructionMode: string;
+  kAnonymityFloor: number;
+  ftdpAntiReconstructionUrl?: string;
+  latestProof?: {
+    proofId?: string;
+    proofType?: string;
+    status?: string;
+    risc0ReceiptDigest?: string | null;
+    imageId?: string | null;
+    epochId?: string | null;
+    ftdpConsentRoot?: string | null;
+    arweaveUrl?: string | null;
+    solanaExplorerUrl?: string | null;
+    attestedBy?: string | null;
+    verifiedAt?: string | null;
+  } | null;
 }
 
 export interface AdvertiserCampaignTotals {

@@ -28,6 +28,7 @@ import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
 import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
 import { AuditReceiptsPanel } from "@/components/saas/AuditReceiptsPanel";
 import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
+import { HumanTrafficAuditCard } from "@/components/saas/HumanTrafficAuditCard";
 import {
   AdDimensionBlueprint,
   AreaTrendChart,
@@ -163,6 +164,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [bidHeight, setBidHeight] = useState(250);
   const [bidHeadline, setBidHeadline] = useState("");
   const [bidUrl, setBidUrl] = useState("");
+  const [humanTrafficRequired, setHumanTrafficRequired] = useState(true);
+  const [minHumanScoreBps, setMinHumanScoreBps] = useState(8500);
   const [presetAssetPath, setPresetAssetPath] = useState(PRESET_BANNERS[0].path);
   const [uploadedBanner, setUploadedBanner] = useState<{
     filename: string;
@@ -179,6 +182,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     title: string;
     bid: number;
     budget: number;
+    humanTrafficRequired: boolean;
+    minHumanScoreBps: number;
   } | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -472,6 +477,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           width: safeW,
           height: safeH,
           placementId: bidTarget.id,
+          humanTrafficRequired,
+          minHumanScoreBps,
           ...(uploadedBanner
             ? { mimeType: uploadedBanner.mimeType, dataBase64: uploadedBanner.dataBase64 }
             : { presetAssetPath }),
@@ -543,6 +550,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             title: trimmedTitle,
             bid: editingCampaign.bid,
             budget: editingCampaign.budget,
+            humanTrafficRequired: editingCampaign.humanTrafficRequired,
+            minHumanScoreBps: editingCampaign.minHumanScoreBps,
           },
           fallbackError: "Failed to update campaign",
         }
@@ -1151,6 +1160,33 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     style={SAAS_INPUT_STYLE}
                   />
                 </label>
+                <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12, display: "flex", alignItems: "center", gap: 8 }}>
+                  <input
+                    type="checkbox"
+                    checked={editingCampaign.humanTrafficRequired}
+                    onChange={(e) =>
+                      setEditingCampaign({ ...editingCampaign, humanTrafficRequired: e.target.checked })
+                    }
+                  />
+                  🛡️ Verified Real Human Traffic Only
+                </label>
+                {editingCampaign.humanTrafficRequired ? (
+                  <label style={{ ...SAAS_LABEL_STYLE, fontSize: 12 }}>
+                    Min Human Score
+                    <select
+                      value={editingCampaign.minHumanScoreBps}
+                      onChange={(e) =>
+                        setEditingCampaign({ ...editingCampaign, minHumanScoreBps: Number(e.target.value) })
+                      }
+                      style={SAAS_INPUT_STYLE}
+                    >
+                      <option value={8000}>80% Human</option>
+                      <option value={8500}>85% Human (Default)</option>
+                      <option value={9000}>90% Human</option>
+                      <option value={9500}>95% Human</option>
+                    </select>
+                  </label>
+                ) : null}
               </div>
               <div style={{ display: "flex", justifyContent: "flex-end" }}>
                 <SaasButton type="submit" variant="primary" size="md" accentBg="#60a5fa" accentColor="#0b1936" disabled={savingEdit}>
@@ -1231,6 +1267,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                                   title: c.title,
                                   bid: c.bid,
                                   budget: c.budget,
+                                  humanTrafficRequired: c.humanTrafficRequired !== false,
+                                  minHumanScoreBps: Number(c.minHumanScoreBps ?? 8500),
                                 })
                               }
                               style={{
@@ -1265,6 +1303,17 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   })}
                 </tbody>
               </table>
+              <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
+                {myCampaigns.map((c) => (
+                  <HumanTrafficAuditCard
+                    key={`ht_${c.lineItemId}`}
+                    apiUrl={apiUrl}
+                    campaignId={c.campaignId}
+                    campaignTitle={c.title}
+                    compact
+                  />
+                ))}
+              </div>
             </SaasCard>
           ) : null}
 
@@ -1455,6 +1504,53 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   Destination Link (https://) *
                   <input required type="url" value={bidUrl} onChange={(e) => setBidUrl(e.target.value)} placeholder="https://yourstore.com" style={SAAS_INPUT_STYLE} />
                 </label>
+
+                <div
+                  style={{
+                    borderRadius: 12,
+                    border: humanTrafficRequired
+                      ? "1px solid rgba(52, 211, 153, 0.5)"
+                      : "1px solid rgba(139, 114, 214, 0.35)",
+                    background: humanTrafficRequired
+                      ? "rgba(16, 185, 129, 0.09)"
+                      : "rgba(12, 5, 34, 0.65)",
+                    padding: 12,
+                    display: "grid",
+                    gap: 8,
+                  }}
+                >
+                  <label style={{ display: "flex", alignItems: "flex-start", gap: 8, cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={humanTrafficRequired}
+                      onChange={(e) => setHumanTrafficRequired(e.target.checked)}
+                      style={{ marginTop: 3 }}
+                    />
+                    <span style={{ display: "grid", gap: 2 }}>
+                      <strong style={{ fontSize: 13, color: "#ffffff" }}>
+                        🛡️ Verified Real Human Traffic Only (Zero-Biometric ZK Proof)
+                      </strong>
+                      <span style={{ fontSize: 11.8, color: "#c9bce9", lineHeight: 1.45 }}>
+                        Blocks bots &amp; click-farms using RISC Zero math + FTDP reading signals — zero CAPTCHAs, zero eye scans, zero personal data.
+                      </span>
+                    </span>
+                  </label>
+                  {humanTrafficRequired ? (
+                    <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, fontSize: 12, color: "#a7f3d0" }}>
+                      <span>Minimum Verified Human Cohort Score:</span>
+                      <select
+                        value={minHumanScoreBps}
+                        onChange={(e) => setMinHumanScoreBps(Number(e.target.value))}
+                        style={{ padding: "5px 8px", borderRadius: 7, border: "1px solid rgba(52,211,153,0.4)", background: "#0d0726", color: "#fff", fontSize: 12 }}
+                      >
+                        <option value={8000}>80% Human</option>
+                        <option value={8500}>85% Human (Recommended)</option>
+                        <option value={9000}>90% Human</option>
+                        <option value={9500}>95% Human</option>
+                      </select>
+                    </label>
+                  ) : null}
+                </div>
 
                 {/* Real Banner Upload OR Starter Preset */}
                 <div style={{ borderRadius: 10, border: "1px solid #4f3b84", background: "rgba(12,5,34,0.7)", padding: 12, display: "grid", gap: 8 }}>

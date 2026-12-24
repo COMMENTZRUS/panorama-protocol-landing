@@ -190,6 +190,157 @@
     return opts.cfgConsentGranted === true || opts.windowFtdpConsent === true;
   }
 
+  var HUMAN_ACTIVE_BUCKETS = { "0-4s": true, "5-14s": true, "15-44s": true, "45s+": true };
+  var HUMAN_SCROLL_BUCKETS = { "0-14%": true, "15-24%": true, "25-49%": true, "50-74%": true, "75%+": true };
+  var HUMAN_CADENCE_CLASSES = { "human-organic": true, mechanical: true };
+  var HUMAN_VISIBLE_BUCKETS = { "0-49%": true, "50-74%": true, "75-89%": true, "90%+": true };
+
+  function bucketActiveReadSeconds(sec) {
+    var s = Math.max(0, Number(sec) || 0);
+    if (s < 5) return "0-4s";
+    if (s < 15) return "5-14s";
+    if (s < 45) return "15-44s";
+    return "45s+";
+  }
+
+  function bucketScrollDepth(pct) {
+    var p = Math.max(0, Math.min(100, Number(pct) || 0));
+    if (p < 15) return "0-14%";
+    if (p < 25) return "15-24%";
+    if (p < 50) return "25-49%";
+    if (p < 75) return "50-74%";
+    return "75%+";
+  }
+
+  function bucketVisibleRatio(ratio) {
+    var r = Math.max(0, Math.min(1, Number(ratio) || 0));
+    if (r < 0.5) return "0-49%";
+    if (r < 0.75) return "50-74%";
+    if (r < 0.9) return "75-89%";
+    return "90%+";
+  }
+
+  function classifyScrollCadence(deltasMs) {
+    if (!Array.isArray(deltasMs) || deltasMs.length < 3) return "human-organic";
+    var sum = 0;
+    for (var i = 0; i < deltasMs.length; i++) sum += deltasMs[i];
+    var mean = sum / deltasMs.length;
+    if (!isFinite(mean) || mean <= 0) return "mechanical";
+    var sq = 0;
+    for (var j = 0; j < deltasMs.length; j++) {
+      var diff = deltasMs[j] - mean;
+      sq += diff * diff;
+    }
+    var stdDev = Math.sqrt(sq / deltasMs.length);
+    var cv = stdDev / mean;
+    // Perfectly uniform interval pacing indicates automated scroll loops
+    return cv < 0.08 ? "mechanical" : "human-organic";
+  }
+
+  function buildSafeHumanSignals(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    var activeReadBucket = typeof raw.activeReadBucket === "string" ? raw.activeReadBucket.trim() : "";
+    var scrollDepthBucket = typeof raw.scrollDepthBucket === "string" ? raw.scrollDepthBucket.trim() : "";
+    var cadenceClass = typeof raw.cadenceClass === "string" ? raw.cadenceClass.trim() : "";
+    var visibleRatioBucket = typeof raw.visibleRatioBucket === "string" ? raw.visibleRatioBucket.trim() : "";
+    if (!HUMAN_ACTIVE_BUCKETS[activeReadBucket]) return null;
+    if (!HUMAN_SCROLL_BUCKETS[scrollDepthBucket]) return null;
+    if (!HUMAN_CADENCE_CLASSES[cadenceClass]) return null;
+    if (!HUMAN_VISIBLE_BUCKETS[visibleRatioBucket]) return null;
+    if (raw.piiFields !== undefined && raw.piiFields !== 0) return null;
+    return {
+      activeReadBucket: activeReadBucket,
+      scrollDepthBucket: scrollDepthBucket,
+      cadenceClass: cadenceClass,
+      visibleRatioBucket: visibleRatioBucket,
+      piiFields: 0,
+    };
+  }
+
+  function createCoarseReadingObserver() {
+    var startMs = Date.now();
+    var lastTickMs = startMs;
+    var visibleMs = 0;
+    var maxScrollPct = 0;
+    var lastScrollAtMs = 0;
+    var intervalDeltas = [];
+    var stopped = false;
+
+    function isVisible() {
+      return typeof document === "undefined" || document.visibilityState === "visible";
+    }
+
+    function flushVisibleTime() {
+      var now = Date.now();
+      if (isVisible()) {
+        visibleMs += Math.max(0, now - lastTickMs);
+      }
+      lastTickMs = now;
+    }
+
+    function onScroll() {
+      if (stopped || !isVisible()) return;
+      var docEl = typeof document !== "undefined" ? document.documentElement : null;
+      var winH = typeof window !== "undefined" ? window.innerHeight || 0 : 0;
+      var scrollTop = typeof window !== "undefined" ? window.scrollY || 0 : 0;
+      var scrollH = docEl ? Math.max(docEl.scrollHeight || 0, winH) : winH;
+      var maxReachable = Math.max(1, scrollH - winH);
+      var rawPct = Math.round(((scrollTop + winH) / Math.max(1, scrollH)) * 100);
+      if (scrollH > winH && scrollTop > 0) {
+        rawPct = Math.max(rawPct, Math.round((scrollTop / maxReachable) * 100));
+      }
+      var milestone = rawPct >= 75 ? 75 : rawPct >= 50 ? 50 : rawPct >= 25 ? 25 : rawPct >= 15 ? 15 : 0;
+      if (milestone > maxScrollPct) maxScrollPct = milestone;
+
+      var now = Date.now();
+      if (lastScrollAtMs > 0) {
+        var delta = now - lastScrollAtMs;
+        if (delta >= 40 && delta <= 15000) {
+          intervalDeltas.push(delta);
+          if (intervalDeltas.length > 12) intervalDeltas.shift();
+        }
+      }
+      lastScrollAtMs = now;
+    }
+
+    function onVis() {
+      flushVisibleTime();
+    }
+
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("visibilitychange", onVis);
+    }
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      window.addEventListener("scroll", onScroll, { passive: true });
+    }
+
+    return {
+      snapshotAndClear: function () {
+        flushVisibleTime();
+        var elapsedMs = Math.max(1, Date.now() - startMs);
+        var ratio = visibleMs / elapsedMs;
+        var cadence = classifyScrollCadence(intervalDeltas);
+        // Immediately discard ephemeral scroll interval deltas so raw timings never persist or leave the browser
+        intervalDeltas.length = 0;
+        lastScrollAtMs = 0;
+        stopped = true;
+        if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+          document.removeEventListener("visibilitychange", onVis);
+        }
+        if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+          window.removeEventListener("scroll", onScroll);
+        }
+        return buildSafeHumanSignals({
+          activeReadBucket: bucketActiveReadSeconds(visibleMs / 1000),
+          scrollDepthBucket: bucketScrollDepth(maxScrollPct),
+          cadenceClass: cadence,
+          visibleRatioBucket: bucketVisibleRatio(ratio),
+          piiFields: 0,
+        });
+      },
+    };
+  }
+
   function sanitizeFilmReel(raw) {
     var s = typeof raw === "string" ? raw.trim().toLowerCase() : "";
     if (s === "horizontal" || s === "vertical" || s === "none") return s;
@@ -416,6 +567,7 @@
         var clickDecisionId = d.decisionId;
         var clickCreativeId = d.creativeId;
         var emitted = false;
+        var readingObserver = createCoarseReadingObserver();
 
         function emitClick(clickedUrl) {
           if (!campaignId || !clickToken || typeof clickToken !== "string") return;
@@ -487,6 +639,7 @@
         function emit(box) {
           if (emitted) return Promise.resolve();
           emitted = true;
+          var humanSignals = readingObserver.snapshotAndClear();
           var eventId = newEventId("evt_display");
           var ctx = {
             viewabilityThreshold: 0.45,
@@ -503,6 +656,7 @@
             surface: "display",
             ctx: ctx,
           };
+          if (humanSignals) payload.humanSignals = humanSignals;
           if (decisionId) payload.decisionId = decisionId;
           if (creativeId) payload.creativeId = creativeId;
 
@@ -534,7 +688,7 @@
                 var unionId = String(
                   cfg.ftdpUnionId ||
                     (d.placement && d.placement.ftdpUnionId) ||
-                    "du_topnews_crypto_pulse"
+                    "ftdp-panorama-behavioral-ad-union"
                 ).replace(/[^a-zA-Z0-9_-]/g, "");
                 var category = String(
                   cfg.ftdpCategory || (d.placement && d.placement.category) || "web3"
@@ -543,20 +697,22 @@
                   .replace(/[^a-z0-9_-]/g, "")
                   .slice(0, 48);
                 if (unionId) {
+                  var ftdpBody = {
+                    publisherId: cfg.publisherId,
+                    placementId: cfg.placementId,
+                    category: category || "web3",
+                    engagementBucket: "verified_750ms",
+                    consentGranted: true,
+                    piiFields: 0,
+                  };
+                  if (humanSignals) ftdpBody.humanSignals = humanSignals;
                   fetch(api + "/v1/x402/data-unions/" + encodeURIComponent(unionId) + "/signals", {
                     method: "POST",
                     credentials: "omit",
                     keepalive: true,
                     referrerPolicy: "no-referrer",
                     headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                      publisherId: cfg.publisherId,
-                      placementId: cfg.placementId,
-                      category: category || "web3",
-                      engagementBucket: "verified_750ms",
-                      consentGranted: true,
-                      piiFields: 0,
-                    }),
+                    body: JSON.stringify(ftdpBody),
                   }).catch(function () {});
                 }
               }
@@ -651,6 +807,8 @@
       resolveAssetUrl: resolveAssetUrl,
       renderCreative: renderCreative,
       isFtdpSignalAllowed: isFtdpSignalAllowed,
+      buildSafeHumanSignals: buildSafeHumanSignals,
+      classifyScrollCadence: classifyScrollCadence,
     };
   } else if (typeof document !== "undefined") {
     if (document.readyState === "loading") {

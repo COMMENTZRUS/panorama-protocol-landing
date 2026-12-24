@@ -44,7 +44,8 @@
       "panorama_get_kya_reputation",
       "panorama_list_a2a_rfps",
       "panorama_list_click_bounties",
-      "panorama_join_click_bounty"
+      "panorama_join_click_bounty",
+      "panorama_verify_human_traffic"
     ]
   },
   "sdks": {
@@ -66,8 +67,19 @@
     "proofOfImpression": {
       "system": "risc0",
       "prover": "risc0-zkvm-3.1",
-      "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "DYNAMIC_RENDER_V1", "AGENT_CITATION_V1"],
+      "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "DYNAMIC_RENDER_V1", "AGENT_CITATION_V1", "HUMAN_TRAFFIC_V1"],
       "zeroPiiOnChain": true
+    },
+    "humanTrafficProofs": {
+      "proofType": "HUMAN_TRAFFIC_V1",
+      "zeroBiometrics": true,
+      "zeroCaptchas": true,
+      "zeroFingerprinting": true,
+      "kAnonymityFloor": 10,
+      "antiReconstructionMode": "strict",
+      "defaultMinHumanScoreBps": 8500,
+      "endpoint": "https://panorama-market-api-production.up.railway.app/v1/campaigns/{id}/human-proofs",
+      "specUrl": "https://fairtradedata.org/#data-attacks"
     },
     "auditReceipts": {
       "schema": "panorama-campaign-receipt.v1",
@@ -83,7 +95,9 @@
     },
     "ftdpInteroperability": {
       "sisterProtocol": "Fair Trade Data Protocol (FTDP)",
-      "livingHistoryVersion": "3.3.0",
+      "ftdpVersion": "3.6.0",
+      "livingHistoryVersion": "3.6.0",
+      "antiReconstructionMode": "strict",
       "ftdpSnippetUrl": "https://fairtradedata.org/sdk/ftdp-snippet.js",
       "ftdpSnippetVersion": "1.4.0",
       "ftdpNodeUrl": "https://ftdp-node-production.up.railway.app",
@@ -96,13 +110,15 @@
       "revenueSplitBps": { "publishers": 9650, "foundation": 350 },
       "signalEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions/{id}/signals",
       "featuredUnions": [
-        "du_topnews_crypto_pulse",
-        "du_web3_ctr_benchmarks",
-        "du_ugc_creator_trends",
-        "du_ai_training_verified",
         "ftdp-panorama-behavioral-ad-union",
-        "split_du_verified_viewers"
-      ]
+        "du_ai_training_verified",
+        "du_topnews_crypto_pulse",
+        "du_ugc_creator_trends"
+      ],
+      "legacyAliases": {
+        "split_du_verified_viewers": "ftdp-panorama-behavioral-ad-union",
+        "du_web3_ctr_benchmarks": "ftdp-panorama-behavioral-ad-union"
+      }
     },
     "agents": {
       "modelsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/agents/models",

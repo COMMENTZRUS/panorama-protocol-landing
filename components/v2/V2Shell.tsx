@@ -116,6 +116,13 @@ const USE_CASES_DROPDOWN = [
     accent: "#34d399",
   },
   {
+    href: "/human-traffic",
+    label: "🛡️ Verified Human Traffic",
+    desc: "Zero-biometric HUMAN_TRAFFIC_V1 bot shield via RISC Zero & FTDP v3.6.0",
+    icon: ShieldCheck,
+    accent: "#34d399",
+  },
+  {
     href: "/data-unions",
     label: "🤝 Data Unions",
     desc: "6 opt-in privacy-safe data feeds earning 96.5% from AI queries",

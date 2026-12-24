@@ -999,3 +999,64 @@ test("Wave C audit: CSV formula injection, prod http rejection, Privy WSS CSP, H
   assert.ok(loaderSrc.includes('consent && ftdpActive ? "PoI + FTDP" : "PoI-ready"'));
   assert.ok(loaderSrc.includes("var ftdpActive = cfg.ftdpEnabled === true"));
 });
+
+test("HUMAN_TRAFFIC_V1: zero fingerprinting APIs, fail-closed humanSignals, sanitized audit card, and /human-traffic route", () => {
+  const loaderPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.js");
+  const loaderSrc = fs.readFileSync(loaderPath, "utf8");
+  for (const bannedApi of ["toDataURL", "AudioContext", "WebGL", "mousemove", "keydown", "getImageData"]) {
+    assert.equal(loaderSrc.includes(bannedApi), false, `Loader must not contain ${bannedApi}`);
+  }
+
+  const loader = require(loaderPath);
+  const valid = loader.buildSafeHumanSignals({
+    activeReadBucket: "15-44s",
+    scrollDepthBucket: "50-74%",
+    cadenceClass: "human-organic",
+    visibleRatioBucket: "90%+",
+    piiFields: 0,
+    extraUntrusted: "should_be_stripped",
+  });
+  assert.deepEqual(valid, {
+    activeReadBucket: "15-44s",
+    scrollDepthBucket: "50-74%",
+    cadenceClass: "human-organic",
+    visibleRatioBucket: "90%+",
+    piiFields: 0,
+  });
+  assert.equal(
+    loader.buildSafeHumanSignals({
+      activeReadBucket: "15-44s",
+      scrollDepthBucket: "50-74%",
+      cadenceClass: "human-organic",
+      visibleRatioBucket: "90%+",
+      piiFields: 1,
+    }),
+    null
+  );
+  assert.equal(
+    loader.buildSafeHumanSignals({
+      activeReadBucket: "bogus",
+      scrollDepthBucket: "50-74%",
+      cadenceClass: "human-organic",
+      visibleRatioBucket: "90%+",
+      piiFields: 0,
+    }),
+    null
+  );
+  assert.equal(loader.classifyScrollCadence([500, 500, 500, 500]), "mechanical");
+  assert.equal(loader.classifyScrollCadence([420, 980, 1410, 610]), "human-organic");
+
+  const cardSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "HumanTrafficAuditCard.tsx"),
+    "utf8"
+  );
+  assert.ok(cardSrc.includes("sanitizeArweaveUrl"));
+  assert.ok(cardSrc.includes("sanitizeSolscanTxUrl"));
+  assert.ok(cardSrc.includes("https://fairtradedata.org/#data-attacks"));
+
+  assert.equal(fs.existsSync(path.join(repoRoot, "app", "(marketing)", "human-traffic", "page.tsx")), true);
+  const sitemapSrc = fs.readFileSync(path.join(repoRoot, "app", "sitemap.ts"), "utf8");
+  assert.ok(sitemapSrc.includes('"/human-traffic"'));
+  const shellSrc = fs.readFileSync(path.join(repoRoot, "components", "v2", "V2Shell.tsx"), "utf8");
+  assert.ok(shellSrc.includes('href: "/human-traffic"'));
+});

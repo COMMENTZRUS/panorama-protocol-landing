@@ -148,7 +148,7 @@ const PLAYGROUND_PRESETS = [
   {
     id: "mcp-discover",
     label: "GET /mcp",
-    desc: "Inspect Panorama's hosted Streamable-HTTP MCP server manifest (15 tools, 3 resources).",
+    desc: "Inspect Panorama's hosted Streamable-HTTP MCP server manifest (16 tools, 3 resources).",
     path: "/mcp",
   },
   {
@@ -197,8 +197,9 @@ const API_ENDPOINTS = [
   { method: "POST", path: "/v1/rfv/requests/:id/submissions", category: "UGC RFV", auth: "Creator", desc: "Submit UGC video deliverables and pitch notes to an open brand RFV brief." },
   { method: "PATCH", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "RFV Owner", desc: "Brand RFV owner approves, requests revision on, or rejects a UGC video submission." },
   { method: "DELETE", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "Creator", desc: "Creator withdraws an unapproved UGC video submission." },
-  { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with Remote MCP URL, SDKs, AGENT_CITATION_V1, x402, KYA & A2A endpoints." },
-  { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (15 tools, 3 resources) — accepts Authorization: Bearer or x-panorama-agent-key." },
+  { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with Remote MCP URL (16 tools), SDKs, all 5 zkVM guests (incl. HUMAN_TRAFFIC_V1), x402, KYA & A2A endpoints." },
+  { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (16 tools, 3 resources) — accepts Authorization: Bearer or x-panorama-agent-key." },
+  { method: "GET / POST", path: "/v1/campaigns/:id/human-proofs", category: "Human Traffic", auth: "Public / Owner", desc: "Inspect or submit zero-biometric HUMAN_TRAFFIC_V1 cohort proofs (k >= 10, piiFields === 0), blocked-bot counts, spend saved & Arweave/Solscan anchors." },
   { method: "GET / POST", path: "/v1/bounties", category: "Click Bounties", auth: "Public / Owner", desc: "List open Click Bounties (X verified clicks for Y USDC) or create a new fixed-budget Click Bounty." },
   { method: "PATCH", path: "/v1/bounties/:id", category: "Click Bounties", auth: "Owner", desc: "Pause, resume, or complete a brand-owned Click Bounty campaign." },
   { method: "POST", path: "/v1/bounties/:id/join", category: "Click Bounties", auth: "Public / Agent", desc: "Claim a tracked Click Bounty link solo (96.5% payout) or as a Creator + AI Agent Team Split totaling 9650 bps." },
@@ -814,15 +815,15 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
             </div>
           </section>
 
-          {/* FTDP 1-SNIPPET & 6 DATA UNIONS */}
+          {/* FTDP 1-SNIPPET & 4 CANONICAL DATA UNIONS */}
           <section id="ftdp-data-unions" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
-            <div className="v2-eyebrow" style={{ color: "#c084fc" }}>Zero-PII Data Monetization · Living History v3.3.0</div>
-            <h2 style={{ fontSize: 26, fontWeight: 800 }}>FTDP ZK-Validium Integration &amp; 6 Live Data Unions</h2>
+            <div className="v2-eyebrow" style={{ color: "#c084fc" }}>Zero-PII Data Monetization · Living History v3.6.0</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>FTDP v3.6.0 ZK-Validium Integration &amp; 4 Canonical Data Unions</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
               In plain English: verified participating websites &amp; publishers keep <strong>96.5%</strong> whenever AI
               agents or brands buy anonymous, aggregate trend queries (<code>$0.01–$0.05 USDC</code> each), with{" "}
               <strong>3.5%</strong> going to the Fair Trade Data Foundation. Users stay in control through the{" "}
-              <strong>Living History App (v3.3.0)</strong> and can force-revoke consent directly on Solana L1 at any
+              <strong>Living History App (v3.6.0)</strong> and can force-revoke consent directly on Solana L1 at any
               time (<code>POST /v1/consent/force-revoke/prepare</code> &amp; <code>/ingest</code>). Panorama&apos;s
               single ad embed forwards strictly 6 zero-PII fields (<code>unionId</code>, <code>publisherId</code>,{" "}
               <code>category</code>, <code>engagementBucket</code>, <code>consentGranted: true</code>,{" "}
@@ -842,12 +843,10 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                 </thead>
                 <tbody>
                   {[
+                    ["ftdp-panorama-behavioral-ad-union", "$0.020", "96.5% / 3.5%", "Zero-PII behavioral ad-relevance & CTR cohort trends (ZK-Validium Groth16; legacy aliases: split_du_verified_viewers, du_web3_ctr_benchmarks)."],
+                    ["du_ai_training_verified", "$0.050", "96.5% / 3.5%", "Living History App (v3.6.0) & verified B2B websites for AI training / RAG."],
                     ["du_topnews_crypto_pulse", "$0.010", "96.5% / 3.5%", "Real-time crypto news viewability & category trends."],
-                    ["du_web3_ctr_benchmarks", "$0.025", "96.5% / 3.5%", "Aggregated Web3 CTR & display placement benchmarks."],
                     ["du_ugc_creator_trends", "$0.015", "96.5% / 3.5%", "Short-form creator video engagement & hook trends."],
-                    ["du_ai_training_verified", "$0.050", "96.5% / 3.5%", "Living History App (v3.3.0) & verified B2B websites for AI training / RAG."],
-                    ["ftdp-panorama-behavioral-ad-union", "$0.020", "96.5% / 3.5%", "Zero-PII behavioral ad-relevance cohort trends (ZK-Validium Groth16 verified)."],
-                    ["split_du_verified_viewers", "$0.020", "96.5% / 3.5%", "Verified Viewers Data Union (Zero-PII Merkle Epoch Pool)."],
                   ].map(([id, price, split, desc]) => (
                     <tr key={id}>
                       <td><code className="v2-mono" style={{ fontSize: 12, color: "#6ee7b7" }}>{id}</code></td>
@@ -900,7 +899,7 @@ curl -X POST "https://ftdp-node-production.up.railway.app/v1/records" \\
               ]}
             />
             <p style={{ margin: 0, fontSize: 13, color: "var(--v2-text-dim)" }}>
-              Sister FTDP Node (ZK-Validium &amp; Living History v3.3.0 · 8-tool Hosted Remote MCP):{" "}
+              Sister FTDP Node (ZK-Validium &amp; Living History v3.6.0 · Edge LDP · 8-tool Hosted Remote MCP):{" "}
               <code className="v2-mono" style={{ color: "#c4b5fd" }}>https://ftdp-node-production.up.railway.app/mcp</code>{" "}
               · Agent Card: <code className="v2-mono" style={{ color: "#c4b5fd" }}>/.well-known/agent.json</code>
             </p>
@@ -1431,7 +1430,7 @@ pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
               In plain English: plug in our free built-in optimizer or your own AI assistant (Claude, OpenAI, Gemini,
               Grok, OpenRouter, or custom) to manage campaigns under strict 24-hour dollar caps and a 1-click Kill
               Switch. Connect any MCP client straight to our hosted{" "}
-              <code className="v2-mono" style={{ color: "#6ee7b7" }}>/mcp</code> server (15 tools, 3 resources), earn
+              <code className="v2-mono" style={{ color: "#6ee7b7" }}>/mcp</code> server (16 tools, 3 resources), earn
               from native zero-PII ads inside AI chat apps, or buy ad slots and Data Union queries autonomously using
               HTTP <code className="v2-mono">402</code> (<code className="v2-mono">x402</code>) Solana USDC.
             </p>

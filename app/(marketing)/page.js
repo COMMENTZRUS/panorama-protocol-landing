@@ -131,7 +131,7 @@ const COMPARISON_ROWS = [
     feature: "Impression Verification",
     legacy: "Self-reported black-box spreadsheets",
     basicCrypto: "Basic pixel ping (easily spoofed)",
-    panorama: "On-screen check (45% / 0.75s) + RISC Zero 3.1 receipt + permanent Arweave & Solana daily audit receipts (private spend by default)",
+    panorama: "On-screen check (45% / 0.75s) + RISC Zero 3.1 (incl. HUMAN_TRAFFIC_V1) + permanent Arweave & Solana daily audit receipts (private spend by default)",
   },
   {
     feature: "Payout Speed & Disputes",
@@ -149,7 +149,7 @@ const COMPARISON_ROWS = [
     feature: "User Privacy & Personal Data",
     legacy: "Invasive cross-site cookies & tracking",
     basicCrypto: "Wallet fingerprinting / tracking pixels",
-    panorama: "Zero personal data collected · 6 opt-in FTDP Data Unions",
+    panorama: "Zero PII, zero biometrics & zero CAPTCHAs · 4 canonical FTDP v3.6.0 Data Unions",
   },
   {
     feature: "Publisher Controls & UX",
@@ -453,6 +453,86 @@ export default function HomePage() {
             </p>
           </div>
           <InteractiveProofPipeline />
+        </div>
+      </section>
+
+      {/* ZERO-BIOMETRIC HUMAN TRAFFIC SHIELD */}
+      <section id="human-traffic" style={{ paddingTop: 56, paddingBottom: 16 }}>
+        <div className="v2-container" style={{ display: "grid", gap: 22 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 16 }}>
+            <div style={{ maxWidth: 740 }}>
+              <div className="v2-eyebrow" style={{ color: "#34d399" }}>🛡️ Zero-Biometric Bot Defense · HUMAN_TRAFFIC_V1</div>
+              <h2 style={{ fontSize: "clamp(1.7rem, 3.1vw, 2.4rem)", fontWeight: 800, marginTop: 6, lineHeight: 1.15 }}>
+                Stop Paying for Bots —{" "}
+                <span className="v2-gradient-text">Without Spying on Humans</span>
+              </h2>
+              <p style={{ margin: "10px 0 0", fontSize: 15, lineHeight: 1.62, color: "var(--v2-text-muted)" }}>
+                Up to 40% of online ad spend disappears into bots and click-farms — yet nobody wants creepy eye scans,
+                annoying CAPTCHAs, or invasive tracking cookies. Panorama pairs{" "}
+                <strong style={{ color: "#ffffff" }}>RISC Zero math</strong> with{" "}
+                <strong style={{ color: "#ffffff" }}>FTDP v3.6.0 anti-reconstruction privacy</strong> so brands only
+                pay USDC for verified real human attention.
+              </p>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+              <Link href="/human-traffic" className="v2-btn-emerald">
+                🛡️ How Human Traffic Proof Works
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link href="/saas/advertiser?tab=spaces" className="v2-btn-secondary">
+                Launch Shielded Campaign
+              </Link>
+            </div>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+            {[
+              {
+                step: "Step 1 · Browser",
+                title: "Coarse reading cadence (0 PII)",
+                body: "While the tab is visible, the embed checks coarse dwell time, scroll milestones (25% / 50% / 75%), and organic vs. mechanical pace locally — discarding raw timings immediately with zero fingerprinting.",
+                accent: "#34d399",
+              },
+              {
+                step: "Step 2 · zkVM + FTDP v3.6.0",
+                title: "RISC Zero proves the cohort & protects privacy",
+                body: "Batches of 10+ anonymous sessions run through HUMAN_TRAFFIC_V1 to filter zero-dwell and robotic bots while FTDP applies Edge LDP (edge-ldp-krr), frozen hourly epochs, and exact Discrete Gaussian (zCDP) noise on Source DefraDB.",
+                accent: "#a78bfa",
+              },
+              {
+                step: "Step 3 · Solana USDC",
+                title: "Pay only for verified human attention",
+                body: "Bot impressions are automatically excluded and refunded to the campaign balance — never billed. Verified human views settle 96.5% directly to real websites on Solana with permanent Arweave receipts.",
+                accent: "#60a5fa",
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="v2-card"
+                style={{ padding: 22, display: "grid", gap: 8, alignContent: "start", borderColor: `${item.accent}44` }}
+              >
+                <span className="v2-mono" style={{ fontSize: 11.5, fontWeight: 700, color: item.accent }}>
+                  {item.step}
+                </span>
+                <h3 style={{ margin: 0, fontSize: 17.5, fontWeight: 800, color: "#ffffff" }}>{item.title}</h3>
+                <p style={{ margin: 0, fontSize: 13.8, lineHeight: 1.58, color: "var(--v2-text-muted)" }}>{item.body}</p>
+              </div>
+            ))}
+          </div>
+
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", fontSize: 13, color: "#c9bce9" }}>
+            <span>✅ Zero CAPTCHAs</span>
+            <span>✅ Zero Biometrics</span>
+            <span>✅ Zero Canvas / WebGL / Audio Fingerprinting</span>
+            <a
+              href="https://fairtradedata.org/#data-attacks"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#fcd34d", fontWeight: 700, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4 }}
+            >
+              Read FTDP Anti-Reconstruction Spec <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
         </div>
       </section>
 
