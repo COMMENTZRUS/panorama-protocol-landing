@@ -185,7 +185,7 @@ export function HomeFeatureSuite() {
         <div style={{ maxWidth: 700, display: "grid", gap: 8 }}>
           <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>Platform Suite</div>
           <h2 style={{ margin: 0, fontSize: "clamp(1.75rem, 3.2vw, 2.45rem)", fontWeight: 800, lineHeight: 1.15 }}>
-            Everything in One Open Protocol
+            Web2 Adtech Rebuilt in One Open Protocol
           </h2>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
             Select a pillar below to explore how verified delivery, bot defense, creators, AI agents, Data Unions, and
