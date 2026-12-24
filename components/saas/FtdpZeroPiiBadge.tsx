@@ -198,6 +198,19 @@ export function FtdpZeroPiiBadge({
           >
             {badgeLabel}
           </span>
+          <span
+            style={{
+              fontSize: 10.5,
+              fontWeight: 700,
+              padding: "2px 8px",
+              borderRadius: 999,
+              border: "1px solid rgba(96, 165, 250, 0.35)",
+              background: "rgba(59, 130, 246, 0.14)",
+              color: "#bfdbfe",
+            }}
+          >
+            Zero-Operator Ed25519 Keycards &amp; Solana Permission Receipts (USDC-only)
+          </span>
         </div>
 
         <button

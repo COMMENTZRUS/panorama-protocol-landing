@@ -134,7 +134,7 @@ const FEATURE_PILLARS: FeaturePillar[] = [
     eyebrow: "PRIVACY-SAFE TRENDS · BUILT INTO ONE SNIPPET",
     title: "Earn From AI Data Queries Without Tracking Individuals",
     summary:
-      "Publishers opt into 4 canonical FTDP v3.6.0 Data Unions from the exact same ad embed snippet — zero second script required. AI apps and brands pay $0.01–$0.05 USDC per query backed by ZK-Validium proofs and permissionless Solana L1 consent revocation, routing 96.5% to verified participating websites.",
+      "Publishers opt into 4 canonical FTDP v3.6.0 Data Unions from the exact same ad embed snippet — zero second script required. AI apps and brands pay $0.15–$0.50 USDC per query (or 24h / 30d / annual passes) backed by ZK-Validium proofs and Ed25519 keycards, routing 96.5% to verified participating websites.",
     accent: "#fbbf24",
     icon: Database,
     bullets: [
@@ -144,7 +144,7 @@ const FEATURE_PILLARS: FeaturePillar[] = [
     ],
     kpis: [
       { value: "4 Unions", label: "FTDP v3.6.0" },
-      { value: "$0.01–$0.05", label: "Per USDC query" },
+      { value: "$0.15–$0.50", label: "Per USDC query" },
       { value: "L1 Revoke", label: "Permissionless opt-out" },
     ],
     primaryCta: { label: "How FTDP × Panorama Works", href: "/ftdp" },
@@ -406,7 +406,7 @@ const ROLE_SPECS: RoleSpec[] = [
     points: [
       "Custom 100–1200px dimensions with clean, horizontal, or vertical film-reel frames",
       "Pause, resume, or update floor prices live from Publisher Studio",
-      "Automatic opt-in FTDP v3.6.0 data earnings ($0.01–$0.05/query) with zero second script",
+      "Automatic opt-in FTDP v3.6.0 data earnings ($0.15–$0.50/query) with zero second script",
     ],
     studioCta: { label: "Open Publisher Studio", href: "/saas/publisher" },
     guideCta: { label: "Publisher Guide", href: "/for-publishers" },
@@ -478,7 +478,7 @@ const ROLE_SPECS: RoleSpec[] = [
       { title: "4 Canonical FTDP v3.6.0 Unions", detail: "Behavioral ads, AI training, news pulse, and UGC creator trends." },
       { title: "Zero PII · k ≥ 10 · zCDP", detail: "Anti-reconstruction differential privacy on Source DefraDB." },
       { title: "16 Hosted MCP Tools (/mcp)", detail: "Plug in Claude, Cursor, LangGraph, or custom buying agents." },
-      { title: "x402 Per-Query USDC Settlement", detail: "Atomic pay-per-query feeds ($0.01–$0.05) with signed receipts." },
+      { title: "x402 Per-Query USDC Settlement", detail: "Atomic pay-per-query feeds ($0.15–$0.50) or VIP keycards." },
     ],
   },
 ];

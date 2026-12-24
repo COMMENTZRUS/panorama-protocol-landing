@@ -49,7 +49,7 @@ const USE_CASES: UseCaseItem[] = [
     problem:
       "Independent news sites, crypto media portals, and blogs lose 35–50% of revenue to ad networks, wait 60–90 days for payouts, and suffer broken layouts from third-party script bloat.",
     solution:
-      "Drop in Panorama's single lightweight embed (zero second script needed). Set exact pixel dimensions (100–1200 px), pick Clean, Horizontal, or Vertical film-reel framing, control minimum rates, pause/resume live, and opt into 6 FTDP Data Unions ($0.01–$0.05/query, 96.5% direct payout).",
+      "Drop in Panorama's single lightweight embed (zero second script needed). Set exact pixel dimensions (100–1200 px), pick Clean, Horizontal, or Vertical film-reel framing, control minimum rates, pause/resume live, and opt into 4 canonical FTDP v3.6.0 Data Unions ($0.15–$0.50/query, 96.5% direct payout).",
     flow: [
       "Design custom W×H slot",
       "Paste 1-snippet embed",
@@ -59,7 +59,7 @@ const USE_CASES: UseCaseItem[] = [
     ],
     economics: [
       { label: "Publisher Share", value: "96.5% (3.5% fee)" },
-      { label: "Data Union Income", value: "$0.01–$0.05 / AI query" },
+      { label: "Data Union Income", value: "$0.15–$0.50 / AI query" },
       { label: "Live Slot Control", value: "Instant Pause / Resize" },
     ],
     cta: { label: "Open Publisher Studio", href: "/saas/publisher" },
@@ -157,23 +157,23 @@ const USE_CASES: UseCaseItem[] = [
     category: "data-ai",
     badge: "FTDP Data Unions & Privacy",
     title: "6 Live Privacy-Safe Data Unions Paying 96.5% to Participating Websites",
-    tagline: "Verified B2B websites & Living History App (v3.3.0) users power $0.01–$0.05/query zero-PII feeds.",
+    tagline: "Verified B2B websites & Living History App (v3.6.0) users power $0.15–$0.50/query zero-PII feeds.",
     icon: Database,
     accent: "#34d399",
     problem:
       "Web2 data brokers harvest and resell browsing histories secretly, while putting user profiles on public blockchains destroys privacy.",
     solution:
-      "Panorama integrates directly with Fair Trade Data Protocol (FTDP) across 6 live Data Unions — including du_ai_training_verified ($0.05/query via Living History App v3.3.0 & verified B2B websites) and ftdp-panorama-behavioral-ad-union ($0.02/query). Backed by ZK-Validium zero-PII proofs (Solana + Arweave), Solana L1 force-revoke, and 96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation split.",
+      "Panorama integrates directly with Fair Trade Data Protocol (FTDP v3.6.0) across 4 canonical Data Unions — including du_ai_training_verified ($0.50/query via Living History App v3.6.0 & verified B2B websites) and ftdp-panorama-behavioral-ad-union ($0.25/query). Backed by ZK-Validium zero-PII proofs (Solana + Arweave), Zero-Operator Ed25519 Keycards, Solana L1 force-revoke, and 96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation split.",
     flow: [
       "Opt-in consent (FTDP)",
       "Anonymous trend signals",
       "Anti-bot per-person limits",
-      "AI pays $0.01–$0.05/query",
+      "AI pays $0.15–$0.50/query",
       "96.5% private payout",
     ],
     economics: [
       { label: "Personal Data", value: "Zero (0 Fields)" },
-      { label: "Live Data Unions", value: "6 Feeds ($0.01–$0.05)" },
+      { label: "Live Data Unions", value: "4 Feeds ($0.15–$0.50)" },
       { label: "Payout Accuracy", value: "Exact Cent-for-Cent" },
     ],
     cta: { label: "FTDP × Panorama Guide", href: "/ftdp" },

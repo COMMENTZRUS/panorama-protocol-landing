@@ -3,6 +3,10 @@ export type OfferType = {
   title: string;
   description: string;
   price: string;
+  /** Optional explicit human-readable price badge (e.g. "From $2.50 CPM", "$0.15 / query", "$15 USDC / week"). */
+  priceLabel?: string;
+  /** Optional short pricing unit shown in the offer metadata strip. */
+  priceUnit?: string;
   deploymentId: string;
   beneficiary: string;
   requiredFlags: string;

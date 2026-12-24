@@ -51,7 +51,7 @@ const PLATFORM_CORE = [
   {
     href: "/ftdp",
     label: "FTDP Data Unions",
-    desc: "4 canonical zero-PII feeds ($0.01–$0.05/query) & Clean Rooms",
+    desc: "4 canonical zero-PII feeds ($0.15–$0.50/query) & Clean Rooms",
     icon: Database,
     accent: "#fbbf24",
   },

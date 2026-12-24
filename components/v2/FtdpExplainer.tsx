@@ -25,7 +25,7 @@ const FTDP_OWNERSHIP = [
   "User consent switches (Stats, News, AI, Fair Ads) enforced automatically—when a switch is OFF, both ad measurement and FTDP Data Union signals stop right away, and users can force-revoke directly on Solana L1 anytime.",
   "Built directly into Panorama's single website ad embed (or standalone FTDP snippet https://fairtradedata.org/sdk/ftdp-snippet.js v1.4.0): when consent is ON, anonymous topic & viewability signals stream into FTDP Data Unions with zero personal info.",
   "Strict wall between your Locked Private Safe (name, email, IP address—encrypted with optional user-held x-ftdp-user-vault-key and never shared) and anonymous trend cohorts safe for ad matching or AI queries.",
-  "6 live pay-per-query Data Unions ($0.01–$0.05 USDC/query) — including du_ai_training_verified ($0.05/query for Living History App v3.3.0 & verified B2B websites) and ftdp-panorama-behavioral-ad-union ($0.02/query) — paying 96.5% to participating websites & publishers and 3.5% to the Fair Trade Data Foundation.",
+  "4 canonical pay-per-query Data Unions ($0.15–$0.50 USDC/query + 24h / 30d / annual passes) — including du_ai_training_verified ($0.50/query for Living History App v3.6.0 & verified B2B websites) and ftdp-panorama-behavioral-ad-union ($0.25/query) — paying 96.5% to participating websites & publishers and 3.5% to the Fair Trade Data Foundation.",
 ];
 
 const PANORAMA_OWNERSHIP = [

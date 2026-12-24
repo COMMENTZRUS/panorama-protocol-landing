@@ -138,11 +138,12 @@ export default function OfferItem({
   };
 
   const theme = resolveOfferTheme(offer);
-  const priceLabel =
-    Number(offer.price) === 0
+  const priceLabel = offer.priceLabel
+    ? offer.priceLabel
+    : Number(offer.price) === 0
       ? offer.panoramaReserveUrl
         ? "Open for Bids"
-        : "Free / Open Union"
+        : "Open Union"
       : `${offer.price} ${MARKETPLACE_LISTING_SYMBOL}`;
   const termSeconds = Number(offer.term);
   const termLabel =
@@ -196,6 +197,12 @@ export default function OfferItem({
             </span>
             <span className="font-mono text-white">{termLabel}</span>
           </div>
+          {offer.priceUnit ? (
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-400 shrink-0">Pricing Unit</span>
+              <span className="font-mono text-amber-200 text-right">{offer.priceUnit}</span>
+            </div>
+          ) : null}
           <div className="flex items-center justify-between gap-2">
             <span className="text-slate-400 shrink-0">Paid To</span>
             <span className="truncate font-mono text-right text-violet-200">

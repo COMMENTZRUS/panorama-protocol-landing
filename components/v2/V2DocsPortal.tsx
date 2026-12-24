@@ -237,9 +237,11 @@ const API_ENDPOINTS = [
   { method: "POST", path: "/v1/agent-ads/events", category: "Agent Ads", auth: "decisionToken", desc: "Report verified sponsored impression or click delivery from an AI assistant or MCP surface." },
   { method: "POST", path: "/v1/x402/impressions/buy", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous impression micro-buying: returns HTTP 402 + X-Payment-Requirements, launches campaign on Solana USDC settlement." },
   { method: "POST", path: "/v1/x402/rfv/fund", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous Creator RFV funding: returns HTTP 402 instructions and publishes a funded brief on Solana USDC settlement." },
-  { method: "GET", path: "/v1/x402/data-unions", category: "FTDP x402", auth: "Public", desc: "List all 6 live zero-PII FTDP Data Union feeds (96.5% Contributors & Publishers / 3.5% Protocol)." },
+  { method: "GET", path: "/v1/x402/data-unions", category: "FTDP x402", auth: "Public", desc: "List all 4 canonical zero-PII FTDP v3.6.0 Data Union feeds ($0.15–$0.50 USDC/query + 24h/30d/annual passes; 96.5% Contributors & Publishers / 3.5% Protocol)." },
   { method: "POST", path: "/v1/x402/data-unions/:id/signals", category: "FTDP x402", auth: "Consent Gated", desc: "Automatic zero-PII signal bridge called by panorama-display-loader.js when FTDP consent is ON (fail-closed on PII)." },
-  { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "HTTP 402 / USDC", desc: "Pay-per-query ($0.01–$0.05 USDC across 6 unions incl. du_ai_training_verified & split_du_verified_viewers) — 96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation." },
+  { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "Keycard / x402", desc: "Accepts x-ftdp-capability VIP keycard or x-ftdp-subscription-pass ahead of HTTP 402 ($0.15–$0.50 USDC across 4 canonical unions) — 96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation." },
+  { method: "GET", path: "/v1/x402/ftdp/access-issuer", category: "FTDP x402", auth: "Public", desc: "60s-cached proxy returning FTDP Ed25519 capability issuer discovery (ftdp_cap_v1, ftdp-sealed-v1, zero utility tokens)." },
+  { method: "GET", path: "/v1/x402/ftdp/solana-grant/:unionId/:buyerPubkey", category: "FTDP x402", auth: "Public", desc: "30s-cached proxy for Solana on-chain AccessGrant companion PDA lookups (supports ?verifyOnChain=true)." },
   { method: "GET", path: "/v1/x402/ftdp/zk-receipt/:unionId", category: "FTDP x402", auth: "Public", desc: "30s-cached proxy returning live FTDP ZK-Validium zero-PII Groth16 proof, Arweave receipt URL & Solscan timestamp." },
   { method: "GET", path: "/v1/x402/ftdp/consent-revocations", category: "FTDP x402", auth: "Public", desc: "30s-cached proxy returning active consentRevocationRoot, revokedCount & Arweave revocation log." },
   { method: "GET", path: "/v1/x402/ftdp/compliance", category: "FTDP x402", auth: "Public", desc: "Combined 30s-cached FTDP ZK proof + Solana L1 force-revocation status payload powering the Zero Personal Info Verified badge." },
@@ -821,15 +823,20 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
             <h2 style={{ fontSize: 26, fontWeight: 800 }}>FTDP v3.6.0 ZK-Validium Integration &amp; 4 Canonical Data Unions</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
               In plain English: verified participating websites &amp; publishers keep <strong>96.5%</strong> whenever AI
-              agents or brands buy anonymous, aggregate trend queries (<code>$0.01–$0.05 USDC</code> each), with{" "}
+              agents or brands buy anonymous, aggregate trend queries (<code>$0.15–$0.50 USDC</code> each, or{" "}
+              <code>24h / 30d / annual</code> passes), or present a delegated Ed25519 VIP keycard (
+              <code>x-ftdp-capability: ftdp_cap_v1.&lt;payload&gt;.&lt;sig&gt;</code>) ahead of HTTP 402 invoicing — with{" "}
               <strong>3.5%</strong> going to the Fair Trade Data Foundation. Users stay in control through the{" "}
               <strong>Living History App (v3.6.0)</strong> and can force-revoke consent directly on Solana L1 at any
-              time (<code>POST /v1/consent/force-revoke/prepare</code> &amp; <code>/ingest</code>). Panorama&apos;s
-              single ad embed forwards strictly 6 zero-PII fields (<code>unionId</code>, <code>publisherId</code>,{" "}
-              <code>category</code>, <code>engagementBucket</code>, <code>consentGranted: true</code>,{" "}
-              <code>piiFields: 0</code>) to <code>FTDP_API_BASE_URL</code> using authenticated{" "}
-              <code>x-ftdp-agent-key</code> (<code>ftdp_agt_...</code>) or <code>x-ftdp-api-key</code> — never
-              unauthenticated <code>x-ftdp-actor-id</code>.
+              time (<code>POST /v1/consent/force-revoke/prepare</code> &amp; <code>/ingest</code>). Advertisers and
+              agencies sharing private audience cohorts can also use zero-operator X25519 Sealed Envelopes (
+              <code>ftdp-sealed-v1</code>, <code>/v1/access/envelopes</code>) directly on FTDP via{" "}
+              <code>@ftdp/sdk</code> — zero server plaintext and zero external utility tokens (no Lit Protocol or
+              SourceHub dependency). Panorama&apos;s single ad embed forwards strictly 6 zero-PII fields (
+              <code>unionId</code>, <code>publisherId</code>, <code>category</code>, <code>engagementBucket</code>,{" "}
+              <code>consentGranted: true</code>, <code>piiFields: 0</code>) to <code>FTDP_API_BASE_URL</code> using
+              authenticated <code>x-ftdp-agent-key</code> (<code>ftdp_agt_...</code>) or <code>x-ftdp-api-key</code> —
+              never unauthenticated <code>x-ftdp-actor-id</code>.
             </p>
             <div className="v2-table-wrap">
               <table className="v2-table">
@@ -837,20 +844,22 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                   <tr>
                     <th>Data Union ID</th>
                     <th>Price / Query (USDC)</th>
+                    <th>Passes (24h / 30d / 1y)</th>
                     <th>Split (B2B Websites / Foundation)</th>
                     <th>Focus / Source</th>
                   </tr>
                 </thead>
                 <tbody>
                   {[
-                    ["ftdp-panorama-behavioral-ad-union", "$0.020", "96.5% / 3.5%", "Zero-PII behavioral ad-relevance & CTR cohort trends (ZK-Validium Groth16; legacy aliases: split_du_verified_viewers, du_web3_ctr_benchmarks)."],
-                    ["du_ai_training_verified", "$0.050", "96.5% / 3.5%", "Living History App (v3.6.0) & verified B2B websites for AI training / RAG."],
-                    ["du_topnews_crypto_pulse", "$0.010", "96.5% / 3.5%", "Real-time crypto news viewability & category trends."],
-                    ["du_ugc_creator_trends", "$0.015", "96.5% / 3.5%", "Short-form creator video engagement & hook trends."],
-                  ].map(([id, price, split, desc]) => (
+                    ["ftdp-panorama-behavioral-ad-union", "$0.25", "$20 / $225 / $2,250", "96.5% / 3.5%", "Zero-PII behavioral ad-relevance & CTR cohort trends (ZK-Validium Groth16; legacy aliases: split_du_verified_viewers, du_web3_ctr_benchmarks)."],
+                    ["du_ai_training_verified", "$0.50", "$40 / $450 / $4,500", "96.5% / 3.5%", "Living History App (v3.6.0) & verified B2B websites for AI training / RAG."],
+                    ["du_topnews_crypto_pulse", "$0.15", "$12 / $135 / $1,350", "96.5% / 3.5%", "Real-time crypto news viewability & category trends."],
+                    ["du_ugc_creator_trends", "$0.20", "$16 / $180 / $1,800", "96.5% / 3.5%", "Short-form creator video engagement & hook trends."],
+                  ].map(([id, price, passes, split, desc]) => (
                     <tr key={id}>
                       <td><code className="v2-mono" style={{ fontSize: 12, color: "#6ee7b7" }}>{id}</code></td>
                       <td><code className="v2-mono" style={{ fontSize: 12, color: "#93c5fd" }}>{price}</code></td>
+                      <td><code className="v2-mono" style={{ fontSize: 11.5, color: "#c4b5fd" }}>{passes}</code></td>
                       <td style={{ fontSize: 12.5, color: "#fde68a" }}>{split}</td>
                       <td style={{ fontSize: 12.5, color: "var(--v2-text-muted)" }}>{desc}</td>
                     </tr>

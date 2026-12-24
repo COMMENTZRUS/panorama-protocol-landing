@@ -3,7 +3,7 @@ import { AudienceLandingTemplate } from "@/components/v2/AudienceLandingTemplate
 export const metadata = {
   title: "For Data Unions — Panorama Protocol",
   description:
-    "Pool anonymous, opt-in trend signals with zero personal info across 6 live B2B FTDP Data Unions ($0.01–$0.05 USDC/query, 96.5% to participating websites & publishers) or deploy custom community pools with panorama-splitter.",
+    "Pool anonymous, opt-in trend signals with zero personal info across 4 canonical B2B FTDP v3.6.0 Data Unions ($0.15–$0.50 USDC/query, 96.5% to participating websites & publishers) or deploy custom community pools with panorama-splitter.",
 };
 
 export default function ForDataUnionsPage() {
@@ -15,13 +15,13 @@ export default function ForDataUnionsPage() {
         headline: "Turn Collective Attention Into Income With",
         gradientHighlight: "Zero Personal Data Shared.",
         subtitle:
-          "Verified websites & publishers pool anonymous, opt-in trend data across 6 live B2B FTDP Data Unions — earning $0.01–$0.05 USDC per AI query, with 96.5% paid exclusively to participating websites & publishers and 3.5% to the Fair Trade Data Foundation (zero direct consumer USDC payout). Organizers seeking custom contributor claim pools can deploy panorama-splitter separately.",
+          "Verified websites & publishers pool anonymous, opt-in trend data across 4 canonical B2B FTDP v3.6.0 Data Unions — earning $0.15–$0.50 USDC per AI query, with 96.5% paid exclusively to participating websites & publishers and 3.5% to the Fair Trade Data Foundation (zero direct consumer USDC payout). Organizers seeking custom contributor claim pools can deploy panorama-splitter separately.",
         primaryCta: { label: "🔀 Launch a Community Pool (panorama-splitter)", href: "/marketplace/splits" },
-        secondaryCta: { label: "🛒 Browse 6 Live Data Unions", href: "/marketplace" },
+        secondaryCta: { label: "🛒 Browse 4 Live Data Unions", href: "/marketplace" },
         stats: [
           { label: "🔒 Personal Data Stored", value: "Zero", sub: "No names, emails, or IPs ever collected" },
           { label: "💰 FTDP B2B Publisher Pool", value: "96.5% Direct", sub: "Websites/publishers only · 3.5% Foundation" },
-          { label: "💸 Live AI Query Rate", value: "$0.01–$0.05", sub: "Across 6 featured FTDP Data Unions" },
+          { label: "💸 Live AI Query Rate", value: "$0.15–$0.50", sub: "Across 4 canonical FTDP v3.6.0 Data Unions" },
           { label: "🛡️ Consent Receipts", value: "ZK-Validium", sub: "Solana L1 force-revoke + Arweave proof" },
         ],
         featuresHeading: "Real Privacy Meets Collective Earning Power",
@@ -41,9 +41,9 @@ export default function ForDataUnionsPage() {
             accent: "#a78bfa",
           },
           {
-            eyebrow: "💸 6 LIVE B2B FTDP PAY-PER-QUERY FEEDS",
-            title: "Earn $0.01–$0.05 USDC Every Time AI Queries Your Feed",
-            body: "AI apps and brands license live anonymous trends per query — including du_ai_training_verified ($0.05/query for Living History App v3.3.0 & consented websites) and ftdp-panorama-behavioral-ad-union ($0.02/query) — paying 96.5% exclusively to participating verified websites & publishers and 3.5% to the Fair Trade Data Foundation (zero direct consumer USDC payout).",
+            eyebrow: "💸 4 CANONICAL B2B FTDP PAY-PER-QUERY FEEDS",
+            title: "Earn $0.15–$0.50 USDC Every Time AI Queries Your Feed",
+            body: "AI apps and brands license live anonymous trends per query — including du_ai_training_verified ($0.50/query for Living History App v3.6.0 & consented websites) and ftdp-panorama-behavioral-ad-union ($0.25/query) — paying 96.5% exclusively to participating verified websites & publishers and 3.5% to the Fair Trade Data Foundation (zero direct consumer USDC payout).",
             accent: "#60a5fa",
           },
           {
@@ -63,12 +63,12 @@ export default function ForDataUnionsPage() {
           {
             num: "02",
             title: "Collect Explicit Opt-In Consent",
-            desc: "Members opt in via the Living History App (v3.3.0) or a website's consent switches — zero personal info is shared, and Solana L1 force-revoke works anytime.",
+            desc: "Members opt in via the Living History App (v3.6.0) or a website's consent switches — zero personal info is shared, and Solana L1 force-revoke works anytime.",
           },
           {
             num: "03",
             title: "Earn From Ads & AI Queries",
-            desc: "Pool income from Panorama ad campaigns or $0.01–$0.05/query AI data feeds backed by ZK-Validium zero-PII proofs on Solana & Arweave.",
+            desc: "Pool income from Panorama ad campaigns or $0.15–$0.50/query AI data feeds backed by ZK-Validium zero-PII proofs on Solana & Arweave.",
           },
           {
             num: "04",
@@ -85,7 +85,7 @@ export default function ForDataUnionsPage() {
         },
         closingTitle: "Turn Everyday Browsing Trends Into Fair Publisher & Pool Revenue",
         closingBody:
-          "Browse all 6 live B2B FTDP Data Unions in the Marketplace or launch a separate panorama-splitter community pool today.",
+          "Browse all 4 canonical B2B FTDP v3.6.0 Data Unions in the Marketplace or launch a separate panorama-splitter community pool today.",
         closingSecondaryCta: { label: "Explore FTDP Guide", href: "/ftdp" },
       }}
     />

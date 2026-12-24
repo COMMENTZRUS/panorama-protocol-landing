@@ -23,15 +23,17 @@ import { useAlertsService } from "@/components/services/useAlertsService";
 
 const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
   {
-    id: "demo-owned-offer-1",
+    id: "demo-owned-offer-4",
     deploymentId: "demo-deployment",
     beneficiary: "YourSolanaWallet...Demo",
-    title: "My UGC Channel — Ad Slot Inventory",
+    title: "Streaming Stick Household UGC Graph",
     description:
-      "Demo listing: short-form UGC placements (pre-roll, mid-roll) with signed impression hooks for the Panorama ad network.",
+      "Stick-app session graph for UGC ads + shoppable overlays — demo data for CTV-style retargeting without raw IDs.",
     requiredFlags: "",
-    term: "0",
-    price: "0.05",
+    term: "86400",
+    price: "0.04",
+    priceLabel: "$6 USDC / 24h",
+    priceUnit: "Demo cohort pass (0.04 SOL)",
   },
   {
     id: "demo-owned-offer-2",
@@ -42,7 +44,22 @@ const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
       "Demo owned grant: buyers who completed in-ad wallet purchases from your creator storefront campaigns.",
     requiredFlags: "",
     term: "259200",
-    price: "0.07",
+    price: "0.09",
+    priceLabel: "$12 USDC / 3d",
+    priceUnit: "Demo cohort pass (0.09 SOL)",
+  },
+  {
+    id: "demo-owned-offer-1",
+    deploymentId: "demo-deployment",
+    beneficiary: "YourSolanaWallet...Demo",
+    title: "My UGC Channel — Ad Slot Inventory",
+    description:
+      "Demo listing: short-form UGC placements (pre-roll, mid-roll) with signed impression hooks for the Panorama ad network.",
+    requiredFlags: "",
+    term: "604800",
+    price: "0.18",
+    priceLabel: "$25 USDC / week",
+    priceUnit: "Demo slot pass (0.18 SOL)",
   },
   {
     id: "demo-owned-offer-3",
@@ -52,19 +69,10 @@ const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
     description:
       "Cohort tags aligned to PoI pipeline: correlation IDs, verified pod completes, and split-ready payout metadata.",
     requiredFlags: "",
-    term: "0",
-    price: "0.06",
-  },
-  {
-    id: "demo-owned-offer-4",
-    deploymentId: "demo-deployment",
-    beneficiary: "YourSolanaWallet...Demo",
-    title: "Streaming Stick Household UGC Graph",
-    description:
-      "Stick-app session graph for UGC ads + shoppable overlays — demo data for CTV-style retargeting without raw IDs.",
-    requiredFlags: "",
-    term: "86400",
-    price: "0.08",
+    term: "2592000",
+    price: "0.45",
+    priceLabel: "$65 USDC / 30d",
+    priceUnit: "Demo cohort pass (0.45 SOL)",
   },
 ];
 

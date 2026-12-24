@@ -39,6 +39,11 @@ export interface LiveDataUnionRow {
   category: string;
   description: string;
   pricePerQueryUsdc: number;
+  subscriptionPasses?: {
+    pass24hUsdc?: number;
+    pass30dUsdc?: number;
+    passAnnualUsdc?: number;
+  };
   splitBps?: { publishers?: number; protocol?: number };
   stats?: {
     queriesCount?: number;
@@ -284,11 +289,18 @@ export function LiveMarketplaceBoards({
                           {u.id}
                         </span>
                         <span className="rounded-full border border-cyan-400/40 bg-cyan-400/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-cyan-200 shrink-0">
-                          ${Number(u.pricePerQueryUsdc || 0.02).toFixed(3)} USDC / query
+                          ${Number(u.pricePerQueryUsdc || 0.25).toFixed(2)} USDC / query
                         </span>
                       </div>
                       <h3 className="text-sm font-extrabold text-white">{u.name}</h3>
                       <p className="text-xs text-violet-200/75 leading-relaxed">{u.description}</p>
+                      {u.subscriptionPasses ? (
+                        <div className="font-mono text-[10.5px] text-cyan-200/90">
+                          Passes: 24h ${Number(u.subscriptionPasses.pass24hUsdc || 0).toLocaleString()} · 30d $
+                          {Number(u.subscriptionPasses.pass30dUsdc || 0).toLocaleString()} · 1y $
+                          {Number(u.subscriptionPasses.passAnnualUsdc || 0).toLocaleString()} USDC
+                        </div>
+                      ) : null}
                       <div className="flex flex-wrap items-center gap-2 font-mono text-[10.5px]">
                         <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-emerald-300 font-bold">
                           💰 {pubPct}% to Contributors
@@ -333,7 +345,7 @@ export function LiveMarketplaceBoards({
                   <Bot size={12} /> 🤖 AGENTIC AD COMMERCE &amp; A2A DEAL ROOM
                 </span>
                 <span className="font-mono text-[11px] text-violet-200/80">
-                  Hosted /mcp (15 Tools · 3 Resources) · KYA Trust · CPA Outcomes · Creative Self-Healing
+                  Hosted /mcp (16 Tools · 3 Resources) · KYA Trust · CPA Outcomes · Creative Self-Healing
                 </span>
               </div>
               <h2 className="text-lg font-extrabold text-white">
@@ -423,7 +435,7 @@ export function LiveMarketplaceBoards({
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-extrabold text-amber-200">🔌 Hosted Remote MCP &amp; OpenAPI 3.1 (API v2.1)</span>
-                  <span className="font-mono text-[10.5px] text-cyan-300 font-bold">15 tools · 3 resources</span>
+                  <span className="font-mono text-[10.5px] text-cyan-300 font-bold">16 tools · 3 resources</span>
                 </div>
                 <p className="text-xs text-violet-200/75 leading-relaxed">
                   Connect Claude, Cursor, Vercel AI, OpenAI Agents, LangGraph, or Solana Agent Kit directly to{" "}

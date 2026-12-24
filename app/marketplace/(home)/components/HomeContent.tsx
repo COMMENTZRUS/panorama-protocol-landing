@@ -38,21 +38,6 @@ import {
 
 const DUMMY_MARKET_OFFERS: OfferType[] = [
   {
-    id: "demo-offer-1",
-    deploymentId: "demo-ugc-ad-network",
-    beneficiary: "Pan1UGC...9F00",
-    title: "UGC Short-Form Feed Ad Graph",
-    description:
-      "Creator clip engagement, skip-after-seconds, and sponsor-tap patterns for UGC ad network pacing and slot quality scoring.",
-    requiredFlags: "",
-    readRoles: "buyer,analyst",
-    term: "0",
-    price: "0.12",
-    purchaseOnChain: false,
-    sourceLabel: "UGC ads (demo)",
-    sourceUrl: "/ad-network",
-  },
-  {
     id: "demo-offer-2",
     deploymentId: "demo-ugc-ad-network",
     beneficiary: "Pan2Com...2D11",
@@ -63,6 +48,42 @@ const DUMMY_MARKET_OFFERS: OfferType[] = [
     readRoles: "buyer,analyst",
     term: "86400",
     price: "0.04",
+    priceLabel: "$6 USDC / 24h",
+    priceUnit: "Demo cohort pass (0.04 SOL)",
+    purchaseOnChain: false,
+    sourceLabel: "UGC ads (demo)",
+    sourceUrl: "/ad-network",
+  },
+  {
+    id: "demo-offer-7",
+    deploymentId: "demo-ugc-ad-network",
+    beneficiary: "Pan7Auc...7C66",
+    title: "UGC Marketplace Auction Quality Layer",
+    description:
+      "Aggregate bid density, fraud checks, and creator quality scores for the open creator ad network (illustrative demo listing).",
+    requiredFlags: "",
+    readRoles: "buyer,analyst",
+    term: "172800",
+    price: "0.07",
+    priceLabel: "$10 USDC / 48h",
+    priceUnit: "Demo cohort pass (0.07 SOL)",
+    purchaseOnChain: false,
+    sourceLabel: "UGC ads (demo)",
+    sourceUrl: "/ad-network",
+  },
+  {
+    id: "demo-offer-4",
+    deploymentId: "demo-ugc-ad-network",
+    beneficiary: "Pan4Liv...4F33",
+    title: "UGC Livestream Sponsor Intent Pack",
+    description:
+      "Raid drops, pinned sponsor taps, and chat reaction bursts — built for live UGC ad auctions and brand-safety filters.",
+    requiredFlags: "",
+    readRoles: "buyer,analyst",
+    term: "604800",
+    price: "0.14",
+    priceLabel: "$20 USDC / week",
+    priceUnit: "Demo cohort pass (0.14 SOL)",
     purchaseOnChain: false,
     sourceLabel: "UGC ads (demo)",
     sourceUrl: "/ad-network",
@@ -76,25 +97,12 @@ const DUMMY_MARKET_OFFERS: OfferType[] = [
       "Fire TV / Roku-class stick: pause-overlay clicks, trailer-to-cart hops, and co-view windows for UGC + commerce hybrid campaigns.",
     requiredFlags: "",
     readRoles: "buyer,analyst",
-    term: "0",
-    price: "0.08",
+    term: "2592000",
+    price: "0.32",
+    priceLabel: "$45 USDC / 30d",
+    priceUnit: "Demo cohort pass (0.32 SOL)",
     purchaseOnChain: false,
     sourceLabel: "Streamy OS (demo)",
-    sourceUrl: "/ad-network",
-  },
-  {
-    id: "demo-offer-4",
-    deploymentId: "demo-ugc-ad-network",
-    beneficiary: "Pan4Liv...4F33",
-    title: "UGC Livestream Sponsor Intent Pack",
-    description:
-      "Raid drops, pinned sponsor taps, and chat reaction bursts — built for live UGC ad auctions and brand-safety filters.",
-    requiredFlags: "",
-    readRoles: "buyer,analyst",
-    term: "604800",
-    price: "0.11",
-    purchaseOnChain: false,
-    sourceLabel: "UGC ads (demo)",
     sourceUrl: "/ad-network",
   },
   {
@@ -106,8 +114,10 @@ const DUMMY_MARKET_OFFERS: OfferType[] = [
       "On-chain style referral edges: creator → product deep links, split-ready payout hints, and verified impression joins for UGC commerce.",
     requiredFlags: "",
     readRoles: "buyer,analyst",
-    term: "0",
-    price: "0.09",
+    term: "2592000",
+    price: "0.35",
+    priceLabel: "$50 USDC / 30d",
+    priceUnit: "Demo cohort pass (0.35 SOL)",
     purchaseOnChain: false,
     sourceLabel: "UGC ads (demo)",
     sourceUrl: "/ad-network",
@@ -121,23 +131,27 @@ const DUMMY_MARKET_OFFERS: OfferType[] = [
       "Consent-safe stick OS session trails: app opens, binge chains, and UGC ad pod completion — tuned for zkRTB-style bid filtering.",
     requiredFlags: "",
     readRoles: "buyer,analyst",
-    term: "0",
-    price: "0.10",
+    term: "2592000",
+    price: "0.42",
+    priceLabel: "$60 USDC / 30d",
+    priceUnit: "Demo cohort pass (0.42 SOL)",
     purchaseOnChain: false,
     sourceLabel: "Streamy OS (demo)",
     sourceUrl: "/ad-network",
   },
   {
-    id: "demo-offer-7",
+    id: "demo-offer-1",
     deploymentId: "demo-ugc-ad-network",
-    beneficiary: "Pan7Auc...7C66",
-    title: "UGC Marketplace Auction Quality Layer",
+    beneficiary: "Pan1UGC...9F00",
+    title: "UGC Short-Form Feed Ad Graph",
     description:
-      "Aggregate bid density, fraud checks, and creator quality scores for the open creator ad network (illustrative demo listing).",
+      "Creator clip engagement, skip-after-seconds, and sponsor-tap patterns for UGC ad network pacing and slot quality scoring.",
     requiredFlags: "",
     readRoles: "buyer,analyst",
-    term: "172800",
-    price: "0.13",
+    term: "2592000",
+    price: "0.50",
+    priceLabel: "$75 USDC / 30d",
+    priceUnit: "Demo cohort pass (0.50 SOL)",
     purchaseOnChain: false,
     sourceLabel: "UGC ads (demo)",
     sourceUrl: "/ad-network",
@@ -388,7 +402,7 @@ export default function HomeContent() {
               className="v2-btn-primary"
               style={{ padding: "8px 14px", fontSize: 12.5, borderRadius: 999 }}
             >
-              <GitFork size={13} /> 🔀 7 Payout Split Templates
+              <GitFork size={13} /> 🔀 7+ Payout Split Templates
             </Link>
             <Link
               href="/agentic-ad-commerce"
@@ -482,9 +496,9 @@ export default function HomeContent() {
             <div>
               <p className="text-[11px] font-semibold text-sky-200/80">🤖 Split Vaults &amp; MCP</p>
               <p className="text-2xl font-extrabold text-white tabular-nums">
-                {liveLoading ? "…" : `${liveSplitCount || 7} · 15`}
+                {liveLoading ? "…" : `${liveSplitCount || 7} · 16`}
               </p>
-              <span className="text-[10px] font-mono text-sky-300">Auto Splits · 15 MCP Tools · 3 Resources</span>
+              <span className="text-[10px] font-mono text-sky-300">Auto Splits · 16 MCP Tools · 3 Resources</span>
             </div>
             <svg viewBox="0 0 44 44" className="w-11 h-11 -rotate-90 shrink-0" aria-hidden="true">
               <circle cx="22" cy="22" r="16" fill="none" stroke="#34d399" strokeWidth="6" strokeDasharray="48 101" strokeDashoffset="0" />
@@ -530,9 +544,15 @@ export default function HomeContent() {
           </button>
         </div>
         {auctionError ? (
-          <div className="text-rose-300 text-xs mt-2">
-            Auction error: {auctionError}
-          </div>
+          /401|missing bearer token|unauthorized/i.test(auctionError) ? (
+            <div className="text-violet-200/80 text-xs mt-2">
+              Sign in with email or a Solana wallet to query live authenticated RTB auction bids.
+            </div>
+          ) : (
+            <div className="text-rose-300 text-xs mt-2">
+              Auction error: {auctionError}
+            </div>
+          )
         ) : null}
         {auctionWinners.length === 0 ? (
           <div className="text-slate-300 text-xs mt-3">
@@ -567,7 +587,7 @@ export default function HomeContent() {
                         Score: {winner.score}
                       </span>
                       <span className="rounded bg-white/10 px-2 py-0.5 text-amber-200">
-                        Bid: {winner.bid}
+                        Bid: ${Number(winner.bid || 0).toFixed(2)} CPM
                       </span>
                       <span className="rounded bg-white/10 px-2 py-0.5 text-cyan-200">
                         Quality: {winner.quality}

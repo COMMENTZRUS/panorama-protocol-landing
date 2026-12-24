@@ -280,7 +280,7 @@ export default function AboutPage() {
               { label: "📰 Publisher Studio", href: "/for-publishers", desc: "1-snippet embeds, custom W×H sizing, film reels, live pause, plus built-in opt-in FTDP Data Union income (96.5%).", accent: "#34d399" },
               { label: "📣 Advertiser Studio", href: "/for-advertisers", desc: "Verified views, fixed-price Click Bounties, pay-per-result (CPA) deals, paid video briefs & AI campaign agents.", accent: "#60a5fa" },
               { label: "🎬 Creator Studio", href: "/for-creators", desc: "Paid brand video briefs, Click Bounties, Generative AI Studio (9 BYO providers), Creator AI Twins & auto team splits.", accent: "#c084fc" },
-              { label: "🔐 FTDP Data Unions", href: "/for-data-unions", desc: "6 privacy-safe data feeds ($0.01–$0.05/query, FTDP_CONSENT_V1 receipts) paying 96.5% directly to contributors.", accent: "#fbbf24" },
+              { label: "🔐 FTDP Data Unions", href: "/for-data-unions", desc: "4 canonical privacy-safe data feeds ($0.15–$0.50/query, FTDP_CONSENT_V1 receipts) paying 96.5% directly to contributors.", accent: "#fbbf24" },
               { label: "🤖 Agentic Ad Commerce", href: "/agentic-ad-commerce", desc: "15 hosted MCP tools, Co-Pilot/Autopilot AI agents with Kill Switch, x402 USDC micro-buying & A2A Deal Room.", accent: "#34d399" },
             ].map((item) => (
               <Link

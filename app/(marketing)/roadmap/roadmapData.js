@@ -91,9 +91,9 @@ export const roadmapLedger = [
       },
       {
         status: "Live Now",
-        deliverable: "6 Featured FTDP Data Unions ($0.01–$0.05 USDC/query, 96.5% payout)",
+        deliverable: "4 Canonical FTDP v3.6.0 Data Unions ($0.15–$0.50 USDC/query, 96.5% payout)",
         detail:
-          "Includes du_ai_training_verified ($0.05/query powered by Living History App v3.3.0 & verified B2B websites) and ftdp-panorama-behavioral-ad-union ($0.02/query), backed by ZK-Validium zero-PII proofs (Solana + Arweave), Solana L1 force-revoke, and 96.5% publisher / 3.5% Fair Trade Data Foundation split.",
+          "Includes du_ai_training_verified ($0.50/query powered by Living History App v3.6.0 & verified B2B websites) and ftdp-panorama-behavioral-ad-union ($0.25/query), backed by ZK-Validium zero-PII proofs (Solana + Arweave), Solana L1 force-revoke, Ed25519 capability keycards, and 96.5% publisher / 3.5% Fair Trade Data Foundation split.",
       },
       {
         status: "Live Now",

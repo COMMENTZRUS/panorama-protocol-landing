@@ -3,7 +3,7 @@ import Link from "next/link";
 export const metadata = {
   title: "Data Unions (FTDP × Panorama) — Panorama Protocol",
   description:
-    "Pool anonymous, opt-in trends across 4 canonical FTDP v3.6.0 Data Unions ($0.01–$0.05 USDC/query) with ZK-Validium zero-PII proofs, 96.5% B2B website/publisher payouts, and optional community pools via panorama-splitter.",
+    "Pool anonymous, opt-in trends across 4 canonical FTDP v3.6.0 Data Unions ($0.15–$0.50 USDC/query) with ZK-Validium zero-PII proofs, 96.5% B2B website/publisher payouts, and optional community pools via panorama-splitter.",
 };
 
 export default function DataUnionsPage() {
@@ -29,9 +29,9 @@ export default function DataUnionsPage() {
           instead of selling individual user profiles, <strong>4 canonical FTDP v3.6.0 Data Unions</strong> pool opt-in anonymous
           trends from websites (built into Panorama&apos;s single ad embed or the standalone{" "}
           <code>ftdp-snippet.js</code> v1.4.0) and <strong>Living History App (v3.6.0)</strong> integrations —
-          including <strong>du_ai_training_verified ($0.05/query)</strong> and{" "}
-          <strong>ftdp-panorama-behavioral-ad-union ($0.02/query)</strong>. AI apps and brands pay{" "}
-          <strong>$0.01–$0.05 USDC per query</strong> backed by ZK-Validium zero-PII proofs (Solana + Arweave) and
+          including <strong>du_ai_training_verified ($0.50/query)</strong> and{" "}
+          <strong>ftdp-panorama-behavioral-ad-union ($0.25/query)</strong>. AI apps and brands pay{" "}
+          <strong>$0.15–$0.50 USDC per query</strong> backed by ZK-Validium zero-PII proofs (Solana + Arweave) and
           permissionless Solana L1 consent revocation — sending{" "}
           <strong>96.5% exclusively to participating verified websites &amp; publishers</strong> and{" "}
           <strong>3.5% to the Fair Trade Data Foundation</strong> (zero direct consumer USDC payout under FTDP).
@@ -165,7 +165,7 @@ export default function DataUnionsPage() {
           </li>
           <li>
             <strong>Opt-In Inside Your Single Ad Embed:</strong> Publishers can explicitly opt in to B2B FTDP Data
-            Unions inside Publisher Studio — zero second script needed — and AI apps pay $0.01–$0.05 USDC per query
+            Unions inside Publisher Studio — zero second script needed — and AI apps pay $0.15–$0.50 USDC per query
             automatically.
           </li>
         </ul>
