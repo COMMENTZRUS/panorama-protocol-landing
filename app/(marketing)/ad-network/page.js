@@ -47,9 +47,9 @@ const formats = [
 
 const whereWeAre = [
   "All 3 Self-Serve Studios (Publisher Studio, Advertiser Studio, Creator Studio) are live today with Email or Solana wallet sign-in (Phantom, Solflare, Backpack) — zero approval wait.",
-  "Single drop-in publisher embed snippet with built-in opt-in FTDP Data Union signals (zero second script needed) across 6 live Data Unions ($0.01–$0.05/query, 96.5% to contributors).",
-  "Click Bounties, creative rotation / Self-Healing optimizer, per-viewer frequency caps, CPA Outcomes, KYA trust ratings, A2A Deal Room, and Hosted Remote MCP (15 tools, 3 resources) are live today.",
-  "All 4 RISC Zero zkVM 3.1 verification circuits (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, AGENT_CITATION_V1) are supported with zero personal data stored.",
+  "Single drop-in publisher embed snippet with built-in opt-in FTDP Data Union signals (zero second script needed) across 4 canonical FTDP v3.6.0 Data Unions ($0.01–$0.05/query, 96.5% to contributors).",
+  "Click Bounties, creative rotation / Self-Healing optimizer, per-viewer frequency caps, CPA Outcomes, KYA trust ratings, A2A Deal Room, and Hosted Remote MCP (16 tools, 3 resources) are live today.",
+  "All 6 RISC Zero zkVM 3.1 verification circuits (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, AGENT_CITATION_V1, HUMAN_TRAFFIC_V1, CREATOR_ATTRIBUTION_V1) are supported with zero personal data stored.",
   "Flat 3.5% protocol fee (96.5% direct payout) settled transparently in USDC or SOL on Solana Mainnet-Beta.",
 ];
 

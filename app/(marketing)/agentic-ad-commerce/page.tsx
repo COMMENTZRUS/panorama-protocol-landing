@@ -28,7 +28,7 @@ const STATS = [
   },
   {
     label: "🔌 AI Agent Plugins",
-    value: "15 Hosted MCP Tools",
+    value: "16 Hosted MCP Tools",
     sub: "Zero-install /mcp + 3 resources + OpenAPI 3.1 & agent.json",
   },
   {
@@ -53,13 +53,13 @@ const PILLARS = [
   {
     eyebrow: "🔌 HOSTED AI TOOLS & SAFETY LIMITS",
     title: "Connect Claude, Cursor, or Any Agent in One Line (/mcp)",
-    body: "Plug directly into Panorama's 15 hosted MCP tools (Co-Pilot or Autopilot mode) — protected by verified Know-Your-Agent trust ratings, strict 24-hour dollar limits, a live spend log, and a 1-click Emergency Kill Switch.",
+    body: "Plug directly into Panorama's 16 hosted MCP tools (Co-Pilot or Autopilot mode) — protected by verified Know-Your-Agent trust ratings, strict 24-hour dollar limits, a live spend log, and a 1-click Emergency Kill Switch.",
     accent: "#a78bfa",
   },
   {
     eyebrow: "💸 PAY-PER-QUERY DATA & OUTCOMES (x402)",
     title: "Buy Verified Reach, Data Feeds & Results in USDC",
-    body: "AI agents buy verified impressions, fund Click Bounties or paid video briefs, or license 6 live zero-PII FTDP Data Unions ($0.01–$0.05 USDC/query, incl. du_ai_training_verified for Living History App v3.3.0 & verified B2B websites, ZK-Validium Solana + Arweave proofs) — paying 96.5% to participating websites & publishers and 3.5% to the Fair Trade Data Foundation.",
+    body: "AI agents buy verified impressions, fund Click Bounties or paid video briefs, or license 4 canonical FTDP v3.6.0 Data Unions ($0.01–$0.05 USDC/query, incl. du_ai_training_verified for Living History App v3.6.0 & verified B2B websites, ZK-Validium Solana + Arweave proofs) — paying 96.5% to participating websites & publishers and 3.5% to the Fair Trade Data Foundation.",
     accent: "#60a5fa",
   },
   {
@@ -107,9 +107,9 @@ const ROLE_WORKFLOWS = [
   {
     badge: "🔌 External Agents & AI Apps",
     accent: "#a78bfa",
-    title: "Hosted Remote MCP (15 Tools), x402 Auto-Pay & Sponsor Card",
+    title: "Hosted Remote MCP (16 Tools), x402 Auto-Pay & Sponsor Card",
     points: [
-      "Connect directly to https://panorama-market-api-production.up.railway.app/mcp (15 tools, 3 resources including Click Bounties) or install @panorama-protocol/agent-sdk and @panorama-protocol/x402-client.",
+      "Connect directly to https://panorama-market-api-production.up.railway.app/mcp (16 tools, 3 resources including Click Bounties & Human Traffic proofs) or install @panorama-protocol/agent-sdk and @panorama-protocol/x402-client.",
       "Monetize AI chat and search apps in 5 minutes with <PanoramaAgentSponsor /> and privacy-safe AI citation proofs (AGENT_CITATION_V1).",
       "License live zero-PII FTDP Data Union feeds per query ($0.01–$0.05 USDC, 96.5% to contributors) via GET /v1/x402/data-unions/:id/query.",
     ],
@@ -121,7 +121,7 @@ const LIVE_ENDPOINTS = [
   {
     label: "Hosted Remote MCP (Streamable HTTP)",
     url: "https://panorama-market-api-production.up.railway.app/mcp",
-    desc: "Zero-install remote MCP endpoint (15 tools, 3 resources) for Claude, Cursor, LangGraph & custom agents",
+    desc: "Zero-install remote MCP endpoint (16 tools, 3 resources) for Claude, Cursor, LangGraph & custom agents",
   },
   {
     label: "Click Bounties Marketplace API",
@@ -131,12 +131,12 @@ const LIVE_ENDPOINTS = [
   {
     label: "A2A Agent Card",
     url: "https://panoramaprotocol.com/.well-known/agent.json",
-    desc: "Machine-readable protocol manifest covering remote MCP, SDKs, all 4 RISC Zero 3.1 proofs, FTDP & x402 endpoints",
+    desc: "Machine-readable protocol manifest covering remote MCP, SDKs, all 6 RISC Zero 3.1 proofs, FTDP & x402 endpoints",
   },
   {
     label: "x402 FTDP Data Union Feeds",
     url: "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions",
-    desc: "6 live pay-per-query zero-PII Data Union feeds ($0.01–$0.05 USDC, 96.5% to contributors / 3.5% protocol, FTDP_CONSENT_V1)",
+    desc: "4 canonical pay-per-query FTDP v3.6.0 Data Union feeds ($0.01–$0.05 USDC, 96.5% to contributors / 3.5% protocol, FTDP_CONSENT_V1)",
   },
   {
     label: "A2A Deal Room RFPs",

@@ -432,14 +432,14 @@ const PIPELINE_STAGES = [
   {
     num: "03",
     title: "🛡️ Tamper-Proof Receipt (RISC Zero 3.1)",
-    badge: "VIEWABILITY_V1 · PLAYBACK_QUARTILES_V1 · DYNAMIC_RENDER_V1 · AGENT_CITATION_V1",
+    badge: "VIEWABILITY_V1 · PLAYBACK_QUARTILES_V1 · DYNAMIC_RENDER_V1 · AGENT_CITATION_V1 · HUMAN_TRAFFIC_V1 · CREATOR_ATTRIBUTION_V1",
     accent: "#34d399",
     summary:
-      "Verified views, video watch milestones, dynamic renders, and AI chat sponsor citations are checked by RISC Zero zkVM 3.1 to create a compact math receipt anyone can audit.",
+      "Verified views, video watch milestones, dynamic renders, AI chat sponsor citations, human-traffic cohorts, and creator attribution are checked by RISC Zero zkVM 3.1 — then sealed into daily Arweave & Solana receipts.",
     guarantees: [
-      "Four live verification circuits for display, video, dynamic ads, and AI chat ads",
+      "Six live verification circuits for display, video, dynamic ads, AI chat ads, human traffic, and creator attribution",
       "Brands verify real delivery without ever seeing who watched the ad",
-      "Receipt hashes are saved and linked to the payout before money moves",
+      "Daily Merkle receipts pin permanently to Arweave and Solana before payout",
     ],
     payload: `{
   "eventId": "evt_tn_imp_448a10bc",

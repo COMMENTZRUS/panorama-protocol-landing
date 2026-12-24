@@ -31,7 +31,7 @@ const workflow = [
   {
     step: "Prove the rules ran (RISC Zero 3.1)",
     detail:
-      "Our verification engine checks the privacy-safe view facts (never names, emails, or user profiles) across all 5 live circuits (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, AGENT_CITATION_V1, HUMAN_TRAFFIC_V1) and produces a compact math receipt.",
+      "Our verification engine checks the privacy-safe view facts (never names, emails, or user profiles) across all 6 live circuits (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, AGENT_CITATION_V1, HUMAN_TRAFFIC_V1, CREATOR_ATTRIBUTION_V1) and produces a compact math receipt.",
   },
   {
     step: "Verify and pay 96.5% direct on Solana",

@@ -14,7 +14,6 @@ import {
   Map,
   Megaphone,
   Menu,
-  MessageSquare,
   Newspaper,
   Radio,
   ShieldCheck,
@@ -34,123 +33,124 @@ export interface V2AuthOverride {
   onLogout?: (() => void | Promise<void>) | null;
 }
 
-const ABOUT_DROPDOWN = [
+const PLATFORM_CORE = [
   {
-    href: "/about",
-    label: "🏛️ About Panorama",
-    desc: "Our mission, how ads are verified & transparent 96.5% payouts",
-    icon: Layers,
+    href: "/ad-network",
+    label: "Ad Network & Click Bounties",
+    desc: "Verified display, video, AI chat ads & fixed-price Click Bounties",
+    icon: Radio,
+    accent: "#34d399",
+  },
+  {
+    href: "/agentic-ad-commerce",
+    label: "Agentic Ad Commerce",
+    desc: "AI campaign agents, 16 hosted MCP tools, Deal Room & x402 USDC",
+    icon: Bot,
     accent: "#a78bfa",
   },
   {
+    href: "/ftdp",
+    label: "FTDP Data Unions",
+    desc: "4 canonical zero-PII feeds ($0.01–$0.05/query) & Clean Rooms",
+    icon: Database,
+    accent: "#fbbf24",
+  },
+];
+
+const PLATFORM_TRUST = [
+  {
+    href: "/human-traffic",
+    label: "Verified Human Traffic",
+    desc: "Zero-biometric bot shield powered by RISC Zero & FTDP v3.6.0",
+    icon: ShieldCheck,
+    accent: "#34d399",
+  },
+  {
+    href: "/proof-of-impression",
+    label: "Proof of Impression",
+    desc: "6 RISC Zero zkVM circuits + permanent daily Arweave & Solana receipts",
+    icon: Sparkles,
+    accent: "#60a5fa",
+  },
+  {
+    href: "/stablecoin-flows",
+    label: "Stablecoin Payout Flows",
+    desc: "Visual 96.5% USDC payout architecture & automated Solana splits",
+    icon: Layers,
+    accent: "#c084fc",
+  },
+];
+
+const SOLUTIONS_DROPDOWN = [
+  {
     href: "/for-publishers",
-    label: "📰 For Publishers",
-    desc: "Keep 96.5% with 1-line embeds + automatic FTDP data earnings",
+    label: "For Publishers",
+    desc: "1-snippet embed, keep 96.5% + automatic FTDP data income",
     icon: Newspaper,
     accent: "#34d399",
   },
   {
     href: "/for-advertisers",
-    label: "📣 For Advertisers",
-    desc: "Verified human views, Click Bounties, AI agents & creator videos",
+    label: "For Advertisers",
+    desc: "Verified human views, Click Bounties, Bot Shield & AI agents",
     icon: Megaphone,
     accent: "#60a5fa",
   },
   {
     href: "/for-creators",
-    label: "🎬 For UGC Creators",
-    desc: "Paid brand video briefs, Click Bounties, AI studio & 96.5% payouts",
+    label: "For UGC Creators",
+    desc: "Paid briefs + royalties, BYO AI Studio & Fair-Trade Attribution",
     icon: Video,
     accent: "#c084fc",
   },
   {
     href: "/for-data-unions",
-    label: "🔐 For Data Unions",
-    desc: "Privacy-safe opt-in data feeds earning 96.5% per AI query",
+    label: "For Data Unions",
+    desc: "Pool opt-in zero-PII trends with 96.5% B2B website payouts",
     icon: Database,
     accent: "#fbbf24",
   },
   {
-    href: "/agentic-ad-commerce",
-    label: "🤖 Agentic Ad Commerce",
-    desc: "AI campaign agents, 15 MCP tools, AI chat ads & instant USDC pay",
-    icon: Bot,
-    accent: "#34d399",
+    href: "/use-cases",
+    label: "Case Studies & Use Cases",
+    desc: "Live production deployments across media, video & ecommerce",
+    icon: ShoppingBag,
+    accent: "#a78bfa",
   },
 ];
 
-const USE_CASES_DROPDOWN = [
+const ABOUT_DROPDOWN = [
   {
-    href: "/use-cases",
-    label: "✨ Use Cases & Case Studies",
-    desc: "Publishers, brands, UGC creators, Data Unions & AI agents",
-    icon: Sparkles,
+    href: "/about",
+    label: "About Panorama",
+    desc: "Mission, 96.5% economics & Unstoppable Code LLC",
+    icon: Layers,
     accent: "#a78bfa",
   },
   {
-    href: "/ad-network",
-    label: "📡 Ad Network",
-    desc: "Live verified display, video, dynamic & AI chat ad delivery",
+    href: "/demo",
+    label: "Interactive Live Demo",
+    desc: "Watch a live verified ad fire & inspect its math receipt",
     icon: Radio,
     accent: "#34d399",
   },
   {
-    href: "/saas/creator",
-    label: "🎥 Creator Studio",
-    desc: "Paid brand video briefs, Click Bounties & Generative AI Studio",
-    icon: Video,
-    accent: "#c084fc",
-  },
-  {
     href: "/user-journey",
-    label: "🧭 User Journey",
-    desc: "Simple walkthrough for every website, brand, creator & viewer",
+    label: "End-to-End Walkthrough",
+    desc: "Follow one campaign from ad load to instant Solana payout",
     icon: Compass,
     accent: "#60a5fa",
   },
   {
-    href: "/proof-of-impression",
-    label: "🛡️ Proof of Impression",
-    desc: "How we verify real human views, video watches & AI citations",
-    icon: ShieldCheck,
-    accent: "#34d399",
-  },
-  {
-    href: "/human-traffic",
-    label: "🛡️ Verified Human Traffic",
-    desc: "Zero-biometric HUMAN_TRAFFIC_V1 bot shield via RISC Zero & FTDP v3.6.0",
-    icon: ShieldCheck,
-    accent: "#34d399",
-  },
-  {
-    href: "/data-unions",
-    label: "🤝 Data Unions",
-    desc: "6 opt-in privacy-safe data feeds earning 96.5% from AI queries",
-    icon: Database,
-    accent: "#34d399",
-  },
-  {
-    href: "/dcommerce",
-    label: "🛍️ dCommerce",
-    desc: "Direct ecommerce, Click Bounties & pay-per-result campaigns",
-    icon: ShoppingBag,
-    accent: "#fbbf24",
-  },
-  {
-    href: "/integrations/comment-protocol",
-    label: "💬 Comment Protocol Guide",
-    desc: "Monetize comment sections & share revenue with verified writers",
-    icon: MessageSquare,
-    accent: "#93c5fd",
-  },
-  {
     href: "/roadmap",
-    label: "🗺️ Roadmap",
-    desc: "What is live today on Solana & what is shipping next",
+    label: "Roadmap",
+    desc: "What is live on Solana today & what ships next",
     icon: Map,
     accent: "#fbbf24",
   },
 ];
+
+const PLATFORM_ALL = [...PLATFORM_CORE, ...PLATFORM_TRUST];
 
 export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
   const gradId = useId();
@@ -181,7 +181,7 @@ export function PanoramaLogoMark({ size = 34 }: { size?: number }) {
 export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverride | null } = {}) {
   const pathname = usePathname() || "/";
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [openMenu, setOpenMenu] = useState<null | "about" | "learn">(null);
+  const [openMenu, setOpenMenu] = useState<null | "platform" | "solutions" | "about">(null);
   const navRef = useRef<HTMLElement | null>(null);
   const [storedAuth, setStoredAuth] = useState<{ authenticated: boolean; role?: string; label?: string } | null>(null);
 
@@ -224,8 +224,11 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
     return pathname === href || pathname.startsWith(`${href}/`);
   };
 
+  const isPlatformActive =
+    PLATFORM_ALL.some((item) => isActive(item.href)) || isActive("/data-unions") || isActive("/dcommerce");
+  const isSolutionsActive =
+    SOLUTIONS_DROPDOWN.some((item) => isActive(item.href)) || isActive("/integrations/comment-protocol");
   const isAboutActive = ABOUT_DROPDOWN.some((item) => isActive(item.href));
-  const isLearnActive = USE_CASES_DROPDOWN.some((item) => isActive(item.href) && item.href !== "/about" && item.href !== "/ftdp");
 
   const resolvedAuth: V2AuthOverride =
     authOverride !== null
@@ -279,7 +282,231 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
           </Link>
 
           <nav ref={navRef} aria-label="Primary" className="v2-desktop-nav">
-            {/* About Dropdown: About Panorama + For Publishers / Advertisers / UGC Creators / Data Unions */}
+            {/* Platform 2-column Dropdown */}
+            <div style={{ position: "relative" }}>
+              <button
+                type="button"
+                aria-expanded={openMenu === "platform"}
+                aria-haspopup="menu"
+                onClick={() => setOpenMenu((m) => (m === "platform" ? null : "platform"))}
+                className={`v2-nav-link ${isPlatformActive || openMenu === "platform" ? "v2-nav-link--active" : ""}`}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  border: "none",
+                  background: isPlatformActive || openMenu === "platform" ? undefined : "transparent",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Platform
+                <ChevronDown
+                  className="w-3.5 h-3.5"
+                  style={{
+                    transform: openMenu === "platform" ? "rotate(180deg)" : "rotate(0deg)",
+                    transition: "transform 0.15s ease",
+                  }}
+                />
+              </button>
+
+              {openMenu === "platform" ? (
+                <div
+                  role="menu"
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 10px)",
+                    left: -16,
+                    width: "min(620px, calc(100vw - 32px))",
+                    maxWidth: "calc(100vw - 32px)",
+                    borderRadius: 16,
+                    border: "1px solid rgba(167, 139, 250, 0.28)",
+                    background: "rgba(11, 5, 34, 0.98)",
+                    backdropFilter: "blur(20px)",
+                    boxShadow: "0 24px 64px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255,255,255,0.08)",
+                    padding: 14,
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 250px), 1fr))",
+                    gap: 12,
+                    zIndex: 80,
+                  }}
+                >
+                  {[
+                    { heading: "Core Feature Suite", color: "#6ee7b7", items: PLATFORM_CORE },
+                    { heading: "Trust & Settlement", color: "#a78bfa", items: PLATFORM_TRUST },
+                  ].map((col) => (
+                    <div key={col.heading} style={{ display: "grid", gap: 4, alignContent: "start" }}>
+                      <div
+                        className="v2-eyebrow"
+                        style={{ padding: "2px 11px 6px", fontSize: 10, color: col.color }}
+                      >
+                        {col.heading}
+                      </div>
+                      {col.items.map((item) => {
+                        const Icon = item.icon;
+                        const active = isActive(item.href);
+                        return (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            role="menuitem"
+                            onClick={() => setOpenMenu(null)}
+                            style={{
+                              display: "flex",
+                              alignItems: "flex-start",
+                              gap: 10,
+                              padding: "10px 11px",
+                              borderRadius: 11,
+                              textDecoration: "none",
+                              background: active ? "rgba(139, 92, 246, 0.18)" : "transparent",
+                              border: active ? "1px solid rgba(167, 139, 250, 0.32)" : "1px solid transparent",
+                              transition: "background-color 0.15s ease",
+                            }}
+                            className="hover:bg-white/5"
+                          >
+                            <span
+                              style={{
+                                width: 31,
+                                height: 31,
+                                borderRadius: 8,
+                                display: "grid",
+                                placeItems: "center",
+                                flexShrink: 0,
+                                background: "rgba(139,92,246,0.14)",
+                                border: `1px solid ${item.accent}44`,
+                                color: item.accent,
+                                marginTop: 1,
+                              }}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </span>
+                            <span style={{ display: "grid", gap: 2 }}>
+                              <span style={{ fontSize: 13.5, fontWeight: 700, color: "#ffffff" }}>{item.label}</span>
+                              <span style={{ fontSize: 11.5, lineHeight: 1.35, color: "#a89dc7" }}>{item.desc}</span>
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            {/* Solutions Dropdown */}
+            <div style={{ position: "relative" }}>
+              <button
+                type="button"
+                aria-expanded={openMenu === "solutions"}
+                aria-haspopup="menu"
+                onClick={() => setOpenMenu((m) => (m === "solutions" ? null : "solutions"))}
+                className={`v2-nav-link ${isSolutionsActive || openMenu === "solutions" ? "v2-nav-link--active" : ""}`}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 5,
+                  border: "none",
+                  background: isSolutionsActive || openMenu === "solutions" ? undefined : "transparent",
+                  cursor: "pointer",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Solutions
+                <ChevronDown
+                  className="w-3.5 h-3.5"
+                  style={{
+                    transform: openMenu === "solutions" ? "rotate(180deg)" : "rotate(0deg)",
+                    transition: "transform 0.15s ease",
+                  }}
+                />
+              </button>
+
+              {openMenu === "solutions" ? (
+                <div
+                  role="menu"
+                  style={{
+                    position: "absolute",
+                    top: "calc(100% + 10px)",
+                    left: -16,
+                    width: 340,
+                    maxWidth: "calc(100vw - 32px)",
+                    borderRadius: 16,
+                    border: "1px solid rgba(167, 139, 250, 0.28)",
+                    background: "rgba(11, 5, 34, 0.98)",
+                    backdropFilter: "blur(20px)",
+                    boxShadow: "0 24px 64px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255,255,255,0.08)",
+                    padding: 12,
+                    display: "grid",
+                    gap: 4,
+                    zIndex: 80,
+                  }}
+                >
+                  <div className="v2-eyebrow" style={{ padding: "2px 11px 6px", fontSize: 10, color: "#a78bfa" }}>
+                    Who Panorama Is Built For
+                  </div>
+                  {SOLUTIONS_DROPDOWN.map((item) => {
+                    const Icon = item.icon;
+                    const active = isActive(item.href);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        role="menuitem"
+                        onClick={() => setOpenMenu(null)}
+                        style={{
+                          display: "flex",
+                          alignItems: "flex-start",
+                          gap: 11,
+                          padding: "10px 11px",
+                          borderRadius: 11,
+                          textDecoration: "none",
+                          background: active ? "rgba(139, 92, 246, 0.18)" : "transparent",
+                          border: active ? "1px solid rgba(167, 139, 250, 0.32)" : "1px solid transparent",
+                          transition: "background-color 0.15s ease",
+                        }}
+                        className="hover:bg-white/5"
+                      >
+                        <span
+                          style={{
+                            width: 31,
+                            height: 31,
+                            borderRadius: 8,
+                            display: "grid",
+                            placeItems: "center",
+                            flexShrink: 0,
+                            background: "rgba(139,92,246,0.14)",
+                            border: `1px solid ${item.accent}44`,
+                            color: item.accent,
+                            marginTop: 1,
+                          }}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </span>
+                        <span style={{ display: "grid", gap: 2 }}>
+                          <span style={{ fontSize: 13.5, fontWeight: 700, color: "#ffffff" }}>{item.label}</span>
+                          <span style={{ fontSize: 11.5, lineHeight: 1.35, color: "#a89dc7" }}>{item.desc}</span>
+                        </span>
+                      </Link>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </div>
+
+            <Link
+              href="/marketplace"
+              className={`v2-nav-link ${isActive("/marketplace") ? "v2-nav-link--active" : ""}`}
+            >
+              Marketplace
+            </Link>
+            <Link
+              href="/docs"
+              className={`v2-nav-link ${isActive("/docs") ? "v2-nav-link--active" : ""}`}
+            >
+              Developers
+            </Link>
+
+            {/* About Dropdown */}
             <div style={{ position: "relative" }}>
               <button
                 type="button"
@@ -313,8 +540,8 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
                   style={{
                     position: "absolute",
                     top: "calc(100% + 10px)",
-                    left: -16,
-                    width: 340,
+                    right: 0,
+                    width: 320,
                     maxWidth: "calc(100vw - 32px)",
                     borderRadius: 16,
                     border: "1px solid rgba(167, 139, 250, 0.28)",
@@ -351,9 +578,9 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
                       >
                         <span
                           style={{
-                            width: 32,
-                            height: 32,
-                            borderRadius: 9,
+                            width: 31,
+                            height: 31,
+                            borderRadius: 8,
                             display: "grid",
                             placeItems: "center",
                             flexShrink: 0,
@@ -375,129 +602,6 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
                 </div>
               ) : null}
             </div>
-
-            {/* Use Cases & Learn Mega-Dropdown */}
-            <div style={{ position: "relative" }}>
-              <button
-                type="button"
-                aria-expanded={openMenu === "learn"}
-                aria-haspopup="menu"
-                onClick={() => setOpenMenu((m) => (m === "learn" ? null : "learn"))}
-                className={`v2-nav-link ${isLearnActive || openMenu === "learn" ? "v2-nav-link--active" : ""}`}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 5,
-                  border: "none",
-                  background: isLearnActive || openMenu === "learn" ? undefined : "transparent",
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                Use Cases &amp; Learn
-                <ChevronDown
-                  className="w-3.5 h-3.5"
-                  style={{
-                    transform: openMenu === "learn" ? "rotate(180deg)" : "rotate(0deg)",
-                    transition: "transform 0.15s ease",
-                  }}
-                />
-              </button>
-
-              {openMenu === "learn" ? (
-                <div
-                  role="menu"
-                  style={{
-                    position: "absolute",
-                    top: "calc(100% + 10px)",
-                    left: -40,
-                    width: "min(600px, calc(100vw - 32px))",
-                    maxWidth: "calc(100vw - 32px)",
-                    borderRadius: 16,
-                    border: "1px solid rgba(167, 139, 250, 0.28)",
-                    background: "rgba(11, 5, 34, 0.98)",
-                    backdropFilter: "blur(20px)",
-                    boxShadow: "0 24px 64px -16px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255,255,255,0.08)",
-                    padding: 12,
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
-                    gap: 6,
-                    zIndex: 80,
-                  }}
-                >
-                  {USE_CASES_DROPDOWN.map((item) => {
-                    const Icon = item.icon;
-                    const active = isActive(item.href);
-                    return (
-                      <Link
-                        key={item.href}
-                        href={item.href}
-                        role="menuitem"
-                        onClick={() => setOpenMenu(null)}
-                        style={{
-                          display: "flex",
-                          alignItems: "flex-start",
-                          gap: 10,
-                          padding: "10px 11px",
-                          borderRadius: 11,
-                          textDecoration: "none",
-                          background: active ? "rgba(139, 92, 246, 0.18)" : "transparent",
-                          border: active ? "1px solid rgba(167, 139, 250, 0.32)" : "1px solid transparent",
-                          transition: "background-color 0.15s ease",
-                        }}
-                        className="hover:bg-white/5"
-                      >
-                        <span
-                          style={{
-                            width: 30,
-                            height: 30,
-                            borderRadius: 8,
-                            display: "grid",
-                            placeItems: "center",
-                            flexShrink: 0,
-                            background: "rgba(139,92,246,0.14)",
-                            border: `1px solid ${item.accent}44`,
-                            color: item.accent,
-                            marginTop: 1,
-                          }}
-                        >
-                          <Icon className="w-4 h-4" />
-                        </span>
-                        <span style={{ display: "grid", gap: 2 }}>
-                          <span style={{ fontSize: 13, fontWeight: 700, color: "#ffffff" }}>{item.label}</span>
-                          <span style={{ fontSize: 11.5, lineHeight: 1.35, color: "#a89dc7" }}>{item.desc}</span>
-                        </span>
-                      </Link>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-
-            <Link
-              href="/demo"
-              className={`v2-nav-link ${isActive("/demo") ? "v2-nav-link--active" : ""}`}
-            >
-              Live Demo
-            </Link>
-            <Link
-              href="/marketplace"
-              className={`v2-nav-link ${isActive("/marketplace") ? "v2-nav-link--active" : ""}`}
-            >
-              Marketplace
-            </Link>
-            <Link
-              href="/docs"
-              className={`v2-nav-link ${isActive("/docs") ? "v2-nav-link--active" : ""}`}
-            >
-              Developers
-            </Link>
-            <Link
-              href="/ftdp"
-              className={`v2-nav-link ${isActive("/ftdp") ? "v2-nav-link--active" : ""}`}
-            >
-              FTDP
-            </Link>
           </nav>
         </div>
 
@@ -566,10 +670,9 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
               {[
                 { href: "/", label: "Home" },
-                { href: "/demo", label: "Live Demo" },
                 { href: "/marketplace", label: "Marketplace" },
                 { href: "/docs", label: "Developers" },
-                { href: "/ftdp", label: "FTDP" },
+                { href: "/demo", label: "Live Demo" },
               ].map((item) => (
                 <Link
                   key={item.href}
@@ -584,10 +687,27 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             </div>
 
             <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 10, fontSize: 10.5, color: "#6ee7b7" }}>
-              About
+              Platform
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
-              {ABOUT_DROPDOWN.map((item) => (
+              {PLATFORM_ALL.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={`v2-nav-link ${isActive(item.href) ? "v2-nav-link--active" : ""}`}
+                  style={{ padding: "8px 10px", fontSize: 13 }}
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+
+            <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 10, fontSize: 10.5, color: "#a78bfa" }}>
+              Solutions
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+              {SOLUTIONS_DROPDOWN.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -601,10 +721,10 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             </div>
 
             <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 10, fontSize: 10.5, color: "#8c81ad" }}>
-              Use Cases &amp; Learn
+              Explore &amp; Company
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
-              {USE_CASES_DROPDOWN.map((item) => (
+              {ABOUT_DROPDOWN.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -711,43 +831,44 @@ export function V2Footer() {
           </div>
 
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-            <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>About</div>
-            <Link href="/about" className="v2-nav-link" style={{ padding: 0 }}>About Panorama</Link>
+            <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Platform</div>
+            <Link href="/ad-network" className="v2-nav-link" style={{ padding: 0 }}>Ad Network</Link>
+            <Link href="/human-traffic" className="v2-nav-link" style={{ padding: 0 }}>Verified Human Traffic</Link>
+            <Link href="/proof-of-impression" className="v2-nav-link" style={{ padding: 0 }}>Proof of Impression</Link>
+            <Link href="/agentic-ad-commerce" className="v2-nav-link" style={{ padding: 0 }}>Agentic Ad Commerce</Link>
+            <Link href="/ftdp" className="v2-nav-link" style={{ padding: 0 }}>FTDP Data Unions</Link>
+            <Link href="/data-unions" className="v2-nav-link" style={{ padding: 0 }}>Data Unions Deep Dive</Link>
+            <Link href="/stablecoin-flows" className="v2-nav-link" style={{ padding: 0 }}>Stablecoin Flows</Link>
+            <Link href="/dcommerce" className="v2-nav-link" style={{ padding: 0 }}>dCommerce</Link>
+          </div>
+
+          <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
+            <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Solutions</div>
             <Link href="/for-publishers" className="v2-nav-link" style={{ padding: 0 }}>For Publishers</Link>
             <Link href="/for-advertisers" className="v2-nav-link" style={{ padding: 0 }}>For Advertisers</Link>
             <Link href="/for-creators" className="v2-nav-link" style={{ padding: 0 }}>For UGC Creators</Link>
             <Link href="/for-data-unions" className="v2-nav-link" style={{ padding: 0 }}>For Data Unions</Link>
-            <Link href="/agentic-ad-commerce" className="v2-nav-link" style={{ padding: 0 }}>Agentic Ad Commerce</Link>
-            <Link href="/ftdp" className="v2-nav-link" style={{ padding: 0 }}>FTDP × Panorama</Link>
-          </div>
-
-          <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-            <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Use Cases &amp; Learn</div>
             <Link href="/use-cases" className="v2-nav-link" style={{ padding: 0 }}>Use Cases &amp; Case Studies</Link>
-            <Link href="/demo" className="v2-nav-link" style={{ padding: 0 }}>Interactive Demo</Link>
-            <Link href="/user-journey" className="v2-nav-link" style={{ padding: 0 }}>User Journey</Link>
-            <Link href="/ad-network" className="v2-nav-link" style={{ padding: 0 }}>Ad Network</Link>
-            <Link href="/proof-of-impression" className="v2-nav-link" style={{ padding: 0 }}>Proof of Impression</Link>
-            <Link href="/data-unions" className="v2-nav-link" style={{ padding: 0 }}>Data Unions</Link>
-            <Link href="/dcommerce" className="v2-nav-link" style={{ padding: 0 }}>dCommerce</Link>
-            <Link href="/roadmap" className="v2-nav-link" style={{ padding: 0 }}>Roadmap</Link>
+            <Link href="/integrations/comment-protocol" className="v2-nav-link" style={{ padding: 0 }}>Comment Protocol Guide</Link>
           </div>
 
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
             <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Developers &amp; Studios</div>
             <Link href="/marketplace" className="v2-nav-link" style={{ padding: 0 }}>Live Marketplace</Link>
             <Link href="/docs" className="v2-nav-link" style={{ padding: 0 }}>Developer Docs</Link>
-            <Link href="/docs#api-playground" className="v2-nav-link" style={{ padding: 0 }}>API Playground</Link>
+            <Link href="/demo" className="v2-nav-link" style={{ padding: 0 }}>Interactive Demo</Link>
             <Link href="/saas/publisher" className="v2-nav-link" style={{ padding: 0 }}>Publisher Studio</Link>
             <Link href="/saas/advertiser" className="v2-nav-link" style={{ padding: 0 }}>Advertiser Studio</Link>
             <Link href="/saas/creator" className="v2-nav-link" style={{ padding: 0 }}>Creator Studio</Link>
-            <Link href="/marketplace/self-serve" className="v2-nav-link" style={{ padding: 0 }}>Self-Serve Setup</Link>
-            <Link href="/marketplace/splits" className="v2-nav-link" style={{ padding: 0 }}>Automatic Revenue Splits</Link>
+            <Link href="/marketplace/splits" className="v2-nav-link" style={{ padding: 0 }}>Revenue Splits</Link>
             <Link href="/marketplace/protocol-status" className="v2-nav-link" style={{ padding: 0 }}>Network Status</Link>
           </div>
 
           <div style={{ display: "grid", gap: 10, alignContent: "start" }}>
-            <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Ecosystem &amp; Legal</div>
+            <div className="v2-eyebrow" style={{ color: "#f5efe2" }}>Company &amp; Ecosystem</div>
+            <Link href="/about" className="v2-nav-link" style={{ padding: 0 }}>About Panorama</Link>
+            <Link href="/user-journey" className="v2-nav-link" style={{ padding: 0 }}>User Journey</Link>
+            <Link href="/roadmap" className="v2-nav-link" style={{ padding: 0 }}>Roadmap</Link>
             <a href="https://topnews.network" target="_blank" rel="noopener noreferrer" className="v2-nav-link" style={{ padding: 0 }}>
               TopNews.network ↗
             </a>
@@ -761,7 +882,7 @@ export function V2Footer() {
               CommentProtocol.com ↗
             </a>
             <Link href="/terms" className="v2-nav-link" style={{ padding: 0, color: "#dcd4f4" }}>
-              Terms of Service &amp; Ad Policy
+              Terms of Service
             </Link>
             <Link href="/privacy" className="v2-nav-link" style={{ padding: 0, color: "#dcd4f4" }}>
               Privacy Policy
