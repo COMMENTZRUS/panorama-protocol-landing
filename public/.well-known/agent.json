@@ -67,8 +67,18 @@
     "proofOfImpression": {
       "system": "risc0",
       "prover": "risc0-zkvm-3.1",
-      "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "DYNAMIC_RENDER_V1", "AGENT_CITATION_V1", "HUMAN_TRAFFIC_V1"],
+      "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "DYNAMIC_RENDER_V1", "AGENT_CITATION_V1", "HUMAN_TRAFFIC_V1", "CREATOR_ATTRIBUTION_V1"],
       "zeroPiiOnChain": true
+    },
+    "creatorAttribution": {
+      "proofType": "CREATOR_ATTRIBUTION_V1",
+      "models": ["position_based", "time_decay", "equal_multi_touch"],
+      "channels": ["youtube", "podcast", "newsletter", "ugc"],
+      "kAnonymityFloor": 10,
+      "zeroRawEmails": true,
+      "ftdpCleanRooms": true,
+      "campaignsEndpoint": "https://panorama-market-api-production.up.railway.app/v1/creator-attribution/campaigns",
+      "simulateEndpoint": "https://panorama-market-api-production.up.railway.app/v1/creator-attribution/simulate"
     },
     "humanTrafficProofs": {
       "proofType": "HUMAN_TRAFFIC_V1",

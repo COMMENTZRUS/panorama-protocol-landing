@@ -410,3 +410,130 @@ export function useClipboardCopy(resetMs = 1800) {
 
   return { copiedKey, isCopied, copy };
 }
+
+export type CreatorAttributionChannel = "youtube" | "podcast" | "newsletter" | "ugc";
+export type CreatorAttributionModel = "position_based" | "time_decay" | "equal_multi_touch";
+
+export interface CreatorAttributionAllocationRow {
+  creatorId: string;
+  handle: string;
+  channel: CreatorAttributionChannel;
+  role: string;
+  wallet: string;
+  weightBps: number;
+  amountLamports: string;
+  amountUsdc: number;
+}
+
+export interface CreatorAttributionComparisonRow {
+  creatorId: string;
+  handle: string;
+  channel: CreatorAttributionChannel;
+  role: string;
+  wallet: string;
+  fairTradeWeightBps: number;
+  fairTradeUsdc: number;
+  legacyLastClickBps: number;
+  legacyLastClickUsdc: number;
+  deltaUsdc: number;
+}
+
+export interface CreatorAttributionCampaign {
+  id: string;
+  title: string;
+  brandName: string;
+  ownerKey: string;
+  ftdpCleanRoomId: string;
+  ftdpRemoteBacked?: boolean;
+  hashingSalt: string;
+  attributionModel: CreatorAttributionModel;
+  minK: number;
+  roasBudgetUsdc: number;
+  roasBudgetMicros: string;
+  status: string;
+  creators: Array<{
+    creatorId: string;
+    handle: string;
+    channel: CreatorAttributionChannel;
+    role: string;
+    wallet: string;
+  }>;
+  cohortSummary: Array<{
+    id: string;
+    role: string;
+    creatorId: string | null;
+    channel: string | null;
+    label: string;
+    rowCount: number;
+    exposedCount: number;
+    convertedCount: number;
+    uploadedAt: string;
+    forwardedToFtdp?: boolean;
+  }>;
+  odometer: {
+    epsilonBudget: number;
+    epsilonSpent: number;
+    remainingEpsilon: number;
+    queriesRun: number;
+    perKeyLimit: number;
+    maxKeyQueries: number;
+    ok: boolean;
+  };
+  splitPoolId: string | null;
+  poolPda: string | null;
+  latestEpoch: {
+    id: string;
+    poolId: string;
+    epochIndex: number;
+    poolPda: string;
+    merkleRoot: string;
+    totalAllocatedLamports: string;
+    claimantCount: number;
+    dustLamports: string;
+    createdAt: string;
+  } | null;
+  latestProof: {
+    id: string;
+    proofType: string;
+    status: string;
+    ftdpCleanRoomId: string;
+    ftdpReceiptHash: string;
+    attributionModel: CreatorAttributionModel;
+    matchedConverters: number;
+    attributedRevenueUsdcMicros: number;
+    verifiedLiftBps: number;
+    splitsMerkleRoot: string;
+    piiFields: number;
+    odometerOk: boolean;
+    risc0ReceiptDigest: string | null;
+    imageId: string | null;
+    arweaveUrl: string | null;
+    solanaExplorerUrl: string | null;
+    createdAt: string;
+    verifiedAt: string | null;
+  } | null;
+  allocations: CreatorAttributionAllocationRow[];
+  legacyLastClickComparison: CreatorAttributionComparisonRow[] | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreatorAttributionSimulationPayload {
+  simulated: boolean;
+  piiFields: number;
+  minK: number;
+  model: CreatorAttributionModel;
+  budgetUsdc: number;
+  totalWeightBps: number;
+  dustLamports: string;
+  matchedConvertersDemo: number;
+  verifiedLiftBpsDemo: number;
+  comparison: CreatorAttributionComparisonRow[];
+  allocations: CreatorAttributionAllocationRow[];
+  legacyNote: string;
+  differentialPrivacy?: {
+    mechanism: string;
+    epsilonCost: number;
+    kAnonymityFloor: number;
+  };
+}

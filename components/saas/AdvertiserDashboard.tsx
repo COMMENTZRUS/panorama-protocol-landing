@@ -13,6 +13,7 @@ import {
   Pause,
   Play,
   Plus,
+  Scale,
   Send,
   ShieldCheck,
   ShoppingBag,
@@ -27,6 +28,7 @@ import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/Workspac
 import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
 import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
 import { AuditReceiptsPanel } from "@/components/saas/AuditReceiptsPanel";
+import { CreatorAttributionPanel } from "@/components/saas/CreatorAttributionPanel";
 import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 import { HumanTrafficAuditCard } from "@/components/saas/HumanTrafficAuditCard";
 import {
@@ -109,13 +111,14 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     () => (ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon" ? { "x-panorama-owner-key": ctx.ownerKey } : undefined),
     [ctx.isAuthenticated, ctx.ownerKey]
   );
-  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "bounties" | "audit" | "agents">("ctr");
+  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "bounties" | "attribution" | "audit" | "agents">("ctr");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const requested = new URLSearchParams(window.location.search).get("tab");
     if (
       requested === "bounties" ||
+      requested === "attribution" ||
       requested === "audit" ||
       requested === "spaces" ||
       requested === "rfv" ||
@@ -730,7 +733,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const previewBidW = clampDimension(bidWidth || 300, 100, 1200);
   const previewBidH = clampDimension(bidHeight || 250, 50, 1200);
 
-  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "bounties" | "audit" | "agents">[] = [
+  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "bounties" | "attribution" | "audit" | "agents">[] = [
     {
       heading: "Campaigns & Buying",
       items: [
@@ -748,6 +751,14 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           badge: "NEW",
           accent: "#34d399",
           icon: <MousePointerClick className="w-4 h-4" />,
+        },
+        {
+          id: "attribution",
+          label: "Creator Attribution",
+          hint: "Clean-room ROAS & multi-touch splits",
+          badge: "0 PII",
+          accent: "#60a5fa",
+          icon: <Scale className="w-4 h-4" />,
         },
         {
           id: "audit",
@@ -795,6 +806,12 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           instruction:
             "Set a fixed USDC bounty for an exact number of verified human clicks. Creators, publishers, and AI agents team up to drive traffic — bots & duplicates are blocked automatically.",
         }
+      : tab === "attribution"
+        ? {
+            title: "Creator Attribution Clean Rooms — Zero Raw Emails",
+            instruction:
+              "Hash customer order emails in your browser, match against creator/podcast/newsletter cohorts inside FTDP Data Clean Rooms, and split ROAS fairly via Solana MultiSplitter.",
+          }
       : tab === "audit"
         ? {
             title: "Daily Audit Receipts — Arweave & Solana Proofs",
@@ -863,6 +880,15 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         <>
           {tab === "ctr" && ctx.isAuthenticated ? (
             <SaasBenchmarksToggle active={showBenchmarks} onClick={() => setShowBenchmarks((v) => !v)} />
+          ) : null}
+          {tab !== "attribution" ? (
+            <SaasButton
+              variant="secondary"
+              size="md"
+              onClick={() => setTab("attribution")}
+            >
+              <Scale className="w-4 h-4" /> Launch Creator Attribution Clean Room
+            </SaasButton>
           ) : null}
           {tab !== "rfv" ? (
             <SaasButton
@@ -1949,6 +1975,16 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           apiUrl={apiUrl}
           ownerHeaders={ownerHeaders}
           accent="#34d399"
+        />
+      ) : null}
+
+      {tab === "attribution" ? (
+        <CreatorAttributionPanel
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
+          mode="advertiser"
+          onDataMutated={loadData}
         />
       ) : null}
 

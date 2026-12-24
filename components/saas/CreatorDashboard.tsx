@@ -12,6 +12,7 @@ import {
   Film,
   MousePointerClick,
   Save,
+  Scale,
   Search,
   Send,
   Sparkles,
@@ -23,6 +24,7 @@ import {
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
 import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
 import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
+import { CreatorAttributionPanel } from "@/components/saas/CreatorAttributionPanel";
 import { CreatorGenStudioPanel, GenOutputItem } from "@/components/saas/CreatorGenStudioPanel";
 import {
   AspectRatioFrameBadge,
@@ -49,6 +51,7 @@ import {
 } from "@/components/saas/saasUi";
 import {
   AccountProfile,
+  CreatorAttributionCampaign,
   RfvRequestItem,
   RfvSubmissionItem,
   buildOwnerBody,
@@ -101,7 +104,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     () => (ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon" ? { "x-panorama-owner-key": ctx.ownerKey } : undefined),
     [ctx.isAuthenticated, ctx.ownerKey]
   );
-  const [tab, setTab] = useState<"rfv" | "bounties" | "studio" | "submissions" | "profile" | "agents">("rfv");
+  const [tab, setTab] = useState<"rfv" | "bounties" | "studio" | "submissions" | "attribution" | "profile" | "agents">("rfv");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -111,6 +114,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       requested === "rfv" ||
       requested === "studio" ||
       requested === "submissions" ||
+      requested === "attribution" ||
       requested === "profile" ||
       requested === "agents"
     ) {
@@ -120,6 +124,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const [studioTargetRfv, setStudioTargetRfv] = useState<RfvRequestItem | null>(null);
   const [rfvs, setRfvs] = useState<RfvRequestItem[]>([]);
   const [submissions, setSubmissions] = useState<RfvSubmissionItem[]>([]);
+  const [attributionCampaigns, setAttributionCampaigns] = useState<CreatorAttributionCampaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -170,6 +175,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setVideoUrl("");
       setPitchNote("");
       setSubmissions([]);
+      setAttributionCampaigns([]);
       return;
     }
     if (ctx.ownerKey && syncedOwnerRef.current !== ctx.ownerKey) {
@@ -190,7 +196,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     const creatorSubParams = new URLSearchParams({ creatorKey: ctx.ownerKey });
     if (ctx.solanaWallet) creatorSubParams.set("wallet", ctx.solanaWallet);
 
-    const [rfvRes, subRes, profRes] = await Promise.allSettled([
+    const [rfvRes, subRes, profRes, attrRes] = await Promise.allSettled([
       saasFetchJson<{ data?: RfvRequestItem[] }>(`${apiUrl}/v1/rfv/requests`, {
         fallbackError: "Failed to load brand video requests",
       }),
@@ -203,6 +209,12 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       hasOwner
         ? saasFetchJson<{ data?: AccountProfile | null }>(
             `${apiUrl}/v1/account/profile${buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email)}`
+          )
+        : Promise.resolve(null),
+      hasOwner
+        ? saasFetchJson<{ data?: CreatorAttributionCampaign[] }>(
+            `${apiUrl}/v1/creator-attribution/campaigns`,
+            { headers: ownerHeaders }
           )
         : Promise.resolve(null),
     ]);
@@ -235,9 +247,15 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       }
     }
 
+    if (!hasOwner) {
+      setAttributionCampaigns([]);
+    } else if (attrRes.status === "fulfilled") {
+      setAttributionCampaigns(Array.isArray(attrRes.value?.data) ? attrRes.value.data : []);
+    }
+
     if (errors.length > 0) setError(errors[0]);
     setLoading(false);
-  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email]);
+  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email, ownerHeaders]);
 
   useEffect(() => {
     void loadData();
@@ -283,6 +301,17 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         .reduce((acc, s) => acc + Number(s.bountyUsd || 0), 0),
     [submissions]
   );
+  const attributedRoasEarnedUsdc = useMemo(() => {
+    let total = 0;
+    for (const c of attributionCampaigns) {
+      for (const a of c.allocations || []) {
+        if (!ctx.solanaWallet || a.wallet === ctx.solanaWallet) {
+          total += Number(a.amountUsdc || 0);
+        }
+      }
+    }
+    return total;
+  }, [attributionCampaigns, ctx.solanaWallet]);
 
   const categoryDonutSlices = useMemo(() => {
     const map = new Map<string, number>();
@@ -421,7 +450,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
 
   const hasActiveFilters = Boolean(search.trim() || category !== "All" || formatFilter !== "All");
 
-  const sidebarGroups: SaasSidebarNavGroup<"rfv" | "bounties" | "studio" | "submissions" | "profile" | "agents">[] = [
+  const sidebarGroups: SaasSidebarNavGroup<"rfv" | "bounties" | "studio" | "submissions" | "attribution" | "profile" | "agents">[] = [
     {
       heading: "Create & Earn",
       items: [
@@ -439,6 +468,14 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           badge: "NEW",
           accent: "#34d399",
           icon: <MousePointerClick className="w-4 h-4" />,
+        },
+        {
+          id: "attribution",
+          label: "Fair-Trade Attribution",
+          hint: "Podcast, YouTube & Substack ROAS",
+          badge: "ZK · 0 PII",
+          accent: "#34d399",
+          icon: <Scale className="w-4 h-4" />,
         },
         {
           id: "studio",
@@ -488,6 +525,12 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           title: "Click Bounties — Earn USDC Per Verified Click",
           instruction:
             "Claim a tracked bounty link solo or pair up with an AI distribution agent (automatic 60/40 or custom USDC split) and earn on every verified human click.",
+        }
+      : tab === "attribution"
+      ? {
+          title: "Fair-Trade Creator, Podcast & Newsletter Attribution",
+          instruction:
+            "Hash subscriber lists strictly in your browser (0 raw emails sent), prove multi-touch lift via FTDP Data Clean Rooms + RISC Zero, and claim exact USDC splits on Solana.",
         }
       : tab === "studio"
       ? {
@@ -621,6 +664,30 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               }
               accent="#fbbf24"
               pill="Instant Split"
+            />
+            <KpiGlowCard
+              icon={<Scale className="w-4 h-4" />}
+              label="Attributed ROAS Earned (USDC)"
+              value={`$${attributedRoasEarnedUsdc.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
+              subtext={
+                <button
+                  type="button"
+                  onClick={() => setTab("attribution")}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    color: "#6ee7b7",
+                    textDecoration: "underline",
+                    cursor: "pointer",
+                    fontSize: "inherit",
+                  }}
+                >
+                  Open zero-PII attribution →
+                </button>
+              }
+              accent="#34d399"
+              pill="ZK · 0 PII"
             />
           </div>
 
@@ -1235,6 +1302,16 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           apiUrl={apiUrl}
           ownerHeaders={ownerHeaders}
           accent="#f472b6"
+        />
+      ) : null}
+
+      {tab === "attribution" ? (
+        <CreatorAttributionPanel
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
+          mode="creator"
+          onDataMutated={loadData}
         />
       ) : null}
 

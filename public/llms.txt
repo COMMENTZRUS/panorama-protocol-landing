@@ -1,6 +1,6 @@
 # Panorama Protocol — Agentic Ad Commerce on Solana & RISC Zero
 
-> Open-source verifiable advertising protocol. Every display impression (`VIEWABILITY_V1`, >=45% visible for 750ms), video quartile (`PLAYBACK_QUARTILES_V1`), dynamic display render (`DYNAMIC_RENDER_V1`), AI chat sponsor citation (`AGENT_CITATION_V1`), and zero-biometric human traffic cohort (`HUMAN_TRAFFIC_V1`, k >= 10, piiFields === 0) is cryptographically proven via RISC Zero zkVM 3.1 and settled via automatic O(1) Solana split vaults (96.5% direct / 3.5% protocol fee) — with zero PII on-chain.
+> Open-source verifiable advertising protocol. Every display impression (`VIEWABILITY_V1`, >=45% visible for 750ms), video quartile (`PLAYBACK_QUARTILES_V1`), dynamic display render (`DYNAMIC_RENDER_V1`), AI chat sponsor citation (`AGENT_CITATION_V1`), zero-biometric human traffic cohort (`HUMAN_TRAFFIC_V1`, k >= 10, piiFields === 0), and multi-touch creator/podcast/newsletter attribution lift proof (`CREATOR_ATTRIBUTION_V1`, zero raw emails, FTDP Data Clean Rooms) is cryptographically proven via RISC Zero zkVM 3.1 and settled via automatic O(1) Solana split vaults (96.5% direct / 3.5% protocol fee) — with zero PII on-chain.
 
 ## Key URLs
 - Website: https://panoramaprotocol.com
@@ -53,6 +53,7 @@
   - `du_topnews_crypto_pulse` ($0.01 USDC/query)
   - `du_ugc_creator_trends` ($0.015 USDC/query)
 - Zero-Biometric Proof of Real Human Traffic (`HUMAN_TRAFFIC_V1`): `GET/POST /v1/campaigns/:id/human-proofs` (k >= 10, piiFields === 0, zero biometrics/CAPTCHAs/fingerprinting, anti-reconstruction spec: https://fairtradedata.org/#data-attacks)
+- Fair-Trade Creator, Podcast & Newsletter Attribution (`CREATOR_ATTRIBUTION_V1`): `GET/POST /v1/creator-attribution/campaigns`, `POST /v1/creator-attribution/campaigns/:id/cohorts`, `POST /v1/creator-attribution/campaigns/:id/prove-and-allocate`, `POST /v1/creator-attribution/simulate` (browser-side salted SHA-256 hashing, FTDP Data Clean Rooms, k >= 10, privacy odometer, exact 10000 bps Solana MultiSplitter epochs)
 - Publisher 1-snippet auto-ingest signal bridge (consent-gated, fail-closed on PII & fingerprinting, forwards strict 6-key payload via `x-ftdp-agent-key`/`x-ftdp-api-key` to `FTDP_API_BASE_URL`): `POST /v1/x402/data-unions/:id/signals`
 - Standalone FTDP website snippet (`v1.4.0`): `https://fairtradedata.org/sdk/ftdp-snippet.js`
 - 30s-cached Zero-PII proof & permissionless Solana L1 revocation proxies: `GET /v1/x402/ftdp/compliance`, `GET /v1/x402/ftdp/zk-receipt/:unionId`, `GET /v1/x402/ftdp/consent-revocations`

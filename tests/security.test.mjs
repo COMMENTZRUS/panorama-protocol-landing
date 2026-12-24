@@ -1060,3 +1060,63 @@ test("HUMAN_TRAFFIC_V1: zero fingerprinting APIs, fail-closed humanSignals, sani
   const shellSrc = fs.readFileSync(path.join(repoRoot, "components", "v2", "V2Shell.tsx"), "utf8");
   assert.ok(shellSrc.includes('href: "/human-traffic"'));
 });
+
+test("CREATOR_ATTRIBUTION_V1: browser-side salted SHA-256 hasher keeps 0 raw emails and UI enforces sanitizers", async () => {
+  const hasher = loadTsModule("lib/creatorAttributionHash.ts");
+  const salt = "a1b2c3d4e5f60718293a4b5c6d7e8f90";
+  const built = await hasher.buildHashedCohortRows({
+    rawText: "email,name\n  Alice@Example.com ,Alice\nbob@example.com,Bob\nalice@example.com,Alice Dup\n",
+    hashingSalt: salt,
+    segment: "podcast_listeners",
+    topic: "web3",
+    exposed: true,
+    converted: false,
+  });
+  assert.equal(built.uniqueHashedCount, 2);
+  assert.equal(built.piiFields, 0);
+  assert.equal(built.rawEmailsRetained, 0);
+  const expectedAlice = crypto.createHash("sha256").update(`${salt}:alice@example.com`).digest("hex");
+  assert.equal(built.rows[0].keyHash, expectedAlice);
+  const serialized = JSON.stringify(built);
+  assert.equal(serialized.toLowerCase().includes("alice@example.com"), false);
+  assert.equal(serialized.toLowerCase().includes("bob@example.com"), false);
+  assert.equal(serialized.includes("Alice"), false);
+
+  await assert.rejects(
+    () => hasher.hashEmailWithSalt("alice@example.com", "short"),
+    /hashingSalt/
+  );
+
+  const panelSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "CreatorAttributionPanel.tsx"),
+    "utf8"
+  );
+  assert.equal(panelSrc.includes("dangerouslySetInnerHTML"), false);
+  assert.equal(panelSrc.includes(".innerHTML"), false);
+  assert.ok(panelSrc.includes("sanitizeExternalUrl"));
+  assert.ok(panelSrc.includes("sanitizeArweaveUrl"));
+  assert.ok(panelSrc.includes("sanitizeSolscanTxUrl"));
+  assert.ok(panelSrc.includes("FtdpZeroPiiBadge"));
+  assert.ok(panelSrc.includes("buildHashedCohortRows"));
+
+  const creatorDashSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "CreatorDashboard.tsx"),
+    "utf8"
+  );
+  assert.ok(creatorDashSrc.includes("CreatorAttributionPanel"));
+  assert.ok(creatorDashSrc.includes('requested === "attribution"'));
+  assert.ok(creatorDashSrc.includes("Attributed ROAS Earned (USDC)"));
+
+  const advDashSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "AdvertiserDashboard.tsx"),
+    "utf8"
+  );
+  assert.ok(advDashSrc.includes("CreatorAttributionPanel"));
+  assert.ok(advDashSrc.includes("Launch Creator Attribution Clean Room"));
+
+  const forCreatorsSrc = fs.readFileSync(
+    path.join(repoRoot, "app", "(marketing)", "for-creators", "page.tsx"),
+    "utf8"
+  );
+  assert.ok(forCreatorsSrc.includes("/saas/creator?tab=attribution"));
+});

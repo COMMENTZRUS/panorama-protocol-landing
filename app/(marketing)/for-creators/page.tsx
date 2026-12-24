@@ -52,6 +52,12 @@ export default function ForCreatorsPage() {
             body: "Bring your own OpenAI (GPT Image & Sora), Google (Imagen 3 & Veo), fal.ai (Flux, Kling, Wan), Runway Gen-4, Replicate, Luma Ray 2, Stability, xAI, or your own custom AI model link. Auto-fill prompts from any open brand brief and attach clips to your pitch in one click.",
             accent: "#fbbf24",
           },
+          {
+            eyebrow: "⚖️ FAIR-TRADE ATTRIBUTION (ZERO RAW EMAILS)",
+            title: "Creator, Podcast & Newsletter Multi-Touch Attribution",
+            body: "Stop losing credit to last-click Meta and Google pixels. Hash subscriber lists right in your browser (0 raw emails shared), prove multi-touch sales lift via FTDP Data Clean Rooms + RISC Zero (CREATOR_ATTRIBUTION_V1), and split brand ROAS USDC pools automatically on Solana.",
+            accent: "#2dd4bf",
+          },
         ],
         stepsHeading: "How It Works (4 Simple Steps)",
         steps: [
@@ -86,8 +92,8 @@ export default function ForCreatorsPage() {
         },
         closingTitle: "Ready to Keep What Your Creativity Earns?",
         closingBody:
-          "Browse open Click Bounties and paid brand video briefs right now in your free Creator Studio.",
-        closingSecondaryCta: { label: "Browse Live Marketplace", href: "/marketplace" },
+          "Browse open Click Bounties, launch Fair-Trade Attribution for your YouTube/podcast/newsletter, and pitch paid brand briefs right inside Creator Studio.",
+        closingSecondaryCta: { label: "Open Fair-Trade Attribution", href: "/saas/creator?tab=attribution" },
       }}
     />
   );
