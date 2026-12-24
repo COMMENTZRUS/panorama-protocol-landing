@@ -174,101 +174,102 @@ export default function HomePage() {
       {/* INTERACTIVE 6-PILLAR FEATURE SUITE */}
       <HomeFeatureSuite />
 
+      {/* PROTOCOL COMPARISON MATRIX */}
+      <section id="comparison" style={{ paddingTop: 64, paddingBottom: 16 }}>
+        <div className="v2-container" style={{ display: "grid", gap: 20 }}>
+          <div style={{ maxWidth: 680 }}>
+            <div className="v2-eyebrow">Protocol Comparison</div>
+            <h2 style={{ margin: "6px 0 0", fontSize: "clamp(1.6rem, 3vw, 2.25rem)", fontWeight: 800 }}>
+              How Panorama Compares to Legacy Ad-Tech &amp; Basic Web3 Networks
+            </h2>
+          </div>
+
+          <div className="v2-table-wrap">
+            <table className="v2-table">
+              <thead>
+                <tr>
+                  <th>Capability</th>
+                  <th>Legacy Ad-Tech (DSPs / SSPs)</th>
+                  <th>Basic Web3 Ad Networks</th>
+                  <th style={{ color: "#6ee7b7" }}>Panorama Protocol (Solana)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {COMPARISON_ROWS.map((r) => (
+                  <tr key={r.feature}>
+                    <td style={{ fontWeight: 700, color: "#ffffff" }}>{r.feature}</td>
+                    <td style={{ color: "#a69bbd" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <X className="w-3.5 h-3.5 text-rose-400 shrink-0" /> {r.legacy}
+                      </span>
+                    </td>
+                    <td style={{ color: "#b8aed0" }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Minus className="w-3.5 h-3.5 text-amber-300 shrink-0" /> {r.basicCrypto}
+                      </span>
+                    </td>
+                    <td style={{ color: "#a7f3d0", fontWeight: 600 }}>
+                      <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        <Check className="w-4 h-4 text-emerald-400 shrink-0" /> {r.panorama}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       {/* BUILT FOR EVERY ROLE (WITH ANIMATED CREATOR DEAL COMPARISON) */}
       <HomeRoleShowcase />
 
       {/* HOW IT WORKS: VISUAL FLOW · PROOF PIPELINE · QUICKSTART CODE */}
       <HomeHowItWorksTabs />
 
-      {/* PRODUCTION ECOSYSTEM & COMPARISON MATRIX */}
+      {/* PRODUCTION ECOSYSTEM */}
       <section id="ecosystem" style={{ paddingTop: 72, paddingBottom: 16 }}>
-        <div className="v2-container" style={{ display: "grid", gap: 48 }}>
-          <div style={{ display: "grid", gap: 20 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 14 }}>
-              <div>
-                <div className="v2-eyebrow">Production Ecosystem</div>
-                <h2 style={{ margin: "6px 0 0", fontSize: "clamp(1.6rem, 3vw, 2.25rem)", fontWeight: 800 }}>
-                  Powering Real Media, Video &amp; Social Apps Today
-                </h2>
-              </div>
-              <Link
-                href="/use-cases"
-                style={{ color: "#a78bfa", textDecoration: "none", fontSize: 13.5, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 5 }}
-              >
-                See all case studies <ArrowRight className="w-4 h-4" />
-              </Link>
-            </div>
-
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 14 }}>
-              {ECOSYSTEM_APPS.map((app) => (
-                <a
-                  key={app.name}
-                  href={app.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="v2-card v2-card--interactive"
-                  style={{ padding: 20, textDecoration: "none", display: "grid", gap: 9, alignContent: "start" }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-                    <span className="v2-mono" style={{ fontSize: 11, color: "#6ee7b7", fontWeight: 600 }}>
-                      {app.tag}
-                    </span>
-                    <ArrowUpRight className="w-4 h-4 text-violet-300" />
-                  </div>
-                  <div>
-                    <div style={{ fontSize: 16, fontWeight: 800, color: "#ffffff" }}>{app.name}</div>
-                    <div style={{ fontSize: 12, color: "#a78bfa", marginTop: 2 }}>{app.role}</div>
-                  </div>
-                  <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
-                    {app.desc}
-                  </p>
-                </a>
-              ))}
-            </div>
-          </div>
-
-          <div style={{ display: "grid", gap: 20 }}>
-            <div style={{ maxWidth: 680 }}>
-              <div className="v2-eyebrow">Protocol Comparison</div>
+        <div className="v2-container" style={{ display: "grid", gap: 20 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 14 }}>
+            <div>
+              <div className="v2-eyebrow">Production Ecosystem</div>
               <h2 style={{ margin: "6px 0 0", fontSize: "clamp(1.6rem, 3vw, 2.25rem)", fontWeight: 800 }}>
-                How Panorama Compares to Legacy Ad-Tech &amp; Basic Web3 Networks
+                Powering Real Media, Video &amp; Social Apps Today
               </h2>
             </div>
+            <Link
+              href="/use-cases"
+              style={{ color: "#a78bfa", textDecoration: "none", fontSize: 13.5, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 5 }}
+            >
+              See all case studies <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
 
-            <div className="v2-table-wrap">
-              <table className="v2-table">
-                <thead>
-                  <tr>
-                    <th>Capability</th>
-                    <th>Legacy Ad-Tech (DSPs / SSPs)</th>
-                    <th>Basic Web3 Ad Networks</th>
-                    <th style={{ color: "#6ee7b7" }}>Panorama Protocol (Solana)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {COMPARISON_ROWS.map((r) => (
-                    <tr key={r.feature}>
-                      <td style={{ fontWeight: 700, color: "#ffffff" }}>{r.feature}</td>
-                      <td style={{ color: "#a69bbd" }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                          <X className="w-3.5 h-3.5 text-rose-400 shrink-0" /> {r.legacy}
-                        </span>
-                      </td>
-                      <td style={{ color: "#b8aed0" }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                          <Minus className="w-3.5 h-3.5 text-amber-300 shrink-0" /> {r.basicCrypto}
-                        </span>
-                      </td>
-                      <td style={{ color: "#a7f3d0", fontWeight: 600 }}>
-                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                          <Check className="w-4 h-4 text-emerald-400 shrink-0" /> {r.panorama}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))", gap: 14 }}>
+            {ECOSYSTEM_APPS.map((app) => (
+              <a
+                key={app.name}
+                href={app.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="v2-card v2-card--interactive"
+                style={{ padding: 20, textDecoration: "none", display: "grid", gap: 9, alignContent: "start" }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+                  <span className="v2-mono" style={{ fontSize: 11, color: "#6ee7b7", fontWeight: 600 }}>
+                    {app.tag}
+                  </span>
+                  <ArrowUpRight className="w-4 h-4 text-violet-300" />
+                </div>
+                <div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#ffffff" }}>{app.name}</div>
+                  <div style={{ fontSize: 12, color: "#a78bfa", marginTop: 2 }}>{app.role}</div>
+                </div>
+                <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
+                  {app.desc}
+                </p>
+              </a>
+            ))}
           </div>
         </div>
       </section>
