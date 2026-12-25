@@ -48,7 +48,7 @@ export default function UseCasesPage() {
             <h2 style={{ fontSize: 22, fontWeight: 800 }}>Have a Custom Integration or High-Volume Publisher Network?</h2>
             <p style={{ margin: "6px 0 0", fontSize: 14.5, color: "var(--v2-text-muted)", lineHeight: 1.55 }}>
               Start in 30 seconds with just your email or Solana wallet — or check our developer quickstart to wire
-              custom ad slots, the 1-snippet FTDP embed, 15 hosted MCP tools, and automatic payout splits directly in
+              custom ad slots, the 1-snippet FTDP embed, 16 hosted MCP tools, and automatic payout splits directly in
               code.
             </p>
           </div>

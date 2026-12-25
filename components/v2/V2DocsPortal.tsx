@@ -58,7 +58,7 @@ const SIDEBAR_GROUPS = [
     heading: "🧩 Integration Guides",
     items: [
       { id: "embed-sdk", label: "🎞️ 1-Line Embed SDK" },
-      { id: "ftdp-data-unions", label: "🔐 FTDP & 6 Data Unions" },
+      { id: "ftdp-data-unions", label: "🔐 FTDP & 4 Data Unions" },
       { id: "siws-auth", label: "🔑 Auth (Privy / SIWS / Keys)" },
       { id: "poi-zkvm", label: "🛡️ Proof of Impression (zkVM)" },
       { id: "audit-receipts", label: "🧾 Daily Audit Receipts" },
@@ -136,7 +136,7 @@ const PLAYGROUND_PRESETS = [
   {
     id: "data-unions",
     label: "GET /v1/x402/data-unions",
-    desc: "List all 6 live zero-PII FTDP Data Union feeds licensed per query via HTTP 402 (96.5% Contributors & Publishers / 3.5% Protocol).",
+    desc: "List all 4 canonical zero-PII FTDP v3.6.0 Data Union feeds licensed per query via HTTP 402 ($0.15–$0.50 USDC/query; 96.5% Contributors & Publishers / 3.5% Protocol).",
     path: "/v1/x402/data-unions",
   },
   {
@@ -197,9 +197,13 @@ const API_ENDPOINTS = [
   { method: "POST", path: "/v1/rfv/requests/:id/submissions", category: "UGC RFV", auth: "Creator", desc: "Submit UGC video deliverables and pitch notes to an open brand RFV brief." },
   { method: "PATCH", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "RFV Owner", desc: "Brand RFV owner approves, requests revision on, or rejects a UGC video submission." },
   { method: "DELETE", path: "/v1/rfv/submissions/:id", category: "UGC RFV", auth: "Creator", desc: "Creator withdraws an unapproved UGC video submission." },
-  { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with Remote MCP URL (16 tools), SDKs, all 5 zkVM guests (incl. HUMAN_TRAFFIC_V1), x402, KYA & A2A endpoints." },
+  { method: "GET", path: "/.well-known/agent.json", category: "Agents", auth: "Public", desc: "Machine-readable A2A Agent Card with Remote MCP URL (16 tools), SDKs, all 6 zkVM guests (incl. HUMAN_TRAFFIC_V1 & CREATOR_ATTRIBUTION_V1), x402, KYA & A2A endpoints." },
   { method: "GET / POST", path: "/mcp", category: "Remote MCP", auth: "Public / Agent Key", desc: "Hosted Streamable-HTTP JSON-RPC 2.0 MCP server (16 tools, 3 resources) — accepts Authorization: Bearer or x-panorama-agent-key." },
   { method: "GET / POST", path: "/v1/campaigns/:id/human-proofs", category: "Human Traffic", auth: "Public / Owner", desc: "Inspect or submit zero-biometric HUMAN_TRAFFIC_V1 cohort proofs (k >= 10, piiFields === 0), blocked-bot counts, spend saved & Arweave/Solscan anchors." },
+  { method: "GET / POST", path: "/v1/creator-attribution/campaigns", category: "Creator Attribution", auth: "Owner/JWT", desc: "List or launch zero-PII FTDP Data Clean Room attribution campaigns with per-room hashingSalt, k >= 10 floor, and Solana MultiSplitter pool." },
+  { method: "POST", path: "/v1/creator-attribution/campaigns/:id/cohorts", category: "Creator Attribution", auth: "Owner/JWT", desc: "Upload browser-salted SHA-256 subscriber or buyer cohort hashes (0 raw emails transmitted, max 2,000 rows per batch)." },
+  { method: "POST", path: "/v1/creator-attribution/campaigns/:id/prove-and-allocate", category: "Creator Attribution", auth: "Owner/JWT", desc: "Run privacy-odometer clean-room lift attribution, queue a CREATOR_ATTRIBUTION_V1 RISC Zero ZK proof, and stage an exact 10000 bps Solana MultiSplitter epoch." },
+  { method: "POST", path: "/v1/creator-attribution/simulate", category: "Creator Attribution", auth: "Public", desc: "Interactive 3-creator collective attribution simulator comparing legacy last-click pixel vs. fair-trade multi-touch USDC splits." },
   { method: "GET / POST", path: "/v1/bounties", category: "Click Bounties", auth: "Public / Owner", desc: "List open Click Bounties (X verified clicks for Y USDC) or create a new fixed-budget Click Bounty." },
   { method: "PATCH", path: "/v1/bounties/:id", category: "Click Bounties", auth: "Owner", desc: "Pause, resume, or complete a brand-owned Click Bounty campaign." },
   { method: "POST", path: "/v1/bounties/:id/join", category: "Click Bounties", auth: "Public / Agent", desc: "Claim a tracked Click Bounty link solo (96.5% payout) or as a Creator + AI Agent Team Split totaling 9650 bps." },
@@ -530,8 +534,8 @@ export function V2DocsPortal() {
               In plain English: Panorama lets websites, videos, and AI apps show ads that prove real human views without
               tracking visitors — and pays out <strong>96.5% automatically</strong> in USDC/SOL on Solana (3.5% flat
               fee). Below you&apos;ll find copy-paste snippets for the 1-line embed (with optional FTDP Data Unions),
-              Privy &amp; wallet auth, RISC Zero 3.1 proofs, Click Bounties, Creator Gen-AI Studio, and Hosted Remote
-              MCP (15 tools, 3 resources).
+              Privy &amp; wallet auth, RISC Zero 3.1 proofs (6 zkVM guests), Click Bounties, Creator Gen-AI Studio, and Hosted Remote
+              MCP (16 tools, 3 resources).
             </p>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12 }}>
@@ -569,8 +573,9 @@ export function V2DocsPortal() {
     width: 728,
     height: 90,
     filmReel: "horizontal", // "none" | "horizontal" | "vertical"
+    // GDPR/FTDP explicit opt-in: pass consentGranted: true or set window.__FTDP_CONSENT__ = true only after visitor consent
     ftdpEnabled: true,
-    ftdpUnionId: "du_topnews_crypto_pulse",
+    ftdpUnionId: "ftdp-panorama-behavioral-ad-union",
     ftdpCategory: "crypto"
   };
 </script>
@@ -615,7 +620,7 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
             </p>
 
             <div className="v2-card" style={{ padding: 20, overflowX: "auto" }}>
-              <svg viewBox="0 0 880 215" width="100%" style={{ minWidth: 640, display: "block" }} role="img" aria-label="Panorama Protocol Architecture Diagram">
+              <svg viewBox="0 0 880 232" width="100%" style={{ minWidth: 640, display: "block" }} role="img" aria-label="Panorama Protocol Architecture Diagram">
                 <defs>
                   <linearGradient id="archBox" x1="0%" y1="0%" x2="100%" y2="100%">
                     <stop offset="0%" stopColor="#1b1046" />
@@ -630,50 +635,55 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                 </defs>
 
                 {/* Box 1: Publisher Browser / Video / AI App */}
-                <rect x="10" y="28" width="180" height="150" rx="14" fill="url(#archBox)" stroke="#a78bfa" strokeOpacity="0.55" />
-                <text x="26" y="54" fill="#a78bfa" fontSize="10" fontFamily="monospace" fontWeight="700">01 · EDGE CLIENT</text>
-                <text x="26" y="76" fill="#ffffff" fontSize="13.5" fontWeight="700">Web · Video · AI Apps</text>
-                <text x="26" y="99" fill="#b8aed0" fontSize="11">1-Line Embed + FTDP</text>
-                <text x="26" y="117" fill="#b8aed0" fontSize="11">IO &gt;=45% · 750ms dwell</text>
-                <text x="26" y="135" fill="#b8aed0" fontSize="11">AI Sponsor Cards</text>
-                <text x="26" y="153" fill="#6ee7b7" fontSize="11">keepalive /ingest/click</text>
+                <rect x="10" y="20" width="180" height="190" rx="14" fill="url(#archBox)" stroke="#a78bfa" strokeOpacity="0.55" />
+                <text x="26" y="48" fill="#a78bfa" fontSize="10" fontFamily="monospace" fontWeight="700">01 · EDGE CLIENT</text>
+                <text x="26" y="70" fill="#ffffff" fontSize="13.5" fontWeight="700">Web · Video · AI Apps</text>
+                <text x="26" y="95" fill="#b8aed0" fontSize="11">1-Line Embed + FTDP</text>
+                <text x="26" y="114" fill="#b8aed0" fontSize="11">IO &gt;=45% · 750ms dwell</text>
+                <text x="26" y="133" fill="#b8aed0" fontSize="11">AI Sponsor Cards</text>
+                <text x="26" y="152" fill="#b8aed0" fontSize="11">Salted Clean-Room Hash</text>
+                <text x="26" y="171" fill="#6ee7b7" fontSize="11">keepalive /ingest/click</text>
 
                 {/* Arrow 1 -> 2 */}
-                <line x1="190" y1="103" x2="232" y2="103" stroke="#a78bfa" strokeWidth="2" markerEnd="url(#arrowViolet)" />
+                <line x1="190" y1="115" x2="232" y2="115" stroke="#a78bfa" strokeWidth="2" markerEnd="url(#arrowViolet)" />
 
                 {/* Box 2: market-api */}
-                <rect x="236" y="28" width="192" height="150" rx="14" fill="url(#archBox)" stroke="#60a5fa" strokeOpacity="0.55" />
-                <text x="252" y="54" fill="#60a5fa" fontSize="10" fontFamily="monospace" fontWeight="700">02 · AD SERVER &amp; MCP</text>
-                <text x="252" y="76" fill="#ffffff" fontSize="13.5" fontWeight="700">panorama-market-api</text>
-                <text x="252" y="99" fill="#b8aed0" fontSize="11">Auction + Floor CPM</text>
-                <text x="252" y="117" fill="#b8aed0" fontSize="11">Signed JTI decisionToken</text>
-                <text x="252" y="135" fill="#b8aed0" fontSize="11">Privy ES256 · SIWS · /mcp</text>
-                <text x="252" y="153" fill="#93c5fd" fontSize="11">Neon Postgres + R2</text>
+                <rect x="236" y="20" width="192" height="190" rx="14" fill="url(#archBox)" stroke="#60a5fa" strokeOpacity="0.55" />
+                <text x="252" y="48" fill="#60a5fa" fontSize="10" fontFamily="monospace" fontWeight="700">02 · AD SERVER &amp; MCP</text>
+                <text x="252" y="70" fill="#ffffff" fontSize="13.5" fontWeight="700">panorama-market-api</text>
+                <text x="252" y="95" fill="#b8aed0" fontSize="11">Auction + Floor CPM</text>
+                <text x="252" y="114" fill="#b8aed0" fontSize="11">Signed JTI decisionToken</text>
+                <text x="252" y="133" fill="#b8aed0" fontSize="11">Privy ES256 · SIWS · /mcp</text>
+                <text x="252" y="152" fill="#b8aed0" fontSize="11">FTDP Clean Rooms · x402</text>
+                <text x="252" y="171" fill="#93c5fd" fontSize="11">Neon Postgres + R2</text>
 
                 {/* Arrow 2 -> 3 */}
-                <line x1="428" y1="103" x2="470" y2="103" stroke="#34d399" strokeWidth="2" markerEnd="url(#arrowMint)" />
+                <line x1="428" y1="115" x2="470" y2="115" stroke="#34d399" strokeWidth="2" markerEnd="url(#arrowMint)" />
 
                 {/* Box 3: RISC Zero Prover */}
-                <rect x="474" y="28" width="180" height="150" rx="14" fill="url(#archBox)" stroke="#34d399" strokeOpacity="0.65" />
-                <text x="490" y="54" fill="#34d399" fontSize="10" fontFamily="monospace" fontWeight="700">03 · ZK VERIFIER 3.1</text>
-                <text x="490" y="76" fill="#ffffff" fontSize="13.5" fontWeight="700">RISC Zero zkVM</text>
-                <text x="490" y="98" fill="#b8aed0" fontSize="10.5">VIEWABILITY_V1</text>
-                <text x="490" y="115" fill="#b8aed0" fontSize="10.5">PLAYBACK_QUARTILES_V1</text>
-                <text x="490" y="132" fill="#b8aed0" fontSize="10.5">DYNAMIC_RENDER_V1</text>
-                <text x="490" y="149" fill="#b8aed0" fontSize="10.5">AGENT_CITATION_V1</text>
-                <text x="490" y="167" fill="#6ee7b7" fontSize="10.5">Zero PII Receipt Hash</text>
+                <rect x="474" y="20" width="180" height="190" rx="14" fill="url(#archBox)" stroke="#34d399" strokeOpacity="0.65" />
+                <text x="490" y="44" fill="#34d399" fontSize="10" fontFamily="monospace" fontWeight="700">03 · ZK VERIFIER 3.1</text>
+                <text x="490" y="65" fill="#ffffff" fontSize="13.5" fontWeight="700">RISC Zero zkVM (6)</text>
+                <text x="490" y="86" fill="#b8aed0" fontSize="10.2">VIEWABILITY_V1</text>
+                <text x="490" y="102" fill="#b8aed0" fontSize="10.2">PLAYBACK_QUARTILES_V1</text>
+                <text x="490" y="118" fill="#b8aed0" fontSize="10.2">DYNAMIC_RENDER_V1</text>
+                <text x="490" y="134" fill="#b8aed0" fontSize="10.2">AGENT_CITATION_V1</text>
+                <text x="490" y="150" fill="#b8aed0" fontSize="10.2">HUMAN_TRAFFIC_V1</text>
+                <text x="490" y="166" fill="#b8aed0" fontSize="10.2">CREATOR_ATTRIBUTION_V1</text>
+                <text x="490" y="188" fill="#6ee7b7" fontSize="10.5">Zero PII Receipt Hash</text>
 
                 {/* Arrow 3 -> 4 */}
-                <line x1="654" y1="103" x2="696" y2="103" stroke="#34d399" strokeWidth="2" markerEnd="url(#arrowMint)" />
+                <line x1="654" y1="115" x2="696" y2="115" stroke="#34d399" strokeWidth="2" markerEnd="url(#arrowMint)" />
 
                 {/* Box 4: Solana Mainnet */}
-                <rect x="700" y="28" width="170" height="150" rx="14" fill="url(#archBox)" stroke="#fbbf24" strokeOpacity="0.65" />
-                <text x="716" y="54" fill="#fbbf24" fontSize="10" fontFamily="monospace" fontWeight="700">04 · SETTLEMENT</text>
-                <text x="716" y="76" fill="#ffffff" fontSize="13.5" fontWeight="700">Solana Mainnet</text>
-                <text x="716" y="99" fill="#b8aed0" fontSize="11">panorama-market</text>
-                <text x="716" y="117" fill="#b8aed0" fontSize="11">panorama-splitter O(1)</text>
-                <text x="716" y="135" fill="#b8aed0" fontSize="11">96.5% Direct · 3.5% Fee</text>
-                <text x="716" y="153" fill="#fde68a" fontSize="11">SOL / USDC Claims</text>
+                <rect x="700" y="20" width="170" height="190" rx="14" fill="url(#archBox)" stroke="#fbbf24" strokeOpacity="0.65" />
+                <text x="716" y="48" fill="#fbbf24" fontSize="10" fontFamily="monospace" fontWeight="700">04 · SETTLEMENT</text>
+                <text x="716" y="70" fill="#ffffff" fontSize="13.5" fontWeight="700">Solana Mainnet</text>
+                <text x="716" y="95" fill="#b8aed0" fontSize="11">panorama-market</text>
+                <text x="716" y="114" fill="#b8aed0" fontSize="11">panorama-splitter O(1)</text>
+                <text x="716" y="133" fill="#b8aed0" fontSize="11">96.5% Direct · 3.5% Fee</text>
+                <text x="716" y="152" fill="#b8aed0" fontSize="11">Arweave + SPL Memo v2</text>
+                <text x="716" y="171" fill="#fde68a" fontSize="11">SOL / USDC Claims</text>
               </svg>
             </div>
           </section>
@@ -799,11 +809,11 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                     ["width / height", "No", "1–2000 px", "Override rendered slot dimensions (synced live from Studio)."],
                     ["filmReel", "No", '"none" | "horizontal" | "vertical"', "Optional multi-card film-reel frame layout."],
                     ["correlationId", "No", "Auto UUID", "Optional request correlation ID for lineage tracing."],
-                    ["consentGranted", "No", "true", "Set false to pause ad rendering and FTDP signal emission."],
-                    ["ftdpEnabled", "No", "true", "Auto-emit zero-PII aggregate page-category signals to FTDP."],
-                    ["ftdpUnionId", "No", '"du_topnews_crypto_pulse"', "Target FTDP Data Union ID for 96.5% query revenue share."],
+                    ["consentGranted", "No", "false (fail-closed for FTDP)", "Fail-closed default for FTDP signals: omit to render ads with FTDP off, pass true after visitor opt-in consent to allow FTDP signals, or false to pause ad rendering too."],
+                    ["ftdpEnabled", "No", "false (fail-closed)", "Explicit publisher opt-in to emit zero-PII aggregate page-category signals to FTDP (requires consentGranted: true or window.__FTDP_CONSENT__ = true)."],
+                    ["ftdpUnionId", "No", '"ftdp-panorama-behavioral-ad-union"', "Target FTDP Data Union ID for 96.5% query revenue share."],
                     ["ftdpCategory", "No", '"web3"', "Anonymous page-category tag (never full URLs or cookies)."],
-                    ["window.__FTDP_CONSENT__", "No", "Global flag", "Set false anywhere on the page to globally block FTDP signals."],
+                    ["window.__FTDP_CONSENT__", "No", "Global flag (unset)", "Set true after visitor consent to enable FTDP signals, or false anywhere on the page to globally block FTDP signals."],
                   ].map(([key, req, def, desc]) => (
                     <tr key={key}>
                       <td><code className="v2-mono" style={{ fontSize: 12, color: "#6ee7b7" }}>{key}</code></td>
@@ -999,13 +1009,12 @@ const { data: { attributes: { access_token } } } = await verifyRes.json();`,
                   filename: "privy-auth.ts",
                   code: `// Browser Studios verify Privy ES256 JWTs automatically against auth.privy.io JWKS
 const accessToken = await privy.getAccessToken();
+const identityToken = await privy.getIdentityToken();
 
 const res = await fetch("${API_URL}/v1/publishers/spaces", {
   headers: {
     Authorization: \`Bearer \${accessToken}\`,
-    // Optional linked account hints (validated against token claims where applicable):
-    "x-panorama-wallet": solanaWalletAddress,
-    "x-panorama-email": userEmail,
+    ...(identityToken ? { "x-privy-id-token": identityToken } : {}),
   },
 });`,
                 },
@@ -1023,7 +1032,7 @@ const res = await fetch("${API_URL}/v1/publishers/spaces", {
               <code className="v2-mono" style={{ color: "#e5dcff" }}>decisionToken</code> (unique{" "}
               <code className="v2-mono">jti</code>) allowing at most one{" "}
               <code className="v2-mono">:impression</code> and one <code className="v2-mono">:click</code> redemption
-              before zero-knowledge math proves the event across 4 specialized zkVM guests:
+              before zero-knowledge math proves the event across 6 specialized zkVM guests:
             </p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
               <div className="v2-card" style={{ padding: 18 }}>
@@ -1052,6 +1061,20 @@ const res = await fetch("${API_URL}/v1/publishers/spaces", {
                 <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
                   AI chat, search, and MCP assistant surfaces. Commits a zero-PII SHA-256 citation receipt proving a
                   labeled sponsor card rendered without ever sending user prompts.
+                </p>
+              </div>
+              <div className="v2-card" style={{ padding: 18 }}>
+                <div className="v2-mono" style={{ fontSize: 12, fontWeight: 700, color: "#34d399" }}>HUMAN_TRAFFIC_V1</div>
+                <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
+                  Zero-biometric human traffic cohorts (<code>k &gt;= 10</code>, <code>piiFields === 0</code>). Filters
+                  bot traffic without CAPTCHAs, eye scans, or browser fingerprinting and refunds blocked bot spend.
+                </p>
+              </div>
+              <div className="v2-card" style={{ padding: 18 }}>
+                <div className="v2-mono" style={{ fontSize: 12, fontWeight: 700, color: "#f472b6" }}>CREATOR_ATTRIBUTION_V1</div>
+                <p style={{ margin: "6px 0 0", fontSize: 13.5, lineHeight: 1.55, color: "var(--v2-text-muted)" }}>
+                  Multi-touch creator, podcast &amp; newsletter ROAS attribution inside FTDP Data Clean Rooms (browser-salted
+                  SHA-256 hashes, 0 raw emails, <code>k &gt;= 10</code>, exact 10000 bps Solana splits).
                 </p>
               </div>
             </div>
@@ -1569,8 +1592,9 @@ console.log("Share this verified link:", link.data.trackingUrl);`,
     placementId: "slot_hero",
     mountId: "panorama-slot-hero",
     filmReel: "horizontal",
+    // GDPR/FTDP explicit opt-in: pass consentGranted: true or set window.__FTDP_CONSENT__ = true only after visitor consent
     ftdpEnabled: true,
-    ftdpUnionId: "du_topnews_crypto_pulse",
+    ftdpUnionId: "ftdp-panorama-behavioral-ad-union",
     ftdpCategory: "crypto"
   };
 </script>

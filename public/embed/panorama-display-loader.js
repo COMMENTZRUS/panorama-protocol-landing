@@ -11,9 +11,9 @@
  *     height?,             // optional — slot height in px (1..2000)
  *     filmReel?,           // optional — "none" | "horizontal" | "vertical"
  *     correlationId?,      // optional — custom UUID (auto-generated if omitted)
- *     consentGranted?,     // optional — boolean (default true for ad render; explicit true required for FTDP)
+ *     consentGranted?,     // optional — boolean (default false for FTDP opt-in; pass true after consent for FTDP, false pauses ad render)
  *     ftdpEnabled?,        // optional — boolean (default false; explicit opt-in required for zero-PII FTDP signals)
- *     ftdpUnionId?,        // optional — FTDP union ID (default "du_topnews_crypto_pulse")
+ *     ftdpUnionId?,        // optional — FTDP union ID (default "ftdp-panorama-behavioral-ad-union")
  *     ftdpCategory?,       // optional — page category tag (default "web3")
  *   }
  * Setting window.__FTDP_CONSENT__ = true grants FTDP consent; false disables FTDP signal emission globally.
@@ -314,22 +314,28 @@
       window.addEventListener("scroll", onScroll, { passive: true });
     }
 
+    function dispose() {
+      if (stopped) return;
+      stopped = true;
+      intervalDeltas.length = 0;
+      lastScrollAtMs = 0;
+      if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+        document.removeEventListener("visibilitychange", onVis);
+      }
+      if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+        window.removeEventListener("scroll", onScroll);
+      }
+    }
+
     return {
+      dispose: dispose,
       snapshotAndClear: function () {
         flushVisibleTime();
         var elapsedMs = Math.max(1, Date.now() - startMs);
         var ratio = visibleMs / elapsedMs;
         var cadence = classifyScrollCadence(intervalDeltas);
         // Immediately discard ephemeral scroll interval deltas so raw timings never persist or leave the browser
-        intervalDeltas.length = 0;
-        lastScrollAtMs = 0;
-        stopped = true;
-        if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
-          document.removeEventListener("visibilitychange", onVis);
-        }
-        if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
-          window.removeEventListener("scroll", onScroll);
-        }
+        dispose();
         return buildSafeHumanSignals({
           activeReadBucket: bucketActiveReadSeconds(visibleMs / 1000),
           scrollDepthBucket: bucketScrollDepth(maxScrollPct),
@@ -520,7 +526,13 @@
     var consent = cfg.consentGranted !== false;
 
     var filmReel = sanitizeFilmReel(cfg.filmReel);
-    var ftdpActive = cfg.ftdpEnabled === true && (typeof window === "undefined" || window.__FTDP_CONSENT__ !== false);
+    var ftdpActive = cfg.ftdpEnabled === true && isFtdpSignalAllowed({
+      impressionOk: true,
+      consent: consent,
+      cfgConsentGranted: cfg.consentGranted,
+      cfgFtdpEnabled: cfg.ftdpEnabled,
+      windowFtdpConsent: typeof window !== "undefined" ? window.__FTDP_CONSENT__ : undefined,
+    });
     var shell = buildSlotShell(mount, consent, filmReel, ftdpActive);
     var body = shell.body;
     var slot = shell.slot;
@@ -536,7 +548,11 @@
           "/v1/display/ads?placementId=" +
           encodeURIComponent(cfg.placementId) +
           "&publisherId=" +
-          encodeURIComponent(cfg.publisherId)
+          encodeURIComponent(cfg.publisherId),
+        {
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+        }
       ).then(function (r) {
         if (r.status === 204) throw new Error("no_fill");
         if (!r.ok) throw new Error("decision_" + r.status);
@@ -552,8 +568,17 @@
         if (!imgUrl) throw new Error("unsafe_asset_url");
 
         var liveFilmReel = d.placement && d.placement.filmReel ? sanitizeFilmReel(d.placement.filmReel) : filmReel;
-        if (liveFilmReel !== filmReel) {
+        var liveFtdpActive = cfg.ftdpEnabled === true && isFtdpSignalAllowed({
+          impressionOk: true,
+          consent: consent,
+          cfgConsentGranted: cfg.consentGranted,
+          cfgFtdpEnabled: cfg.ftdpEnabled,
+          placementFtdpEnabled: d.placement ? d.placement.ftdpEnabled : undefined,
+          windowFtdpConsent: typeof window !== "undefined" ? window.__FTDP_CONSENT__ : undefined,
+        });
+        if (liveFilmReel !== filmReel || liveFtdpActive !== ftdpActive) {
           filmReel = liveFilmReel;
+          ftdpActive = liveFtdpActive;
           shell = buildSlotShell(mount, consent, filmReel, ftdpActive);
           body = shell.body;
           slot = shell.slot;
@@ -609,7 +634,9 @@
           var bodyObj = Object.assign({}, payload, { decisionToken: usedToken });
           fetch(api + "/ingest/click", {
             method: "POST",
+            credentials: "omit",
             keepalive: true,
+            referrerPolicy: "no-referrer",
             headers: {
               "Content-Type": "application/json",
               "x-ecosystem-correlation-id": correlationId,
@@ -669,6 +696,8 @@
             }
             return fetch(api + "/ingest/impression", {
               method: "POST",
+              credentials: "omit",
+              referrerPolicy: "no-referrer",
               headers: {
                 "Content-Type": "application/json",
                 "x-ecosystem-correlation-id": correlationId,
@@ -727,6 +756,9 @@
 
         var inView = false;
         var dwellTimer = null;
+        var cleanedUp = false;
+        var io = null;
+        var mo = null;
 
         function clearDwellTimer() {
           if (dwellTimer !== null) {
@@ -735,8 +767,29 @@
           }
         }
 
+        function cleanup() {
+          if (cleanedUp) return;
+          cleanedUp = true;
+          clearDwellTimer();
+          readingObserver.dispose();
+          if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+            document.removeEventListener("visibilitychange", onVisibilityChange);
+          }
+          if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+            window.removeEventListener("pagehide", cleanup);
+          }
+          if (io && typeof io.disconnect === "function") {
+            io.disconnect();
+            io = null;
+          }
+          if (mo && typeof mo.disconnect === "function") {
+            mo.disconnect();
+            mo = null;
+          }
+        }
+
         function onVisibilityChange() {
-          if (emitted) {
+          if (emitted || cleanedUp) {
             clearDwellTimer();
             return;
           }
@@ -749,10 +802,10 @@
 
         function scheduleDwellEmit() {
           clearDwellTimer();
-          if (emitted || !inView || !isPageVisible()) return;
+          if (emitted || cleanedUp || !inView || !isPageVisible()) return;
           dwellTimer = setTimeout(function () {
             dwellTimer = null;
-            if (emitted || !inView || !isPageVisible()) return;
+            if (emitted || cleanedUp || !inView || !isPageVisible()) return;
             var rect = slot && slot.getBoundingClientRect();
             var box = rect
               ? {
@@ -761,17 +814,14 @@
                   top: Math.round(rect.top),
                 }
               : null;
-            if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
-              document.removeEventListener("visibilitychange", onVisibilityChange);
-            }
-            io.disconnect();
             emit(box).catch(function () {});
+            cleanup();
           }, 750);
         }
 
-        var io = new IntersectionObserver(
+        io = new IntersectionObserver(
           function (entries) {
-            if (emitted) return;
+            if (emitted || cleanedUp) return;
             inView = entries.some(function (e) {
               return e.isIntersecting && e.intersectionRatio >= 0.45;
             });
@@ -785,6 +835,24 @@
         );
         if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
           document.addEventListener("visibilitychange", onVisibilityChange);
+        }
+        if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+          window.addEventListener("pagehide", cleanup);
+        }
+        if (typeof MutationObserver === "function" && mount) {
+          mo = new MutationObserver(function () {
+            if (
+              (slot && slot.isConnected === false) ||
+              mount.isConnected === false ||
+              (slot && !mount.contains(slot))
+            ) {
+              cleanup();
+            }
+          });
+          mo.observe(mount, { childList: true });
+          if (mount.parentNode) {
+            mo.observe(mount.parentNode, { childList: true });
+          }
         }
         if (slot) io.observe(slot);
       })

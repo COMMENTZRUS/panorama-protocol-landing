@@ -597,7 +597,7 @@
         </div>
         <div class="callout c-s3-mega">
           <span class="cb-title txt-gold">📣 Brands &amp; AI Buyers</span>
-          <span class="cb-sub">Pay Real USDC ($0.01/query)</span>
+          <span class="cb-sub">Pay Real USDC ($0.15–$0.50/query)</span>
         </div>
         <div class="callout-pill cp-gold c-s3-top">⬅ 💰 96.5% USDC Poured Straight Back to Sites!</div>
       </div>
@@ -763,7 +763,7 @@
         <h2 class="slide-title">AI Agents &amp; x402: <span class="txt-lavender">Autonomous 💵 USDC Commerce</span> 🚀</h2>
         <p class="slide-sub">Software agents connect via Hosted Remote MCP (/mcp), pay via HTTP 402 USDC inside strict spend caps, and split instantly!</p>
       </div>
-      <div class="pill pill-violet">🔌 15 MCP Tools · KYA · 1-Click Kill Switch</div>
+      <div class="pill pill-violet">🔌 16 MCP Tools · KYA · 1-Click Kill Switch</div>
     </div>
 
     <div class="split-layout">
@@ -789,7 +789,7 @@
 
         <div class="callout c-s6-robot">
           <span class="cb-title txt-lavender">🤖 AI Agent · /mcp</span>
-          <span class="cb-sub">15 Tools · BYO LLMs</span>
+          <span class="cb-sub">16 Tools · BYO LLMs</span>
         </div>
         <div class="callout c-s6-lock">
           <span class="cb-title txt-emerald">🔒 Escrow Cap</span>
@@ -806,7 +806,7 @@
       <div class="story-cards four-cards">
         <div class="story-card compact st-gold">
           <div class="sc-head"><span class="sc-ico">⚡</span><h3>HTTP 402 (x402) USDC Auto-Pay</h3></div>
-          <p><code>@panorama-protocol/x402-client</code> buys views, funds Click Bounties &amp; RFVs, and queries FTDP Data Unions ($0.01) automatically with Solana USDC + SPL Memo.</p>
+          <p><code>@panorama-protocol/x402-client</code> buys views, funds Click Bounties &amp; RFVs, and queries FTDP Data Unions ($0.15–$0.50) automatically with Solana USDC + SPL Memo.</p>
         </div>
 
         <div class="story-card compact st-emerald">
@@ -852,7 +852,7 @@
       let autoTimer = null;
 
       function renderDots() {
-        dotsWrap.innerHTML = "";
+        dotsWrap.replaceChildren();
         slides.forEach((_, idx) => {
           const b = document.createElement("button");
           b.type = "button";

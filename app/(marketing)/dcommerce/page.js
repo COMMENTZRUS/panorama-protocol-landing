@@ -80,7 +80,7 @@ export default function DcommercePage() {
             <li>Shared Solana payout rails connect campaign offers, Click Bounties, verified delivery, and instant payouts.</li>
             <li>Math-backed receipts confirm every ad was genuinely seen before money moves.</li>
             <li>Creators and publishers receive 96.5% automatically (3.5% flat fee) instead of waiting on manual checks.</li>
-            <li>Open APIs and 15 hosted MCP tools let human marketers and AI buying assistants follow the exact same transparent rules.</li>
+            <li>Open APIs and 16 hosted MCP tools let human marketers and AI buying assistants follow the exact same transparent rules.</li>
           </ul>
         </div>
       </section>
@@ -131,7 +131,7 @@ export default function DcommercePage() {
         <p>
           <strong>Click Bounties</strong> (X verified clicks for Y USDC with automatic creator &amp; agent team splits),{" "}
           <strong>Pay-Per-Outcome (CPA) escrows</strong>, <strong>instant USDC micro-buying (x402)</strong>,{" "}
-          <strong>15 hosted MCP tools</strong>, <strong>AI agents with Co-Pilot/Autopilot &amp; Kill Switch</strong>,{" "}
+          <strong>16 hosted MCP tools</strong>, <strong>AI agents with Co-Pilot/Autopilot &amp; Kill Switch</strong>,{" "}
           <strong>KYA trust scores</strong>, and the <strong>A2A Deal Room</strong> are all live today — while blind
           auction prototypes (zkRTB) and direct in-ad card checkout remain on our{" "}
           <Link href="/roadmap">roadmap</Link>.

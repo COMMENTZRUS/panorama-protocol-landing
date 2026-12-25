@@ -31,8 +31,8 @@ const FTDP_OWNERSHIP = [
 const PANORAMA_OWNERSHIP = [
   "Open, instant ad matching for websites, videos, and AI chat apps — every ad gets a one-time tamper-proof digital ticket.",
   "Real-attention checks right in the browser (at least 45% visible for 0.75s on banners, watch checkpoints on video, verified citations in AI chats).",
-  "RISC Zero 3.1 verification for all 4 formats (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1 & AGENT_CITATION_V1) — proving real views without storing who watched.",
-  "Click Bounties, Creator Studio (paid video briefs + AI Studio), AI Campaign Agents (15 hosted MCP tools + Kill Switch), and instant 96.5% Solana payouts (3.5% fee).",
+  "RISC Zero 3.1 verification for all 6 circuits (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, AGENT_CITATION_V1, HUMAN_TRAFFIC_V1 & CREATOR_ATTRIBUTION_V1) — proving real human views and multi-touch lift without storing who watched.",
+  "Click Bounties, Creator Studio (paid video briefs + AI Studio), AI Campaign Agents (16 hosted MCP tools + Kill Switch), and instant 96.5% Solana payouts (3.5% fee).",
 ];
 
 export function FtdpExplainer() {
@@ -688,7 +688,7 @@ export function FtdpExplainer() {
             {[
               {
                 title: "🔐 For Viewers & Communities",
-                body: "Your name, email, and IP never leave your encrypted FTDP vault. With Living History App (v3.3.0), control your consent switches or force-revoke directly on Solana L1 at any time — 100% of the 96.5% FTDP publisher pool funds verified B2B websites you support.",
+                body: "Your name, email, and IP never leave your encrypted FTDP vault. With Living History App (v3.6.0), control your consent switches or force-revoke directly on Solana L1 at any time — 100% of the 96.5% FTDP publisher pool funds verified B2B websites you support.",
                 accent: "#60a5fa",
               },
               {
@@ -745,7 +745,7 @@ export function FtdpExplainer() {
               See Privacy-First Ads &amp; Fair Splits in Action 🚀
             </h2>
             <p style={{ margin: 0, fontSize: 14.5, color: "var(--v2-text-muted)", lineHeight: 1.6 }}>
-              Browse all 6 live FTDP Data Unions, add Panorama&apos;s 1-snippet embed (with FTDP built right in), or
+              Browse all 4 canonical FTDP v3.6.0 Data Unions, add Panorama&apos;s 1-snippet embed (with FTDP built right in), or
               watch a live Proof-of-Impression ad verify in real time.
             </p>
           </div>
@@ -755,7 +755,7 @@ export function FtdpExplainer() {
               <ArrowRight className="w-4 h-4" />
             </Link>
             <Link href="/marketplace" className="v2-btn-primary">
-              🛒 Browse 6 Data Unions
+              🛒 Browse 4 Data Unions
               <ArrowRight className="w-4 h-4" />
             </Link>
             <a

@@ -41,6 +41,10 @@ const appHeaders = [
     value: "same-origin-allow-popups",
   },
   {
+    key: "Cross-Origin-Resource-Policy",
+    value: "same-origin",
+  },
+  {
     key: "X-Frame-Options",
     value: "DENY",
   },
@@ -50,11 +54,26 @@ const appHeaders = [
   },
 ];
 
+const publicDiscoveryHeaders = [
+  {
+    key: "Access-Control-Allow-Origin",
+    value: "*",
+  },
+  {
+    key: "Cross-Origin-Resource-Policy",
+    value: "cross-origin",
+  },
+];
+
 const embedFrameAncestors =
   "frame-ancestors 'self' https://commentprotocol.com https://www.commentprotocol.com https://topnews.network https://www.topnews.network https://panoramaprotocol.com https://www.panoramaprotocol.com https://streamytv.xyz https://www.streamytv.xyz https://streamy.rocks https://www.streamy.rocks https://streamy-rocks-react.vercel.app https://ratemy.video https://www.ratemy.video https://ratemyvideo.xyz";
 
 const embedHeaders = [
   ...commonSecurityHeaders,
+  {
+    key: "Access-Control-Allow-Origin",
+    value: "*",
+  },
   {
     key: "Cross-Origin-Resource-Policy",
     value: "cross-origin",
@@ -68,8 +87,19 @@ const embedHeaders = [
   },
 ];
 
+const embedLoaderCacheHeaders = [
+  {
+    key: "Cache-Control",
+    value: "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+  },
+];
+
 const staticEmbedHeaders = [
   ...commonSecurityHeaders,
+  {
+    key: "Access-Control-Allow-Origin",
+    value: "*",
+  },
   {
     key: "Cross-Origin-Resource-Policy",
     value: "cross-origin",
@@ -114,8 +144,20 @@ const nextConfig = {
         headers: appHeaders,
       },
       {
+        source: "/.well-known/:path*",
+        headers: publicDiscoveryHeaders,
+      },
+      {
+        source: "/llms.txt",
+        headers: publicDiscoveryHeaders,
+      },
+      {
         source: "/embed/:path*",
         headers: embedHeaders,
+      },
+      {
+        source: "/embed/panorama-display-loader.js",
+        headers: embedLoaderCacheHeaders,
       },
       {
         source: "/embed/commentprotocol-stars-panorama.html",

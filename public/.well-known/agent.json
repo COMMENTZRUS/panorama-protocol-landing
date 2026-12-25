@@ -53,6 +53,29 @@
     "agentSdk": "@panorama-protocol/agent-sdk",
     "agentSponsor": "@panorama-protocol/agent-sponsor"
   },
+  "endpoints": {
+    "remoteMcp": "https://panorama-market-api-production.up.railway.app/mcp",
+    "agentModels": "https://panorama-market-api-production.up.railway.app/v1/agents/models",
+    "creatorGenProviders": "https://panorama-market-api-production.up.railway.app/v1/creator/gen/providers",
+    "openInventory": "https://panorama-market-api-production.up.railway.app/v1/self-serve/placements",
+    "clickBounties": "https://panorama-market-api-production.up.railway.app/v1/bounties",
+    "humanProofs": "https://panorama-market-api-production.up.railway.app/v1/campaigns/{id}/human-proofs",
+    "creatorAttributionCampaigns": "https://panorama-market-api-production.up.railway.app/v1/creator-attribution/campaigns",
+    "creatorAttributionSimulate": "https://panorama-market-api-production.up.railway.app/v1/creator-attribution/simulate",
+    "dataUnions": "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions",
+    "a2aDealRoom": "https://panorama-market-api-production.up.railway.app/v1/a2a/rfps",
+    "kyaReputation": "https://panorama-market-api-production.up.railway.app/v1/kya/{actorId}",
+    "cpaOutcomes": "https://panorama-market-api-production.up.railway.app/v1/cpa/campaigns",
+    "openapi": "https://panorama-market-api-production.up.railway.app/openapi.json",
+    "ftdpNodeRemoteMcp": "https://ftdp-node-production.up.railway.app/mcp",
+    "ftdpAgentCard": "https://ftdp-node-production.up.railway.app/.well-known/agent.json",
+    "ftdpComplianceEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/ftdp/compliance",
+    "ftdpAccessIssuerEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/ftdp/access-issuer",
+    "ftdpSolanaGrantEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/ftdp/solana-grant/{unionId}/{buyerPubkey}",
+    "ftdpZkReceiptEndpoint": "https://ftdp-node-production.up.railway.app/v1/zk/receipts/ftdp-panorama-behavioral-ad-union",
+    "ftdpConsentRevocationsEndpoint": "https://ftdp-node-production.up.railway.app/v1/consent/revocations",
+    "ftdpSnippetUrl": "https://fairtradedata.org/sdk/ftdp-snippet.js"
+  },
   "solana": {
     "cluster": "mainnet-beta",
     "programs": {
@@ -60,7 +83,8 @@
       "panoramaSplitter": "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ",
       "commentProtocol": "3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY",
       "panoramaMarketDevnet": "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY",
-      "panoramaSplitterDevnet": "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf"
+      "panoramaSplitterDevnet": "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf",
+      "commentProtocolDevnet": "6T9t151KH4VKSVhPkmDmPp8vbqBe7Wyd8YEXnNkFZXGA"
     }
   },
   "capabilities": {
@@ -114,6 +138,9 @@
       "ftdpRemoteMcp": "https://ftdp-node-production.up.railway.app/mcp",
       "ftdpAgentCard": "https://ftdp-node-production.up.railway.app/.well-known/agent.json",
       "ftdpComplianceProxyEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/ftdp/compliance",
+      "accessIssuerEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/ftdp/access-issuer",
+      "solanaGrantEndpoint": "https://panorama-market-api-production.up.railway.app/v1/x402/ftdp/solana-grant/{unionId}/{buyerPubkey}",
+      "authHeaders": ["x-ftdp-capability", "x-ftdp-subscription-pass"],
       "zkReceiptEndpoint": "https://ftdp-node-production.up.railway.app/v1/zk/receipts/ftdp-panorama-behavioral-ad-union",
       "consentRevocationsEndpoint": "https://ftdp-node-production.up.railway.app/v1/consent/revocations",
       "consentReceiptFormat": "FTDP_CONSENT_V1",
@@ -172,7 +199,24 @@
       "fundRfv": "https://panorama-market-api-production.up.railway.app/v1/x402/rfv/fund",
       "fundClickBounty": "https://panorama-market-api-production.up.railway.app/v1/x402/bounties/fund",
       "dataUnionQuery": "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions/{id}/query",
-      "endpoints": ["/v1/x402/impressions/buy", "/v1/x402/rfv/fund", "/v1/x402/bounties/fund", "/v1/x402/data-unions/{id}/query"]
+      "ftdpAccessIssuer": "https://panorama-market-api-production.up.railway.app/v1/x402/ftdp/access-issuer",
+      "ftdpSolanaGrant": "https://panorama-market-api-production.up.railway.app/v1/x402/ftdp/solana-grant/{unionId}/{buyerPubkey}",
+      "endpoints": [
+        "/v1/x402/impressions/buy",
+        "/v1/x402/rfv/fund",
+        "/v1/x402/bounties/fund",
+        "/v1/x402/data-unions/{id}/query",
+        "/v1/x402/ftdp/access-issuer",
+        "/v1/x402/ftdp/solana-grant/{unionId}/{buyerPubkey}"
+      ]
+    },
+    "solanaPrograms": {
+      "panoramaMarketMainnet": "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA",
+      "panoramaSplitterMainnet": "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ",
+      "commentProtocolMainnet": "3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY",
+      "panoramaMarketDevnet": "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY",
+      "panoramaSplitterDevnet": "E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf",
+      "commentProtocolDevnet": "6T9t151KH4VKSVhPkmDmPp8vbqBe7Wyd8YEXnNkFZXGA"
     }
   }
 }

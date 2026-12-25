@@ -50,6 +50,7 @@ export default function OfferItem({
     undefined
   );
 
+  const isDemoOffer = typeof offer.id === "string" && offer.id.startsWith("demo-");
   const safeReserveHref = sanitizeNavHref(offer.panoramaReserveUrl);
   const safeSourceHref = sanitizeNavHref(offer.sourceUrl);
   const isExternalSource = Boolean(
@@ -100,6 +101,9 @@ export default function OfferItem({
   };
 
   const removeOffer = async (item: OfferType) => {
+    if (typeof item.id === "string" && item.id.startsWith("demo-")) {
+      return;
+    }
     if (!connected || !address || !isNonZeroSolanaAddress(address)) {
       setErrorAlert(
         "No Wallet Connection",
@@ -234,16 +238,26 @@ export default function OfferItem({
 
       {/* Action Buttons */}
       <div className="flex justify-center w-full pt-4 mt-auto">
-        {pathname === "/marketplace/offers" && (
-          <Button
-            className="w-full rounded-full border-rose-400/40 text-rose-200 hover:bg-rose-500/20"
-            variant={"outline"}
-            disabled={busy}
-            onClick={() => void removeOffer(offer)}
-          >
-            {busy ? "Removing…" : "Remove Offer"}
-          </Button>
-        )}
+        {pathname === "/marketplace/offers" &&
+          (isDemoOffer ? (
+            <Button
+              className="w-full rounded-full border-white/15 text-slate-400"
+              variant={"outline"}
+              disabled
+              title="Demo preview offer — connect a wallet with live offers to remove"
+            >
+              Demo Listing (Read-Only)
+            </Button>
+          ) : (
+            <Button
+              className="w-full rounded-full border-rose-400/40 text-rose-200 hover:bg-rose-500/20"
+              variant={"outline"}
+              disabled={busy}
+              onClick={() => void removeOffer(offer)}
+            >
+              {busy ? "Removing…" : "Remove Offer"}
+            </Button>
+          ))}
         {pathname === "/marketplace" &&
           (offer.purchaseOnChain === false ? (
             <div className="flex w-full flex-col gap-2 items-stretch">

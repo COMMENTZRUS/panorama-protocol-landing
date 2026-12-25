@@ -1120,3 +1120,204 @@ test("CREATOR_ATTRIBUTION_V1: browser-side salted SHA-256 hasher keeps 0 raw ema
   );
   assert.ok(forCreatorsSrc.includes("/saas/creator?tab=attribution"));
 });
+
+test("v4 Phase 4 audit: saasFetchJson origin guard, attribution clean-room resets, loader privacy/consent/cleanup, headers, llms.txt & P3 UI", async () => {
+  // 1. P2-19c: saasFetchJson enforces allowed API origin before attaching Bearer/Privy headers
+  const saasApi = loadTsModule("lib/saasApi.ts");
+  const captured = [];
+  const prevFetch = globalThis.fetch;
+  const prevWindow = globalThis.window;
+  try {
+    globalThis.window = { location: { origin: "https://panoramaprotocol.com" } };
+    globalThis.fetch = async (url, init) => {
+      captured.push({ url, headers: new Headers(init?.headers) });
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    };
+    saasApi.setSaasAuthTokenProvider(async () => "privy_access_tok");
+    saasApi.setSaasIdentityTokenProvider(async () => "privy_id_tok");
+
+    // Allowed Panorama API origin attaches both headers
+    await saasApi.saasFetchJson("https://panorama-market-api-production.up.railway.app/v1/publishers/spaces");
+    assert.equal(captured[0].headers.get("Authorization"), "Bearer privy_access_tok");
+    assert.equal(captured[0].headers.get("x-privy-id-token"), "privy_id_tok");
+
+    // Cross-origin attacker URL must NOT receive Authorization or x-privy-id-token (even if passed in headers)
+    await saasApi.saasFetchJson("https://evil.example/steal", {
+      headers: { Authorization: "Bearer leaked", "x-privy-id-token": "leaked_id" },
+    });
+    assert.equal(captured[1].headers.get("Authorization"), null);
+    assert.equal(captured[1].headers.get("x-privy-id-token"), null);
+
+    // Relative non-API URL resolves to window.location.origin (not API origin) and must NOT receive tokens
+    await saasApi.saasFetchJson("/api/local-other");
+    assert.equal(captured[2].headers.get("Authorization"), null);
+    assert.equal(captured[2].headers.get("x-privy-id-token"), null);
+  } finally {
+    saasApi.setSaasAuthTokenProvider(null);
+    saasApi.setSaasIdentityTokenProvider(null);
+    globalThis.fetch = prevFetch;
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+
+  // 2. P1-13 & P2-19b: creatorAttributionHash truncatedCount + 5MB constant, panel salt reset & simulator viewSource
+  const hasher = loadTsModule("lib/creatorAttributionHash.ts");
+  assert.equal(hasher.MAX_COHORT_CSV_BYTES, 5 * 1024 * 1024);
+  const truncRes = await hasher.buildHashedCohortRows({
+    rawText: "a@example.com\nb@example.com\nc@example.com\nd@example.com\ne@example.com\n",
+    hashingSalt: "0123456789abcdef0123456789abcdef",
+    maxRows: 3,
+  });
+  assert.equal(truncRes.rows.length, 3);
+  assert.equal(truncRes.uniqueHashedCount, 3);
+  assert.equal(truncRes.truncatedCount, 2);
+
+  const panelSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "CreatorAttributionPanel.tsx"),
+    "utf8"
+  );
+  assert.ok(panelSrc.includes("activeCampaignId"), "CreatorAttributionPanel must reset buffer on activeCampaignId change");
+  assert.ok(panelSrc.includes("existsInRoom"), "CreatorAttributionPanel must re-sync cohortCreatorId when absent from activeCampaign.creators");
+  assert.ok(panelSrc.includes('useState<"campaign" | "simulator">'), "CreatorAttributionPanel must track explicit viewSource");
+  assert.ok(panelSrc.includes("MAX_COHORT_CSV_BYTES"), "CreatorAttributionPanel must enforce 5MB CSV size cap");
+  assert.ok(panelSrc.includes('e.target.value = ""'), "CreatorAttributionPanel must reset file input value");
+  assert.ok(panelSrc.includes("truncatedCount"), "CreatorAttributionPanel must surface truncatedCount warning");
+  assert.ok(panelSrc.includes("isNonZeroSolanaAddress"), "CreatorAttributionPanel must validate creator wallets");
+  assert.equal(panelSrc.includes("if (!ctx.solanaWallet || a.wallet === ctx.solanaWallet)"), false);
+
+  const creatorDashSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "CreatorDashboard.tsx"),
+    "utf8"
+  );
+  assert.equal(creatorDashSrc.includes("if (!ctx.solanaWallet || a.wallet === ctx.solanaWallet)"), false);
+
+  // 3. P2-19a & P3-10: Embed loader consent badge alignment, privacy fetch flags, listener cleanup & snippet comment
+  const loaderPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.js");
+  const loaderSrc = fs.readFileSync(loaderPath, "utf8");
+  assert.ok(loaderSrc.includes("var ftdpActive = cfg.ftdpEnabled === true && isFtdpSignalAllowed("));
+  assert.ok(loaderSrc.includes('default "ftdp-panorama-behavioral-ad-union"'));
+  assert.ok((loaderSrc.match(/credentials:\s*"omit"/g) || []).length >= 4, "all loader fetches must set credentials: omit");
+  assert.ok((loaderSrc.match(/referrerPolicy:\s*"no-referrer"/g) || []).length >= 4, "all loader fetches must set referrerPolicy: no-referrer");
+  assert.ok(loaderSrc.includes('"pagehide"'), "loader must clean up listeners on pagehide");
+  assert.ok(loaderSrc.includes("MutationObserver"), "loader must clean up listeners on container removal");
+
+  const embedSnippet = loadTsModule("lib/embedSnippet.ts");
+  const ftdpSnippet = embedSnippet.buildEmbedSnippet({
+    publisherId: "pub_1",
+    placementId: "slot_1",
+    apiUrl: "https://panorama-market-api-production.up.railway.app",
+    ftdpEnabled: true,
+  });
+  assert.ok(ftdpSnippet.includes("consentGranted: true") && ftdpSnippet.includes("window.__FTDP_CONSENT__ = true"));
+
+  const docsSrc = fs.readFileSync(path.join(repoRoot, "components", "v2", "V2DocsPortal.tsx"), "utf8");
+  assert.equal(docsSrc.includes("x-panorama-email"), false, "V2DocsPortal must not document x-panorama-email");
+  assert.equal(docsSrc.includes("x-panorama-wallet"), false, "V2DocsPortal must not document x-panorama-wallet");
+  assert.ok(docsSrc.includes("x-privy-id-token"), "V2DocsPortal must document x-privy-id-token");
+  assert.ok(docsSrc.includes("/v1/creator-attribution/campaigns"), "V2DocsPortal must document creator-attribution routes");
+  assert.ok(docsSrc.includes("CREATOR_ATTRIBUTION_V1") && docsSrc.includes("HUMAN_TRAFFIC_V1"));
+
+  // 4. P2-19d: next.config.mjs CORP same-origin, scoped ACAO, loader Cache-Control, SEO & sitemap
+  const nextMod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const rules = await nextMod.default.headers();
+  const appRule = rules.find((r) => r.source === "/((?!embed/).*)");
+  assert.equal(
+    appRule.headers.find((h) => h.key === "Cross-Origin-Resource-Policy")?.value,
+    "same-origin",
+    "appHeaders must set Cross-Origin-Resource-Policy: same-origin"
+  );
+  assert.equal(
+    appRule.headers.find((h) => h.key === "Access-Control-Allow-Origin"),
+    undefined,
+    "appHeaders must not set Access-Control-Allow-Origin"
+  );
+  for (const corsSource of ["/embed/:path*", "/.well-known/:path*", "/llms.txt"]) {
+    const r = rules.find((rule) => rule.source === corsSource);
+    assert.ok(r, `expected header rule for ${corsSource}`);
+    assert.equal(r.headers.find((h) => h.key === "Access-Control-Allow-Origin")?.value, "*");
+  }
+  const loaderCacheRule = rules.find((r) => r.source === "/embed/panorama-display-loader.js");
+  assert.equal(
+    loaderCacheRule?.headers.find((h) => h.key === "Cache-Control")?.value,
+    "public, max-age=60, s-maxage=300, stale-while-revalidate=3600"
+  );
+
+  const rootLayoutSrc = fs.readFileSync(path.join(repoRoot, "app", "layout.js"), "utf8");
+  assert.ok(rootLayoutSrc.includes('canonical: "./"'));
+  assert.equal(rootLayoutSrc.includes('url: "https://panoramaprotocol.com"'), false);
+
+  const sitemapSrc = fs.readFileSync(path.join(repoRoot, "app", "sitemap.ts"), "utf8");
+  for (const r of ['"/stablecoin-flows"', '"/saas"', '"/marketplace/offers"', '"/marketplace/protocol-status"']) {
+    assert.ok(sitemapSrc.includes(r), `sitemap.ts must include ${r}`);
+  }
+
+  // 5. P1-14 & P3-13: llms.txt pricing/endpoints, agent.json schema, stablecoin-flows-deck.html
+  const llmsTxt = fs.readFileSync(path.join(repoRoot, "public", "llms.txt"), "utf8");
+  for (const expected of [
+    "$0.25 USDC/query",
+    "24h $20 / 30d $225 / 1y $2,250",
+    "$0.50 USDC/query",
+    "24h $40 / 30d $450 / 1y $4,500",
+    "$0.15 USDC/query",
+    "24h $12 / 30d $135 / 1y $1,350",
+    "$0.20 USDC/query",
+    "24h $16 / 30d $180 / 1y $1,800",
+    "$0.15–$0.50 USDC/query",
+    "/v1/x402/ftdp/access-issuer",
+    "/v1/x402/ftdp/solana-grant/:unionId/:buyerPubkey",
+    "x-ftdp-capability",
+    "x-ftdp-subscription-pass",
+  ]) {
+    assert.ok(llmsTxt.includes(expected), `llms.txt missing ${expected}`);
+  }
+  for (const stale of ["$0.01", "$0.015", "$0.02", "$0.05"]) {
+    assert.equal(llmsTxt.includes(stale), false, `llms.txt must not contain stale ${stale}`);
+  }
+
+  const agentCard = JSON.parse(fs.readFileSync(path.join(repoRoot, "public", ".well-known", "agent.json"), "utf8"));
+  assert.equal(agentCard.mcp.tools.length, 16);
+  assert.equal(agentCard.capabilities.proofOfImpression.guests.length, 6);
+  assert.ok(agentCard.endpoints?.ftdpAccessIssuerEndpoint?.includes("/v1/x402/ftdp/access-issuer"));
+  assert.ok(agentCard.endpoints?.ftdpSolanaGrantEndpoint?.includes("/v1/x402/ftdp/solana-grant/{unionId}/{buyerPubkey}"));
+  assert.equal(
+    agentCard.capabilities.solanaPrograms?.panoramaMarketMainnet,
+    "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA"
+  );
+
+  const deckSrc = fs.readFileSync(path.join(repoRoot, "public", "media", "stablecoin-flows-deck.html"), "utf8");
+  assert.equal(deckSrc.includes("dotsWrap.innerHTML"), false, "deck must not use dotsWrap.innerHTML");
+  assert.ok(deckSrc.includes("dotsWrap.replaceChildren()"), "deck must use dotsWrap.replaceChildren()");
+  assert.equal(deckSrc.includes("$0.01"), false, "deck must not contain stale $0.01 pricing");
+  assert.equal(deckSrc.includes("15 MCP Tools"), false);
+  assert.equal(deckSrc.includes("15 Tools"), false);
+
+  // 6. P3 UI/Dashboard fixes
+  const offerItemSrc = fs.readFileSync(path.join(repoRoot, "components", "OfferItem", "index.tsx"), "utf8");
+  assert.ok(offerItemSrc.includes('offer.id.startsWith("demo-")'));
+  const offersContentSrc = fs.readFileSync(
+    path.join(repoRoot, "app", "marketplace", "offers", "components", "OffersContent.tsx"),
+    "utf8"
+  );
+  assert.ok(offersContentSrc.includes('offerId.startsWith("demo-")'));
+
+  const boardsSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "marketplace", "LiveMarketplaceBoards.tsx"),
+    "utf8"
+  );
+  assert.ok(boardsSrc.includes("formatBountyUsdc"));
+  assert.equal(boardsSrc.includes("Number(b.totalBountyUsdc || 0).toFixed(0)"), false);
+
+  const htCardSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "HumanTrafficAuditCard.tsx"),
+    "utf8"
+  );
+  assert.ok(htCardSrc.includes("saasFetchJson<"));
+  assert.equal(/\bfetch\(/.test(htCardSrc), false);
+
+  const pubDashSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "PublisherDashboard.tsx"),
+    "utf8"
+  );
+  assert.ok(pubDashSrc.includes("sanitizeExternalUrl(rawWebsite)"));
+  assert.ok(pubDashSrc.includes("isNonZeroSolanaAddress(rawWallet)"));
+});

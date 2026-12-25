@@ -58,7 +58,7 @@ const STAGE_DETAILS: Record<
     label: "Verified Proofs",
     owner: "Proof worker → RISC Zero 3.1 prover & verifier",
     checks:
-      "Checks VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, and AGENT_CITATION_V1 rules against allowed proof keys.",
+      "Checks VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, AGENT_CITATION_V1, HUMAN_TRAFFIC_V1, and CREATOR_ATTRIBUTION_V1 rules against allowed proof keys.",
     privacy: "Only anonymous, hashed delivery numbers enter the math proof.",
   },
   settledIntents: {

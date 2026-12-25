@@ -96,7 +96,7 @@ export default function TermsPage() {
         <h3 id="agents">3. Automated &amp; AI Campaign Agents, Hosted MCP &amp; x402</h3>
         <p>
           Panorama supports automated bidding, pacing, research, and creative workflows via our built-in optimizer,
-          bring-your-own LLM connections (Claude, OpenAI, Gemini, Grok, or OpenRouter), and our 15-tool Hosted Remote
+          bring-your-own LLM connections (Claude, OpenAI, Gemini, Grok, or OpenRouter), and our 16-tool Hosted Remote
           MCP server (<code>/mcp</code>), including optional Co-Pilot/Autopilot loops, 24-hour spend caps, a 1-click
           Kill Switch, <strong>x402 USDC</strong> pay-per-query Data Union settlements,{" "}
           <strong>KYA (Know Your Agent)</strong> trust scores, and <strong>A2A Deal Room</strong> negotiations.{" "}
@@ -141,7 +141,8 @@ export default function TermsPage() {
             <strong>Proof of Impression Heuristics:</strong> Panorama checks viewability and playback criteria (such as
             45% viewport visibility for 0.75 seconds / 750 ms on display ads or playback quartiles on video) and
             verifies cryptographic receipts via RISC Zero zkVM 3.1 (<code>VIEWABILITY_V1</code>,{" "}
-            <code>PLAYBACK_QUARTILES_V1</code>, <code>DYNAMIC_RENDER_V1</code>, and <code>AGENT_CITATION_V1</code>)
+            <code>PLAYBACK_QUARTILES_V1</code>, <code>DYNAMIC_RENDER_V1</code>, <code>AGENT_CITATION_V1</code>,{" "}
+            <code>HUMAN_TRAFFIC_V1</code>, and <code>CREATOR_ATTRIBUTION_V1</code>)
             before issuing settlement intents. While designed to reduce invalid traffic (IVT), no automated
             verification system can guarantee 100% elimination of sophisticated fraud.
           </li>

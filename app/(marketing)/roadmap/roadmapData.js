@@ -79,7 +79,7 @@ export const roadmapLedger = [
     rows: [
       {
         status: "Live Now",
-        deliverable: "Hosted Remote MCP Server (15 tools, 3 resources) & OpenAPI 3.1",
+        deliverable: "Hosted Remote MCP Server (16 tools, 3 resources) & OpenAPI 3.1",
         detail:
           "Zero-install AI assistant endpoint at /mcp plus machine-readable OpenAPI 3.1, agent.json, and llms.txt discovery for Claude, Cursor, LangGraph, and custom agents.",
       },
@@ -117,9 +117,9 @@ export const roadmapLedger = [
     rows: [
       {
         status: "Live Now",
-        deliverable: "RISC Zero zkVM 3.1 Proof of Impression (all 4 verification circuits)",
+        deliverable: "RISC Zero zkVM 3.1 Proof of Impression (all 6 verification circuits)",
         detail:
-          "Proves display viewability (VIEWABILITY_V1, ≥45% for 0.75s), video watch milestones (PLAYBACK_QUARTILES_V1), dynamic ad renders (DYNAMIC_RENDER_V1), and AI chat sponsor citations (AGENT_CITATION_V1) with zero personal data.",
+          "Proves display viewability (VIEWABILITY_V1, ≥45% for 0.75s), video watch milestones (PLAYBACK_QUARTILES_V1), dynamic ad renders (DYNAMIC_RENDER_V1), AI chat sponsor citations (AGENT_CITATION_V1), zero-biometric human traffic cohorts (HUMAN_TRAFFIC_V1), and clean-room multi-touch creator attribution (CREATOR_ATTRIBUTION_V1) with zero personal data.",
       },
       {
         status: "Live Now",

@@ -80,6 +80,7 @@ import {
   type FilmReelStyle,
 } from "@/lib/embedSnippet";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
+import { isNonZeroSolanaAddress, sanitizeExternalUrl } from "@/lib/security";
 
 const DEFAULT_CPM_USD = 8.0;
 const DEFAULT_SOL_PRICE_USD = 150;
@@ -553,6 +554,17 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       ctx.openLogin();
       return;
     }
+    const rawWebsite = pubWebsite.trim();
+    const safeWebsite = rawWebsite ? sanitizeExternalUrl(rawWebsite) : undefined;
+    if (rawWebsite && !safeWebsite) {
+      setProfileError("Website URL must be a valid https:// URL.");
+      return;
+    }
+    const rawWallet = payoutWallet.trim();
+    if (rawWallet && !isNonZeroSolanaAddress(rawWallet)) {
+      setProfileError("Solana payout wallet must be a valid non-zero Base58 Solana address.");
+      return;
+    }
     setSavingProfile(true);
     setProfileNotice(null);
     setProfileError(null);
@@ -563,14 +575,14 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
           role: "publisher",
           displayName: pubName.trim(),
-          website: pubWebsite.trim() || undefined,
-          payoutWallet: payoutWallet.trim() || undefined,
+          website: safeWebsite || undefined,
+          payoutWallet: rawWallet || undefined,
         },
         fallbackError: "Failed to save settings",
       });
       setProfileNotice("Saved publisher profile and Solana payout wallet.");
-      if (pubWebsite.trim()) {
-        setSiteDomain((prev) => prev || pubWebsite.trim().replace(/^https?:\/\//, ""));
+      if (safeWebsite) {
+        setSiteDomain((prev) => prev || safeWebsite.replace(/^https?:\/\//, ""));
       }
     } catch (err) {
       setProfileError(getErrorMessage(err, "Could not save publisher settings"));

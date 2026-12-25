@@ -49,9 +49,11 @@ export default function PrivacyPage() {
             advertising cookies or build cross-site surveillance dossiers on web viewers.
           </li>
           <li>
-            <strong>PII-Free Proof Inputs (All 4 Proof Types):</strong> When a publisher site reports a display view (
+            <strong>PII-Free Proof Inputs (All 6 Proof Types):</strong> When a publisher site reports a display view (
             <code>VIEWABILITY_V1</code>), video playback milestone (<code>PLAYBACK_QUARTILES_V1</code>), live dynamic
-            ad render (<code>DYNAMIC_RENDER_V1</code>), or AI assistant citation (<code>AGENT_CITATION_V1</code>), our
+            ad render (<code>DYNAMIC_RENDER_V1</code>), AI assistant citation (<code>AGENT_CITATION_V1</code>),
+            zero-biometric human traffic cohort (<code>HUMAN_TRAFFIC_V1</code>), or clean-room creator attribution
+            lift proof (<code>CREATOR_ATTRIBUTION_V1</code>), our
             pipeline processes only placement IDs, campaign IDs, signed <code>decisionToken</code>s, timestamps,
             visibility/playback numbers, and cryptographic hashes. Raw viewer names, emails, or personal profiles are{" "}
             <strong>never</strong> placed into RISC Zero 3.1 proofs or written to the Solana blockchain.
@@ -68,12 +70,12 @@ export default function PrivacyPage() {
             viewer consent required by local law before supplying a <code>viewerKey</code>.
           </li>
           <li>
-            <strong>Optional FTDP Data Union Signals (Single Snippet &amp; Living History App v3.3.0):</strong> Publishers can
+            <strong>Optional FTDP Data Union Signals (Single Snippet &amp; Living History App v3.6.0):</strong> Publishers can
             opt in to contribute aggregate, zero-PII page-category and viewability trends to an FTDP Data Union using
             the exact same ad-space embed snippet (or the standalone <code>ftdp-snippet.js</code> v1.4.0). Those signals
             are gated by <code>FTDP_CONSENT_V1</code> receipts and strip cookies, IP addresses, user IDs, and full URLs —
             requests missing consent or containing PII fields are rejected. Users who separately install the opt-in{" "}
-            <strong>Living History App (v3.3.0)</strong> (contributing to <code>du_ai_training_verified</code>) control
+            <strong>Living History App (v3.6.0)</strong> (contributing to <code>du_ai_training_verified</code>) control
             their own consent preferences, can force-revoke consent directly on Solana L1 at any time, and contribute
             only anonymous, consented aggregate signals, never raw personal identities. Optional PII records sent to FTDP{" "}
             <code>POST /v1/records</code> can be client-side encrypted with a user-held 32+ char{" "}
@@ -122,7 +124,7 @@ export default function PrivacyPage() {
           <li>
             <strong>AI Campaign Agents, Hosted MCP, KYA &amp; A2A Deal Room:</strong> If you enable the built-in
             optimizer, connect your own LLM provider (Claude, OpenAI, Gemini, Grok, or OpenRouter), or connect external
-            agents to our 15-tool Hosted Remote MCP server (<code>/mcp</code>), we process agent configuration, 24-hour
+            agents to our 16-tool Hosted Remote MCP server (<code>/mcp</code>), we process agent configuration, 24-hour
             spend caps, Co-Pilot/Autopilot logs, Kill Switch state, x402 USDC payment records,{" "}
             <strong>KYA (Know Your Agent)</strong> trust scores, and <strong>A2A Deal Room</strong> negotiation
             messages.

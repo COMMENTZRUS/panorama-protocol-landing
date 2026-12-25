@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { FilmReelStyle } from "@/lib/embedSnippet";
+import { resolveSaasApiUrl } from "@/lib/saasRoles";
 
 export interface PlacementAnalyticsRow {
   placementId: string;
@@ -275,9 +276,35 @@ export async function getSaasIdentityToken(): Promise<string | null> {
   }
 }
 
+function getAllowedSaasApiOrigin(): string | null {
+  const base = resolveSaasApiUrl();
+  if (!base) return null;
+  try {
+    return new URL(base).origin;
+  } catch {
+    return null;
+  }
+}
+
+export function isAllowedSaasApiOrigin(url: string): boolean {
+  const allowedApiOrigin = getAllowedSaasApiOrigin();
+  if (!allowedApiOrigin) return false;
+  try {
+    const baseOrigin =
+      typeof window !== "undefined" && window.location?.origin
+        ? window.location.origin
+        : undefined;
+    const targetOrigin = baseOrigin ? new URL(url, baseOrigin).origin : new URL(url).origin;
+    return targetOrigin === allowedApiOrigin;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Shared JSON fetch wrapper for SaaS endpoints with consistent no-store caching,
- * automatic Privy Bearer JWT + identity token forwarding when authenticated, and error extraction.
+ * automatic Privy Bearer JWT + identity token forwarding strictly to the configured
+ * Panorama API origin, and error extraction.
  */
 export async function saasFetchJson<T = unknown>(url: string, options: SaasFetchOptions = {}): Promise<T> {
   const { body, fallbackError, headers, cache = "no-store", ...rest } = options;
@@ -286,19 +313,24 @@ export async function saasFetchJson<T = unknown>(url: string, options: SaasFetch
   if (hasBody && !resolvedHeaders.has("Content-Type")) {
     resolvedHeaders.set("Content-Type", "application/json");
   }
-  if (!resolvedHeaders.has("Authorization")) {
-    const authToken = await getSaasAuthToken();
-    if (authToken) {
-      resolvedHeaders.set("Authorization", `Bearer ${authToken}`);
+  if (isAllowedSaasApiOrigin(url)) {
+    if (!resolvedHeaders.has("Authorization")) {
+      const authToken = await getSaasAuthToken();
+      if (authToken) {
+        resolvedHeaders.set("Authorization", `Bearer ${authToken}`);
+      }
     }
-  }
-  const currentAuth = (resolvedHeaders.get("Authorization") || "").trim();
-  const isAgentKeyAuth = /^Bearer\s+pan_agt_/i.test(currentAuth);
-  if (!resolvedHeaders.has("x-privy-id-token") && !isAgentKeyAuth) {
-    const identityToken = await getSaasIdentityToken();
-    if (identityToken) {
-      resolvedHeaders.set("x-privy-id-token", identityToken);
+    const currentAuth = (resolvedHeaders.get("Authorization") || "").trim();
+    const isAgentKeyAuth = /^Bearer\s+pan_agt_/i.test(currentAuth);
+    if (!resolvedHeaders.has("x-privy-id-token") && !isAgentKeyAuth) {
+      const identityToken = await getSaasIdentityToken();
+      if (identityToken) {
+        resolvedHeaders.set("x-privy-id-token", identityToken);
+      }
     }
+  } else {
+    resolvedHeaders.delete("Authorization");
+    resolvedHeaders.delete("x-privy-id-token");
   }
 
   const res = await fetch(url, {

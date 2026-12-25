@@ -228,7 +228,7 @@ export default function HumanTrafficPage() {
                 Open Developer Docs <ArrowRight className="w-4 h-4" />
               </Link>
               <Link href="/proof-of-impression" className="v2-btn-secondary">
-                Compare All 5 RISC Zero Circuits
+                Compare All 6 RISC Zero Circuits
               </Link>
             </div>
           </div>

@@ -45,9 +45,11 @@ import {
 } from "@/lib/saasApi";
 import {
   HashedCohortBuildResult,
+  MAX_COHORT_CSV_BYTES,
   buildHashedCohortRows,
 } from "@/lib/creatorAttributionHash";
 import {
+  isNonZeroSolanaAddress,
   sanitizeArweaveUrl,
   sanitizeExternalUrl,
   sanitizeSolscanTxUrl,
@@ -117,10 +119,12 @@ export function CreatorAttributionPanel({
   const [error, setError] = useState<string | null>(null);
 
   // Interactive Sandbox Simulator state
+  const [viewSource, setViewSource] = useState<"campaign" | "simulator">("campaign");
   const [simModel, setSimModel] = useState<CreatorAttributionModel>("position_based");
   const [simBudget, setSimBudget] = useState<number>(10000);
   const [simLoading, setSimLoading] = useState(false);
   const [simResult, setSimResult] = useState<CreatorAttributionSimulationPayload | null>(null);
+  const simBudgetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Clean-room launcher state
   const [showCreateForm, setShowCreateForm] = useState(mode === "advertiser");
@@ -184,16 +188,39 @@ export function CreatorAttributionPanel({
     () => campaigns.find((c) => c.id === selectedId) || campaigns[0] || null,
     [campaigns, selectedId]
   );
+  const activeCampaignId = activeCampaign?.id || "";
 
+  // P1-13: Clear stale hashed preview & raw email buffer whenever the active clean room changes
   useEffect(() => {
-    if (activeCampaign && activeCampaign.creators.length > 0 && !cohortCreatorId) {
+    setHashedPreview(null);
+    setRawEmailText("");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }, [activeCampaignId]);
+
+  // P1-13: Re-sync cohortCreatorId & cohortChannel whenever activeCampaign changes and current ID is absent
+  useEffect(() => {
+    if (!activeCampaign || activeCampaign.creators.length === 0) {
+      setCohortCreatorId("");
+      return;
+    }
+    const existsInRoom = activeCampaign.creators.some((c) => c.creatorId === cohortCreatorId);
+    if (!existsInRoom) {
       setCohortCreatorId(activeCampaign.creators[0].creatorId);
       setCohortChannel(activeCampaign.creators[0].channel);
     }
   }, [activeCampaign, cohortCreatorId]);
 
+  useEffect(() => {
+    return () => {
+      if (simBudgetTimerRef.current) clearTimeout(simBudgetTimerRef.current);
+    };
+  }, []);
+
   const runSimulator = useCallback(
     async (targetModel = simModel, targetBudget = simBudget) => {
+      setViewSource("simulator");
       setSimLoading(true);
       setError(null);
       try {
@@ -234,6 +261,13 @@ export function CreatorAttributionPanel({
       .filter((c) => c.wallet.length > 0);
     if (cleanedCreators.length === 0) {
       setError("Add at least one creator Solana payout wallet.");
+      return;
+    }
+    const invalidCreator = cleanedCreators.find((c) => !isNonZeroSolanaAddress(c.wallet));
+    if (invalidCreator) {
+      setError(
+        `Invalid Solana payout wallet for ${invalidCreator.handle}. Enter a valid non-zero Base58 Solana address.`
+      );
       return;
     }
     setCreating(true);
@@ -303,7 +337,9 @@ export function CreatorAttributionPanel({
       // Immediately clear raw emails from React state once hashed strictly in browser
       setRawEmailText("");
       setNotice(
-        `0 raw emails transmitted — ${built.uniqueHashedCount} salted SHA-256 hashes ready locally in your browser.`
+        built.truncatedCount > 0
+          ? `0 raw emails transmitted — ${built.uniqueHashedCount} salted SHA-256 hashes ready locally (${built.truncatedCount.toLocaleString()} additional unique email(s) exceeded the 2,000-row cap).`
+          : `0 raw emails transmitted — ${built.uniqueHashedCount} salted SHA-256 hashes ready locally in your browser.`
       );
     } catch (err) {
       setError(getErrorMessage(err, "Local WebCrypto hashing failed"));
@@ -314,6 +350,12 @@ export function CreatorAttributionPanel({
 
   const handleCsvFile = (file: File | null | undefined) => {
     if (!file) return;
+    if (file.size > MAX_COHORT_CSV_BYTES) {
+      setError(
+        "CSV file exceeds the 5 MB browser hashing limit. Split the file into smaller cohorts and try again."
+      );
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       const txt = typeof reader.result === "string" ? reader.result : "";
@@ -387,6 +429,7 @@ export function CreatorAttributionPanel({
       setNotice(
         `Staged Solana MultiSplitter Epoch #${json?.data?.epoch?.epochIndex ?? 0} and queued CREATOR_ATTRIBUTION_V1 ZK proof (${json?.data?.matchedConverters ?? 0} matched converters, 0 raw emails exposed)!`
       );
+      setViewSource("campaign");
       await loadCampaigns();
       onDataMutated?.();
     } catch (err) {
@@ -397,8 +440,15 @@ export function CreatorAttributionPanel({
   };
 
   const specHref = sanitizeExternalUrl(FTDP_CLEAN_ROOM_SPEC_URL);
-  const activeComparison =
-    activeCampaign?.legacyLastClickComparison || simResult?.comparison || [];
+  const hasCampaignComparison = Boolean(activeCampaign?.legacyLastClickComparison?.length);
+  const showingSimulator =
+    viewSource === "simulator" || (!hasCampaignComparison && Boolean(simResult?.comparison?.length));
+  const activeComparison = showingSimulator
+    ? simResult?.comparison || []
+    : activeCampaign?.legacyLastClickComparison || [];
+  const activeBudgetDisplay = showingSimulator
+    ? simResult?.budgetUsdc ?? simBudget
+    : activeCampaign?.roasBudgetUsdc ?? simBudget;
   const activeDonutSlices = activeComparison.map((row, idx) => ({
     id: row.creatorId,
     label: `${row.handle} (${CHANNEL_LABELS[row.channel] || row.channel})`,
@@ -410,11 +460,23 @@ export function CreatorAttributionPanel({
   const arweaveHref = sanitizeArweaveUrl(activeCampaign?.latestProof?.arweaveUrl);
   const solscanHref = sanitizeSolscanTxUrl(activeCampaign?.latestProof?.solanaExplorerUrl);
 
-  const myEarnedUsdc = useMemo(() => {
+  const totalAllocatedUsdc = useMemo(() => {
     let sum = 0;
     for (const c of campaigns) {
       for (const a of c.allocations || []) {
-        if (!ctx.solanaWallet || a.wallet === ctx.solanaWallet) {
+        sum += Number(a.amountUsdc || 0);
+      }
+    }
+    return sum;
+  }, [campaigns]);
+
+  const myEarnedUsdc = useMemo(() => {
+    const wallet = (ctx.solanaWallet || "").trim();
+    if (!wallet) return 0;
+    let sum = 0;
+    for (const c of campaigns) {
+      for (const a of c.allocations || []) {
+        if (a.wallet === wallet) {
           sum += Number(a.amountUsdc || 0);
         }
       }
@@ -503,9 +565,21 @@ export function CreatorAttributionPanel({
         />
         <KpiGlowCard
           icon={<Sparkles className="w-4 h-4" />}
-          label="Attributed ROAS Earned"
-          value={`$${myEarnedUsdc.toLocaleString(undefined, { maximumFractionDigits: 2 })}`}
-          subtext="Exact BigInt USDC split (0 dust)"
+          label={mode === "advertiser" ? "Total ROAS Allocated" : "Attributed ROAS Earned"}
+          value={
+            mode === "advertiser"
+              ? `$${totalAllocatedUsdc.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+              : ctx.solanaWallet
+                ? `$${myEarnedUsdc.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                : "$0"
+          }
+          subtext={
+            mode === "advertiser"
+              ? "Exact BigInt USDC split across creators (0 dust)"
+              : ctx.solanaWallet
+                ? "Exact BigInt USDC split to your linked wallet (0 dust)"
+                : "Link a Solana wallet to view your attributed payouts"
+          }
           accent="#fbbf24"
           pill="Multi-Touch"
         />
@@ -713,7 +787,10 @@ export function CreatorAttributionPanel({
             {campaigns.length > 1 ? (
               <select
                 value={activeCampaign.id}
-                onChange={(e) => setSelectedId(e.target.value)}
+                onChange={(e) => {
+                  setSelectedId(e.target.value);
+                  setViewSource("campaign");
+                }}
                 style={{ ...SAAS_INPUT_STYLE, width: "auto", minWidth: 220 }}
               >
                 {campaigns.map((c) => (
@@ -812,7 +889,10 @@ export function CreatorAttributionPanel({
                 type="file"
                 accept=".csv,.txt,text/csv,text/plain"
                 style={{ display: "none" }}
-                onChange={(e) => handleCsvFile(e.target.files?.[0])}
+                onChange={(e) => {
+                  handleCsvFile(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
               />
               <SaasButton variant="secondary" size="sm" onClick={() => fileInputRef.current?.click()}>
                 <Upload className="w-3.5 h-3.5" /> Choose CSV File
@@ -859,6 +939,23 @@ export function CreatorAttributionPanel({
                 <span style={{ color: "#b8a8e8", fontFamily: "monospace", fontSize: 11 }}>
                   Preview: {hashedPreview.previewHashes.join(" · ")}
                 </span>
+                {hashedPreview.truncatedCount > 0 ? (
+                  <div
+                    role="alert"
+                    style={{
+                      marginTop: 4,
+                      padding: "8px 10px",
+                      borderRadius: 8,
+                      border: "1px solid rgba(251, 191, 36, 0.45)",
+                      background: "rgba(251, 191, 36, 0.12)",
+                      color: "#fde68a",
+                      fontSize: 12,
+                    }}
+                  >
+                    Warning: {hashedPreview.truncatedCount.toLocaleString()} additional unique email(s) exceeded the
+                    2,000-row per-upload cap and were omitted. Upload remaining rows in a second cohort batch.
+                  </div>
+                ) : null}
               </div>
             ) : null}
           </div>
@@ -931,21 +1028,35 @@ export function CreatorAttributionPanel({
               Legacy Last-Click Pixel vs. Fair-Trade Multi-Touch Share
             </h3>
             <p style={{ margin: "2px 0 0", fontSize: 12.5, color: "#b8a8e8" }}>
-              {activeCampaign?.legacyLastClickComparison
+              {!showingSimulator && activeCampaign?.legacyLastClickComparison
                 ? `Live clean-room result for ${activeCampaign.brandName} — ${activeCampaign.title}`
-                : "Interactive 3-creator collective sandbox (Substack + Podcast + YouTube) — click Simulate to preview."}
+                : showingSimulator && simResult
+                  ? `Interactive 3-creator collective simulator (${MODEL_META[simResult.model]?.label || simResult.model} · $${simResult.budgetUsdc.toLocaleString()} USDC)`
+                  : "Interactive 3-creator collective sandbox (Substack + Podcast + YouTube) — click Simulate to preview."}
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+            {showingSimulator && hasCampaignComparison ? (
+              <SaasFilterPill
+                active={false}
+                accent="#60a5fa"
+                activeBg="rgba(96, 165, 250, 0.2)"
+                activeColor="#bfdbfe"
+                onClick={() => setViewSource("campaign")}
+              >
+                View Live Room
+              </SaasFilterPill>
+            ) : null}
             {(Object.keys(MODEL_META) as CreatorAttributionModel[]).map((m) => (
               <SaasFilterPill
                 key={m}
-                active={simModel === m}
+                active={showingSimulator && simModel === m}
                 accent="#34d399"
                 activeBg="rgba(52, 211, 153, 0.2)"
                 activeColor="#a7f3d0"
                 onClick={() => {
                   setSimModel(m);
+                  setViewSource("simulator");
                   void runSimulator(m, simBudget);
                 }}
               >
@@ -958,7 +1069,15 @@ export function CreatorAttributionPanel({
               max={1000000}
               step={500}
               value={simBudget}
-              onChange={(e) => setSimBudget(Math.max(100, Number(e.target.value) || 10000))}
+              onChange={(e) => {
+                const nextBudget = Math.max(100, Number(e.target.value) || 10000);
+                setSimBudget(nextBudget);
+                setViewSource("simulator");
+                if (simBudgetTimerRef.current) clearTimeout(simBudgetTimerRef.current);
+                simBudgetTimerRef.current = setTimeout(() => {
+                  void runSimulator(simModel, nextBudget);
+                }, 250);
+              }}
               style={{ ...SAAS_INPUT_STYLE, width: 100 }}
               aria-label="Simulator ROAS budget in USDC"
             />
@@ -1039,7 +1158,7 @@ export function CreatorAttributionPanel({
             <div style={{ display: "grid", alignContent: "center", justifyItems: "center" }}>
               <DonutBreakdownChart
                 slices={activeDonutSlices}
-                centerValue={`$${(activeCampaign?.roasBudgetUsdc || simResult?.budgetUsdc || simBudget).toLocaleString()}`}
+                centerValue={`$${activeBudgetDisplay.toLocaleString()}`}
                 centerLabel="USDC Split"
               />
             </div>

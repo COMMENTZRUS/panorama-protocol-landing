@@ -48,17 +48,17 @@
 - Buy verified impression batch: `POST /v1/x402/impressions/buy`
 - Fund & publish a Creator RFV video brief: `POST /v1/x402/rfv/fund`
 - List canonical FTDP v3.6.0 Data Union feeds (96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation): `GET /v1/x402/data-unions`
-  - `ftdp-panorama-behavioral-ad-union` ($0.02 USDC/query — ZK-Validium Groth16 zero-PII verified; legacy aliases: `split_du_verified_viewers`, `du_web3_ctr_benchmarks`)
-  - `du_ai_training_verified` ($0.05 USDC/query — Living History App v3.6.0 + verified B2B websites for AI training/RAG)
-  - `du_topnews_crypto_pulse` ($0.01 USDC/query)
-  - `du_ugc_creator_trends` ($0.015 USDC/query)
+  - `ftdp-panorama-behavioral-ad-union` ($0.25 USDC/query; passes: 24h $20 / 30d $225 / 1y $2,250 — ZK-Validium Groth16 zero-PII verified; legacy aliases: `split_du_verified_viewers`, `du_web3_ctr_benchmarks`)
+  - `du_ai_training_verified` ($0.50 USDC/query; passes: 24h $40 / 30d $450 / 1y $4,500 — Living History App v3.6.0 + verified B2B websites for AI training/RAG)
+  - `du_topnews_crypto_pulse` ($0.15 USDC/query; passes: 24h $12 / 30d $135 / 1y $1,350)
+  - `du_ugc_creator_trends` ($0.20 USDC/query; passes: 24h $16 / 30d $180 / 1y $1,800)
 - Zero-Biometric Proof of Real Human Traffic (`HUMAN_TRAFFIC_V1`): `GET/POST /v1/campaigns/:id/human-proofs` (k >= 10, piiFields === 0, zero biometrics/CAPTCHAs/fingerprinting, anti-reconstruction spec: https://fairtradedata.org/#data-attacks)
 - Fair-Trade Creator, Podcast & Newsletter Attribution (`CREATOR_ATTRIBUTION_V1`): `GET/POST /v1/creator-attribution/campaigns`, `POST /v1/creator-attribution/campaigns/:id/cohorts`, `POST /v1/creator-attribution/campaigns/:id/prove-and-allocate`, `POST /v1/creator-attribution/simulate` (browser-side salted SHA-256 hashing, FTDP Data Clean Rooms, k >= 10, privacy odometer, exact 10000 bps Solana MultiSplitter epochs)
 - Publisher 1-snippet auto-ingest signal bridge (consent-gated, fail-closed on PII & fingerprinting, forwards strict 6-key payload via `x-ftdp-agent-key`/`x-ftdp-api-key` to `FTDP_API_BASE_URL`): `POST /v1/x402/data-unions/:id/signals`
 - Standalone FTDP website snippet (`v1.4.0`): `https://fairtradedata.org/sdk/ftdp-snippet.js`
-- 30s-cached Zero-PII proof & permissionless Solana L1 revocation proxies: `GET /v1/x402/ftdp/compliance`, `GET /v1/x402/ftdp/zk-receipt/:unionId`, `GET /v1/x402/ftdp/consent-revocations`
+- Cached FTDP zero-PII proof, capability issuer, Solana grant PDA & L1 revocation proxies: `GET /v1/x402/ftdp/compliance`, `GET /v1/x402/ftdp/zk-receipt/:unionId`, `GET /v1/x402/ftdp/consent-revocations`, `GET /v1/x402/ftdp/access-issuer` (60s-cached Ed25519 capability issuer discovery), `GET /v1/x402/ftdp/solana-grant/:unionId/:buyerPubkey` (30s-cached on-chain AccessGrant PDA lookup)
 - Optional zero-knowledge-to-operator record encryption header (`POST /v1/records`): `x-ftdp-user-vault-key` (`>= 32` chars, `v1-client:` AES-256-GCM envelope)
-- Query zero-PII Data Union cohort trends per-query via HTTP 402 ($0.01–$0.05 USDC): `GET /v1/x402/data-unions/:id/query`
+- Query zero-PII Data Union cohort trends per-query via HTTP 402 ($0.15–$0.50 USDC/query) or present `x-ftdp-capability` / `x-ftdp-subscription-pass` headers ahead of HTTP 402: `GET /v1/x402/data-unions/:id/query`
 - Sister FTDP Node (ZK-Validium & Living History v3.6.0 + `FTDP_CONSENT_V1` receipts + Edge LDP + Source DefraDB + 8-tool Hosted Remote MCP + A2A Request-for-Data Deal Room): `https://ftdp-node-production.up.railway.app/mcp` & `https://ftdp-node-production.up.railway.app/.well-known/agent.json`
 
 ## Creator Generative AI Studio, Click Bounties, CPA, Bandit & A2A Deal Room

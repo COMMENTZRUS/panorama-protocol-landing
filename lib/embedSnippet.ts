@@ -129,9 +129,16 @@ export function buildEmbedSnippet(options: EmbedSnippetOptions): string {
   }
   const safeFtdpUnion = sanitizeEmbedId(options.ftdpUnionId || "du_topnews_crypto_pulse", "du_topnews_crypto_pulse");
   const safeFtdpCategory = sanitizeEmbedId(options.ftdpCategory || "web3", "web3", true);
+  configLines.push(`    filmReel: "${safeFilmReel}",`);
+  if (options.ftdpEnabled === true) {
+    configLines.push(
+      `    // GDPR/FTDP explicit opt-in: consentGranted defaults to false for FTDP signals; pass consentGranted: true or set window.__FTDP_CONSENT__ = true only after visitor consent.`,
+      `    ftdpEnabled: true,`
+    );
+  } else {
+    configLines.push(`    ftdpEnabled: false,`);
+  }
   configLines.push(
-    `    filmReel: "${safeFilmReel}",`,
-    `    ftdpEnabled: ${options.ftdpEnabled === true ? "true" : "false"},`,
     `    ftdpUnionId: "${safeFtdpUnion}",`,
     `    ftdpCategory: "${safeFtdpCategory}"`
   );

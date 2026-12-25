@@ -302,10 +302,12 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     [submissions]
   );
   const attributedRoasEarnedUsdc = useMemo(() => {
+    const wallet = (ctx.solanaWallet || "").trim();
+    if (!wallet) return 0;
     let total = 0;
     for (const c of attributionCampaigns) {
       for (const a of c.allocations || []) {
-        if (!ctx.solanaWallet || a.wallet === ctx.solanaWallet) {
+        if (a.wallet === wallet) {
           total += Number(a.amountUsdc || 0);
         }
       }

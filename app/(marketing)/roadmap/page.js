@@ -13,7 +13,7 @@ import {
 export const metadata = {
   title: "Roadmap — Panorama Protocol",
   description:
-    "Live status of Panorama Protocol: what is live today across our 3 self-serve studios, Click Bounties, 6 FTDP Data Unions, AI campaign agents, RISC Zero 3.1 verification, and Solana payouts — plus what comes next.",
+    "Live status of Panorama Protocol: what is live today across our 3 self-serve studios, Click Bounties, 4 canonical FTDP v3.6.0 Data Unions, AI campaign agents, RISC Zero 3.1 verification, and Solana payouts — plus what comes next.",
 };
 
 function statusBadgeClass(status) {

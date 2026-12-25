@@ -16,6 +16,9 @@ const baloo2 = Baloo_2({
 
 export const metadata = {
   metadataBase: new URL("https://panoramaprotocol.com"),
+  alternates: {
+    canonical: "./",
+  },
   title: "Panorama Protocol — Verified Ads, Click Bounties & Creator Payouts",
   description:
     "Earn 96.5% on website ads and privacy-safe data feeds, pay only for verified human clicks, commission UGC creators, and run AI ad agents with instant USDC payouts.",
@@ -23,7 +26,6 @@ export const metadata = {
     title: "Panorama Protocol — Verified Ads, Click Bounties & Creator Payouts",
     description:
       "Pay only for real views and verified human clicks. Publishers, creators, and data contributors keep 96.5% — with zero personal tracking.",
-    url: "https://panoramaprotocol.com",
     siteName: "Panorama Protocol",
     type: "website",
   },

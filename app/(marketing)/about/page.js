@@ -41,7 +41,7 @@ const CORE_VALUES = [
     icon: Globe,
     accent: "#fbbf24",
     title: "🌍 Open to Everyone — Human or AI",
-    body: "No sales gatekeepers or opaque spreadsheets. Anyone can open a studio with just an email or Solana wallet, verify receipts, or connect AI assistants via 15 hosted MCP tools and open APIs.",
+    body: "No sales gatekeepers or opaque spreadsheets. Anyone can open a studio with just an email or Solana wallet, verify receipts, or connect AI assistants via 16 hosted MCP tools and open APIs.",
   },
 ];
 
@@ -260,11 +260,13 @@ export default function AboutPage() {
             privacy problem.
           </p>
           <p style={{ margin: 0, fontSize: 15, lineHeight: 1.68, color: "var(--v2-text-muted)" }}>
-            RISC Zero lets Panorama check the delivery rules and output a compact mathematical receipt proving all four
-            live formats passed: display viewability (<code className="v2-mono" style={{ color: "#6ee7b7" }}>VIEWABILITY_V1</code>),
+            RISC Zero lets Panorama check the delivery rules and output a compact mathematical receipt proving all six
+            live circuits passed: display viewability (<code className="v2-mono" style={{ color: "#6ee7b7" }}>VIEWABILITY_V1</code>),
             video watch milestones (<code className="v2-mono" style={{ color: "#a78bfa" }}>PLAYBACK_QUARTILES_V1</code>),
-            dynamic ads (<code className="v2-mono" style={{ color: "#60a5fa" }}>DYNAMIC_RENDER_V1</code>), and AI chat
-            sponsor citations (<code className="v2-mono" style={{ color: "#fbbf24" }}>AGENT_CITATION_V1</code>). Brands
+            dynamic ads (<code className="v2-mono" style={{ color: "#60a5fa" }}>DYNAMIC_RENDER_V1</code>), AI chat
+            sponsor citations (<code className="v2-mono" style={{ color: "#fbbf24" }}>AGENT_CITATION_V1</code>),
+            zero-biometric human traffic cohorts (<code className="v2-mono" style={{ color: "#34d399" }}>HUMAN_TRAFFIC_V1</code>),
+            and multi-touch creator attribution (<code className="v2-mono" style={{ color: "#f472b6" }}>CREATOR_ATTRIBUTION_V1</code>). Brands
             get proof that views were real, while viewers&apos; personal details stay completely private.
           </p>
         </section>
@@ -281,7 +283,7 @@ export default function AboutPage() {
               { label: "📣 Advertiser Studio", href: "/for-advertisers", desc: "Verified views, fixed-price Click Bounties, pay-per-result (CPA) deals, paid video briefs & AI campaign agents.", accent: "#60a5fa" },
               { label: "🎬 Creator Studio", href: "/for-creators", desc: "Paid brand video briefs, Click Bounties, Generative AI Studio (9 BYO providers), Creator AI Twins & auto team splits.", accent: "#c084fc" },
               { label: "🔐 FTDP Data Unions", href: "/for-data-unions", desc: "4 canonical privacy-safe data feeds ($0.15–$0.50/query, FTDP_CONSENT_V1 receipts) paying 96.5% directly to contributors.", accent: "#fbbf24" },
-              { label: "🤖 Agentic Ad Commerce", href: "/agentic-ad-commerce", desc: "15 hosted MCP tools, Co-Pilot/Autopilot AI agents with Kill Switch, x402 USDC micro-buying & A2A Deal Room.", accent: "#34d399" },
+              { label: "🤖 Agentic Ad Commerce", href: "/agentic-ad-commerce", desc: "16 hosted MCP tools, Co-Pilot/Autopilot AI agents with Kill Switch, x402 USDC micro-buying & A2A Deal Room.", accent: "#34d399" },
             ].map((item) => (
               <Link
                 key={item.href}

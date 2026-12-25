@@ -7,6 +7,9 @@
 const EMAIL_EXTRACT_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const SAFE_SEGMENT_RE = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/;
 
+export const MAX_COHORT_CSV_BYTES = 5 * 1024 * 1024;
+export const MAX_COHORT_ROWS = 2000;
+
 export interface HashedCohortRow {
   keyHash: string;
   segment?: string;
@@ -20,6 +23,7 @@ export interface HashedCohortBuildResult {
   rows: HashedCohortRow[];
   totalInputRows: number;
   uniqueHashedCount: number;
+  truncatedCount: number;
   previewHashes: string[];
   piiFields: 0;
   rawEmailsRetained: 0;
@@ -94,8 +98,9 @@ export async function buildHashedCohortRows(input: {
   revenueUsdc?: number;
   maxRows?: number;
 }): Promise<HashedCohortBuildResult> {
-  const maxRows = Math.min(2000, Math.max(1, Number(input.maxRows ?? 2000)));
+  const maxRows = Math.min(MAX_COHORT_ROWS, Math.max(1, Number(input.maxRows ?? MAX_COHORT_ROWS)));
   const { emails, totalInputRows } = extractEmailsFromCsvOrText(input.rawText);
+  const truncatedCount = Math.max(0, emails.length - maxRows);
   const cappedEmails = emails.slice(0, maxRows);
   const segment = cleanOptionalTag(input.segment, "creator_audience");
   const topic = cleanOptionalTag(input.topic, "web3");
@@ -125,6 +130,7 @@ export async function buildHashedCohortRows(input: {
     rows,
     totalInputRows,
     uniqueHashedCount: rows.length,
+    truncatedCount,
     previewHashes: rows.slice(0, 5).map((r) => `${r.keyHash.slice(0, 10)}…${r.keyHash.slice(-6)}`),
     piiFields: 0,
     rawEmailsRetained: 0,

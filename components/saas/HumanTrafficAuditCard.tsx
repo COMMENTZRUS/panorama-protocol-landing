@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { ExternalLink, ShieldCheck } from "lucide-react";
-import type { CampaignHumanProofPayload } from "@/lib/saasApi";
+import { saasFetchJson, type CampaignHumanProofPayload } from "@/lib/saasApi";
 import { sanitizeArweaveUrl, sanitizeSolscanTxUrl } from "@/lib/security";
 
 const FTDP_ANTI_RECONSTRUCTION_SPEC_URL = "https://fairtradedata.org/#data-attacks";
@@ -41,15 +41,17 @@ export function HumanTrafficAuditCard({
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 8000);
     setLoading(true);
-    fetch(`${base}/v1/campaigns/${encodeURIComponent(campaignId)}/human-proofs`, {
-      method: "GET",
-      signal: controller.signal,
-      headers: { Accept: "application/json" },
-    })
-      .then((res) => (res.ok ? res.json() : null))
+    saasFetchJson<{ data?: CampaignHumanProofPayload }>(
+      `${base}/v1/campaigns/${encodeURIComponent(campaignId)}/human-proofs`,
+      {
+        method: "GET",
+        signal: controller.signal,
+        headers: { Accept: "application/json" },
+      }
+    )
       .then((json) => {
         if (!cancelled && json?.data) {
-          setPayload(json.data as CampaignHumanProofPayload);
+          setPayload(json.data);
         }
       })
       .catch(() => {

@@ -66,6 +66,12 @@ export interface LiveA2aRfpRow {
   deadline?: string;
 }
 
+function formatBountyUsdc(amount: number): string {
+  const n = Number(amount || 0);
+  if (!Number.isFinite(n)) return "0";
+  return Math.round(n * 100) % 100 === 0 ? Math.round(n).toString() : n.toFixed(2);
+}
+
 export function LiveMarketplaceBoards({
   bounties,
   dataUnions,
@@ -159,7 +165,7 @@ export function LiveMarketplaceBoards({
                           🏢 {b.brandName}
                         </span>
                         <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-2.5 py-0.5 font-mono text-[11px] font-bold text-amber-200">
-                          ${Number(b.totalBountyUsdc || 0).toFixed(0)} USDC · {b.targetClicks} clicks
+                          ${formatBountyUsdc(b.totalBountyUsdc)} USDC · {b.targetClicks} clicks
                         </span>
                       </div>
 

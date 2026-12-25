@@ -94,6 +94,9 @@ export default function OffersContent() {
     useGetPublicOffers();
 
   const handleRemoveOffer = async (offerId: string) => {
+    if (offerId.startsWith("demo-")) {
+      return;
+    }
     if (!publicKey) {
       throw new Error("Connect a Solana wallet before removing an offer.");
     }
@@ -169,7 +172,7 @@ export default function OffersContent() {
                 offer={offer}
                 deploymentId={deploymentId}
                 purchase={() => {}}
-                remove={handleRemoveOffer}
+                remove={offer.id.startsWith("demo-") ? () => {} : handleRemoveOffer}
                 setRemoveOfferId={() => {}}
               />
             );
