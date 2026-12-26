@@ -228,8 +228,11 @@ export function FtdpExplainer() {
                   textAlign: "center",
                 }}
               >
-                You stay in control! If a switch is <strong style={{ color: "#93c5fd" }}>OFF</strong>, the rules
-                mathematically block anyone from using it.
+                You stay in control! In Living History, open{" "}
+                <strong style={{ color: "#93c5fd" }}>Settings → Opt-In Consent</strong> (and click the small gift box
+                icon in the bottom-right corner for <strong style={{ color: "#6ee7b7" }}>Quiet OfferBox</strong>) — if
+                a switch is <strong style={{ color: "#93c5fd" }}>OFF</strong>, the rules mathematically block anyone
+                from using it.
               </p>
             </article>
 
@@ -534,6 +537,95 @@ export function FtdpExplainer() {
         </section>
 
         <FtdpZeroPiiBadge showRevocationStatus />
+
+        {/* ============================================================
+            POST-SSL VERIFIED PERMISSION & COMPLIANCE BACKBONE
+           ============================================================ */}
+        <section className="v2-card" style={{ padding: 28, display: "grid", gap: 18, borderColor: "rgba(52, 211, 153, 0.32)" }}>
+          <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: 12 }}>
+            <div style={{ maxWidth: 740, display: "grid", gap: 6 }}>
+              <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>
+                🔐 Post-SSL Verified Permission · Live on panoramaprotocol.com
+              </div>
+              <h2 style={{ margin: 0, fontSize: "clamp(1.5rem, 2.7vw, 2.05rem)", fontWeight: 800, color: "#ffffff" }}>
+                Like HTTPS for Your Permission — Automatic, Regional &amp; Instant to Revoke
+              </h2>
+              <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
+                HTTPS proves a website is encrypted. FTDP&apos;s <strong style={{ color: "#ffffff" }}>Post-SSL Compliance Backbone</strong>{" "}
+                proves a website actually respects your consent — with live permission manifests, auto-matched regional
+                legal wording, quiet-hours protection, and signed deletion receipts (USDC-only, zero utility tokens).
+              </p>
+            </div>
+            <a
+              href="/.well-known/ftdp-consent.json"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="v2-btn-secondary"
+              style={{ fontSize: 13 }}
+            >
+              Inspect Live Consent Manifest
+              <ArrowUpRight className="w-4 h-4 text-emerald-300" />
+            </a>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 240px), 1fr))",
+              gap: 14,
+            }}
+          >
+            {[
+              {
+                eyebrow: "🔓 VERIFIED PERMISSION PADLOCK",
+                title: "Public Consent Manifest (/.well-known/ftdp-consent.json)",
+                body: "Panorama publishes a live, machine-checkable consent manifest (ftdp-consent-manifest.v1) so browsers and the Living History extension verify our zero-PII rules and light up the Verified Permission padlock automatically.",
+                accent: "#34d399",
+              },
+              {
+                eyebrow: "🌍 REGIONAL LEGAL WORDING (2026-04-v1)",
+                title: "Auto-Matched for GDPR, CCPA, TCPA & EU AI Act",
+                body: "Signup, creator, and advertiser consent boxes automatically load exact up-to-date legal wording for your region and snapshot both opt-in and opt-out wording hashes — no stale boilerplate.",
+                accent: "#60a5fa",
+              },
+              {
+                eyebrow: "🧾 INSTANT DELETION CERTIFICATES (60s SLA)",
+                title: "Revoke Once, Erased Everywhere With Proof",
+                body: "Whenever someone revokes consent, Panorama immediately suppresses their salted hash across local records and attribution rooms and returns a signed deletion acknowledgment toward a public chain-of-custody certificate.",
+                accent: "#c084fc",
+              },
+              {
+                eyebrow: "⏰ POST-SSL HEADERS & SEND-GATE",
+                title: "Verifiable Headers & TCPA Quiet Hours Built In",
+                body: "Outbound webhooks and partner calls carry verifiable permission headers (X-FTDP-Consent-Proof, X-FTDP-Receipt, X-FTDP-Manifest), while Send-Gate blocks revoked hashes and enforces TCPA quiet hours before email or SMS blasts.",
+                accent: "#fbbf24",
+              },
+            ].map((item) => (
+              <div
+                key={item.title}
+                style={{
+                  borderRadius: 14,
+                  border: `1px solid ${item.accent}44`,
+                  background: "rgba(9, 4, 28, 0.74)",
+                  padding: 18,
+                  display: "grid",
+                  gap: 8,
+                  alignContent: "start",
+                }}
+              >
+                <div style={{ fontSize: 11, fontWeight: 800, letterSpacing: "0.06em", color: item.accent }}>
+                  {item.eyebrow}
+                </div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: "#ffffff", lineHeight: 1.3 }}>
+                  {item.title}
+                </div>
+                <p style={{ margin: 0, fontSize: 13.2, lineHeight: 1.58, color: "var(--v2-text-muted)" }}>
+                  {item.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
 
         {/* ============================================================
             VERBAL DEEP-DIVE — DIVISION OF RESPONSIBILITIES

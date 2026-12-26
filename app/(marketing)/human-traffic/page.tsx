@@ -59,8 +59,8 @@ const SAFE_GUARDS = [
     detail: "Mathematically calibrated noise protects aggregate feeds against database reconstruction.",
   },
   {
-    label: "Permissionless Solana L1 revocation",
-    detail: "Anyone can force-revoke consent directly on Solana L1 at any time, automatically excluded from future cohorts.",
+    label: "Verified Permission & instant revocation",
+    detail: "Backed by panoramaprotocol.com/.well-known/ftdp-consent.json and Solana L1 force-revoke — revoked hashes are erased within 60s with signed deletion certificates.",
   },
   {
     label: "Independent receipt verification",

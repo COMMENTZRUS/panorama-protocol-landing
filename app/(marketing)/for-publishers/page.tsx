@@ -41,9 +41,9 @@ export default function ForPublishersPage() {
             accent: "#60a5fa",
           },
           {
-            eyebrow: "🛡️ 1-SNIPPET FTDP DATA UNION EARNINGS",
+            eyebrow: "🛡️ 1-SNIPPET FTDP DATA UNION & VERIFIED PERMISSION",
             title: "Earn 96.5% From AI Data Queries (Same Single Script)",
-            body: "Your exact same ad embed supports optional, consent-based anonymous page trends (zero cookies, zero personal data, zero second script) across 4 canonical FTDP v3.6.0 Data Unions ($0.15–$0.50/query, FTDP_CONSENT_V1 receipts) — paying you 96.5% automatically.",
+            body: "Your exact same ad embed (or standalone ftdp-snippet.js v1.7.0) supports optional, consent-based anonymous page trends (zero cookies, zero personal data, zero second script) across 4 canonical FTDP Data Unions ($0.15–$0.50/query) — backed by our Verified Permission manifest (/.well-known/ftdp-consent.json), regional 2026-04-v1 legal wording, and 96.5% automatic payouts.",
             accent: "#a78bfa",
           },
           {

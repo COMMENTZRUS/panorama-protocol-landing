@@ -111,7 +111,7 @@ const ROLE_WORKFLOWS = [
     points: [
       "Connect directly to https://panorama-market-api-production.up.railway.app/mcp (16 tools, 3 resources including Click Bounties & Human Traffic proofs) or install @panorama-protocol/agent-sdk and @panorama-protocol/x402-client.",
       "Monetize AI chat and search apps in 5 minutes with <PanoramaAgentSponsor /> and privacy-safe AI citation proofs (AGENT_CITATION_V1).",
-      "License live zero-PII FTDP Data Union feeds per query ($0.15–$0.50 USDC, 96.5% to contributors) or with an x-ftdp-capability VIP keycard via GET /v1/x402/data-unions/:id/query.",
+      "License live zero-PII FTDP Data Union feeds per query ($0.15–$0.50 USDC, 96.5% to contributors) or with an x-ftdp-capability VIP keycard via GET /v1/x402/data-unions/:id/query, propagating Post-SSL headers (X-FTDP-Consent-Proof, X-FTDP-Receipt, X-FTDP-Manifest) and Send-Gate checks automatically.",
     ],
     cta: { label: "Read Agent & MCP Docs", href: "/docs#agents" },
   },
@@ -132,6 +132,11 @@ const LIVE_ENDPOINTS = [
     label: "A2A Agent Card",
     url: "https://panoramaprotocol.com/.well-known/agent.json",
     desc: "Machine-readable protocol manifest covering remote MCP, SDKs, all 6 RISC Zero 3.1 proofs, FTDP & x402 endpoints",
+  },
+  {
+    label: "FTDP Post-SSL Consent Manifest",
+    url: "https://panoramaprotocol.com/.well-known/ftdp-consent.json",
+    desc: "Verified Permission manifest (ftdp-consent-manifest.v1) for Living History padlock, regional 2026-04-v1 legal wording, Send-Gate & 60s signed deletion certificates",
   },
   {
     label: "x402 FTDP Data Union Feeds",

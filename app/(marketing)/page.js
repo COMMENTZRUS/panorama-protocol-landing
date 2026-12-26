@@ -88,7 +88,7 @@ const COMPARISON_ROWS = [
     feature: "Privacy & Data",
     legacy: "Cross-site cookies & tracking",
     basicCrypto: "Wallet fingerprinting / pixels",
-    panorama: "0 PII, 0 biometrics, 0 CAPTCHAs · 4 FTDP v3.6.0 Data Unions",
+    panorama: "0 PII, 0 biometrics · Verified Permission manifest, GDPR/CCPA/TCPA & 4 FTDP Data Unions",
   },
   {
     feature: "Integration",

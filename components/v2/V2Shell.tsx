@@ -906,6 +906,14 @@ export function V2Footer() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 18 }}>
             <Link href="/terms" style={{ color: "#c8bee2", textDecoration: "none" }}>Terms of Service</Link>
             <Link href="/privacy" style={{ color: "#c8bee2", textDecoration: "none" }}>Privacy Policy</Link>
+            <a
+              href="/.well-known/ftdp-consent.json"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#6ee7b7", textDecoration: "none" }}
+            >
+              Verified Permission
+            </a>
             <Link href="/about" style={{ color: "inherit", textDecoration: "none" }}>About</Link>
           </div>
         </div>

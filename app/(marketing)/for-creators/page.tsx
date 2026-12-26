@@ -55,7 +55,7 @@ export default function ForCreatorsPage() {
           {
             eyebrow: "⚖️ FAIR-TRADE ATTRIBUTION (ZERO RAW EMAILS)",
             title: "Creator, Podcast & Newsletter Multi-Touch Attribution",
-            body: "Stop losing credit to last-click Meta and Google pixels. Hash subscriber lists right in your browser (0 raw emails shared), prove multi-touch sales lift via FTDP Data Clean Rooms + RISC Zero (CREATOR_ATTRIBUTION_V1), and split brand ROAS USDC pools automatically on Solana.",
+            body: "Stop losing credit to last-click Meta and Google pixels. Hash subscriber lists right in your browser (0 raw emails shared), prove multi-touch sales lift via FTDP Data Clean Rooms + RISC Zero (CREATOR_ATTRIBUTION_V1), and split brand ROAS USDC pools automatically on Solana — complete with auto-matched regional legal wording (2026-04-v1), Send-Gate quiet hours, and instant signed deletion certificates if anyone opts out.",
             accent: "#2dd4bf",
           },
         ],

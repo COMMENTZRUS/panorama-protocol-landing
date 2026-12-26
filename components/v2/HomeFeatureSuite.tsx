@@ -131,21 +131,21 @@ const FEATURE_PILLARS: FeaturePillar[] = [
   {
     id: "data-unions",
     label: "FTDP Data Unions",
-    eyebrow: "PRIVACY-SAFE TRENDS · BUILT INTO ONE SNIPPET",
-    title: "Earn From AI Data Queries Without Tracking Individuals",
+    eyebrow: "POST-SSL VERIFIED PERMISSION · BUILT INTO ONE SNIPPET",
+    title: "Earn From AI Data Queries With Verified Permission Built In",
     summary:
-      "Publishers opt into 4 canonical FTDP v3.6.0 Data Unions from the exact same ad embed snippet — zero second script required. AI apps and brands pay $0.15–$0.50 USDC per query (or 24h / 30d / annual passes) backed by ZK-Validium proofs and Ed25519 keycards, routing 96.5% to verified participating websites.",
+      "Publishers opt into 4 canonical FTDP Data Unions from the exact same ad embed snippet (or standalone ftdp-snippet.js v1.7.0) — backed by Panorama's Verified Permission manifest (/.well-known/ftdp-consent.json), auto-matched regional legal wording (GDPR / CCPA / TCPA / EU AI Act), ZK-Validium proofs, and $0.15–$0.50 USDC per-query payouts (96.5% to verified websites).",
     accent: "#fbbf24",
     icon: Database,
     bullets: [
-      "One client snippet powers both verified ads and opt-in zero-PII Data Union signals",
-      "4 canonical FTDP v3.6.0 feeds: behavioral ads, AI training, news pulse, and UGC trends",
-      "Users can force-revoke consent directly on Solana L1 at any time — excluded automatically",
+      "One client snippet powers verified ads, opt-in zero-PII Data Union signals, and Post-SSL permission headers",
+      "Auto-matched regional legal wording (2026-04-v1) + Send-Gate TCPA quiet-hours protection built in",
+      "Force-revoke consent anytime on Solana L1 with signed 60s sub-processor deletion certificates",
     ],
     kpis: [
       { value: "4 Unions", label: "FTDP v3.6.0" },
       { value: "$0.15–$0.50", label: "Per USDC query" },
-      { value: "L1 Revoke", label: "Permissionless opt-out" },
+      { value: "60s SLA", label: "Signed deletion cert" },
     ],
     primaryCta: { label: "How FTDP × Panorama Works", href: "/ftdp" },
     secondaryCta: { label: "Data Union Overview", href: "/for-data-unions" },

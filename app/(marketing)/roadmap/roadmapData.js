@@ -97,6 +97,12 @@ export const roadmapLedger = [
       },
       {
         status: "Live Now",
+        deliverable: "FTDP Post-SSL Verified Permission Manifest, Regional Legal Wording & Send-Gate",
+        detail:
+          "Live /.well-known/ftdp-consent.json manifest (Verified Permission padlock), Post-SSL headers (X-FTDP-Consent-Proof / X-FTDP-Receipt / X-FTDP-Manifest), dynamic regional legal wording (2026-04-v1 for GDPR, CCPA, TCPA, EU AI Act & Global), Send-Gate quiet-hours protection, ftdp-snippet.js v1.7.0, and 60s signed sub-processor deletion certificates.",
+      },
+      {
+        status: "Live Now",
         deliverable: "Creative Self-Healing, A2A Deal Room, CPA Outcomes, KYA Trust & x402 USDC",
         detail:
           "Automatic creative rotation when clicks dip, per-viewer frequency caps, automated Deal Room quoting, pay-per-sale (CPA) escrows, Know-Your-Agent trust ratings, and instant HTTP 402 USDC micro-buying.",

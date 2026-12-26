@@ -47,9 +47,9 @@ export default function ForAdvertisersPage() {
             accent: "#a78bfa",
           },
           {
-            eyebrow: "🤖 AI CAMPAIGN AGENTS & PRIVACY-SAFE DATA",
-            title: "Run Co-Pilot or Autopilot Agents With a 1-Click Kill Switch",
-            body: "Connect our free optimizer or your own Claude, OpenAI, Gemini, Grok, or OpenRouter agent (16 hosted MCP tools) under strict 24-hour dollar caps, verified trust ratings, and a 1-click Pause All switch — plus license privacy-safe FTDP Data Unions ($0.15–$0.50/query).",
+            eyebrow: "🤖 AI CAMPAIGN AGENTS & VERIFIED COMPLIANCE",
+            title: "Run Co-Pilot or Autopilot Agents With Built-In Legal Guardrails",
+            body: "Connect our free optimizer or your own Claude, OpenAI, Gemini, Grok, or OpenRouter agent (16 hosted MCP tools) under strict 24-hour dollar caps, verified trust ratings, and a 1-click Pause All switch — backed by FTDP Data Unions ($0.15–$0.50/query), automatic regional legal wording (GDPR / CCPA / TCPA / EU AI Act), Verified Permission manifests, and Send-Gate quiet-hours protection.",
             accent: "#fbbf24",
           },
         ],
