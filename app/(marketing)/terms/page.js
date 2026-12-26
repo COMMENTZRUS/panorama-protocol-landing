@@ -194,12 +194,15 @@ export default function TermsPage() {
           </li>
           <li>
             <strong>Opt-In Consent &amp; Living History App (v3.6.0):</strong> Data Union operators and publishers enabling
-            the single-snippet FTDP signal bridge must ensure participating viewers provide clear, informed, revocable
-            opt-in consent backed by <code>FTDP_CONSENT_V1</code> receipts before contributing zero-PII signals. Users
-            who opt in to the separate <strong>Living History App (v3.6.0)</strong> (<code>du_ai_training_verified</code>)
-            agree to contribute only consented, anonymized signals under the extension&apos;s controls and may force-revoke
-            consent on Solana L1 at any time. 100% of the 96.5% FTDP publisher pool goes to verified participating B2B
-            websites &amp; publishers (3.5% Fair Trade Data Foundation) — no direct consumer USDC payout is promised.
+            the single-snippet FTDP signal bridge (or standalone <code>ftdp-snippet.js</code> v1.7.0) must ensure
+            participating viewers provide clear, informed, revocable opt-in consent backed by{" "}
+            <code>FTDP_CONSENT_V1</code> receipts and versioned regional legal wording (<code>2026-04-v1</code>) before
+            contributing zero-PII signals. Users who opt in to the separate <strong>Living History App (v3.6.0)</strong>{" "}
+            (<code>du_ai_training_verified</code>) manage preferences under <strong>Settings → Opt-In Consent</strong>{" "}
+            (with Quiet OfferBox in the small gift box icon in the bottom-right corner) and may force-revoke consent on
+            Solana L1 at any time with signed sub-processor deletion acknowledgments. 100% of the 96.5% FTDP publisher
+            pool goes to verified participating B2B websites &amp; publishers (3.5% Fair Trade Data Foundation) — no
+            direct consumer USDC payout is promised.
           </li>
           <li>
             <strong>Creator Studio, Paid Video Briefs &amp; Generative AI Studio:</strong> Creators fulfilling paid

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
 import { Check, Sparkles } from "lucide-react";
 import { SaasRoleIcon } from "@/components/saas/saasUi";
+import { FtdpLegalConsentBox } from "@/components/saas/FtdpLegalConsentBox";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
 import {
   SAAS_ROLES,
@@ -315,6 +316,14 @@ function PrivyRoleAuthCard({
           automatically in the background (secured by Privy). Already have Phantom, Solflare, or Backpack? Connect that
           instead.
         </p>
+
+        {isSignup ? (
+          <FtdpLegalConsentBox
+            compact
+            purposes="advertising_verified,analytics,product_updates"
+            title="FTDP Regional Consent Notice (2026-04-v1)"
+          />
+        ) : null}
       </div>
     </div>
   );

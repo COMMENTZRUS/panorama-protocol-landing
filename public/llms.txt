@@ -9,6 +9,7 @@
 - Developer Docs & Playground: https://panoramaprotocol.com/docs
 - Agentic Commerce & MCP Guide: https://panoramaprotocol.com/docs#agents
 - A2A Agent Card: https://panoramaprotocol.com/.well-known/agent.json
+- FTDP Post-SSL Consent Manifest (`ftdp-consent-manifest.v1`): https://panoramaprotocol.com/.well-known/ftdp-consent.json
 - Live API Base URL: https://panorama-market-api-production.up.railway.app
 - Hosted Remote MCP (Streamable HTTP JSON-RPC 2.0, 16 tools, 3 resources): https://panorama-market-api-production.up.railway.app/mcp
 - OpenAPI 3.1 Specification: https://panorama-market-api-production.up.railway.app/openapi.json
@@ -55,7 +56,15 @@
 - Zero-Biometric Proof of Real Human Traffic (`HUMAN_TRAFFIC_V1`): `GET/POST /v1/campaigns/:id/human-proofs` (k >= 10, piiFields === 0, zero biometrics/CAPTCHAs/fingerprinting, anti-reconstruction spec: https://fairtradedata.org/#data-attacks)
 - Fair-Trade Creator, Podcast & Newsletter Attribution (`CREATOR_ATTRIBUTION_V1`): `GET/POST /v1/creator-attribution/campaigns`, `POST /v1/creator-attribution/campaigns/:id/cohorts`, `POST /v1/creator-attribution/campaigns/:id/prove-and-allocate`, `POST /v1/creator-attribution/simulate` (browser-side salted SHA-256 hashing, FTDP Data Clean Rooms, k >= 10, privacy odometer, exact 10000 bps Solana MultiSplitter epochs)
 - Publisher 1-snippet auto-ingest signal bridge (consent-gated, fail-closed on PII & fingerprinting, forwards strict 6-key payload via `x-ftdp-agent-key`/`x-ftdp-api-key` to `FTDP_API_BASE_URL`): `POST /v1/x402/data-unions/:id/signals`
-- Standalone FTDP website snippet (`v1.4.0`): `https://fairtradedata.org/sdk/ftdp-snippet.js`
+- Standalone FTDP website snippet (`v1.7.0`): `https://fairtradedata.org/sdk/ftdp-snippet.js`
+- FTDP Post-SSL, Regional Legal Wording (`2026-04-v1`) & Compliance Backbone (USDC-only, zero utility tokens):
+  - Manifest: `https://panoramaprotocol.com/.well-known/ftdp-consent.json` (`ftdp-consent-manifest.v1`, verifiable via `POST /v1/compliance/manifest/verify`)
+  - Post-SSL headers propagated on outbound webhooks & API responses: `X-FTDP-Consent-Proof`, `X-FTDP-Receipt`, `X-FTDP-Manifest` (inbound header verify: `GET /v1/x402/ftdp/compliance/headers/verify`)
+  - Dynamic regional legal wording (`2026-04-v1`, edge geo auto-tagged): `GET /v1/x402/ftdp/legal-text?jurisdiction=AUTO`, `POST /v1/x402/ftdp/compliance/opt-ins`, `POST /v1/x402/ftdp/compliance/revocations`
+  - Send-Gate (local revocation suppression + FTDP TCPA quiet hours): `POST /v1/x402/ftdp/compliance/check`
+  - Cascading sub-processor revocation webhook (`compliance.revoked` → immediate erasure + synchronous `{ ackHash }` + chain-of-custody certificate): `POST /v1/x402/ftdp/webhooks/compliance` & `GET /v1/x402/ftdp/compliance/revocations/:revocationProofHash/certificate`
+  - Isolated compliance epoch verifier (nullable `arweaveUrl`/`solanaExplorerUrl` when `anchorStatus === "unconfigured"`): `GET /v1/x402/ftdp/compliance/epochs/:epochId/verify`
+  - Living History App controls: **Settings → Opt-In Consent** (and **Quiet OfferBox** via the small gift box icon in the bottom-right corner)
 - Cached FTDP zero-PII proof, capability issuer, Solana grant PDA & L1 revocation proxies: `GET /v1/x402/ftdp/compliance`, `GET /v1/x402/ftdp/zk-receipt/:unionId`, `GET /v1/x402/ftdp/consent-revocations`, `GET /v1/x402/ftdp/access-issuer` (60s-cached Ed25519 capability issuer discovery), `GET /v1/x402/ftdp/solana-grant/:unionId/:buyerPubkey` (30s-cached on-chain AccessGrant PDA lookup)
 - Optional zero-knowledge-to-operator record encryption header (`POST /v1/records`): `x-ftdp-user-vault-key` (`>= 32` chars, `v1-client:` AES-256-GCM envelope)
 - Query zero-PII Data Union cohort trends per-query via HTTP 402 ($0.15–$0.50 USDC/query) or present `x-ftdp-capability` / `x-ftdp-subscription-pass` headers ahead of HTTP 402: `GET /v1/x402/data-unions/:id/query`

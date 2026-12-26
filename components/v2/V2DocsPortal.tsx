@@ -837,9 +837,15 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
               <code>24h / 30d / annual</code> passes), or present a delegated Ed25519 VIP keycard (
               <code>x-ftdp-capability: ftdp_cap_v1.&lt;payload&gt;.&lt;sig&gt;</code>) ahead of HTTP 402 invoicing — with{" "}
               <strong>3.5%</strong> going to the Fair Trade Data Foundation. Users stay in control through the{" "}
-              <strong>Living History App (v3.6.0)</strong> and can force-revoke consent directly on Solana L1 at any
-              time (<code>POST /v1/consent/force-revoke/prepare</code> &amp; <code>/ingest</code>). Advertisers and
-              agencies sharing private audience cohorts can also use zero-operator X25519 Sealed Envelopes (
+              <strong>Living History App (v3.6.0)</strong> (under <strong>Settings → Opt-In Consent</strong>, with Quiet
+              OfferBox in the small gift box icon in the bottom-right corner) and can force-revoke consent directly on
+              Solana L1 at any time (<code>POST /v1/consent/force-revoke/prepare</code> &amp; <code>/ingest</code>)
+              with cascading sub-processor deletion certificates. Panorama also publishes{" "}
+              <code>/.well-known/ftdp-consent.json</code> (<code>ftdp-consent-manifest.v1</code>), propagates Post-SSL
+              headers (<code>X-FTDP-Consent-Proof</code>, <code>X-FTDP-Receipt</code>, <code>X-FTDP-Manifest</code>),
+              serves versioned regional legal wording (<code>2026-04-v1</code>), and enforces Send-Gate quiet hours via{" "}
+              <code>POST /v1/x402/ftdp/compliance/check</code>. Advertisers and agencies sharing private audience
+              cohorts can also use zero-operator X25519 Sealed Envelopes (
               <code>ftdp-sealed-v1</code>, <code>/v1/access/envelopes</code>) directly on FTDP via{" "}
               <code>@ftdp/sdk</code> — zero server plaintext and zero external utility tokens (no Lit Protocol or
               SourceHub dependency). Panorama&apos;s single ad embed forwards strictly 6 zero-PII fields (
@@ -880,10 +886,10 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
             <CodeTabs
               tabs={[
                 {
-                  id: "ftdp-snippet-v14",
-                  label: "FTDP Website Snippet (v1.4.0)",
+                  id: "ftdp-snippet-v17",
+                  label: "FTDP Website Snippet (v1.7.0)",
                   filename: "ftdp-snippet.html",
-                  code: `<!-- Standalone FTDP v1.4.0 website snippet (optional; Panorama's ad embed already includes zero-PII signals) -->
+                  code: `<!-- Standalone FTDP v1.7.0 website snippet (optional; Panorama's ad embed already includes zero-PII signals) -->
 <!-- Zero-PII default: keep "forms" and "cookies" false unless your privacy notice and consent banner explicitly cover them -->
 <script
   src="https://fairtradedata.org/sdk/ftdp-snippet.js"
@@ -891,6 +897,32 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
   data-auto-capture='{"pageViews":true,"clicks":true,"scrollDepth":true,"forms":false,"cookies":false}'
   async
 ></script>`,
+                },
+                {
+                  id: "ftdp-post-ssl",
+                  label: "Post-SSL, Legal Text & Send-Gate",
+                  filename: "ftdp-compliance-backbone.sh",
+                  code: `# 1. Verify panoramaprotocol.com/.well-known/ftdp-consent.json (Verified Permission padlock)
+curl -X POST "https://ftdp-node-production.up.railway.app/v1/compliance/manifest/verify" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "domain": "panoramaprotocol.com" }'
+
+# 2. Fetch dynamic regional legal wording (2026-04-v1, edge geo auto-tagged)
+curl "${API_URL}/v1/x402/ftdp/legal-text?jurisdiction=AUTO"
+
+# 3. Verify incoming Post-SSL consent headers & isolated compliance epochs (nullable anchors when unconfigured)
+curl "${API_URL}/v1/x402/ftdp/compliance/headers/verify" \\
+  -H "X-FTDP-Consent-Proof: 0x<64-hex>"
+curl "${API_URL}/v1/x402/ftdp/compliance/epochs/<epochId>/verify"
+
+# 4. Pre-send Send-Gate check (blocks locally suppressed & FTDP revoked hashes + enforces TCPA quiet hours)
+curl -X POST "${API_URL}/v1/x402/ftdp/compliance/check" \\
+  -H "Authorization: Bearer <TOKEN>" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "subjectHash": "0x<salted-sha256>", "channel": "sms", "purpose": "product_updates" }'
+
+# 5. Chain-of-custody cascading deletion certificate (populated by compliance.revoked webhook acks)
+curl "${API_URL}/v1/x402/ftdp/compliance/revocations/0x<revocationProofHash>/certificate"`,
                 },
                 {
                   id: "ftdp-zk-compliance",

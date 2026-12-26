@@ -1321,3 +1321,81 @@ test("v4 Phase 4 audit: saasFetchJson origin guard, attribution clean-room reset
   assert.ok(pubDashSrc.includes("sanitizeExternalUrl(rawWebsite)"));
   assert.ok(pubDashSrc.includes("isNonZeroSolanaAddress(rawWallet)"));
 });
+
+test("FTDP Post-SSL manifest, v1.7.0 snippet upgrade, regional legal wording & isolated compliance epoch safety", () => {
+  const manifestPath = path.join(repoRoot, "public", ".well-known", "ftdp-consent.json");
+  assert.ok(fs.existsSync(manifestPath), "public/.well-known/ftdp-consent.json must exist");
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
+
+  assert.equal(manifest.schema, "ftdp-consent-manifest.v1");
+  assert.equal(manifest.domain, "panoramaprotocol.com");
+  assert.ok(typeof manifest.deploymentId === "string" && manifest.deploymentId.length > 0);
+  assert.equal(manifest.policyVersion, "2026-04");
+  assert.match(manifest.policyHash, /^0x[a-f0-9]{64}$/);
+  assert.deepEqual(manifest.jurisdictions, ["GDPR", "CCPA", "TCPA", "EU_AI_ACT", "GLOBAL"]);
+  assert.deepEqual(manifest.headers, ["X-FTDP-Consent-Proof", "X-FTDP-Receipt", "X-FTDP-Manifest"]);
+  assert.equal(manifest.zeroPiiPublicProofs, true);
+  assert.equal(manifest.revocationSlaSeconds, 60);
+  assert.ok(Array.isArray(manifest.subProcessors) && manifest.subProcessors.length >= 3);
+  for (const sp of manifest.subProcessors) {
+    assert.equal(sp.supportsSignedAck, true, `subProcessor ${sp.id} must have supportsSignedAck: true`);
+  }
+  assert.equal(manifest.endpoints.ftdpNode, "https://ftdp-node-production.up.railway.app");
+  assert.equal(
+    manifest.endpoints.verifyProof,
+    "https://ftdp-node-production.up.railway.app/v1/compliance/proofs/{consentProofHash}/verify"
+  );
+  assert.equal(
+    manifest.endpoints.verifyRevocationCert,
+    "https://ftdp-node-production.up.railway.app/v1/compliance/revocations/{revocationProofHash}/certificate"
+  );
+  assert.equal(
+    manifest.endpoints.forceRevokePrepare,
+    "https://ftdp-node-production.up.railway.app/v1/consent/force-revoke/prepare"
+  );
+  assert.equal(manifest.endpoints.legalText, "https://ftdp-node-production.up.railway.app/v1/compliance/legal-text");
+  assert.equal(manifest.endpoints.tiers, "https://ftdp-node-production.up.railway.app/v1/compliance/tiers");
+
+  // Confirm agent.json and llms.txt reference v1.7.0 and /.well-known/ftdp-consent.json
+  const agentCard = JSON.parse(fs.readFileSync(path.join(repoRoot, "public", ".well-known", "agent.json"), "utf8"));
+  assert.equal(agentCard.capabilities.ftdpInteroperability.ftdpSnippetVersion, "1.7.0");
+  assert.equal(agentCard.capabilities.ftdpInteroperability.ftdpLegalTextVersion, "2026-04-v1");
+  assert.equal(
+    agentCard.capabilities.ftdpInteroperability.ftdpConsentManifestUrl,
+    "https://panoramaprotocol.com/.well-known/ftdp-consent.json"
+  );
+
+  // Zero stale ftdp-snippet.js v1.4.0 references across public/components/app
+  for (const rel of [
+    "app/(marketing)/privacy/page.js",
+    "app/(marketing)/data-unions/page.js",
+    "app/(marketing)/for-data-unions/page.tsx",
+    "components/v2/FtdpExplainer.tsx",
+    "components/v2/V2DocsPortal.tsx",
+    "public/.well-known/agent.json",
+    "public/llms.txt",
+  ]) {
+    const src = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    assert.equal(src.includes("v1.4.0"), false, `${rel} must not contain stale ftdp-snippet v1.4.0`);
+    assert.equal(src.includes('"1.4.0"'), false, `${rel} must not contain stale 1.4.0`);
+  }
+
+  // FtdpLegalConsentBox safety & dynamic legal-text integration
+  const legalBoxSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "FtdpLegalConsentBox.tsx"),
+    "utf8"
+  );
+  assert.equal(legalBoxSrc.includes("dangerouslySetInnerHTML"), false);
+  assert.equal(legalBoxSrc.includes(".innerHTML"), false);
+  assert.ok(legalBoxSrc.includes("/v1/x402/ftdp/legal-text"));
+  assert.ok(legalBoxSrc.includes("/.well-known/ftdp-consent.json"));
+
+  // FtdpZeroPiiBadge handles isolated compliance epoch nullable anchors gracefully
+  const badgeSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "FtdpZeroPiiBadge.tsx"),
+    "utf8"
+  );
+  assert.ok(badgeSrc.includes('anchorStatus === "unconfigured" ? null'));
+  assert.ok(badgeSrc.includes("defraSyncStatus"));
+  assert.ok(badgeSrc.includes("/.well-known/ftdp-consent.json"));
+});

@@ -1,0 +1,76 @@
+{
+  "schema": "ftdp-consent-manifest.v1",
+  "domain": "panoramaprotocol.com",
+  "deploymentId": "panorama-protocol",
+  "tier": "free-community",
+  "policyVersion": "2026-04",
+  "policyHash": "0x35f51078eaaa30ba1b056e7c5897f35f55ee565b6e130167557a9e97b7322e7a",
+  "allowedPurposes": [
+    "advertising_verified",
+    "analytics",
+    "data_union",
+    "creator_attribution",
+    "product_updates"
+  ],
+  "jurisdictions": [
+    "GDPR",
+    "CCPA",
+    "TCPA",
+    "EU_AI_ACT",
+    "GLOBAL"
+  ],
+  "headers": [
+    "X-FTDP-Consent-Proof",
+    "X-FTDP-Receipt",
+    "X-FTDP-Manifest"
+  ],
+  "zeroPiiPublicProofs": true,
+  "revocationSlaSeconds": 60,
+  "subProcessors": [
+    {
+      "id": "panorama",
+      "name": "Panorama Protocol",
+      "role": "ad_exchange_and_settlement",
+      "supportsSignedAck": true
+    },
+    {
+      "id": "ftdp",
+      "name": "Fair Trade Data Protocol",
+      "role": "compliance_and_zk_validium",
+      "supportsSignedAck": true
+    },
+    {
+      "id": "privy",
+      "name": "Privy Auth",
+      "role": "identity_and_embedded_wallets",
+      "supportsSignedAck": true
+    },
+    {
+      "id": "panorama-esp",
+      "name": "Panorama ESP / Email Connector",
+      "role": "transactional_and_campaign_email",
+      "supportsSignedAck": true
+    },
+    {
+      "id": "panorama-sms",
+      "name": "Panorama SMS / TCPA Send-Gate",
+      "role": "opt_in_sms_notifications",
+      "supportsSignedAck": true
+    },
+    {
+      "id": "panorama-crm",
+      "name": "Panorama Creator & Brand CRM",
+      "role": "partner_crm",
+      "supportsSignedAck": true
+    }
+  ],
+  "endpoints": {
+    "ftdpNode": "https://ftdp-node-production.up.railway.app",
+    "verifyProof": "https://ftdp-node-production.up.railway.app/v1/compliance/proofs/{consentProofHash}/verify",
+    "verifyRevocationCert": "https://ftdp-node-production.up.railway.app/v1/compliance/revocations/{revocationProofHash}/certificate",
+    "forceRevokePrepare": "https://ftdp-node-production.up.railway.app/v1/consent/force-revoke/prepare",
+    "legalText": "https://ftdp-node-production.up.railway.app/v1/compliance/legal-text",
+    "tiers": "https://ftdp-node-production.up.railway.app/v1/compliance/tiers"
+  },
+  "updatedAtIso": "2026-04-20T00:00:00.000Z"
+}

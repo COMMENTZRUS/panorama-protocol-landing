@@ -32,9 +32,25 @@ interface FtdpConsentRevocations {
   arweaveUrl?: string | null;
 }
 
+export type FtdpComplianceAnchorStatus = "anchored" | "cached" | "unconfigured" | "skipped";
+export type FtdpDefraSyncStatus = "synced" | "local-only";
+
+export interface FtdpComplianceEpochStatus {
+  epochId: string;
+  verified?: boolean;
+  anchorStatus: FtdpComplianceAnchorStatus;
+  defraSyncStatus: FtdpDefraSyncStatus;
+  arweaveUrl?: string | null;
+  revocationArweaveUrl?: string | null;
+  solanaExplorerUrl?: string | null;
+}
+
 interface FtdpCompliancePayload {
   unionId: string;
   ftdpVersion?: string;
+  snippetVersion?: string;
+  legalTextVersion?: string;
+  manifestUrl?: string;
   antiReconstructionMode?: string;
   groth16VerifiedUnions?: number;
   activeLightNodes?: number;
@@ -46,6 +62,7 @@ interface FtdpCompliancePayload {
 export interface FtdpZeroPiiBadgeProps {
   apiUrl?: string;
   unionId?: string;
+  complianceEpochId?: string;
   compact?: boolean;
   showRevocationStatus?: boolean;
 }
@@ -62,11 +79,13 @@ type BadgeStatus = "loading" | "verified" | "verification_failed" | "offline";
 export function FtdpZeroPiiBadge({
   apiUrl,
   unionId = DEFAULT_UNION_ID,
+  complianceEpochId,
   compact = false,
   showRevocationStatus = true,
 }: FtdpZeroPiiBadgeProps) {
   const resolvedApi = useMemo(() => (apiUrl || resolveSaasApiUrl() || "").replace(/\/+$/, ""), [apiUrl]);
   const [data, setData] = useState<FtdpCompliancePayload | null>(null);
+  const [epochStatus, setEpochStatus] = useState<FtdpComplianceEpochStatus | null>(null);
   const [fetchError, setFetchError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [reloadTick, setReloadTick] = useState(0);
@@ -74,6 +93,7 @@ export function FtdpZeroPiiBadge({
   useEffect(() => {
     if (!resolvedApi) {
       setData(null);
+      setEpochStatus(null);
       setFetchError(true);
       setLoading(false);
       return;
@@ -109,12 +129,53 @@ export function FtdpZeroPiiBadge({
         clearTimeout(timer);
         if (!cancelled) setLoading(false);
       });
+
+    if (complianceEpochId) {
+      fetch(
+        `${resolvedApi}/v1/x402/ftdp/compliance/epochs/${encodeURIComponent(complianceEpochId)}/verify`,
+        {
+          method: "GET",
+          signal: controller.signal,
+          headers: { Accept: "application/json" },
+        }
+      )
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          if (!cancelled && json?.data) {
+            const raw = json.data as Partial<FtdpComplianceEpochStatus>;
+            const anchorStatus: FtdpComplianceAnchorStatus =
+              raw.anchorStatus === "anchored" ||
+              raw.anchorStatus === "cached" ||
+              raw.anchorStatus === "skipped"
+                ? raw.anchorStatus
+                : "unconfigured";
+            const defraSyncStatus: FtdpDefraSyncStatus =
+              raw.defraSyncStatus === "synced" ? "synced" : "local-only";
+            // Isolated compliance epochs do not reuse Data Union anchors; treat URLs as nullable when unconfigured.
+            setEpochStatus({
+              epochId: String(raw.epochId || complianceEpochId),
+              verified: raw.verified !== false,
+              anchorStatus,
+              defraSyncStatus,
+              arweaveUrl: anchorStatus === "unconfigured" ? null : raw.arweaveUrl ?? null,
+              revocationArweaveUrl: anchorStatus === "unconfigured" ? null : raw.revocationArweaveUrl ?? null,
+              solanaExplorerUrl: anchorStatus === "unconfigured" ? null : raw.solanaExplorerUrl ?? null,
+            });
+          }
+        })
+        .catch(() => {
+          if (!cancelled) setEpochStatus(null);
+        });
+    } else {
+      setEpochStatus(null);
+    }
+
     return () => {
       cancelled = true;
       clearTimeout(timer);
       controller.abort();
     };
-  }, [resolvedApi, unionId, reloadTick]);
+  }, [resolvedApi, unionId, complianceEpochId, reloadTick]);
 
   const receipt = data?.receipt;
   const revocations = data?.revocations;
@@ -287,7 +348,87 @@ export function FtdpZeroPiiBadge({
             Solana Timestamp (unavailable offline)
           </span>
         )}
+        <a
+          href="/.well-known/ftdp-consent.json"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            fontSize: 12,
+            fontWeight: 700,
+            color: "#c4b5fd",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            textDecoration: "none",
+          }}
+        >
+          Verified Permission Manifest <ExternalLink className="w-3 h-3" />
+        </a>
       </div>
+
+      {epochStatus ? (
+        <div
+          style={{
+            borderTop: "1px solid rgba(255,255,255,0.08)",
+            paddingTop: compact ? 7 : 9,
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            gap: 10,
+            fontSize: compact ? 11 : 11.5,
+            color: "#cfc6e6",
+          }}
+        >
+          <span>
+            <strong style={{ color: "#e5defa" }}>Compliance epoch:</strong>{" "}
+            <code style={{ color: "#c4b5fd" }}>{epochStatus.epochId}</code>
+          </span>
+          <span>
+            Anchor: <code style={{ color: "#6ee7b7" }}>{epochStatus.anchorStatus}</code>
+          </span>
+          <span>
+            Defra sync: <code style={{ color: "#93c5fd" }}>{epochStatus.defraSyncStatus}</code>
+          </span>
+          {epochStatus.anchorStatus === "unconfigured" ? (
+            <span style={{ color: "#9c90bf" }}>
+              (Isolated compliance epoch — public Arweave/Solana anchor optional)
+            </span>
+          ) : (
+            <>
+              {sanitizeArweaveUrl(epochStatus.arweaveUrl) ? (
+                <a
+                  href={sanitizeArweaveUrl(epochStatus.arweaveUrl) || undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#93c5fd", textDecoration: "none" }}
+                >
+                  Epoch Arweave ↗
+                </a>
+              ) : null}
+              {sanitizeArweaveUrl(epochStatus.revocationArweaveUrl) ? (
+                <a
+                  href={sanitizeArweaveUrl(epochStatus.revocationArweaveUrl) || undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#93c5fd", textDecoration: "none" }}
+                >
+                  Revocation Arweave ↗
+                </a>
+              ) : null}
+              {sanitizeSolscanTxUrl(epochStatus.solanaExplorerUrl) ? (
+                <a
+                  href={sanitizeSolscanTxUrl(epochStatus.solanaExplorerUrl) || undefined}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ color: "#6ee7b7", textDecoration: "none" }}
+                >
+                  Epoch Solscan ↗
+                </a>
+              ) : null}
+            </>
+          )}
+        </div>
+      ) : null}
 
       {showRevocationStatus ? (
         <div

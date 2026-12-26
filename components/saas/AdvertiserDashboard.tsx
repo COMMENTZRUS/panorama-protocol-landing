@@ -30,6 +30,7 @@ import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
 import { AuditReceiptsPanel } from "@/components/saas/AuditReceiptsPanel";
 import { CreatorAttributionPanel } from "@/components/saas/CreatorAttributionPanel";
 import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
+import { FtdpLegalConsentBox } from "@/components/saas/FtdpLegalConsentBox";
 import { HumanTrafficAuditCard } from "@/components/saas/HumanTrafficAuditCard";
 import {
   AdDimensionBlueprint,
@@ -1483,6 +1484,13 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                 </div>
 
                 <FtdpZeroPiiBadge apiUrl={apiUrl} compact />
+                <FtdpLegalConsentBox
+                  apiUrl={apiUrl}
+                  compact
+                  showSendGateNote
+                  purposes="advertising_verified,analytics"
+                  title="Advertiser Campaign & Send-Gate Compliance (FTDP 2026-04-v1)"
+                />
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 160px), 1fr))", gap: 10 }}>
                   <label style={SAAS_LABEL_STYLE}>

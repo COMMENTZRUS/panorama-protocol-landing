@@ -72,12 +72,18 @@ export default function PrivacyPage() {
           <li>
             <strong>Optional FTDP Data Union Signals (Single Snippet &amp; Living History App v3.6.0):</strong> Publishers can
             opt in to contribute aggregate, zero-PII page-category and viewability trends to an FTDP Data Union using
-            the exact same ad-space embed snippet (or the standalone <code>ftdp-snippet.js</code> v1.4.0). Those signals
+            the exact same ad-space embed snippet (or the standalone <code>ftdp-snippet.js</code> v1.7.0). Those signals
             are gated by <code>FTDP_CONSENT_V1</code> receipts and strip cookies, IP addresses, user IDs, and full URLs —
             requests missing consent or containing PII fields are rejected. Users who separately install the opt-in{" "}
-            <strong>Living History App (v3.6.0)</strong> (contributing to <code>du_ai_training_verified</code>) control
-            their own consent preferences, can force-revoke consent directly on Solana L1 at any time, and contribute
-            only anonymous, consented aggregate signals, never raw personal identities. Optional PII records sent to FTDP{" "}
+            <strong>Living History App (v3.6.0)</strong> (contributing to <code>du_ai_training_verified</code>) manage
+            their Opt-In Consent under <strong>Settings → Opt-In Consent</strong> (with Quiet OfferBox accessible from
+            the small gift box icon in the bottom-right corner), can force-revoke consent directly on Solana L1 at any
+            time, and receive verifiable chain-of-custody deletion certificates across Panorama and its sub-processors.
+            Panorama publishes its machine-verifiable{" "}
+            <a href="/.well-known/ftdp-consent.json">FTDP Consent Manifest (<code>/.well-known/ftdp-consent.json</code>)</a>,
+            propagates Post-SSL consent headers (<code>X-FTDP-Consent-Proof</code>, <code>X-FTDP-Receipt</code>,{" "}
+            <code>X-FTDP-Manifest</code>), serves versioned regional legal wording (<code>2026-04-v1</code>), and
+            checks FTDP Send-Gate before outbound email/SMS blasts. Optional PII records sent to FTDP{" "}
             <code>POST /v1/records</code> can be client-side encrypted with a user-held 32+ char{" "}
             <code>x-ftdp-user-vault-key</code> header (<code>v1-client:</code> AES-256-GCM envelope).
           </li>

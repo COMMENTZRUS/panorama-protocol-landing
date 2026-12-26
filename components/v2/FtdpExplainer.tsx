@@ -22,8 +22,8 @@ const SWITCH_ITEMS: { key: SwitchKey; emoji: string; label: string }[] = [
 ];
 
 const FTDP_OWNERSHIP = [
-  "User consent switches (Stats, News, AI, Fair Ads) enforced automatically—when a switch is OFF, both ad measurement and FTDP Data Union signals stop right away, and users can force-revoke directly on Solana L1 anytime.",
-  "Built directly into Panorama's single website ad embed (or standalone FTDP snippet https://fairtradedata.org/sdk/ftdp-snippet.js v1.4.0): when consent is ON, anonymous topic & viewability signals stream into FTDP Data Unions with zero personal info.",
+  "User consent switches (Stats, News, AI, Fair Ads) enforced automatically—in Living History, open Settings → Opt-In Consent (and Quiet OfferBox via the small gift box icon in the bottom-right corner) or force-revoke directly on Solana L1 anytime with signed sub-processor deletion certificates.",
+  "Built directly into Panorama's single website ad embed (or standalone FTDP snippet https://fairtradedata.org/sdk/ftdp-snippet.js v1.7.0) with our Verified Permission manifest (/.well-known/ftdp-consent.json), Post-SSL headers (X-FTDP-Consent-Proof / X-FTDP-Receipt / X-FTDP-Manifest), and versioned regional legal wording (2026-04-v1).",
   "Strict wall between your Locked Private Safe (name, email, IP address—encrypted with optional user-held x-ftdp-user-vault-key and never shared) and anonymous trend cohorts safe for ad matching or AI queries.",
   "4 canonical pay-per-query Data Unions ($0.15–$0.50 USDC/query + 24h / 30d / annual passes) — including du_ai_training_verified ($0.50/query for Living History App v3.6.0 & verified B2B websites) and ftdp-panorama-behavioral-ad-union ($0.25/query) — paying 96.5% to participating websites & publishers and 3.5% to the Fair Trade Data Foundation.",
 ];
@@ -688,7 +688,7 @@ export function FtdpExplainer() {
             {[
               {
                 title: "🔐 For Viewers & Communities",
-                body: "Your name, email, and IP never leave your encrypted FTDP vault. With Living History App (v3.6.0), control your consent switches or force-revoke directly on Solana L1 at any time — 100% of the 96.5% FTDP publisher pool funds verified B2B websites you support.",
+                body: "Your name, email, and IP never leave your encrypted FTDP vault. In Living History App (v3.6.0), open Settings → Opt-In Consent (and click the small gift box icon in the bottom-right corner for Quiet OfferBox) or force-revoke directly on Solana L1 at any time — 100% of the 96.5% FTDP publisher pool funds verified B2B websites you support.",
                 accent: "#60a5fa",
               },
               {

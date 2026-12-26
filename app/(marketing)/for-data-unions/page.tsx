@@ -48,8 +48,8 @@ export default function ForDataUnionsPage() {
           },
           {
             eyebrow: "🔌 OPT-IN INSIDE YOUR AD SNIPPET",
-            title: "Explicit Opt-In (or Standalone FTDP Snippet v1.4.0)",
-            body: "Websites using Panorama Ads can explicitly opt in to FTDP inside their single ad embed (default off, consent-gated) — or install the standalone https://fairtradedata.org/sdk/ftdp-snippet.js (v1.4.0). Users can force-revoke consent directly on Solana L1 at any time, and revoked hashes are excluded automatically.",
+            title: "Explicit Opt-In (or Standalone FTDP Snippet v1.7.0)",
+            body: "Websites using Panorama Ads can explicitly opt in to FTDP inside their single ad embed (default off, consent-gated) — or install the standalone https://fairtradedata.org/sdk/ftdp-snippet.js (v1.7.0). Users manage Living History preferences under Settings → Opt-In Consent (with Quiet OfferBox in the small gift box icon in the bottom-right corner) and can force-revoke directly on Solana L1 at any time.",
             accent: "#fbbf24",
           },
         ],

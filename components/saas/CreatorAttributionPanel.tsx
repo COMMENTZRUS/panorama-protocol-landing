@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import type { WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
 import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
+import { FtdpLegalConsentBox } from "@/components/saas/FtdpLegalConsentBox";
 import { DonutBreakdownChart, KpiGlowCard } from "@/components/saas/DashboardCharts";
 import {
   SAAS_FORM_CARD_STYLE,
@@ -536,6 +537,13 @@ export function CreatorAttributionPanel({
           </div>
         </div>
         <FtdpZeroPiiBadge apiUrl={apiUrl} compact showRevocationStatus />
+        <FtdpLegalConsentBox
+          apiUrl={apiUrl}
+          compact
+          showSendGateNote
+          purposes="creator_attribution,advertising_verified"
+          title="Creator & Brand Attribution Consent Wording (FTDP 2026-04-v1)"
+        />
       </SaasCard>
 
       <SaasBanner variant="success" message={notice} />
