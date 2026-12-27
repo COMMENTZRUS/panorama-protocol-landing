@@ -1399,3 +1399,68 @@ test("FTDP Post-SSL manifest, v1.7.0 snippet upgrade, regional legal wording & i
   assert.ok(badgeSrc.includes("defraSyncStatus"));
   assert.ok(badgeSrc.includes("/.well-known/ftdp-consent.json"));
 });
+
+test("FTDP Zero-Cookie Retargeting & Context-Slot loader helpers, Advertiser UI safety & manifests", async () => {
+  const loader = require(path.join(repoRoot, "public", "embed", "panorama-display-loader.js"));
+
+  // Blind suppression hash validation rejects raw emails & accepts only 0x<64hex>
+  const validHash = `0x${"a".repeat(64)}`;
+  assert.equal(loader.isValidHex64Hash(validHash), true);
+  assert.equal(loader.isValidHex64Hash("buyer@example.com"), false);
+  assert.equal(loader.isNullifierSuppressed(validHash, [validHash.toUpperCase()]), true);
+  assert.equal(loader.isNullifierSuppressed(`0x${"b".repeat(64)}`, [validHash]), false);
+
+  // Cohort pass & attention tier multipliers
+  assert.equal(loader.isValidCohortPass("crypto:comparison:2026-W52"), true);
+  assert.equal(loader.isValidCohortPass("https://evil.example/page"), false);
+  assert.equal(loader.resolveAttentionTierLocal(90, 80, 3).attentionMultiplier, 1.85);
+  assert.equal(loader.resolveAttentionTierLocal(25, 35, 0).attentionMultiplier, 1.35);
+  assert.equal(loader.resolveAttentionTierLocal(10, 15, 0).attentionMultiplier, 1.0);
+  assert.equal(loader.resolveAttentionTierLocal(1, 2, 0).attentionMultiplier, 0.5);
+
+  // Uses window.FTDP.getContextSlot when ftdp-snippet.js is present on host page
+  let calledWith = null;
+  const prevWindow = globalThis.window;
+  try {
+    globalThis.window = {
+      FTDP: {
+        getContextSlot: async (args) => {
+          calledWith = args;
+          return { attentionTier: "deep", attentionMultiplier: 1.85, publisherSplitBps: 9650, protocolFeeBps: 350, cookieUsed: false, zeroPii: true };
+        },
+      },
+    };
+    const slot = await loader.resolveContextSlotForLoader({
+      topic: "crypto",
+      cohortPass: "crypto:comparison:2026-W52",
+      dwellSeconds: 75,
+      scrollPct: 70,
+      interactions: 3,
+    });
+    assert.equal(calledWith.topic, "crypto");
+    assert.equal(slot.attentionMultiplier, 1.85);
+    assert.equal(slot.publisherSplitBps, 9650);
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+
+  // ZeroCookieRetargetingPanel UI safety & browser-side SHA-256 hashing
+  const panelSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "ZeroCookieRetargetingPanel.tsx"),
+    "utf8"
+  );
+  assert.equal(panelSrc.includes("dangerouslySetInnerHTML"), false);
+  assert.equal(panelSrc.includes(".innerHTML"), false);
+  assert.ok(panelSrc.includes("window.crypto.subtle.digest"));
+  assert.ok(panelSrc.includes("sanitizeExternalUrl"));
+  assert.ok(panelSrc.includes("/v1/x402/ftdp/retargeting/config"));
+  assert.ok(panelSrc.includes("/v1/x402/ftdp/retargeting/context-slot"));
+
+  // agent.json & llms.txt include retargeting capabilities & endpoints
+  const agentCard = JSON.parse(fs.readFileSync(path.join(repoRoot, "public", ".well-known", "agent.json"), "utf8"));
+  assert.equal(agentCard.capabilities.ftdpInteroperability.retargeting.cohortKThreshold, 20);
+  assert.equal(agentCard.capabilities.ftdpInteroperability.retargeting.publisherSplitBps, 9650);
+  assert.equal(agentCard.capabilities.ftdpInteroperability.retargeting.protocolFeeBps, 350);
+  assert.equal(agentCard.capabilities.ftdpInteroperability.retargeting.signingAlgorithm, "Ed25519");
+});

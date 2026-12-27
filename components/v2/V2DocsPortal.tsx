@@ -925,6 +925,32 @@ curl -X POST "${API_URL}/v1/x402/ftdp/compliance/check" \\
 curl "${API_URL}/v1/x402/ftdp/compliance/revocations/0x<revocationProofHash>/certificate"`,
                 },
                 {
+                  id: "ftdp-retargeting",
+                  label: "Zero-Cookie Retargeting & Context-Slots",
+                  filename: "ftdp-retargeting.sh",
+                  code: `# 1. Fetch FTDP Offer Catalog Ed25519 pubkey & k=20 config (zero PII, zero cookies, zero pixels)
+curl "${API_URL}/v1/x402/ftdp/retargeting/config"
+
+# 2. List Ed25519-verified offers, weekly rotating k>=20 cohorts & warm abandonment pools
+curl "${API_URL}/v1/x402/ftdp/retargeting/offers?unionId=ftdp-panorama-behavioral-ad-union&topic=crypto"
+curl "${API_URL}/v1/x402/ftdp/retargeting/cohorts?unionId=ftdp-panorama-behavioral-ad-union"
+curl "${API_URL}/v1/x402/ftdp/retargeting/abandonments?category=crypto"
+
+# 3. Evaluate First-Party Context-Slot + Verified Human Attention Tiers (deep 1.85x / engaged 1.35x / casual 1.0x / low_confidence 0.5x)
+curl "${API_URL}/v1/x402/ftdp/retargeting/context-slot?topic=crypto&unionId=ftdp-panorama-behavioral-ad-union&dwellSeconds=80&scrollPct=75&interactions=3"
+
+# 4. Upload browser-hashed "Already Bought" blind suppressions (0x<64hex> only; emailsStored: false)
+curl -X POST "${API_URL}/v1/x402/ftdp/retargeting/suppressions" \\
+  -H "Authorization: Bearer <TOKEN>" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "domain": "brand.com", "suppressedHashes": ["0x<64hex>"], "ttlHours": 168 }'
+
+# 5. Submit HMAC-SHA256 ZK frequency-cap nullifier (60/min IP cap; returns 429 frequency_cap_exceeded when capped)
+curl -X POST "${API_URL}/v1/x402/ftdp/retargeting/nullifiers" \\
+  -H "Content-Type: application/json" \\
+  -d '{ "offerId": "rto_example_01", "nullifierHash": "0x<64hex>", "eventType": "impression" }'`,
+                },
+                {
                   id: "ftdp-zk-compliance",
                   label: "ZK Proof & Revocations",
                   filename: "ftdp-compliance.sh",

@@ -65,6 +65,15 @@
   - Cascading sub-processor revocation webhook (`compliance.revoked` → immediate erasure + synchronous `{ ackHash }` + chain-of-custody certificate): `POST /v1/x402/ftdp/webhooks/compliance` & `GET /v1/x402/ftdp/compliance/revocations/:revocationProofHash/certificate`
   - Isolated compliance epoch verifier (nullable `arweaveUrl`/`solanaExplorerUrl` when `anchorStatus === "unconfigured"`): `GET /v1/x402/ftdp/compliance/epochs/:epochId/verify`
   - Living History App controls: **Settings → Opt-In Consent** (and **Quiet OfferBox** via the small gift box icon in the bottom-right corner)
+- FTDP Zero-PII / Zero-Cookie Retargeting & First-Party Context-Slot Auctions (`k >= 20` zCDP floor, Ed25519 verified offers, `9650 / 350 bps` USDC):
+  - Catalog config (Ed25519 `catalogPubkeyHex` & thresholds): `GET /v1/x402/ftdp/retargeting/config`
+  - Ed25519-verified signed offers: `GET / POST / DELETE /v1/x402/ftdp/retargeting/offers[/:offerId]`
+  - Weekly rotating `k >= 20` cohorts: `GET /v1/x402/ftdp/retargeting/cohorts`
+  - ZK HMAC-SHA256 frequency-cap nullifiers (`60/min`, `429 frequency_cap_exceeded`) & `k >= 20` metrics: `POST /v1/x402/ftdp/retargeting/nullifiers`, `GET /v1/x402/ftdp/retargeting/offers/:offerId/metrics`
+  - Lookalike cohort seed exchange (`rawSeedsStored: false`): `POST /v1/x402/ftdp/retargeting/lookalikes`
+  - Blind "Already Bought" suppression filter (`0x<64hex>` only, `emailsStored: false`, also enforced in `GET /v1/display/ads?suppressionHash=0x...`): `POST / GET /v1/x402/ftdp/retargeting/suppressions`
+  - Cross-merchant warm category abandonment pools (`60/min`, zero SKUs/emails/URLs, `k >= 20`): `POST / GET /v1/x402/ftdp/retargeting/abandonments`
+  - First-party context-slot auctions & human attention tiers (`deep: 1.85x`, `engaged: 1.35x`, `casual: 1.0x`, `low_confidence: 0.5x`, `publisherSplitBps: 9650`, `protocolFeeBps: 350`, `cookieUsed: false`): `GET /v1/x402/ftdp/retargeting/context-slot` (or `window.FTDP.getContextSlot(...)` via `ftdp-snippet.js`)
 - Cached FTDP zero-PII proof, capability issuer, Solana grant PDA & L1 revocation proxies: `GET /v1/x402/ftdp/compliance`, `GET /v1/x402/ftdp/zk-receipt/:unionId`, `GET /v1/x402/ftdp/consent-revocations`, `GET /v1/x402/ftdp/access-issuer` (60s-cached Ed25519 capability issuer discovery), `GET /v1/x402/ftdp/solana-grant/:unionId/:buyerPubkey` (30s-cached on-chain AccessGrant PDA lookup)
 - Optional zero-knowledge-to-operator record encryption header (`POST /v1/records`): `x-ftdp-user-vault-key` (`>= 32` chars, `v1-client:` AES-256-GCM envelope)
 - Query zero-PII Data Union cohort trends per-query via HTTP 402 ($0.15–$0.50 USDC/query) or present `x-ftdp-capability` / `x-ftdp-subscription-pass` headers ahead of HTTP 402: `GET /v1/x402/data-unions/:id/query`

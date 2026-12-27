@@ -15,6 +15,9 @@
  *     ftdpEnabled?,        // optional — boolean (default false; explicit opt-in required for zero-PII FTDP signals)
  *     ftdpUnionId?,        // optional — FTDP union ID (default "ftdp-panorama-behavioral-ad-union")
  *     ftdpCategory?,       // optional — page category tag (default "web3")
+ *     ftdpRetargeting?,    // optional — boolean (enables zero-cookie FTDP context-slot & blind suppression)
+ *     cohortPass?,         // optional — weekly rotating cohort pass ("<topic>:<stage>:YYYY-Www")
+ *     suppressionHash?,    // optional — salted 0x<64hex> blind hash (never a raw email or cookie)
  *   }
  * Setting window.__FTDP_CONSENT__ = true grants FTDP consent; false disables FTDP signal emission globally.
  */
@@ -22,6 +25,108 @@
   "use strict";
 
   var LOCAL_HOSTS = { localhost: true, "127.0.0.1": true, "::1": true, "[::1]": true };
+
+  var HEX64_0X_RE = /^0x[0-9a-f]{64}$/i;
+  var COHORT_PASS_RE = /^[a-z0-9][a-z0-9_-]{1,47}:[a-z0-9_-]{2,24}:\d{4}-W(?:0[1-9]|[1-4]\d|5[0-3])$/;
+  var TOPIC_SLUG_RE = /^[a-z0-9][a-z0-9_-]{1,47}$/;
+  var ATTENTION_MULTIPLIERS = { deep: 1.85, engaged: 1.35, casual: 1.0, low_confidence: 0.5 };
+
+  function isValidHex64Hash(raw) {
+    return typeof raw === "string" && HEX64_0X_RE.test(raw.trim());
+  }
+
+  function isValidCohortPass(raw) {
+    return typeof raw === "string" && COHORT_PASS_RE.test(raw.trim());
+  }
+
+  function isNullifierSuppressed(localHash, suppressedHashes) {
+    if (!isValidHex64Hash(localHash) || !Array.isArray(suppressedHashes)) return false;
+    var target = localHash.trim().toLowerCase();
+    for (var i = 0; i < suppressedHashes.length; i++) {
+      if (isValidHex64Hash(suppressedHashes[i]) && suppressedHashes[i].trim().toLowerCase() === target) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function resolveAttentionTierLocal(dwellSeconds, scrollPct, interactions) {
+    var dwell = Math.max(0, Number(dwellSeconds) || 0);
+    var scroll = Math.max(0, Math.min(100, Number(scrollPct) || 0));
+    var acts = Math.max(0, Math.floor(Number(interactions) || 0));
+    if (dwell >= 60 && scroll >= 60 && acts >= 2) {
+      return { attentionTier: "deep", attentionMultiplier: ATTENTION_MULTIPLIERS.deep };
+    }
+    if (dwell >= 20 && scroll >= 30) {
+      return { attentionTier: "engaged", attentionMultiplier: ATTENTION_MULTIPLIERS.engaged };
+    }
+    if (dwell >= 5 && scroll >= 10) {
+      return { attentionTier: "casual", attentionMultiplier: ATTENTION_MULTIPLIERS.casual };
+    }
+    return { attentionTier: "low_confidence", attentionMultiplier: ATTENTION_MULTIPLIERS.low_confidence };
+  }
+
+  /**
+   * Resolves a zero-cookie, zero-PII first-party context slot via `window.FTDP.getContextSlot`
+   * (when ftdp-snippet.js v1.7+ is loaded) or Panorama's `/v1/x402/ftdp/retargeting/context-slot`.
+   */
+  function resolveContextSlotForLoader(opts) {
+    var topic = String((opts && opts.topic) || "web3").trim().toLowerCase();
+    if (!TOPIC_SLUG_RE.test(topic)) topic = "web3";
+    var unionId = String((opts && opts.unionId) || "ftdp-panorama-behavioral-ad-union").replace(/[^a-zA-Z0-9_-]/g, "");
+    var cohortPass = opts && isValidCohortPass(opts.cohortPass) ? opts.cohortPass.trim() : "";
+    var dwellSeconds = Math.max(0, Math.min(3600, Math.round(Number(opts && opts.dwellSeconds) || 0)));
+    var scrollPct = Math.max(0, Math.min(100, Math.round(Number(opts && opts.scrollPct) || 0)));
+    var interactions = Math.max(0, Math.min(1000, Math.round(Number(opts && opts.interactions) || 0)));
+
+    if (
+      typeof window !== "undefined" &&
+      window.FTDP &&
+      typeof window.FTDP.getContextSlot === "function"
+    ) {
+      return Promise.resolve()
+        .then(function () {
+          return window.FTDP.getContextSlot({
+            topic: topic,
+            unionId: unionId,
+            cohortPass: cohortPass || undefined,
+            dwellSeconds: dwellSeconds,
+            scrollPct: scrollPct,
+            interactions: interactions,
+          });
+        })
+        .catch(function () {
+          return null;
+        });
+    }
+
+    var api = opts && opts.api ? sanitizeHttpUrl(String(opts.api)).replace(/\/$/, "") : "";
+    if (!api || typeof fetch !== "function") return Promise.resolve(null);
+    var url =
+      api +
+      "/v1/x402/ftdp/retargeting/context-slot?topic=" +
+      encodeURIComponent(topic) +
+      "&unionId=" +
+      encodeURIComponent(unionId) +
+      "&dwellSeconds=" +
+      encodeURIComponent(String(dwellSeconds)) +
+      "&scrollPct=" +
+      encodeURIComponent(String(scrollPct)) +
+      "&interactions=" +
+      encodeURIComponent(String(interactions)) +
+      (cohortPass ? "&cohortPass=" + encodeURIComponent(cohortPass) : "");
+
+    return fetch(url, { credentials: "omit", referrerPolicy: "no-referrer" })
+      .then(function (r) {
+        return r && r.ok ? r.json() : null;
+      })
+      .then(function (j) {
+        return j && j.data ? j.data : j;
+      })
+      .catch(function () {
+        return null;
+      });
+  }
 
   function isLocalHostContext() {
     return (
@@ -542,18 +647,28 @@
       return;
     }
 
+    var safeSuppressionHash = isValidHex64Hash(cfg.suppressionHash)
+      ? cfg.suppressionHash.trim().toLowerCase()
+      : "";
+    var safeCohortPass = isValidCohortPass(cfg.cohortPass) ? cfg.cohortPass.trim() : "";
+
     function requestDecision() {
-      return fetch(
+      var decisionUrl =
         api +
-          "/v1/display/ads?placementId=" +
-          encodeURIComponent(cfg.placementId) +
-          "&publisherId=" +
-          encodeURIComponent(cfg.publisherId),
-        {
-          credentials: "omit",
-          referrerPolicy: "no-referrer",
-        }
-      ).then(function (r) {
+        "/v1/display/ads?placementId=" +
+        encodeURIComponent(cfg.placementId) +
+        "&publisherId=" +
+        encodeURIComponent(cfg.publisherId);
+      if (safeSuppressionHash) {
+        decisionUrl += "&suppressionHash=" + encodeURIComponent(safeSuppressionHash);
+      }
+      if (safeCohortPass) {
+        decisionUrl += "&cohortPass=" + encodeURIComponent(safeCohortPass);
+      }
+      return fetch(decisionUrl, {
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      }).then(function (r) {
         if (r.status === 204) throw new Error("no_fill");
         if (!r.ok) throw new Error("decision_" + r.status);
         return r.json();
@@ -877,6 +992,11 @@
       isFtdpSignalAllowed: isFtdpSignalAllowed,
       buildSafeHumanSignals: buildSafeHumanSignals,
       classifyScrollCadence: classifyScrollCadence,
+      isValidHex64Hash: isValidHex64Hash,
+      isValidCohortPass: isValidCohortPass,
+      isNullifierSuppressed: isNullifierSuppressed,
+      resolveAttentionTierLocal: resolveAttentionTierLocal,
+      resolveContextSlotForLoader: resolveContextSlotForLoader,
     };
   } else if (typeof document !== "undefined") {
     if (document.readyState === "loading") {

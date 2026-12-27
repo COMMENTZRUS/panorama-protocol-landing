@@ -31,6 +31,7 @@ import { AuditReceiptsPanel } from "@/components/saas/AuditReceiptsPanel";
 import { CreatorAttributionPanel } from "@/components/saas/CreatorAttributionPanel";
 import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 import { FtdpLegalConsentBox } from "@/components/saas/FtdpLegalConsentBox";
+import { ZeroCookieRetargetingPanel } from "@/components/saas/ZeroCookieRetargetingPanel";
 import { HumanTrafficAuditCard } from "@/components/saas/HumanTrafficAuditCard";
 import {
   AdDimensionBlueprint,
@@ -112,13 +113,14 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     () => (ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon" ? { "x-panorama-owner-key": ctx.ownerKey } : undefined),
     [ctx.isAuthenticated, ctx.ownerKey]
   );
-  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "bounties" | "attribution" | "audit" | "agents">("ctr");
+  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "bounties" | "retargeting" | "attribution" | "audit" | "agents">("ctr");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const requested = new URLSearchParams(window.location.search).get("tab");
     if (
       requested === "bounties" ||
+      requested === "retargeting" ||
       requested === "attribution" ||
       requested === "audit" ||
       requested === "spaces" ||
@@ -734,7 +736,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const previewBidW = clampDimension(bidWidth || 300, 100, 1200);
   const previewBidH = clampDimension(bidHeight || 250, 50, 1200);
 
-  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "bounties" | "attribution" | "audit" | "agents">[] = [
+  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "bounties" | "retargeting" | "attribution" | "audit" | "agents">[] = [
     {
       heading: "Campaigns & Buying",
       items: [
@@ -752,6 +754,14 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           badge: "NEW",
           accent: "#34d399",
           icon: <MousePointerClick className="w-4 h-4" />,
+        },
+        {
+          id: "retargeting",
+          label: "Retargeting",
+          hint: "Ed25519 offers, blind filter & context-slots",
+          badge: "0 COOKIE",
+          accent: "#34d399",
+          icon: <ShieldCheck className="w-4 h-4" />,
         },
         {
           id: "attribution",
@@ -807,6 +817,12 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           instruction:
             "Set a fixed USDC bounty for an exact number of verified human clicks. Creators, publishers, and AI agents team up to drive traffic — bots & duplicates are blocked automatically.",
         }
+      : tab === "retargeting"
+        ? {
+            title: "Zero-Cookie Retargeting & First-Party Context-Slots",
+            instruction:
+              "Publish Ed25519-signed offers, upload browser-hashed 'Already Bought' blind suppressions (0 raw emails), expand k ≥ 20 lookalikes, and price attention tiers with 96.5% USDC publisher splits.",
+          }
       : tab === "attribution"
         ? {
             title: "Creator Attribution Clean Rooms — Zero Raw Emails",
@@ -1983,6 +1999,14 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           apiUrl={apiUrl}
           ownerHeaders={ownerHeaders}
           accent="#34d399"
+        />
+      ) : null}
+
+      {tab === "retargeting" ? (
+        <ZeroCookieRetargetingPanel
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
         />
       ) : null}
 
