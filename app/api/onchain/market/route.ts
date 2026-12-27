@@ -1,0 +1,115 @@
+import { isValidSolanaAddress } from "@/lib/security";
+import {
+  ONCHAIN_MARKET_CACHE_TTL_MS,
+  fetchCachedAccessGrantsServer,
+  fetchCachedDeploymentsServer,
+  fetchCachedOffersServer,
+} from "@/lib/server/onchainMarketCache";
+import {
+  checkProxyRateLimit,
+  extractClientIp,
+  sanitizeRpcErrorMessage,
+} from "@/lib/server/solanaRpcProxy";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+export async function GET(req: Request): Promise<Response> {
+  const ip = extractClientIp(req.headers);
+  const rl = checkProxyRateLimit(`market:${ip}`);
+  if (!rl.allowed) {
+    return new Response(JSON.stringify({ error: "rate_limit_exceeded" }), {
+      status: 429,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+        "Retry-After": String(rl.retryAfterSec),
+      },
+    });
+  }
+
+  const url = new URL(req.url);
+  const kind = (url.searchParams.get("kind") || "offers").trim().toLowerCase();
+
+  try {
+    if (kind === "offers") {
+      const result = await fetchCachedOffersServer();
+      return new Response(
+        JSON.stringify({
+          kind: "offers",
+          ...result,
+          ttlMs: ONCHAIN_MARKET_CACHE_TTL_MS,
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "public, max-age=15, stale-while-revalidate=30",
+          },
+        }
+      );
+    }
+
+    if (kind === "deployments") {
+      const owner = (url.searchParams.get("owner") || "").trim();
+      if (!isValidSolanaAddress(owner)) {
+        return new Response(
+          JSON.stringify({ error: "Valid Solana 'owner' public key is required." }),
+          { status: 400, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
+        );
+      }
+      const result = await fetchCachedDeploymentsServer(owner);
+      return new Response(
+        JSON.stringify({
+          kind: "deployments",
+          ...result,
+          ttlMs: ONCHAIN_MARKET_CACHE_TTL_MS,
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "private, max-age=15",
+          },
+        }
+      );
+    }
+
+    if (kind === "grants") {
+      const grantee = (url.searchParams.get("grantee") || "").trim();
+      if (!isValidSolanaAddress(grantee)) {
+        return new Response(
+          JSON.stringify({ error: "Valid Solana 'grantee' public key is required." }),
+          { status: 400, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
+        );
+      }
+      const result = await fetchCachedAccessGrantsServer(grantee);
+      return new Response(
+        JSON.stringify({
+          kind: "grants",
+          ...result,
+          ttlMs: ONCHAIN_MARKET_CACHE_TTL_MS,
+        }),
+        {
+          status: 200,
+          headers: {
+            "Content-Type": "application/json",
+            "Cache-Control": "private, max-age=15",
+          },
+        }
+      );
+    }
+
+    return new Response(
+      JSON.stringify({ error: "Unsupported kind. Expected 'offers', 'deployments', or 'grants'." }),
+      { status: 400, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
+    );
+  } catch (err) {
+    return new Response(
+      JSON.stringify({
+        error: sanitizeRpcErrorMessage(err, "Failed to query Solana on-chain market accounts"),
+      }),
+      { status: 502, headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } }
+    );
+  }
+}

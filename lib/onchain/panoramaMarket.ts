@@ -435,6 +435,99 @@ export async function fetchAccessGrantsForGrantee(
   return grants;
 }
 
+/**
+ * Fetches cached on-chain Offers via the server-side `/api/onchain/market` endpoint
+ * (backed by Helius `getProgramAccountsV2` + TTL cache) so browser tabs never invoke
+ * unpaginated `getProgramAccounts` directly.
+ */
+export async function fetchAllOffersViaApi(
+  fetchImpl: typeof fetch = globalThis.fetch
+): Promise<DecodedOffer[]> {
+  const res = await fetchImpl("/api/onchain/market?kind=offers", {
+    method: "GET",
+    headers: { Accept: "application/json" },
+  });
+  if (!res.ok) {
+    throw new Error(`Failed to fetch on-chain offers (HTTP ${res.status})`);
+  }
+  const json = await res.json();
+  const rows = Array.isArray(json?.data) ? json.data : [];
+  return rows.map((row: any): DecodedOffer => ({
+    address: new PublicKey(row.address),
+    marketConfig: new PublicKey(row.marketConfig),
+    offerId: String(row.offerId),
+    deploymentId: String(row.deploymentId),
+    beneficiary: String(row.beneficiary),
+    priceLamports: BigInt(row.priceLamports),
+    priceSol: String(row.priceSol),
+    paymentMint: String(row.paymentMint),
+    requiredFlags: String(row.requiredFlags),
+    readRoles: String(row.readRoles),
+    termSeconds: String(row.termSeconds),
+    dataIdsHash: String(row.dataIdsHash),
+    active: Boolean(row.active),
+  }));
+}
+
+export async function fetchDeploymentsForOwnerViaApi(
+  owner: PublicKey | string,
+  fetchImpl: typeof fetch = globalThis.fetch
+): Promise<DecodedDeployment[]> {
+  const ownerBase58 = typeof owner === "string" ? owner.trim() : owner.toBase58();
+  const res = await fetchImpl(
+    `/api/onchain/market?kind=deployments&owner=${encodeURIComponent(ownerBase58)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`Failed to fetch on-chain deployments (HTTP ${res.status})`);
+  }
+  const json = await res.json();
+  const rows = Array.isArray(json?.data) ? json.data : [];
+  return rows.map((row: any): DecodedDeployment => ({
+    address: new PublicKey(row.address),
+    marketConfig: new PublicKey(row.marketConfig),
+    deploymentId: String(row.deploymentId),
+    owner: new PublicKey(row.owner),
+    active: Boolean(row.active),
+    createdAt: BigInt(row.createdAt),
+  }));
+}
+
+export async function fetchAccessGrantsForGranteeViaApi(
+  grantee: PublicKey | string,
+  fetchImpl: typeof fetch = globalThis.fetch
+): Promise<DecodedAccessGrant[]> {
+  const granteeBase58 = typeof grantee === "string" ? grantee.trim() : grantee.toBase58();
+  const res = await fetchImpl(
+    `/api/onchain/market?kind=grants&grantee=${encodeURIComponent(granteeBase58)}`,
+    {
+      method: "GET",
+      headers: { Accept: "application/json" },
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`Failed to fetch on-chain access grants (HTTP ${res.status})`);
+  }
+  const json = await res.json();
+  const rows = Array.isArray(json?.data) ? json.data : [];
+  return rows.map((row: any): DecodedAccessGrant => ({
+    address: new PublicKey(row.address),
+    marketConfig: new PublicKey(row.marketConfig),
+    offerId: String(row.offerId),
+    deploymentId: String(row.deploymentId),
+    grantee: String(row.grantee),
+    readRoles: String(row.readRoles),
+    amountPaidLamports: BigInt(row.amountPaidLamports),
+    feePaidLamports: BigInt(row.feePaidLamports),
+    grantedAt: BigInt(row.grantedAt),
+    expiresAt: BigInt(row.expiresAt),
+    active: Boolean(row.active),
+  }));
+}
+
 export interface AddOfferParams {
   connection: Connection;
   beneficiary: PublicKey;

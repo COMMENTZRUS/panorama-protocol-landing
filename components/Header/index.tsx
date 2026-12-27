@@ -25,7 +25,7 @@ import {
 import { isDevBypassAuthEnabled, isJwtExpired, isNonZeroSolanaAddress } from "@/lib/security";
 import {
   bytesToHex32,
-  fetchDeploymentsForOwner,
+  fetchDeploymentsForOwnerViaApi,
   labelToBytes32,
 } from "@/lib/onchain/panoramaMarket";
 
@@ -43,7 +43,7 @@ export default function Header() {
   const dispatch = useDispatch();
   const router = useRouter();
   const pathname = usePathname();
-  const { address, publicKey, connection } = useSolanaWallet();
+  const { address, publicKey } = useSolanaWallet();
 
   const { isConnected } = useSelector((state: StoreStateType) => state.auth);
   const { mutate: accountNonceCall } = useAccountNonce(address);
@@ -60,7 +60,7 @@ export default function Header() {
   const resolveDeploymentId = useCallback(async () => {
     if (!publicKey || !address || !isNonZeroSolanaAddress(address)) return;
     try {
-      const deployments = await fetchDeploymentsForOwner(connection, publicKey);
+      const deployments = await fetchDeploymentsForOwnerViaApi(publicKey);
       const activeDeployment = deployments.find((d) => d.active) ?? deployments[0];
       if (activeDeployment) {
         dispatch(setDeploymentId(activeDeployment.deploymentId));
@@ -75,7 +75,7 @@ export default function Header() {
     } catch {
       dispatch(setDeploymentId(null));
     }
-  }, [address, connection, dispatch, publicKey]);
+  }, [address, dispatch, publicKey]);
 
   useEffect(() => {
     if (address) {

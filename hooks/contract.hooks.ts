@@ -9,19 +9,19 @@ import {
   addAccountOffer,
   clearAccountOffers,
 } from "@/store";
-import { fetchAllOffers } from "@/lib/onchain/panoramaMarket";
+import { fetchAllOffersViaApi } from "@/lib/onchain/panoramaMarket";
 import { ApiOfferType, OfferType } from "@/types/offers";
 
 export const useGetContractOffers = () => {
   const dispatch = useDispatch();
 
   const getAllOffers = useCallback(async (
-    connection: Connection,
+    _connection: Connection,
     apiPublicOffers: ApiOfferType[]
   ) => {
     dispatch(clearPublicOffers());
     try {
-      const onchainOffers = await fetchAllOffers(connection);
+      const onchainOffers = await fetchAllOffersViaApi();
       for (const offer of onchainOffers) {
         const offerApiData = apiPublicOffers.find(
           (item) => item.id === offer.offerId
@@ -45,7 +45,7 @@ export const useGetContractOffers = () => {
   }, [dispatch]);
 
   const getAccountOffers = useCallback(async (
-    connection: Connection,
+    _connection: Connection,
     apiPublicOffers: ApiOfferType[],
     deploymentId: string | null | undefined,
     address: string
@@ -53,7 +53,7 @@ export const useGetContractOffers = () => {
     dispatch(clearAccountOffers());
     const targetAddr = address.trim();
     try {
-      const onchainOffers = await fetchAllOffers(connection);
+      const onchainOffers = await fetchAllOffersViaApi();
       for (const offer of onchainOffers) {
         // Solana Base58 public keys are case-sensitive
         if (offer.beneficiary !== targetAddr) continue;

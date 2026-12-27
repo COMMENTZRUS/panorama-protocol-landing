@@ -6,7 +6,7 @@ import { mergeGrantsWithCatalog } from "@/data/externalDataUnionOffers";
 import GrantItem from "@/components/GrantItem";
 import { PANORAMAAvatarIcon } from "../../../../components/PANORAMAAvatar";
 import { useSolanaWallet } from "@/hooks";
-import { fetchAccessGrantsForGrantee } from "@/lib/onchain/panoramaMarket";
+import { fetchAccessGrantsForGranteeViaApi } from "@/lib/onchain/panoramaMarket";
 
 const DUMMY_GRANTS: GrantType[] = [
   {
@@ -26,7 +26,7 @@ const DUMMY_GRANTS: GrantType[] = [
 ];
 
 export default function PurchasesContent() {
-  const { publicKey, connection } = useSolanaWallet();
+  const { publicKey } = useSolanaWallet();
   const [grantList, setGrantList] = useState<GrantType[] | null>(null);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function PurchasesContent() {
         return;
       }
       try {
-        const decoded = await fetchAccessGrantsForGrantee(connection, publicKey);
+        const decoded = await fetchAccessGrantsForGranteeViaApi(publicKey);
         if (cancelled) return;
         const mapped: GrantType[] = decoded
           .filter((g) => g.active)
@@ -61,7 +61,7 @@ export default function PurchasesContent() {
     return () => {
       cancelled = true;
     };
-  }, [publicKey, connection]);
+  }, [publicKey]);
 
   const grantsToRender = mergeGrantsWithCatalog(grantList, DUMMY_GRANTS);
 

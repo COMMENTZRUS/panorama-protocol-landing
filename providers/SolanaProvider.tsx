@@ -12,7 +12,76 @@ import React, {
 import { Connection, PublicKey, Transaction } from "@solana/web3.js";
 import { clearApiAuthSession } from "@/lib/apiClient";
 import { assertSolanaCluster } from "@/lib/onchain/panoramaMarket";
-import { SolanaCluster, solanaCluster, solanaRpcUrl } from "@/web3/config";
+import {
+  SolanaCluster,
+  resolveConnectionEndpoint,
+  solanaCluster,
+  solanaRpcUrl,
+} from "@/web3/config";
+
+export const CONFIRM_POLL_INTERVAL_MS = 1_500;
+export const CONFIRM_TIMEOUT_MS = 60_000;
+
+/**
+ * Confirms a Solana transaction signature over pure HTTP `getSignatureStatuses` polling
+ * (plus `getBlockHeight` blockhash-expiry checks) so browser apps work seamlessly through
+ * the server-side `/api/solana/rpc` proxy without requiring browser WebSockets.
+ */
+export async function confirmSignatureViaPolling(
+  connection: Pick<Connection, "getSignatureStatuses" | "getBlockHeight">,
+  params: {
+    signature: string;
+    blockhash?: string;
+    lastValidBlockHeight?: number;
+  },
+  commitment: "confirmed" | "finalized" = "confirmed",
+  options: { pollIntervalMs?: number; timeoutMs?: number } = {}
+): Promise<{ value: { err: unknown } }> {
+  const pollIntervalMs = Math.max(50, options.pollIntervalMs ?? CONFIRM_POLL_INTERVAL_MS);
+  const timeoutMs = Math.max(500, options.timeoutMs ?? CONFIRM_TIMEOUT_MS);
+  const deadline = Date.now() + timeoutMs;
+
+  while (Date.now() <= deadline) {
+    const statusRes = await connection.getSignatureStatuses([params.signature], {
+      searchTransactionHistory: true,
+    });
+    const status = statusRes?.value?.[0];
+    if (status) {
+      if (status.err) {
+        return { value: { err: status.err } };
+      }
+      const confirmed =
+        commitment === "finalized"
+          ? status.confirmationStatus === "finalized"
+          : status.confirmationStatus === "confirmed" ||
+            status.confirmationStatus === "finalized";
+      if (confirmed) {
+        return { value: { err: null } };
+      }
+    }
+
+    if (
+      typeof params.lastValidBlockHeight === "number" &&
+      typeof connection.getBlockHeight === "function"
+    ) {
+      try {
+        const blockHeight = await connection.getBlockHeight(commitment);
+        if (blockHeight > params.lastValidBlockHeight) {
+          throw new Error("Transaction blockhash expired before confirmation.");
+        }
+      } catch (err: any) {
+        if (err?.message?.includes("blockhash expired")) {
+          throw err;
+        }
+      }
+    }
+
+    if (Date.now() + pollIntervalMs > deadline) break;
+    await new Promise((resolve) => setTimeout(resolve, pollIntervalMs));
+  }
+
+  throw new Error("Transaction confirmation timed out while polling Solana RPC.");
+}
 
 export type SolanaWalletId = "phantom" | "solflare" | "backpack" | "solana";
 
@@ -133,7 +202,11 @@ function toPublicKeyOrNull(raw: unknown): PublicKey | null {
 
 export function SolanaProvider({ children }: { children: React.ReactNode }) {
   const connection = useMemo(
-    () => new Connection(solanaRpcUrl, { commitment: "confirmed" }),
+    () =>
+      new Connection(resolveConnectionEndpoint(solanaRpcUrl, solanaCluster), {
+        commitment: "confirmed",
+        disableRetryOnRateLimit: false,
+      }),
     []
   );
 
@@ -310,7 +383,8 @@ export function SolanaProvider({ children }: { children: React.ReactNode }) {
         throw new Error("Wallet did not return a transaction signature.");
       }
 
-      const confirmation = await connection.confirmTransaction(
+      const confirmation = await confirmSignatureViaPolling(
+        connection,
         {
           signature,
           blockhash: latest.blockhash,

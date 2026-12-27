@@ -152,7 +152,8 @@ test("Solana migration: zero Gnosis/wagmi/ethers/viem/siwe/web3modal/WalletConne
 
   const envExample = fs.readFileSync(path.join(repoRoot, ".env.example"), "utf8");
   assert.ok(envExample.includes("NEXT_PUBLIC_SOLANA_CLUSTER=devnet"));
-  assert.ok(envExample.includes("NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com"));
+  assert.ok(envExample.includes("SOLANA_RPC_URL=https://api.devnet.solana.com"));
+  assert.ok(envExample.includes("NEVER place API keys in NEXT_PUBLIC_SOLANA_RPC_URL"));
   assert.ok(envExample.includes("NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID=6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY"));
 
   // Scan source tree for zero legacy EVM/Gnosis/WalletConnect references
@@ -1525,4 +1526,326 @@ test("Ads Manager Parity Suite: XSS-free panels, CSV formula guard, URL sanitiza
   ]) {
     assert.ok(advSrc.includes(comp), `AdvertiserDashboard must wire ${comp}`);
   }
+});
+
+test("Helius upgrade: server-side /api/solana/rpc proxy enforces same-origin, 32 KB cap, 16-method allowlist, rate limit, and key redaction", async () => {
+  const proxy = loadTsModule("lib/server/solanaRpcProxy.ts");
+  const web3Cfg = loadTsModule("web3/config.ts");
+
+  // Browser RPC config defaults to /api/solana/rpc and rejects embedded ?api-key= URLs in NEXT_PUBLIC_SOLANA_RPC_URL
+  assert.equal(web3Cfg.resolveSolanaRpcUrl("mainnet-beta", ""), "/api/solana/rpc");
+  assert.equal(
+    web3Cfg.resolveSolanaRpcUrl("mainnet-beta", "https://mainnet.helius-rpc.com/?api-key=LEAKED_KEY"),
+    "/api/solana/rpc"
+  );
+  assert.equal(
+    web3Cfg.resolveSolanaRpcUrl("mainnet-beta", "https://api.mainnet-beta.solana.com"),
+    "https://api.mainnet-beta.solana.com"
+  );
+
+  // Server upstream prefers SOLANA_RPC_URL over public cluster fallback
+  assert.equal(
+    proxy.resolveUpstreamSolanaRpcUrl("mainnet-beta", "https://mainnet.helius-rpc.com/?api-key=SERVER_SECRET"),
+    "https://mainnet.helius-rpc.com/?api-key=SERVER_SECRET"
+  );
+  assert.equal(
+    proxy.resolveUpstreamSolanaRpcUrl("mainnet-beta", ""),
+    "https://api.mainnet-beta.solana.com"
+  );
+
+  // Method allowlist has exact 16 required methods and blocks getProgramAccounts from browsers
+  assert.equal(proxy.ALLOWED_SOLANA_RPC_METHODS.size, 16);
+  assert.equal(proxy.ALLOWED_SOLANA_RPC_METHODS.has("getProgramAccounts"), false);
+  assert.equal(proxy.ALLOWED_SOLANA_RPC_METHODS.has("getSignatureStatuses"), true);
+  assert.equal(proxy.ALLOWED_SOLANA_RPC_METHODS.has("sendTransaction"), true);
+
+  proxy.resetSolanaRpcProxyRateLimits();
+
+  // 1. Cross-origin request rejected (403)
+  const crossOriginReq = new Request("https://panoramaprotocol.com/api/solana/rpc", {
+    method: "POST",
+    headers: {
+      host: "panoramaprotocol.com",
+      origin: "https://evil.example",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getSlot", params: [] }),
+  });
+  const crossRes = await proxy.handleSolanaRpcProxyRequest(crossOriginReq, {
+    fetchImpl: async () => { throw new Error("must not call upstream"); },
+  });
+  assert.equal(crossRes.status, 403);
+
+  // 2. Disallowed JSON-RPC method (getProgramAccounts) rejected (403)
+  const disallowedReq = new Request("https://panoramaprotocol.com/api/solana/rpc", {
+    method: "POST",
+    headers: {
+      host: "panoramaprotocol.com",
+      origin: "https://panoramaprotocol.com",
+      "x-forwarded-for": "198.51.100.10",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 7, method: "getProgramAccounts", params: [] }),
+  });
+  const disallowedRes = await proxy.handleSolanaRpcProxyRequest(disallowedReq, {
+    fetchImpl: async () => { throw new Error("must not call upstream"); },
+  });
+  assert.equal(disallowedRes.status, 403);
+  const disallowedJson = await disallowedRes.json();
+  assert.equal(disallowedJson.error.code, -32601);
+
+  // 3. Body > 32 KB rejected (413)
+  const bigReq = new Request("https://panoramaprotocol.com/api/solana/rpc", {
+    method: "POST",
+    headers: {
+      host: "panoramaprotocol.com",
+      origin: "https://panoramaprotocol.com",
+      "x-forwarded-for": "198.51.100.11",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "getSlot", params: ["x".repeat(33 * 1024)] }),
+  });
+  const bigRes = await proxy.handleSolanaRpcProxyRequest(bigReq, {
+    fetchImpl: async () => { throw new Error("must not call upstream"); },
+  });
+  assert.equal(bigRes.status, 413);
+
+  // 4. Allowed method proxies cleanly & redacts Helius API key from upstream error messages
+  const secretKey = "HELIUS_CANARY_API_KEY_999";
+  const okReq = new Request("https://panoramaprotocol.com/api/solana/rpc", {
+    method: "POST",
+    headers: {
+      host: "panoramaprotocol.com",
+      origin: "https://panoramaprotocol.com",
+      "x-forwarded-for": "198.51.100.12",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 42, method: "getSlot", params: [] }),
+  });
+  const okRes = await proxy.handleSolanaRpcProxyRequest(okReq, {
+    upstreamUrl: `https://mainnet.helius-rpc.com/?api-key=${secretKey}`,
+    fetchImpl: async (url) => {
+      assert.equal(url, `https://mainnet.helius-rpc.com/?api-key=${secretKey}`);
+      return new Response(JSON.stringify({ jsonrpc: "2.0", id: 42, result: 321456789 }), { status: 200 });
+    },
+  });
+  assert.equal(okRes.status, 200);
+  assert.equal((await okRes.json()).result, 321456789);
+
+  const errReq = new Request("https://panoramaprotocol.com/api/solana/rpc", {
+    method: "POST",
+    headers: {
+      host: "panoramaprotocol.com",
+      origin: "https://panoramaprotocol.com",
+      "x-forwarded-for": "198.51.100.13",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 43, method: "getLatestBlockhash", params: [] }),
+  });
+  const errRes = await proxy.handleSolanaRpcProxyRequest(errReq, {
+    upstreamUrl: `https://mainnet.helius-rpc.com/?api-key=${secretKey}`,
+    fetchImpl: async () => {
+      throw new Error(`fetch failed https://mainnet.helius-rpc.com/?api-key=${secretKey}`);
+    },
+  });
+  assert.equal(errRes.status, 502);
+  const errText = await errRes.text();
+  assert.equal(errText.includes(secretKey), false, "Proxy must NEVER echo Helius API key in errors");
+  assert.equal(errText.includes("helius-rpc.com"), false, "Proxy must redact upstream URL from errors");
+
+  // 5. Per-IP rate limit triggers 429
+  const rlReq = () =>
+    new Request("https://panoramaprotocol.com/api/solana/rpc", {
+      method: "POST",
+      headers: {
+        host: "panoramaprotocol.com",
+        origin: "https://panoramaprotocol.com",
+        "x-forwarded-for": "198.51.100.99",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getSlot", params: [] }),
+    });
+  const r1 = await proxy.handleSolanaRpcProxyRequest(rlReq(), {
+    rateLimitMax: 1,
+    fetchImpl: async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: 1 }), { status: 200 }),
+  });
+  const r2 = await proxy.handleSolanaRpcProxyRequest(rlReq(), {
+    rateLimitMax: 1,
+    fetchImpl: async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 1, result: 2 }), { status: 200 }),
+  });
+  assert.equal(r1.status, 200);
+  assert.equal(r2.status, 429);
+});
+
+test("Helius upgrade: /api/onchain/market uses getProgramAccountsV2 pagination + changedSinceSlot delta + fallback, and UI hooks stop browser getProgramAccounts", async () => {
+  const cacheMod = loadTsModule("lib/server/onchainMarketCache.ts");
+  const solanaProviderMod = loadTsModule("providers/SolanaProvider.tsx");
+  const { PublicKey } = require("@solana/web3.js");
+  cacheMod.clearOnchainMarketCache();
+
+  const programId = "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
+  const disc = crypto.createHash("sha256").update("account:Offer").digest().subarray(0, 8);
+  const configHash = crypto.createHash("sha256").update("panorama-market-v1").digest();
+  const [marketConfigPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("market_config"), configHash],
+    new PublicKey(programId)
+  );
+  const makeOfferBase64 = (priceLamports) => {
+    const buf = Buffer.alloc(250);
+    disc.copy(buf, 0);
+    marketConfigPda.toBuffer().copy(buf, 8);
+    buf.writeBigUInt64LE(BigInt(priceLamports), 136);
+    PublicKey.default.toBuffer().copy(buf, 144); // native SOL
+    buf[232] = 1; // active
+    return buf.toString("base64");
+  };
+
+  // 1. Paginated getProgramAccountsV2 (2 pages) + TTL cache hit + changedSinceSlot delta refresh
+  const calls = [];
+  const pubA = PublicKey.unique().toBase58();
+  const pubB = PublicKey.unique().toBase58();
+  const pubC = PublicKey.unique().toBase58();
+  const mockV2Fetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    calls.push(body);
+    assert.equal(body.method, "getProgramAccountsV2");
+    const cfg = body.params[1];
+    if (cfg.changedSinceSlot) {
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          result: {
+            context: { slot: 5005 },
+            accounts: [{ pubkey: pubC, account: { data: [makeOfferBase64(3_000_000_000), "base64"] } }],
+            paginationKey: null,
+          },
+        }),
+        { status: 200 }
+      );
+    }
+    if (!cfg.paginationKey) {
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          result: {
+            context: { slot: 5000 },
+            accounts: [{ pubkey: pubA, account: { data: [makeOfferBase64(1_000_000_000), "base64"] } }],
+            paginationKey: "cursor_page_2",
+          },
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        result: {
+          context: { slot: 5000 },
+          accounts: [{ pubkey: pubB, account: { data: [makeOfferBase64(2_000_000_000), "base64"] } }],
+          paginationKey: null,
+        },
+      }),
+      { status: 200 }
+    );
+  };
+
+  const first = await cacheMod.fetchCachedOffersServer({
+    rpcUrl: "https://mainnet.helius-rpc.com/?api-key=test",
+    fetchImpl: mockV2Fetch,
+    ttlMs: 15_000,
+    nowMs: 100_000,
+  });
+  assert.equal(first.source, "getProgramAccountsV2");
+  assert.equal(first.cached, false);
+  assert.equal(first.data.length, 2);
+  assert.equal(calls.length, 2);
+  assert.equal(calls[1].params[1].paginationKey, "cursor_page_2");
+
+  // Cache hit within TTL triggers 0 RPC calls
+  const hit = await cacheMod.fetchCachedOffersServer({
+    rpcUrl: "https://mainnet.helius-rpc.com/?api-key=test",
+    fetchImpl: mockV2Fetch,
+    ttlMs: 15_000,
+    nowMs: 105_000,
+  });
+  assert.equal(hit.cached, true);
+  assert.equal(hit.data.length, 2);
+  assert.equal(calls.length, 2);
+
+  // After TTL expires, sends changedSinceSlot delta refresh and merges new account C!
+  const delta = await cacheMod.fetchCachedOffersServer({
+    rpcUrl: "https://mainnet.helius-rpc.com/?api-key=test",
+    fetchImpl: mockV2Fetch,
+    ttlMs: 15_000,
+    nowMs: 120_000,
+  });
+  assert.equal(delta.deltaApplied, true);
+  assert.equal(delta.data.length, 3);
+  assert.equal(calls[2].params[1].changedSinceSlot, 5000);
+
+  // 2. Fallback to standard getProgramAccounts on -32601 Method not found
+  cacheMod.clearOnchainMarketCache();
+  const fallbackMethods = [];
+  const fb = await cacheMod.fetchCachedOffersServer({
+    rpcUrl: "https://api.devnet.solana.com",
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      fallbackMethods.push(body.method);
+      if (body.method === "getProgramAccountsV2") {
+        return new Response(
+          JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: -32601, message: "Method not found" } }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          result: [{ pubkey: pubA, account: { data: [makeOfferBase64(500_000_000), "base64"] } }],
+        }),
+        { status: 200 }
+      );
+    },
+  });
+  assert.deepEqual(fallbackMethods, ["getProgramAccountsV2", "getProgramAccounts"]);
+  assert.equal(fb.source, "getProgramAccounts");
+  assert.equal(fb.data.length, 1);
+
+  // 3. confirmSignatureViaPolling uses HTTP getSignatureStatuses (zero browser WebSockets)
+  let pollCount = 0;
+  const pollRes = await solanaProviderMod.confirmSignatureViaPolling(
+    {
+      getSignatureStatuses: async () => {
+        pollCount += 1;
+        return {
+          value: [
+            pollCount === 1
+              ? { confirmationStatus: "processed", err: null }
+              : { confirmationStatus: "confirmed", err: null },
+          ],
+        };
+      },
+      getBlockHeight: async () => 100,
+    },
+    { signature: "1".repeat(64), lastValidBlockHeight: 200 },
+    "confirmed",
+    { pollIntervalMs: 50, timeoutMs: 2000 }
+  );
+  assert.equal(pollCount, 2);
+  assert.equal(pollRes.value.err, null);
+
+  // 4. UI hooks & pages route through cached /api/onchain/market instead of direct browser getProgramAccounts
+  const contractHooksSrc = fs.readFileSync(path.join(repoRoot, "hooks", "contract.hooks.ts"), "utf8");
+  assert.ok(contractHooksSrc.includes("fetchAllOffersViaApi"));
+  assert.equal(contractHooksSrc.includes("fetchAllOffers("), false);
+  const headerSrc = fs.readFileSync(path.join(repoRoot, "components", "Header", "index.tsx"), "utf8");
+  assert.ok(headerSrc.includes("fetchDeploymentsForOwnerViaApi"));
+  const purchasesSrc = fs.readFileSync(
+    path.join(repoRoot, "app", "marketplace", "purchases", "components", "PurchasesContent.tsx"),
+    "utf8"
+  );
+  assert.ok(purchasesSrc.includes("fetchAccessGrantsForGranteeViaApi"));
 });

@@ -38,12 +38,16 @@ vercel --prod
 
 Copy `.env.example` to `.env.local` for local dev. Note: `web3/config.ts` refuses Devnet program IDs when `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet-beta`.
 
+> **Security — Helius / RPC API Keys:** Always configure your Helius RPC URL in the **server-only** `SOLANA_RPC_URL` environment variable. Browser connections default to the same-origin server proxy (`/api/solana/rpc`) and cached program-account indexer (`/api/onchain/market`), using HTTP `getSignatureStatuses` polling (no browser WebSockets required). **NEVER** put Helius or other provider API keys in `NEXT_PUBLIC_SOLANA_RPC_URL` (client env vars are baked into the public JS bundle; `web3/config.ts` also ignores URLs with embedded `?api-key=` query params).
+
 | Variable | Production (Mainnet-Beta) | Local / Devnet |
 | --- | --- | --- |
+| `SOLANA_RPC_URL` *(server-only)* | Helius Mainnet RPC URL (`https://mainnet.helius-rpc.com/?api-key=...`) | `https://api.devnet.solana.com` |
+| `SOLANA_RPC_PROXY_RATE_MAX` *(server-only)* | Optional per-IP req/min cap (default `120`) | Optional (`120`) |
 | `NEXT_PUBLIC_API_URL` | `https://panorama-market-api-production.up.railway.app` | `http://localhost:4010` |
 | `NEXT_PUBLIC_PRIVY_APP_ID` | Your Privy prod app ID | Your Privy dev app ID |
 | `NEXT_PUBLIC_SOLANA_CLUSTER` | `mainnet-beta` | `devnet` |
-| `NEXT_PUBLIC_SOLANA_RPC_URL` | Mainnet RPC URL | `https://api.devnet.solana.com` |
+| `NEXT_PUBLIC_SOLANA_RPC_URL` *(optional, keyless only)* | Leave unset (uses `/api/solana/rpc` proxy) | Leave unset (uses `/api/solana/rpc` proxy) |
 | `NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID` | `ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA` | `6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY` |
 | `NEXT_PUBLIC_PANORAMA_SPLITTER_PROGRAM_ID` | `BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ` | `E9q52F6RRPGMb4yatWW1AzyNEiMuB9FhMpDcWvwrQuJf` |
 | `NEXT_PUBLIC_PANORAMA_MARKET_CONFIG_ID` | Optional config slug/PDA override | Optional config slug/PDA override |
