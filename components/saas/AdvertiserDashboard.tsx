@@ -3,12 +3,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
+  Building2,
   Calculator,
   CheckCircle2,
   Clapperboard,
   ExternalLink,
+  FlaskConical,
   Gavel,
+  Handshake,
   Image as ImageIcon,
+  Layers,
   MousePointerClick,
   Pause,
   Play,
@@ -20,18 +24,24 @@ import {
   SlidersHorizontal,
   Sparkles,
   Store,
+  Target,
   Trash2,
   TrendingUp,
   Upload,
+  Wallet,
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
-import { AgentManagerPanel } from "@/components/saas/AgentManagerPanel";
+import { AdsManagerGridPanel } from "@/components/saas/AdsManagerGridPanel";
+import { AutomatedRulesPanel } from "@/components/saas/AutomatedRulesPanel";
 import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
+import { CreativeLibraryBanditPanel } from "@/components/saas/CreativeLibraryBanditPanel";
 import { AuditReceiptsPanel } from "@/components/saas/AuditReceiptsPanel";
 import { CreatorAttributionPanel } from "@/components/saas/CreatorAttributionPanel";
+import { EventsCpaDealRoomPanel } from "@/components/saas/EventsCpaDealRoomPanel";
 import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 import { FtdpLegalConsentBox } from "@/components/saas/FtdpLegalConsentBox";
-import { ZeroCookieRetargetingPanel } from "@/components/saas/ZeroCookieRetargetingPanel";
+import { SavedAudiencesPanel } from "@/components/saas/SavedAudiencesPanel";
+import { TeamsBillingPanel, type AdAccountRecord } from "@/components/saas/TeamsBillingPanel";
 import { HumanTrafficAuditCard } from "@/components/saas/HumanTrafficAuditCard";
 import {
   AdDimensionBlueprint,
@@ -107,28 +117,50 @@ const NETWORK_WIDE_TARGET = {
   height: 250,
 };
 
+type AdvertiserTabId =
+  | "ctr"
+  | "spaces"
+  | "bounties"
+  | "deals"
+  | "retargeting"
+  | "creatives"
+  | "rfv"
+  | "events"
+  | "attribution"
+  | "audit"
+  | "agents"
+  | "billing";
+
 function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const apiUrl = useMemo(() => resolveSaasApiUrl(), []);
   const ownerHeaders = useMemo(
     () => (ctx.isAuthenticated && ctx.ownerKey && ctx.ownerKey !== "anon" ? { "x-panorama-owner-key": ctx.ownerKey } : undefined),
     [ctx.isAuthenticated, ctx.ownerKey]
   );
-  const [tab, setTab] = useState<"ctr" | "spaces" | "rfv" | "bounties" | "retargeting" | "attribution" | "audit" | "agents">("ctr");
+  const [tab, setTab] = useState<AdvertiserTabId>("ctr");
+  const [ctrView, setCtrView] = useState<"manager" | "charts">("manager");
+  const [adAccounts, setAdAccounts] = useState<AdAccountRecord[]>([]);
+  const [activeAccountId, setActiveAccountId] = useState<string>("");
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     const requested = new URLSearchParams(window.location.search).get("tab");
-    if (
-      requested === "bounties" ||
-      requested === "retargeting" ||
-      requested === "attribution" ||
-      requested === "audit" ||
-      requested === "spaces" ||
-      requested === "rfv" ||
-      requested === "agents" ||
-      requested === "ctr"
-    ) {
-      setTab(requested);
+    const validTabs: AdvertiserTabId[] = [
+      "ctr",
+      "spaces",
+      "bounties",
+      "deals",
+      "retargeting",
+      "creatives",
+      "rfv",
+      "events",
+      "attribution",
+      "audit",
+      "agents",
+      "billing",
+    ];
+    if (requested && validTabs.includes(requested as AdvertiserTabId)) {
+      setTab(requested as AdvertiserTabId);
     }
   }, []);
 
@@ -227,6 +259,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setUploadedBanner(null);
       setEditingCampaign(null);
       setShowBenchmarks(false);
+      setAdAccounts([]);
+      setActiveAccountId("");
     }
   }, [ctx.isAuthenticated]);
 
@@ -237,7 +271,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
     const ownerQuery = hasOwner ? buildOwnerQuery(ctx.ownerKey, ctx.solanaWallet, ctx.email) : "";
     const rfvQuery = ownerQuery;
 
-    const [anRes, plRes, rfvRes, subRes, campRes] = await Promise.allSettled([
+    const [anRes, plRes, rfvRes, subRes, campRes, acctRes] = await Promise.allSettled([
       saasFetchJson<{ data?: PublisherSpacesPayload }>(`${apiUrl}/v1/display/analytics`, {
         fallbackError: "Failed to load network analytics",
       }),
@@ -255,6 +289,12 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       hasOwner
         ? saasFetchJson<{ data?: AdvertiserCampaignsPayload }>(`${apiUrl}/v1/advertiser/campaigns${ownerQuery}`, {
             fallbackError: "Failed to load your campaigns",
+          })
+        : Promise.resolve(null),
+      hasOwner
+        ? saasFetchJson<{ data?: AdAccountRecord[] }>(`${apiUrl}/v1/advertiser/accounts`, {
+            headers: ownerHeaders,
+            fallbackError: "Failed to load ad accounts",
           })
         : Promise.resolve(null),
     ]);
@@ -293,20 +333,26 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setMyCampaigns([]);
       setMyTotals(EMPTY_ADVERTISER_TOTALS);
       setMyDaily([]);
-    } else if (campRes.status === "fulfilled") {
-      const data = campRes.value?.data;
-      setMyCampaigns(Array.isArray(data?.campaigns) ? data.campaigns : []);
-      setMyTotals(data?.totals || EMPTY_ADVERTISER_TOTALS);
-      setMyDaily(extractDailySeries(data));
+      setAdAccounts([]);
     } else {
-      errors.push(getErrorMessage(campRes.reason, "Could not load your campaigns"));
+      if (campRes.status === "fulfilled") {
+        const data = campRes.value?.data;
+        setMyCampaigns(Array.isArray(data?.campaigns) ? data.campaigns : []);
+        setMyTotals(data?.totals || EMPTY_ADVERTISER_TOTALS);
+        setMyDaily(extractDailySeries(data));
+      } else {
+        errors.push(getErrorMessage(campRes.reason, "Could not load your campaigns"));
+      }
+      if (acctRes.status === "fulfilled" && acctRes.value) {
+        setAdAccounts(Array.isArray(acctRes.value.data) ? acctRes.value.data : []);
+      }
     }
 
     if (errors.length > 0) {
       setError(errors[0]);
     }
     setLoading(false);
-  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email]);
+  }, [apiUrl, ctx.isAuthenticated, ctx.ownerKey, ctx.solanaWallet, ctx.email, ownerHeaders]);
 
   useEffect(() => {
     void loadData();
@@ -736,32 +782,89 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
   const previewBidW = clampDimension(bidWidth || 300, 100, 1200);
   const previewBidH = clampDimension(bidHeight || 250, 50, 1200);
 
-  const sidebarGroups: SaasSidebarNavGroup<"ctr" | "spaces" | "rfv" | "bounties" | "retargeting" | "attribution" | "audit" | "agents">[] = [
+  const campaignOptions = useMemo(
+    () =>
+      myCampaigns.map((c) => ({
+        campaignId: c.campaignId,
+        title: c.title || c.campaignName || c.campaignId,
+      })),
+    [myCampaigns]
+  );
+
+  const sidebarGroups: SaasSidebarNavGroup<AdvertiserTabId>[] = [
     {
-      heading: "Campaigns & Buying",
+      heading: "Campaigns",
       items: [
         {
           id: "ctr",
-          label: ctx.isAuthenticated ? "Overview & Campaigns" : "Network CTR & Reach",
-          hint: "Live clicks, impressions & budgets",
+          label: ctx.isAuthenticated ? "Ads Manager" : "Ads Manager Preview",
+          hint: "Campaigns → Ad Sets → Ads & reports",
           badge: myCampaigns.length,
-          icon: <TrendingUp className="w-4 h-4" />,
+          icon: <Layers className="w-4 h-4" />,
+        },
+        {
+          id: "spaces",
+          label: "Open Ad Spaces",
+          hint: "Browse publisher slots & bid live",
+          badge: allBiddableSpaces.length,
+          icon: <Gavel className="w-4 h-4" />,
         },
         {
           id: "bounties",
           label: "Click Bounties",
           hint: "X verified clicks for Y USDC",
-          badge: "NEW",
           accent: "#34d399",
           icon: <MousePointerClick className="w-4 h-4" />,
         },
         {
+          id: "deals",
+          label: "Deal Room & AI Ads",
+          hint: "Guaranteed RFPs & AI chat sponsors",
+          badge: "A2A",
+          accent: "#a78bfa",
+          icon: <Handshake className="w-4 h-4" />,
+        },
+      ],
+    },
+    {
+      heading: "Audiences & Creative",
+      items: [
+        {
           id: "retargeting",
-          label: "Retargeting",
-          hint: "Ed25519 offers, blind filter & context-slots",
+          label: "Audiences & Retargeting",
+          hint: "Saved audiences, blind filter & slots",
           badge: "0 COOKIE",
           accent: "#34d399",
           icon: <ShieldCheck className="w-4 h-4" />,
+        },
+        {
+          id: "creatives",
+          label: "Creative & A/B Tests",
+          hint: "Asset library & Thompson bandit",
+          badge: "A/B",
+          accent: "#60a5fa",
+          icon: <FlaskConical className="w-4 h-4" />,
+        },
+        {
+          id: "rfv",
+          label: "Creator Video Briefs",
+          hint: "Post paid UGC briefs (RFV)",
+          badge: myRfvs.length,
+          accent: "#22c55e",
+          icon: <Clapperboard className="w-4 h-4" />,
+        },
+      ],
+    },
+    {
+      heading: "Measurement & Proof",
+      items: [
+        {
+          id: "events",
+          label: "Events & CPA",
+          hint: "Conversion goals, CAPI & payouts",
+          badge: "CPA",
+          accent: "#34d399",
+          icon: <Target className="w-4 h-4" />,
         },
         {
           id: "attribution",
@@ -778,33 +881,25 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           accent: "#93c5fd",
           icon: <ShieldCheck className="w-4 h-4" />,
         },
-        {
-          id: "spaces",
-          label: "Bid on Open Spaces",
-          hint: "Browse publisher slots & launch ads",
-          badge: allBiddableSpaces.length,
-          icon: <Gavel className="w-4 h-4" />,
-        },
-        {
-          id: "rfv",
-          label: "Request UGC Videos",
-          hint: "Post paid briefs to creator database",
-          badge: myRfvs.length,
-          accent: "#22c55e",
-          icon: <Clapperboard className="w-4 h-4" />,
-        },
       ],
     },
     {
-      heading: "Automation",
+      heading: "Automation & Billing",
       items: [
         {
           id: "agents",
-          label: "AI Agents",
-          hint: "Bid optimizers, fatigue RFV & MCP",
-          badge: "AI",
-          accent: "#a78bfa",
+          label: "Rules & AI Agents",
+          hint: "No-code IF/THEN rules & MCP agents",
+          badge: "AUTO",
+          accent: "#f59e0b",
           icon: <Sparkles className="w-4 h-4" />,
+        },
+        {
+          id: "billing",
+          label: "Teams & Billing",
+          hint: "Agency RBAC, USDC & tax invoices",
+          accent: "#34d399",
+          icon: <Wallet className="w-4 h-4" />,
         },
       ],
     },
@@ -817,11 +912,29 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           instruction:
             "Set a fixed USDC bounty for an exact number of verified human clicks. Creators, publishers, and AI agents team up to drive traffic — bots & duplicates are blocked automatically.",
         }
+      : tab === "deals"
+        ? {
+            title: "Direct Media Deal Room & AI Chat Sponsor Campaigns",
+            instruction:
+              "Post guaranteed-impression RFPs to publishers & creators (clearing into Solana Split Vaults) and preview live native AI assistant sponsor cards.",
+          }
       : tab === "retargeting"
         ? {
-            title: "Zero-Cookie Retargeting & First-Party Context-Slots",
+            title: "Saved Zero-PII Audiences & Zero-Cookie Retargeting",
             instruction:
-              "Publish Ed25519-signed offers, upload browser-hashed 'Already Bought' blind suppressions (0 raw emails), expand k ≥ 20 lookalikes, and price attention tiers with 96.5% USDC publisher splits.",
+              "Build reusable k ≥ 20 audiences from FTDP Data Unions, attention tiers, and blind 'Already Bought' exclusions — or publish Ed25519-signed retargeting offers.",
+          }
+      : tab === "creatives"
+        ? {
+            title: "Creative Asset Library & A/B Split Testing Bandit",
+            instruction:
+              "Organize banners & approved Creator RFV videos by aspect ratio, run Thompson Sampling multi-variant tests, and auto-heal fatigued ads.",
+          }
+      : tab === "events"
+        ? {
+            title: "Events & Pay-Per-Outcome (CPA) Conversion Manager",
+            instruction:
+              "Configure zero-pixel HMAC server-to-server CAPI or Solana TX conversion goals, fire live test events, and settle 4-way USDC outcome splits automatically.",
           }
       : tab === "attribution"
         ? {
@@ -849,14 +962,20 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           }
         : tab === "agents"
           ? {
-              title: "Advertiser AI Campaign Agents",
+              title: "Automated Rules & AI Campaign Agents",
               instruction:
-                "Connect Panorama Quant or your own LLM to adjust CPM bids and flag creative fatigue inside hard spend limits.",
+                "Combine no-code IF/THEN spend & ROAS guardrails with Panorama Quant or your own BYO LLM agent inside hard USDC limits.",
+            }
+        : tab === "billing"
+          ? {
+              title: "Agency Ad Accounts (RBAC), USDC Treasury & Tax Invoices",
+              instruction:
+                "Manage multiple client brand accounts with role-based access, top up USDC with auto-reload, and export monthly Arweave/Solscan-backed tax invoices.",
             }
           : {
-              title: ctx.isAuthenticated ? "Campaign Overview & Live CTR" : "Network Click-Through Preview",
+              title: ctx.isAuthenticated ? "Ads Manager — Campaigns, Ad Sets & Ads" : "Ads Manager & Network Preview",
               instruction:
-                "Monitor RISC Zero verified impressions, verified clicks, and active campaign spend — or launch a new ad or UGC brief.",
+                "Manage your 3-tier campaign hierarchy with bulk actions, dayparting, period-over-period breakdowns, and zero-PII RISC Zero human traffic proofs.",
             };
 
   return (
@@ -875,11 +994,14 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           onAction: ctx.isAuthenticated ? undefined : ctx.openLogin,
         },
         {
-          title: "Upload banner & bid on space",
-          detail: "Choose an open publisher space (or network-wide) and set your CPM bid.",
+          title: "Launch a structured campaign",
+          detail: "Use the 3-step Ads Manager wizard or bid on an open publisher space.",
           done: ctx.isAuthenticated && myCampaigns.length > 0,
-          actionLabel: "Browse open spaces",
-          onAction: () => setTab("spaces"),
+          actionLabel: "Open Ads Manager",
+          onAction: () => {
+            setCtrView("manager");
+            setTab("ctr");
+          },
         },
         {
           title: "Need custom UGC video ads?",
@@ -888,6 +1010,13 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           actionLabel: "Request video ads",
           onAction: openRfvComposer,
         },
+        {
+          title: "Measure creator & podcast ROAS",
+          detail: "Hash customer emails locally inside FTDP Clean Rooms with zero raw PII.",
+          done: false,
+          actionLabel: "Launch Creator Attribution Clean Room",
+          onAction: () => setTab("attribution"),
+        },
       ]}
       toolLinks={ADVERTISER_TOOL_LINKS}
       toolsHeading="On-Chain Advertiser Tools"
@@ -895,16 +1024,12 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       sectionInstruction={sectionMeta.instruction}
       sectionActions={
         <>
-          {tab === "ctr" && ctx.isAuthenticated ? (
+          {tab === "ctr" && ctx.isAuthenticated && ctrView === "charts" ? (
             <SaasBenchmarksToggle active={showBenchmarks} onClick={() => setShowBenchmarks((v) => !v)} />
           ) : null}
-          {tab !== "attribution" ? (
-            <SaasButton
-              variant="secondary"
-              size="md"
-              onClick={() => setTab("attribution")}
-            >
-              <Scale className="w-4 h-4" /> Launch Creator Attribution Clean Room
+          {tab !== "billing" && ctx.isAuthenticated ? (
+            <SaasButton variant="secondary" size="md" onClick={() => setTab("billing")}>
+              <Wallet className="w-4 h-4" /> Billing &amp; Teams
             </SaasButton>
           ) : null}
           {tab !== "rfv" ? (
@@ -926,22 +1051,100 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               setTab("spaces");
             }}
           >
-            <Plus className="w-4 h-4" /> Launch Campaign
+            <Plus className="w-4 h-4" /> Quick Bid Space
           </SaasButton>
           <SaasRefreshButton onClick={() => void loadData()} loading={loading} />
         </>
       }
     >
+      {/* Compact Multi-Account Agency Switcher Bar (shown cleanly whenever agency accounts exist) */}
+      {ctx.isAuthenticated && adAccounts.length > 0 ? (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 8,
+            padding: "9px 14px",
+            borderRadius: 12,
+            background: "rgba(18, 10, 52, 0.88)",
+            border: "1px solid rgba(96, 165, 250, 0.3)",
+            marginBottom: 14,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: "#93c5fd", display: "inline-flex", alignItems: "center", gap: 5 }}>
+              <Building2 className="w-3.5 h-3.5" /> Ad Account:
+            </span>
+            <SaasFilterPill active={!activeAccountId} accent="#60a5fa" onClick={() => setActiveAccountId("")}>
+              All Accounts
+            </SaasFilterPill>
+            {adAccounts.map((acc) => (
+              <SaasFilterPill
+                key={acc.id}
+                active={activeAccountId === acc.id}
+                accent="#34d399"
+                onClick={() => setActiveAccountId(acc.id)}
+              >
+                {acc.name}
+              </SaasFilterPill>
+            ))}
+          </div>
+          <SaasButton variant="ghost" size="sm" onClick={() => setTab("billing")}>
+            Manage Teams
+          </SaasButton>
+        </div>
+      ) : null}
+
       <SaasBanner variant="success" message={actionNotice} />
       <SaasBanner variant="error" message={error} />
 
       {tab === "ctr" ? (
-        <div style={{ display: "grid", gap: 22 }}>
-          {/* KPI Glow Strip — strictly scoped to user's campaigns when logged in */}
-          <div style={SAAS_KPI_GRID_STYLE}>
-            <KpiGlowCard
-              icon={<MousePointerClick className="w-4 h-4" />}
-              label={ctx.isAuthenticated ? "My Click-Through Rate" : "Network CTR Preview"}
+        <div style={{ display: "grid", gap: 18 }}>
+          {/* Clean 2-View Toggle: 3-Tier Ads Manager Grid vs Charts & Forecaster */}
+          {ctx.isAuthenticated ? (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                <SaasFilterPill
+                  active={ctrView === "manager"}
+                  accent="#60a5fa"
+                  onClick={() => setCtrView("manager")}
+                >
+                  <Layers className="w-3.5 h-3.5" style={{ marginRight: 5 }} />
+                  3-Tier Ads Manager &amp; Reports
+                </SaasFilterPill>
+                <SaasFilterPill
+                  active={ctrView === "charts"}
+                  accent="#34d399"
+                  onClick={() => setCtrView("charts")}
+                >
+                  <TrendingUp className="w-3.5 h-3.5" style={{ marginRight: 5 }} />
+                  Delivery Curve, Forecaster &amp; Human Traffic Audit
+                </SaasFilterPill>
+              </div>
+              <span style={{ fontSize: 12, color: "#b8a8e8" }}>
+                Switch views anytime · All edits sync immediately
+              </span>
+            </div>
+          ) : null}
+
+          {ctx.isAuthenticated && ctrView === "manager" ? (
+            <AdsManagerGridPanel
+              ctx={ctx}
+              apiUrl={apiUrl}
+              ownerHeaders={ownerHeaders}
+              activeAccountId={activeAccountId}
+              openSpaces={openSpaces}
+              onDataMutated={loadData}
+            />
+          ) : (
+            <div style={{ display: "grid", gap: 22 }}>
+              {/* KPI Glow Strip — strictly scoped to user's campaigns when logged in */}
+              <div style={SAAS_KPI_GRID_STYLE}>
+                <KpiGlowCard
+                  icon={<MousePointerClick className="w-4 h-4" />}
+                  label={ctx.isAuthenticated ? "My Click-Through Rate" : "Network CTR Preview"}
               value={`${avgCtr}%`}
               subtext={`${activeTotals.clicks.toLocaleString()} verified clicks across ${
                 ctx.isAuthenticated ? `${myTotals.activeCampaigns} active campaigns` : "network placements"
@@ -1441,6 +1644,8 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               )}
             </SaasCard>
           ) : null}
+            </div>
+          )}
         </div>
       ) : tab === "spaces" ? (
         <div style={{ display: "grid", gap: 16 }}>
@@ -2002,11 +2207,42 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         />
       ) : null}
 
-      {tab === "retargeting" ? (
-        <ZeroCookieRetargetingPanel
+      {tab === "deals" ? (
+        <EventsCpaDealRoomPanel
+          mode="deals"
           ctx={ctx}
           apiUrl={apiUrl}
           ownerHeaders={ownerHeaders}
+          onDataMutated={loadData}
+        />
+      ) : null}
+
+      {tab === "retargeting" ? (
+        <SavedAudiencesPanel
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
+          onDataMutated={loadData}
+        />
+      ) : null}
+
+      {tab === "creatives" ? (
+        <CreativeLibraryBanditPanel
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
+          campaigns={campaignOptions}
+          onDataMutated={loadData}
+        />
+      ) : null}
+
+      {tab === "events" ? (
+        <EventsCpaDealRoomPanel
+          mode="events"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
+          onDataMutated={loadData}
         />
       ) : null}
 
@@ -2027,20 +2263,28 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           apiUrl={apiUrl}
           ownerHeaders={ownerHeaders}
           accent="#60a5fa"
-          campaigns={myCampaigns.map((c) => ({
-            campaignId: c.campaignId,
-            title: c.title || c.campaignName || c.campaignId,
-          }))}
+          campaigns={campaignOptions}
         />
       ) : null}
 
       {tab === "agents" ? (
-        <AgentManagerPanel
-          role="advertiser"
+        <AutomatedRulesPanel
           ctx={ctx}
           apiUrl={apiUrl}
-          accent="#a78bfa"
+          ownerHeaders={ownerHeaders}
+          campaigns={campaignOptions}
           onDataMutated={loadData}
+        />
+      ) : null}
+
+      {tab === "billing" ? (
+        <TeamsBillingPanel
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
+          activeAccountId={activeAccountId}
+          onSelectAccount={setActiveAccountId}
+          onAccountsLoaded={setAdAccounts}
         />
       ) : null}
     </SaasSidebarLayout>
@@ -2051,8 +2295,8 @@ export function AdvertiserDashboard() {
   return (
     <WorkspaceShell
       role="advertiser"
-      title="Advertiser Campaign & Bidding Studio"
-      subtitle="Track your live click-through performance, upload banners and bid on custom-dimension ad spaces, and request UGC brand videos."
+      title="Advertiser Ads Manager & Studio"
+      subtitle="Full-featured 3-tier Ads Manager, zero-PII audiences & retargeting, A/B creative bandit, CPA conversion goals, automated rules, and agency USDC billing."
     >
       {(ctx) => <AdvertiserWorkspaceBody ctx={ctx} />}
     </WorkspaceShell>

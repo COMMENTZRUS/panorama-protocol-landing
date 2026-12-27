@@ -1464,3 +1464,50 @@ test("FTDP Zero-Cookie Retargeting & Context-Slot loader helpers, Advertiser UI 
   assert.equal(agentCard.capabilities.ftdpInteroperability.retargeting.protocolFeeBps, 350);
   assert.equal(agentCard.capabilities.ftdpInteroperability.retargeting.signingAlgorithm, "Ed25519");
 });
+
+test("Ads Manager Parity Suite: XSS-free panels, CSV formula guard, URL sanitization & 4-group Advertiser Studio wiring", () => {
+  const panels = [
+    "AdsManagerGridPanel.tsx",
+    "SavedAudiencesPanel.tsx",
+    "CreativeLibraryBanditPanel.tsx",
+    "EventsCpaDealRoomPanel.tsx",
+    "AutomatedRulesPanel.tsx",
+    "TeamsBillingPanel.tsx",
+    "AdvertiserDashboard.tsx",
+  ];
+  for (const file of panels) {
+    const src = fs.readFileSync(path.join(repoRoot, "components", "saas", file), "utf8");
+    assert.equal(src.includes("dangerouslySetInnerHTML"), false, `${file} must not use dangerouslySetInnerHTML`);
+    assert.equal(src.includes(".innerHTML"), false, `${file} must not assign .innerHTML`);
+  }
+
+  const gridSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "AdsManagerGridPanel.tsx"), "utf8");
+  assert.ok(gridSrc.includes("csvSafeCell"), "AdsManagerGridPanel must guard CSV exports against formula injection");
+  assert.ok(gridSrc.includes("/v1/advertiser/hierarchy"));
+  assert.ok(gridSrc.includes("/v1/advertiser/campaigns/structured"));
+  assert.ok(gridSrc.includes("/v1/advertiser/bulk"));
+  assert.ok(gridSrc.includes("sanitizeMediaUrl"));
+
+  const eventsSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "EventsCpaDealRoomPanel.tsx"), "utf8");
+  assert.ok(eventsSrc.includes("/v1/cpa/campaigns"));
+  assert.ok(eventsSrc.includes("/v1/a2a/rfps"));
+  assert.ok(eventsSrc.includes("/v1/agent-ads/decision"));
+  assert.ok(eventsSrc.includes("sanitizeExternalUrl"));
+
+  const billingSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "TeamsBillingPanel.tsx"), "utf8");
+  assert.ok(billingSrc.includes("/v1/advertiser/billing/summary"));
+  assert.ok(billingSrc.includes("/v1/advertiser/accounts"));
+  assert.ok(billingSrc.includes("sanitizeExternalUrl"));
+
+  const advSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "AdvertiserDashboard.tsx"), "utf8");
+  for (const comp of [
+    "AdsManagerGridPanel",
+    "SavedAudiencesPanel",
+    "CreativeLibraryBanditPanel",
+    "EventsCpaDealRoomPanel",
+    "AutomatedRulesPanel",
+    "TeamsBillingPanel",
+  ]) {
+    assert.ok(advSrc.includes(comp), `AdvertiserDashboard must wire ${comp}`);
+  }
+});

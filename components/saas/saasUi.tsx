@@ -91,22 +91,43 @@ export function SaasCard({
   );
 }
 
-export function SaasBanner({ variant, message }: { variant: "success" | "error"; message: string | null }) {
-  if (!message) return null;
-  const ok = variant === "success";
+export function SaasBanner({
+  variant,
+  tone,
+  message,
+  children,
+}: {
+  variant?: "success" | "error" | "info";
+  tone?: "success" | "error" | "info";
+  message?: string | null;
+  children?: React.ReactNode;
+}) {
+  const content = message ?? children;
+  if (!content) return null;
+  const resolved = variant ?? tone ?? "info";
+  const ok = resolved === "success";
+  const isInfo = resolved === "info";
   return (
     <div
-      role={ok ? "status" : "alert"}
+      role={ok || isInfo ? "status" : "alert"}
       style={{
         borderRadius: 10,
-        border: ok ? "1px solid #34d399" : "1px solid #f87171",
-        background: ok ? "rgba(16,185,129,0.16)" : "rgba(239,68,68,0.14)",
+        border: ok
+          ? "1px solid #34d399"
+          : isInfo
+            ? "1px solid #60a5fa"
+            : "1px solid #f87171",
+        background: ok
+          ? "rgba(16,185,129,0.16)"
+          : isInfo
+            ? "rgba(59,130,246,0.16)"
+            : "rgba(239,68,68,0.14)",
         padding: "11px 14px",
-        color: ok ? "#a7f3d0" : "#fecaca",
+        color: ok ? "#a7f3d0" : isInfo ? "#bfdbfe" : "#fecaca",
         fontSize: 13.5,
       }}
     >
-      {message}
+      {content}
     </div>
   );
 }
@@ -142,9 +163,21 @@ export function SaasTabButton({
 }
 
 export function SaasFilterPill({
-  active, accent, activeBg, activeColor, shape = "pill", onClick, children,
+  active,
+  accent,
+  activeBg = "rgba(59, 130, 246, 0.22)",
+  activeColor = "#ffffff",
+  shape = "pill",
+  onClick,
+  children,
 }: {
-  active: boolean; accent: string; activeBg: string; activeColor: string; shape?: "pill" | "rect"; onClick: () => void; children: React.ReactNode;
+  active: boolean;
+  accent: string;
+  activeBg?: string;
+  activeColor?: string;
+  shape?: "pill" | "rect";
+  onClick: () => void;
+  children: React.ReactNode;
 }) {
   return (
     <button
@@ -154,12 +187,14 @@ export function SaasFilterPill({
       style={{
         borderRadius: shape === "pill" ? 999 : 8,
         border: active ? `1px solid ${accent}` : "1px solid #4f3b84",
-        padding: shape === "pill" ? "5px 12px" : "6px 11px",
+        padding: shape === "pill" ? "6px 12px" : "6px 11px",
         background: active ? activeBg : "rgba(24,11,60,0.8)",
         color: active ? activeColor : "#d8ccec",
         fontSize: 12,
         fontWeight: 600,
         cursor: "pointer",
+        display: "inline-flex",
+        alignItems: "center",
       }}
     >
       {children}
