@@ -8,12 +8,15 @@ import {
   Layers,
   Plus,
   RefreshCw,
+  ShoppingBag,
   Sparkles,
   Trash2,
   Trophy,
+  Upload,
   Wand2,
 } from "lucide-react";
 import type { WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
+import { CatalogExperimentsPanel } from "@/components/saas/CatalogExperimentsPanel";
 import {
   SAAS_FORM_CARD_STYLE,
   SAAS_INPUT_STYLE,
@@ -90,8 +93,10 @@ export function CreativeLibraryBanditPanel({
   campaigns,
   onDataMutated,
 }: CreativeLibraryBanditPanelProps) {
-  const [subTab, setSubTab] = useState<"library" | "bandit">("library");
+  const [subTab, setSubTab] = useState<"library" | "bandit" | "catalogs">("library");
   const [assets, setAssets] = useState<CreativeAssetRecord[]>([]);
+  const [uploadingFiles, setUploadingFiles] = useState(false);
+  const [dragActive, setDragActive] = useState(false);
   const [aspectFilter, setAspectFilter] = useState<string>("all");
   const [loadingAssets, setLoadingAssets] = useState(false);
   const [showAddAsset, setShowAddAsset] = useState(false);
@@ -383,6 +388,55 @@ export function CreativeLibraryBanditPanel({
     ...variants.map((v) => (v.impressions > 0 ? (v.clicks / v.impressions) * 100 : 0.5))
   );
 
+  const handleDirectFilesUpload = async (fileList: FileList | File[]) => {
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    const files = Array.from(fileList || []).slice(0, 6);
+    if (files.length === 0) return;
+    setUploadingFiles(true);
+    setError(null);
+    setNotice(null);
+    let okCount = 0;
+    try {
+      for (const f of files) {
+        const isVideo = f.type.startsWith("video/");
+        const maxBytes = isVideo ? 3.5 * 1024 * 1024 : 2 * 1024 * 1024;
+        if (f.size > maxBytes) {
+          setError(`"${f.name}" exceeds max size (${isVideo ? "3.5 MB video" : "2 MB image"}).`);
+          continue;
+        }
+        const b64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : "");
+          reader.onerror = () => reject(new Error("file_read_failed"));
+          reader.readAsDataURL(f);
+        });
+        await saasFetchJson(`${apiUrl}/v1/advertiser/assets/upload`, {
+          method: "POST",
+          headers: ownerHeaders,
+          body: {
+            name: f.name,
+            filename: f.name,
+            aspectTag: isVideo ? "9:16" : "300x250",
+            dataBase64: b64,
+          },
+          fallbackError: `Failed to upload ${f.name}`,
+        });
+        okCount += 1;
+      }
+      if (okCount > 0) {
+        setNotice(`Uploaded ${okCount} creative file(s) directly to your Asset Library (magic-byte verified).`);
+        await loadAssets();
+      }
+    } catch (err) {
+      setError(getErrorMessage(err, "File upload failed"));
+    } finally {
+      setUploadingFiles(false);
+    }
+  };
+
   return (
     <div style={{ display: "grid", gap: 14 }}>
       {/* Sub-navigation */}
@@ -396,6 +450,10 @@ export function CreativeLibraryBanditPanel({
             <FlaskConical className="w-3.5 h-3.5" style={{ marginRight: 5 }} />
             A/B Creative Split Testing &amp; Bandit
           </SaasFilterPill>
+          <SaasFilterPill active={subTab === "catalogs"} accent="#34d399" onClick={() => setSubTab("catalogs")}>
+            <ShoppingBag className="w-3.5 h-3.5" style={{ marginRight: 5 }} />
+            Product Catalogs &amp; Shopping Ads (DPA)
+          </SaasFilterPill>
         </div>
 
         <div style={{ display: "flex", gap: 8 }}>
@@ -407,21 +465,91 @@ export function CreativeLibraryBanditPanel({
               accentColor="#0b1936"
               onClick={() => setShowAddAsset((v) => !v)}
             >
-              <Plus className="w-3.5 h-3.5" /> {showAddAsset ? "Close Form" : "Add Creative Asset"}
+              <Plus className="w-3.5 h-3.5" /> {showAddAsset ? "Close Form" : "Add URL Asset"}
             </SaasButton>
-          ) : (
+          ) : subTab === "bandit" ? (
             <SaasButton variant="ghost" size="sm" onClick={() => void loadBandit()} disabled={loadingBandit}>
               <RefreshCw className="w-3.5 h-3.5" /> Refresh Variants
             </SaasButton>
-          )}
+          ) : null}
         </div>
       </div>
 
       {error ? <SaasBanner tone="error">{error}</SaasBanner> : null}
       {notice ? <SaasBanner tone="success">{notice}</SaasBanner> : null}
 
-      {subTab === "library" ? (
+      {subTab === "catalogs" ? (
+        <CatalogExperimentsPanel
+          mode="catalogs"
+          ctx={ctx}
+          apiUrl={apiUrl}
+          ownerHeaders={ownerHeaders}
+          campaigns={campaigns}
+          onDataMutated={onDataMutated}
+        />
+      ) : subTab === "library" ? (
         <>
+          {/* Native Direct Multi-File Drag-and-Drop Dropzone */}
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setDragActive(true);
+            }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setDragActive(false);
+              if (e.dataTransfer.files?.length) void handleDirectFilesUpload(e.dataTransfer.files);
+            }}
+            style={{
+              borderRadius: 14,
+              border: dragActive ? "2px solid #34d399" : "1.5px dashed rgba(96, 165, 250, 0.5)",
+              background: dragActive ? "rgba(16, 185, 129, 0.14)" : "rgba(18, 10, 52, 0.72)",
+              padding: "16px 18px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <Upload className="w-5 h-5 text-sky-400" />
+              <div>
+                <strong style={{ color: "#ffffff", fontSize: 13.5 }}>
+                  {uploadingFiles ? "Uploading & verifying magic bytes…" : "Drag & Drop Images or Videos Here (Up to 6 files at once)"}
+                </strong>
+                <div style={{ fontSize: 12, color: "#b8a8e8" }}>
+                  PNG, JPEG, WebP, GIF (≤ 2 MB) or MP4 / WebM (≤ 3.5 MB) · Magic-byte verified &amp; ready for Ads Manager immediately.
+                </div>
+              </div>
+            </div>
+            <label
+              style={{
+                padding: "7px 13px",
+                borderRadius: 9,
+                background: "#60a5fa",
+                color: "#0b1936",
+                fontWeight: 800,
+                fontSize: 12.5,
+                cursor: "pointer",
+              }}
+            >
+              Browse Files
+              <input
+                type="file"
+                multiple
+                accept="image/png,image/jpeg,image/webp,image/gif,video/mp4,video/webm"
+                disabled={uploadingFiles}
+                onChange={(e) => {
+                  if (e.target.files?.length) void handleDirectFilesUpload(e.target.files);
+                  e.target.value = "";
+                }}
+                style={{ display: "none" }}
+              />
+            </label>
+          </div>
+
           {showAddAsset ? (
             <form
               onSubmit={handleAddAsset}

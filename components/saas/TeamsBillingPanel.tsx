@@ -4,8 +4,11 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Building2,
   CheckCircle2,
+  Copy,
   CreditCard,
   ExternalLink,
+  History,
+  Link2,
   Plus,
   Printer,
   RefreshCw,
@@ -103,6 +106,31 @@ const ROLE_LABELS: Record<string, string> = {
   read_only_finance: "Read-Only Finance / Client",
 };
 
+interface ChangeHistoryEntry {
+  id: string;
+  actorKey: string;
+  actorRole: string;
+  entityType: string;
+  entityId: string;
+  entityName: string;
+  action: string;
+  diff?: Record<string, unknown> | null;
+  timestamp: string;
+}
+
+interface OnrampSessionInfo {
+  sessionId: string;
+  provider: string;
+  providerStatus: string;
+  hostedCheckoutUrl: string | null;
+  solanaDeposit: {
+    treasuryWallet: string;
+    usdcMint: string;
+    amountUsdc: number;
+    depositMemo: string;
+  };
+}
+
 export function TeamsBillingPanel({
   ctx,
   apiUrl,
@@ -111,18 +139,35 @@ export function TeamsBillingPanel({
   onSelectAccount,
   onAccountsLoaded,
 }: TeamsBillingPanelProps) {
-  const [subTab, setSubTab] = useState<"billing" | "teams">("billing");
+  const [subTab, setSubTab] = useState<"billing" | "teams" | "history">("billing");
   const [billing, setBilling] = useState<BillingSummary | null>(null);
   const [accounts, setAccounts] = useState<AdAccountRecord[]>([]);
+  const [historyRows, setHistoryRows] = useState<ChangeHistoryEntry[]>([]);
+  const [historyFilter, setHistoryFilter] = useState<string>("all");
   const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Top-up form
+  // Top-up & On-Ramp form
   const [topupAmount, setTopupAmount] = useState("250");
   const [topupMethod, setTopupMethod] = useState<"solana_usdc" | "x402_usdc" | "card_onramp">("solana_usdc");
   const [topupTx, setTopupTx] = useState("");
+  const [verifyOnChain, setVerifyOnChain] = useState(false);
+  const [onrampSession, setOnrampSession] = useState<OnrampSessionInfo | null>(null);
+
+  // Team Invite Links
+  const [generatedInviteUrl, setGeneratedInviteUrl] = useState<string | null>(null);
+  const [pendingInviteToken, setPendingInviteToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const tok = new URLSearchParams(window.location.search).get("invite");
+    if (tok && tok.startsWith("inv_")) {
+      setPendingInviteToken(tok);
+      setSubTab("teams");
+    }
+  }, []);
 
   // Auto-reload form
   const [autoEnabled, setAutoEnabled] = useState(false);
@@ -150,7 +195,7 @@ export function TeamsBillingPanel({
     setLoading(true);
     setError(null);
     try {
-      const [bRes, aRes] = await Promise.all([
+      const [bRes, aRes, hRes] = await Promise.allSettled([
         saasFetchJson<{ data?: BillingSummary }>(`${apiUrl}/v1/advertiser/billing/summary`, {
           headers: ownerHeaders,
           fallbackError: "Could not load billing summary",
@@ -159,28 +204,37 @@ export function TeamsBillingPanel({
           headers: ownerHeaders,
           fallbackError: "Could not load agency ad accounts",
         }),
+        saasFetchJson<{ data?: ChangeHistoryEntry[] }>(
+          `${apiUrl}/v1/advertiser/history?entityType=${encodeURIComponent(historyFilter)}`,
+          { headers: ownerHeaders, fallbackError: "Could not load change history" }
+        ),
       ]);
-      if (bRes.data) {
-        setBilling(bRes.data);
-        setAutoEnabled(Boolean(bRes.data.autoReloadEnabled));
-        setAutoThreshold(String(bRes.data.autoReloadThresholdUsdc ?? 50));
-        setAutoAmount(String(bRes.data.autoReloadAmountUsdc ?? 200));
+      if (bRes.status === "fulfilled" && bRes.value.data) {
+        setBilling(bRes.value.data);
+        setAutoEnabled(Boolean(bRes.value.data.autoReloadEnabled));
+        setAutoThreshold(String(bRes.value.data.autoReloadThresholdUsdc ?? 50));
+        setAutoAmount(String(bRes.value.data.autoReloadAmountUsdc ?? 200));
         setAutoMethod(
-          (bRes.data.preferredMethod as "solana_usdc" | "x402_usdc" | "card_onramp") || "solana_usdc"
+          (bRes.value.data.preferredMethod as "solana_usdc" | "x402_usdc" | "card_onramp") || "solana_usdc"
         );
       }
-      const list = Array.isArray(aRes.data) ? aRes.data : [];
-      setAccounts(list);
-      onAccountsLoaded?.(list);
-      if (!inviteAcctId && list.length > 0) {
-        setInviteAcctId(list[0].id);
+      if (aRes.status === "fulfilled") {
+        const list = Array.isArray(aRes.value.data) ? aRes.value.data : [];
+        setAccounts(list);
+        onAccountsLoaded?.(list);
+        if (!inviteAcctId && list.length > 0) {
+          setInviteAcctId(list[0].id);
+        }
+      }
+      if (hRes.status === "fulfilled" && Array.isArray(hRes.value.data)) {
+        setHistoryRows(hRes.value.data);
       }
     } catch (err) {
       setError(getErrorMessage(err, "Could not load billing & team data"));
     } finally {
       setLoading(false);
     }
-  }, [apiUrl, ctx.isAuthenticated, inviteAcctId, onAccountsLoaded, ownerHeaders]);
+  }, [apiUrl, ctx.isAuthenticated, historyFilter, inviteAcctId, onAccountsLoaded, ownerHeaders]);
 
   useEffect(() => {
     void loadAll();
@@ -205,6 +259,8 @@ export function TeamsBillingPanel({
             amountUsdc: Number(topupAmount),
             method: topupMethod,
             txSignature: topupTx.trim() || undefined,
+            verifyOnChain: verifyOnChain && topupMethod === "solana_usdc",
+            depositMemo: onrampSession?.solanaDeposit?.depositMemo || undefined,
           },
           fallbackError: "Could not record treasury top-up",
         }
@@ -339,6 +395,81 @@ export function TeamsBillingPanel({
     }
   };
 
+  const handleLaunchOnramp = async (provider: "coinbase" | "stripe") => {
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await saasFetchJson<{ data?: OnrampSessionInfo }>(
+        `${apiUrl}/v1/advertiser/billing/onramp-session`,
+        {
+          method: "POST",
+          headers: ownerHeaders,
+          body: { amountUsdc: Number(topupAmount) || 250, provider },
+          fallbackError: "Could not initialize fiat on-ramp session",
+        }
+      );
+      if (res.data) {
+        setOnrampSession(res.data);
+        setNotice(`Initialized ${provider} fiat-to-USDC on-ramp session (${res.data.sessionId}) with Solana deposit memo.`);
+      }
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not initialize fiat on-ramp session"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGenerateInviteLink = async () => {
+    if (!inviteAcctId) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await saasFetchJson<{ data?: { inviteUrl: string; role: string } }>(
+        `${apiUrl}/v1/advertiser/accounts/${encodeURIComponent(inviteAcctId)}/invites`,
+        {
+          method: "POST",
+          headers: ownerHeaders,
+          body: { role: memberRole, label: memberLabel.trim() || `${memberRole} invite` },
+          fallbackError: "Could not create RBAC invite link",
+        }
+      );
+      if (res.data?.inviteUrl) {
+        setGeneratedInviteUrl(res.data.inviteUrl);
+        setNotice(`Generated 7-day ${res.data.role} invite link — copy and share with your teammate.`);
+      }
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not create RBAC invite link"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleAcceptPendingInvite = async () => {
+    if (!pendingInviteToken) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await saasFetchJson<{ data?: { assignedRole: string; account?: { name: string } } }>(
+        `${apiUrl}/v1/advertiser/accounts/invites/${encodeURIComponent(pendingInviteToken)}/accept`,
+        { method: "POST", headers: ownerHeaders, body: {}, fallbackError: "Could not accept team invite" }
+      );
+      setNotice(`Joined "${res.data?.account?.name || "Ad Account"}" as ${res.data?.assignedRole}!`);
+      setPendingInviteToken(null);
+      await loadAll();
+    } catch (err) {
+      setError(getErrorMessage(err, "Could not accept team invite"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div style={{ display: "grid", gap: 14 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
@@ -351,11 +482,26 @@ export function TeamsBillingPanel({
             <Building2 className="w-3.5 h-3.5" style={{ marginRight: 5 }} />
             Agency Accounts &amp; Team RBAC ({accounts.length})
           </SaasFilterPill>
+          <SaasFilterPill active={subTab === "history"} accent="#a78bfa" onClick={() => setSubTab("history")}>
+            <History className="w-3.5 h-3.5" style={{ marginRight: 5 }} />
+            Change History Log ({historyRows.length})
+          </SaasFilterPill>
         </div>
         <SaasButton variant="ghost" size="sm" onClick={() => void loadAll()} disabled={loading}>
           <RefreshCw className="w-3.5 h-3.5" /> Refresh
         </SaasButton>
       </div>
+
+      {pendingInviteToken ? (
+        <SaasCard style={{ background: "rgba(16, 48, 38, 0.72)", border: "1px solid rgba(52, 211, 153, 0.55)", display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
+          <strong style={{ color: "#ffffff", fontSize: 14 }}>
+            🎉 You have a pending Agency Team Invite ready to accept!
+          </strong>
+          <SaasButton variant="primary" size="sm" accentBg="#34d399" accentColor="#06281c" disabled={busy} onClick={() => void handleAcceptPendingInvite()}>
+            Accept Team Invite Now
+          </SaasButton>
+        </SaasCard>
+      ) : null}
 
       {error ? <SaasBanner tone="error">{error}</SaasBanner> : null}
       {notice ? <SaasBanner tone="success">{notice}</SaasBanner> : null}
@@ -450,7 +596,7 @@ export function TeamsBillingPanel({
                 </label>
               </div>
               <label style={SAAS_LABEL_STYLE}>
-                Solana TX Signature (optional reference)
+                Solana TX Signature (optional — required if verifying on-chain)
                 <input
                   type="text"
                   value={topupTx}
@@ -459,6 +605,40 @@ export function TeamsBillingPanel({
                   style={SAAS_INPUT_STYLE}
                 />
               </label>
+              {topupMethod === "solana_usdc" ? (
+                <label style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 12, color: "#a7f3d0", cursor: "pointer" }}>
+                  <input type="checkbox" checked={verifyOnChain} onChange={(e) => setVerifyOnChain(e.target.checked)} />
+                  Verify real Solana SPL USDC transfer &amp; memo on-chain (replay-protected)
+                </label>
+              ) : null}
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                <SaasButton type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void handleLaunchOnramp("coinbase")}>
+                  Coinbase Card On-Ramp
+                </SaasButton>
+                <SaasButton type="button" variant="secondary" size="sm" disabled={busy} onClick={() => void handleLaunchOnramp("stripe")}>
+                  Stripe Crypto On-Ramp
+                </SaasButton>
+              </div>
+              {onrampSession ? (
+                <div style={{ ...SAAS_SUBCARD_STYLE, border: "1px solid rgba(52,211,153,0.45)", fontSize: 12, gap: 6 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <strong style={{ color: "#6ee7b7" }}>On-Ramp &amp; Solana Deposit Instructions</strong>
+                    <SaasStatusBadge tone="active">{onrampSession.providerStatus}</SaasStatusBadge>
+                  </div>
+                  <div>Treasury: <code>{onrampSession.solanaDeposit.treasuryWallet}</code></div>
+                  <div>Deposit Memo: <code>{onrampSession.solanaDeposit.depositMemo}</code></div>
+                  {onrampSession.hostedCheckoutUrl && sanitizeExternalUrl(onrampSession.hostedCheckoutUrl) ? (
+                    <a
+                      href={sanitizeExternalUrl(onrampSession.hostedCheckoutUrl) || "#"}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{ color: "#93c5fd", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}
+                    >
+                      Open Hosted {onrampSession.provider.toUpperCase()} Card Checkout <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  ) : null}
+                </div>
+              ) : null}
               <SaasButton type="submit" variant="primary" size="lg" accentBg="#34d399" accentColor="#06281c" disabled={busy}>
                 <Plus className="w-4 h-4" /> Top Up ${topupAmount} USDC
               </SaasButton>
@@ -615,7 +795,7 @@ export function TeamsBillingPanel({
             )}
           </SaasCard>
         </>
-      ) : (
+      ) : subTab === "teams" ? (
         /* TAB 2: AGENCY MULTI-ACCOUNT MANAGER & RBAC */
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 350px), 1fr))", gap: 16, alignItems: "start" }}>
           <div style={{ display: "grid", gap: 14 }}>
@@ -714,9 +894,33 @@ export function TeamsBillingPanel({
                     </select>
                   </label>
                 </div>
-                <SaasButton type="submit" variant="primary" size="md" accentBg="#a78bfa" accentColor="#120533" disabled={busy}>
-                  <UserPlus className="w-4 h-4" /> Grant Role Access
-                </SaasButton>
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                  <SaasButton type="submit" variant="primary" size="md" accentBg="#a78bfa" accentColor="#120533" disabled={busy}>
+                    <UserPlus className="w-4 h-4" /> Grant Role Access
+                  </SaasButton>
+                  <SaasButton type="button" variant="secondary" size="md" disabled={busy} onClick={() => void handleGenerateInviteLink()}>
+                    <Link2 className="w-4 h-4" /> Generate 7-Day Invite Link
+                  </SaasButton>
+                </div>
+                {generatedInviteUrl ? (
+                  <div style={{ ...SAAS_SUBCARD_STYLE, border: "1px solid rgba(52,211,153,0.45)", fontSize: 12, gap: 6 }}>
+                    <strong style={{ color: "#6ee7b7" }}>Shareable 7-Day RBAC Invite Link (Shown Once):</strong>
+                    <code style={{ wordBreak: "break-all", color: "#e8dff7" }}>{generatedInviteUrl}</code>
+                    <SaasButton
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        if (typeof navigator !== "undefined" && navigator.clipboard) {
+                          void navigator.clipboard.writeText(generatedInviteUrl);
+                          setNotice("Copied 7-day RBAC invite link to clipboard.");
+                        }
+                      }}
+                    >
+                      <Copy className="w-3.5 h-3.5" /> Copy Invite URL
+                    </SaasButton>
+                  </div>
+                ) : null}
               </form>
             ) : null}
           </div>
@@ -816,6 +1020,66 @@ export function TeamsBillingPanel({
             )}
           </SaasCard>
         </div>
+      ) : (
+        /* TAB 3: IMMUTABLE AGENCY CHANGE HISTORY / ACTIVITY LOG */
+        <SaasCard style={{ background: "rgba(25, 12, 66, 0.94)", display: "grid", gap: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 16, color: "#ffffff", display: "flex", alignItems: "center", gap: 6 }}>
+                <History className="w-4 h-4 text-violet-400" /> Agency Change History &amp; Activity Log ({historyRows.length})
+              </h3>
+              <p style={{ margin: "2px 0 0", fontSize: 12, color: "#b8a8e8" }}>
+                Tracks every campaign, ad set, ad, rule, catalog, experiment, billing, and RBAC team change with exact actor role and timestamp.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 5, flexWrap: "wrap" }}>
+              {["all", "campaign", "adset", "ad", "rule", "billing", "team", "catalog", "experiment"].map((ft) => (
+                <SaasFilterPill key={ft} active={historyFilter === ft} accent="#a78bfa" onClick={() => setHistoryFilter(ft)}>
+                  {ft}
+                </SaasFilterPill>
+              ))}
+            </div>
+          </div>
+
+          {historyRows.length === 0 ? (
+            <p style={{ margin: 0, fontSize: 13, color: "#c9bce9" }}>
+              No activity recorded yet for this filter. Changes appear here automatically whenever any team member or automated rule mutates campaigns, bids, rules, or billing.
+            </p>
+          ) : (
+            <div style={{ overflowX: "auto" }}>
+              <table style={SAAS_TABLE_STYLE}>
+                <thead>
+                  <tr style={SAAS_THEAD_ROW_STYLE}>
+                    <th style={SAAS_TH_STYLE}>Entity</th>
+                    <th style={SAAS_TH_STYLE}>Action</th>
+                    <th style={SAAS_TH_STYLE}>Actor &amp; Role</th>
+                    <th style={SAAS_TH_STYLE}>Diff Summary</th>
+                    <th style={SAAS_TH_STYLE}>Time (UTC)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historyRows.map((h) => (
+                    <tr key={h.id} style={SAAS_TR_STYLE}>
+                      <td style={SAAS_TD_STYLE}>
+                        <SaasStatusBadge tone="info">{h.entityType}</SaasStatusBadge>{" "}
+                        <strong style={{ color: "#ffffff" }}>{h.entityName || h.entityId}</strong>
+                      </td>
+                      <td style={SAAS_TD_STYLE}><code>{h.action}</code></td>
+                      <td style={SAAS_TD_STYLE}>
+                        <span style={{ fontSize: 12 }}>{h.actorKey.slice(0, 18)}</span>{" "}
+                        <SaasStatusBadge tone="neutral">{h.actorRole}</SaasStatusBadge>
+                      </td>
+                      <td style={{ ...SAAS_TD_STYLE, fontSize: 11.5, color: "#c9bce9", maxWidth: 280 }}>
+                        <code>{h.diff ? JSON.stringify(h.diff).slice(0, 110) : "—"}</code>
+                      </td>
+                      <td style={SAAS_TD_STYLE}>{String(h.timestamp || "").slice(0, 19).replace("T", " ")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </SaasCard>
       )}
     </div>
   );

@@ -6,6 +6,7 @@ import {
   Check,
   Copy,
   Download,
+  Edit3,
   Filter,
   Layers,
   Pause,
@@ -17,9 +18,17 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Trash2,
   TrendingUp,
 } from "lucide-react";
 import type { WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
+import {
+  AdsManagerInlineEditDrawer,
+  SavedViewsAndSchedulesBar,
+  type EditTarget,
+  type SavedReportView,
+  type StagedDraft,
+} from "@/components/saas/AdsManagerProDrawer";
 import { KpiGlowCard } from "@/components/saas/DashboardCharts";
 import {
   SAAS_FORM_CARD_STYLE,
@@ -87,6 +96,7 @@ interface HierarchyAdSet {
   startAt: string | null;
   endAt: string | null;
   dayparting: { enabled: boolean; days: number[]; startHourUtc: number; endHourUtc: number } | null;
+  targeting?: { countries?: string[]; languages?: string[]; devices?: string[] } | null;
   synthetic?: boolean;
   ads: HierarchyAd[];
 }
@@ -214,6 +224,8 @@ export function AdsManagerGridPanel({
   const [data, setData] = useState<HierarchyResponse | null>(null);
   const [audiences, setAudiences] = useState<SavedAudienceBrief[]>([]);
   const [assets, setAssets] = useState<AssetBrief[]>([]);
+  const [drafts, setDrafts] = useState<StagedDraft[]>([]);
+  const [editTarget, setEditTarget] = useState<EditTarget | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [busy, setBusy] = useState<boolean>(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -244,6 +256,9 @@ export function AdsManagerGridPanel({
   const [wDaypartDays, setWDaypartDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [wStartHour, setWStartHour] = useState("9");
   const [wEndHour, setWEndHour] = useState("18");
+  const [wCountriesRaw, setWCountriesRaw] = useState("");
+  const [wLanguagesRaw, setWLanguagesRaw] = useState("");
+  const [wDevices, setWDevices] = useState<string[]>([]);
 
   // Step 3: Ad + UTM + Multi-Surface Preview
   const [wHeadline, setWHeadline] = useState("");
@@ -268,7 +283,7 @@ export function AdsManagerGridPanel({
     try {
       const qs = new URLSearchParams({ days: String(days), breakdown });
       if (activeAccountId) qs.set("accountId", activeAccountId);
-      const [hRes, aRes, libRes] = await Promise.allSettled([
+      const [hRes, aRes, libRes, drfRes] = await Promise.allSettled([
         saasFetchJson<{ data?: HierarchyResponse }>(`${apiUrl}/v1/advertiser/hierarchy?${qs.toString()}`, {
           headers: ownerHeaders,
           fallbackError: "Failed to load Ads Manager hierarchy",
@@ -281,11 +296,16 @@ export function AdsManagerGridPanel({
           headers: ownerHeaders,
           fallbackError: "Failed to load creative assets",
         }),
+        saasFetchJson<{ data?: StagedDraft[] }>(`${apiUrl}/v1/advertiser/drafts`, {
+          headers: ownerHeaders,
+          fallbackError: "Failed to load pending drafts",
+        }),
       ]);
       if (hRes.status === "fulfilled" && hRes.value?.data) setData(hRes.value.data);
       else if (hRes.status === "rejected") setError(getErrorMessage(hRes.reason, "Failed to load Ads Manager"));
       if (aRes.status === "fulfilled" && Array.isArray(aRes.value?.data)) setAudiences(aRes.value.data);
       if (libRes.status === "fulfilled" && Array.isArray(libRes.value?.data)) setAssets(libRes.value.data);
+      if (drfRes.status === "fulfilled" && Array.isArray(drfRes.value?.data)) setDrafts(drfRes.value.data);
     } finally {
       setLoading(false);
     }
@@ -483,6 +503,17 @@ export function AdsManagerGridPanel({
                 startHourUtc: Number(wStartHour || 0),
                 endHourUtc: Number(wEndHour || 23),
               },
+              targeting: {
+                countries: wCountriesRaw
+                  .split(/[,\s]+/)
+                  .map((s) => s.trim().toUpperCase())
+                  .filter(Boolean),
+                languages: wLanguagesRaw
+                  .split(/[,\s]+/)
+                  .map((s) => s.trim().toLowerCase())
+                  .filter(Boolean),
+                devices: wDevices,
+              },
             },
             ads: [
               {
@@ -634,6 +665,105 @@ export function AdsManagerGridPanel({
             </SaasButton>
           </div>
         </div>
+
+        {/* Pending Draft Queue ("Review & Publish") */}
+        {drafts.length > 0 ? (
+          <div
+            style={{
+              borderRadius: 12,
+              border: "1px solid rgba(52, 211, 153, 0.55)",
+              background: "rgba(16, 48, 38, 0.65)",
+              padding: "12px 14px",
+              display: "grid",
+              gap: 8,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+              <strong style={{ color: "#ffffff", fontSize: 13.5 }}>
+                📝 Review &amp; Publish Queue ({drafts.length} Staged Draft{drafts.length === 1 ? "" : "s"})
+              </strong>
+              <SaasButton
+                variant="primary"
+                size="sm"
+                accentBg="#34d399"
+                accentColor="#06281c"
+                disabled={busy}
+                onClick={async () => {
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    const res = await saasFetchJson<{ data?: { publishedCount: number } }>(
+                      `${apiUrl}/v1/advertiser/drafts/publish`,
+                      { method: "POST", headers: ownerHeaders, body: {}, fallbackError: "Could not publish drafts" }
+                    );
+                    setNotice(`Published ${res.data?.publishedCount ?? 0} staged change(s) live!`);
+                    await loadHierarchy();
+                    onDataMutated?.();
+                  } catch (e) {
+                    setError(getErrorMessage(e, "Could not publish drafts"));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                <Check className="w-3.5 h-3.5" /> Publish All ({drafts.length})
+              </SaasButton>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+              {drafts.map((dr) => (
+                <div
+                  key={dr.id}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: 11.5,
+                    color: "#e8dff7",
+                    background: "rgba(8, 18, 22, 0.78)",
+                    border: "1px solid rgba(52, 211, 153, 0.3)",
+                    borderRadius: 999,
+                    padding: "4px 10px",
+                  }}
+                >
+                  <strong style={{ color: "#6ee7b7" }}>{dr.entityType.toUpperCase()}</strong>
+                  <span>{dr.entityName}</span>
+                  <button
+                    type="button"
+                    aria-label="Discard draft"
+                    onClick={async () => {
+                      await saasFetchJson(`${apiUrl}/v1/advertiser/drafts/${encodeURIComponent(dr.id)}`, {
+                        method: "DELETE",
+                        headers: ownerHeaders,
+                      });
+                      await loadHierarchy();
+                    }}
+                    style={{ background: "transparent", border: "none", color: "#fca5a5", cursor: "pointer", padding: 0 }}
+                  >
+                    <Trash2 className="w-3 h-3" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
+        {/* Saved Custom Report Views & Scheduled Client Reports */}
+        {ctx.isAuthenticated ? (
+          <SavedViewsAndSchedulesBar
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            currentConfig={{ days, breakdown, preset, tier, statusFilter, accountId: activeAccountId }}
+            onApplyView={(v: SavedReportView) => {
+              setDays(v.days);
+              setBreakdown(v.breakdown);
+              setPreset((["performance", "delivery", "conversions", "human"].includes(v.preset) ? v.preset : "performance") as ColumnPreset);
+              setTier(v.tier);
+              setStatusFilter(v.statusFilter);
+              setNotice(`Applied saved view "${v.name}".`);
+            }}
+            onNotice={(m) => setNotice(m)}
+          />
+        ) : null}
 
         {/* Filter, Breakdown & Column Presets Row */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
@@ -856,6 +986,50 @@ export function AdsManagerGridPanel({
                     End Date (optional)
                     <input type="datetime-local" value={wEndAt} onChange={(e) => setWEndAt(e.target.value)} style={SAAS_INPUT_STYLE} />
                   </label>
+                </div>
+
+                {/* Zero-PII Geo, Language & Device Targeting */}
+                <div style={{ ...SAAS_SUBCARD_STYLE, display: "grid", gap: 8 }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#6ee7b7" }}>
+                    Zero-PII Geo, Language &amp; Device Targeting (Optional · Edge Headers Only)
+                  </span>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8 }}>
+                    <label style={SAAS_LABEL_STYLE}>
+                      Countries (ISO-2, e.g. US, CA)
+                      <input type="text" value={wCountriesRaw} onChange={(e) => setWCountriesRaw(e.target.value)} placeholder="Global if blank" style={SAAS_INPUT_STYLE} />
+                    </label>
+                    <label style={SAAS_LABEL_STYLE}>
+                      Languages (e.g. en, es)
+                      <input type="text" value={wLanguagesRaw} onChange={(e) => setWLanguagesRaw(e.target.value)} placeholder="All if blank" style={SAAS_INPUT_STYLE} />
+                    </label>
+                    <div style={SAAS_LABEL_STYLE}>
+                      Devices (All if none selected)
+                      <div style={{ display: "flex", gap: 6, marginTop: 3 }}>
+                        {(["mobile", "desktop", "tablet"] as const).map((dev) => {
+                          const on = wDevices.includes(dev);
+                          return (
+                            <button
+                              key={dev}
+                              type="button"
+                              onClick={() => setWDevices((prev) => (on ? prev.filter((x) => x !== dev) : [...prev, dev]))}
+                              style={{
+                                borderRadius: 7,
+                                padding: "4px 8px",
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                                border: on ? "1px solid #a78bfa" : "1px solid rgba(255,255,255,0.16)",
+                                background: on ? "rgba(167,139,250,0.22)" : "transparent",
+                                color: on ? "#ffffff" : "#a89dc7",
+                              }}
+                            >
+                              {dev}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 {/* Dayparting Controls */}
@@ -1098,12 +1272,13 @@ export function AdsManagerGridPanel({
                       <th style={SAAS_TH_STYLE}>Destination</th>
                     </>
                   )}
+                  <th style={SAAS_TH_STYLE}>Edit</th>
                 </tr>
               </thead>
               <tbody>
                 {tier === "campaign" && filteredCampaigns.length === 0 ? (
                   <tr style={SAAS_TR_STYLE}>
-                    <td colSpan={7} style={{ ...SAAS_TD_STYLE, color: "#a89dc7", textAlign: "center", padding: 20 }}>
+                    <td colSpan={8} style={{ ...SAAS_TD_STYLE, color: "#a89dc7", textAlign: "center", padding: 20 }}>
                       No campaigns yet. Click <strong>+ Create Campaign</strong> above to launch a 3-tier campaign.
                     </td>
                   </tr>
@@ -1150,6 +1325,29 @@ export function AdsManagerGridPanel({
                           <td style={{ ...SAAS_TD_STYLE, color: "#93c5fd" }}>{c.metrics.ctrPct}%</td>
                         </>
                       )}
+                      <td style={SAAS_TD_STYLE}>
+                        <SaasButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setEditTarget({
+                              type: "campaign",
+                              id: c.id,
+                              name: c.name,
+                              initial: {
+                                name: c.name,
+                                status: c.status,
+                                objective: c.objective,
+                                budgetUsdc: c.budgetUsdc,
+                                cboEnabled: c.cboEnabled,
+                                humanTrafficRequired: c.humanTrafficRequired,
+                              },
+                            })
+                          }
+                        >
+                          <Edit3 className="w-3 h-3" /> Edit
+                        </SaasButton>
+                      </td>
                     </tr>
                   ))}
 
@@ -1166,7 +1364,11 @@ export function AdsManagerGridPanel({
                       </td>
                       <td style={SAAS_TD_STYLE}>
                         <strong style={{ color: "#ffffff" }}>{as.name}</strong>
-                        <div style={{ fontSize: 11, color: "#9c90bf" }}>{as.campaignName}</div>
+                        <div style={{ fontSize: 11, color: "#9c90bf" }}>
+                          {as.campaignName}
+                          {as.targeting?.countries?.length ? ` · 🌍 ${as.targeting.countries.join(",")}` : ""}
+                          {as.targeting?.devices?.length ? ` · 📱 ${as.targeting.devices.join(",")}` : ""}
+                        </div>
                       </td>
                       <td style={SAAS_TD_STYLE}>
                         <SaasStatusBadge tone={as.status === "active" ? "active" : "paused"}>{as.status}</SaasStatusBadge>
@@ -1182,6 +1384,22 @@ export function AdsManagerGridPanel({
                         {as.dayparting?.enabled
                           ? `${as.dayparting.days.length}d/wk · ${as.dayparting.startHourUtc}:00–${as.dayparting.endHourUtc}:00 UTC`
                           : "Always On"}
+                      </td>
+                      <td style={SAAS_TD_STYLE}>
+                        <SaasButton
+                          variant="ghost"
+                          size="sm"
+                          onClick={() =>
+                            setEditTarget({
+                              type: "adset",
+                              id: as.id,
+                              name: as.name,
+                              initial: { ...as },
+                            })
+                          }
+                        >
+                          <Edit3 className="w-3 h-3" /> Edit
+                        </SaasButton>
                       </td>
                     </tr>
                   ))}
@@ -1216,6 +1434,22 @@ export function AdsManagerGridPanel({
                           ) : (
                             "—"
                           )}
+                        </td>
+                        <td style={SAAS_TD_STYLE}>
+                          <SaasButton
+                            variant="ghost"
+                            size="sm"
+                            onClick={() =>
+                              setEditTarget({
+                                type: "ad",
+                                id: ad.id,
+                                name: ad.title,
+                                initial: { ...ad },
+                              })
+                            }
+                          >
+                            <Edit3 className="w-3 h-3" /> Edit
+                          </SaasButton>
                         </td>
                       </tr>
                     );
@@ -1266,6 +1500,19 @@ export function AdsManagerGridPanel({
           </div>
         ) : null}
       </SaasCard>
+
+      <AdsManagerInlineEditDrawer
+        target={editTarget}
+        audiences={audiences}
+        apiUrl={apiUrl}
+        ownerHeaders={ownerHeaders}
+        onClose={() => setEditTarget(null)}
+        onSaved={(msg) => {
+          setNotice(msg);
+          void loadHierarchy();
+          onDataMutated?.();
+        }}
+      />
     </div>
   );
 }

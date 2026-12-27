@@ -45,6 +45,9 @@ interface AutomatedRule {
   actionType: string;
   actionValue: number;
   maxBudgetCapUsdc: number;
+  alertChannel?: string;
+  alertWebhookUrl?: string | null;
+  scheduleMinutes?: number;
   lastEvaluatedAt?: string | null;
   triggerCount: number;
 }
@@ -157,6 +160,9 @@ export function AutomatedRulesPanel({
   const [actionType, setActionType] = useState("pause_campaign");
   const [actionValue, setActionValue] = useState("20");
   const [maxBudgetCap, setMaxBudgetCap] = useState("500");
+  const [scheduleMinutes, setScheduleMinutes] = useState("15");
+  const [alertChannel, setAlertChannel] = useState("none");
+  const [alertWebhookUrl, setAlertWebhookUrl] = useState("");
 
   const loadRules = useCallback(async () => {
     if (!ctx.isAuthenticated) {
@@ -228,6 +234,9 @@ export function AutomatedRulesPanel({
           actionType,
           actionValue: Number(actionValue) || 20,
           maxBudgetCapUsdc: Number(maxBudgetCap) || 500,
+          scheduleMinutes: Number(scheduleMinutes) || 15,
+          alertChannel,
+          alertWebhookUrl: alertChannel !== "none" && alertWebhookUrl.trim() ? alertWebhookUrl.trim() : undefined,
         },
         fallbackError: "Could not save automated rule",
       });
@@ -497,8 +506,41 @@ export function AutomatedRulesPanel({
                 ) : null}
               </div>
 
+              {/* 24/7 Cron Schedule & Slack/Discord/Webhook Alerts */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
+                <label style={SAAS_LABEL_STYLE}>
+                  24/7 Auto-Check Cadence
+                  <select value={scheduleMinutes} onChange={(e) => setScheduleMinutes(e.target.value)} style={SAAS_INPUT_STYLE}>
+                    <option value="15">Every 15 min (proof-worker)</option>
+                    <option value="30">Every 30 min</option>
+                    <option value="60">Hourly</option>
+                  </select>
+                </label>
+                <label style={SAAS_LABEL_STYLE}>
+                  Trigger Alert Channel
+                  <select value={alertChannel} onChange={(e) => setAlertChannel(e.target.value)} style={SAAS_INPUT_STYLE}>
+                    <option value="none">Log Only</option>
+                    <option value="slack">Slack Webhook</option>
+                    <option value="discord">Discord Webhook</option>
+                    <option value="webhook">Custom HTTPS Webhook</option>
+                  </select>
+                </label>
+              </div>
+              {alertChannel !== "none" ? (
+                <label style={SAAS_LABEL_STYLE}>
+                  Alert Webhook URL (https://, SSRF-guarded)
+                  <input
+                    type="url"
+                    value={alertWebhookUrl}
+                    onChange={(e) => setAlertWebhookUrl(e.target.value)}
+                    placeholder="https://hooks.slack.com/services/..."
+                    style={SAAS_INPUT_STYLE}
+                  />
+                </label>
+              ) : null}
+
               <SaasButton type="submit" variant="primary" size="lg" accentBg="#f59e0b" accentColor="#1f1200" disabled={busy}>
-                <Plus className="w-4 h-4" /> {ctx.isAuthenticated ? "Save Automated Rule" : "Sign in to Save Rule"}
+                <Plus className="w-4 h-4" /> {ctx.isAuthenticated ? "Save 24/7 Automated Rule" : "Sign in to Save Rule"}
               </SaasButton>
             </form>
 

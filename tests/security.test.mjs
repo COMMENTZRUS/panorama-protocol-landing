@@ -1468,6 +1468,8 @@ test("FTDP Zero-Cookie Retargeting & Context-Slot loader helpers, Advertiser UI 
 test("Ads Manager Parity Suite: XSS-free panels, CSV formula guard, URL sanitization & 4-group Advertiser Studio wiring", () => {
   const panels = [
     "AdsManagerGridPanel.tsx",
+    "AdsManagerProDrawer.tsx",
+    "CatalogExperimentsPanel.tsx",
     "SavedAudiencesPanel.tsx",
     "CreativeLibraryBanditPanel.tsx",
     "EventsCpaDealRoomPanel.tsx",
@@ -1496,8 +1498,21 @@ test("Ads Manager Parity Suite: XSS-free panels, CSV formula guard, URL sanitiza
 
   const billingSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "TeamsBillingPanel.tsx"), "utf8");
   assert.ok(billingSrc.includes("/v1/advertiser/billing/summary"));
+  assert.ok(billingSrc.includes("/v1/advertiser/billing/onramp-session"));
   assert.ok(billingSrc.includes("/v1/advertiser/accounts"));
+  assert.ok(billingSrc.includes("/v1/advertiser/history"));
   assert.ok(billingSrc.includes("sanitizeExternalUrl"));
+
+  const drawerSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "AdsManagerProDrawer.tsx"), "utf8");
+  assert.ok(drawerSrc.includes("/v1/advertiser/manager/campaigns/"));
+  assert.ok(drawerSrc.includes("/v1/advertiser/manager/adsets/"));
+  assert.ok(drawerSrc.includes("/v1/advertiser/reports/views"));
+  assert.ok(drawerSrc.includes("/v1/advertiser/reports/schedules"));
+
+  const catExpSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "CatalogExperimentsPanel.tsx"), "utf8");
+  assert.ok(catExpSrc.includes("/v1/advertiser/catalogs"));
+  assert.ok(catExpSrc.includes("/v1/advertiser/experiments"));
+  assert.ok(catExpSrc.includes("sanitizeMediaUrl"));
 
   const advSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "AdvertiserDashboard.tsx"), "utf8");
   for (const comp of [

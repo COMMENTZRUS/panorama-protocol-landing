@@ -2,10 +2,12 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  Activity,
   Bot,
   CheckCircle2,
   Copy,
   ExternalLink,
+  FlaskConical,
   Handshake,
   Plus,
   RefreshCw,
@@ -16,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import type { WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
+import { CatalogExperimentsPanel } from "@/components/saas/CatalogExperimentsPanel";
 import { KpiGlowCard } from "@/components/saas/DashboardCharts";
 import {
   SAAS_FORM_CARD_STYLE,
@@ -110,11 +113,37 @@ interface AgentAdDecision {
   disclosure: string;
 }
 
+interface CpaDiagEvent {
+  id: string;
+  campaignId: string;
+  eventKeyHint: string;
+  statusCode: number;
+  ok: boolean;
+  duplicate: boolean;
+  errorCode?: string | null;
+  latencyMs: number;
+  timestamp: string;
+}
+
+interface CpaDiagPayload {
+  summary: {
+    totalPings: number;
+    successCount: number;
+    duplicateCount: number;
+    errorCount: number;
+    successRatePct: number;
+    duplicateRatePct: number;
+    avgLatencyMs: number;
+  };
+  events: CpaDiagEvent[];
+}
+
 interface EventsCpaDealRoomPanelProps {
   mode: "events" | "deals";
   ctx: WorkspaceUserContext;
   apiUrl: string;
   ownerHeaders?: Record<string, string>;
+  campaigns?: Array<{ campaignId: string; title: string }>;
   onDataMutated?: () => void;
 }
 
@@ -145,6 +174,7 @@ export function EventsCpaDealRoomPanel({
   ctx,
   apiUrl,
   ownerHeaders,
+  campaigns = [],
   onDataMutated,
 }: EventsCpaDealRoomPanelProps) {
   const [notice, setNotice] = useState<string | null>(null);
@@ -154,8 +184,10 @@ export function EventsCpaDealRoomPanel({
   // =========================================================================
   // MODE: EVENTS & CPA MANAGER
   // =========================================================================
+  const [eventsSubTab, setEventsSubTab] = useState<"goals" | "diagnostics" | "experiments">("goals");
   const [cpaCampaigns, setCpaCampaigns] = useState<CpaCampaign[]>([]);
   const [cpaPayouts, setCpaPayouts] = useState<CpaPayout[]>([]);
+  const [diagnostics, setDiagnostics] = useState<CpaDiagPayload | null>(null);
   const [loadingCpa, setLoadingCpa] = useState(false);
 
   const [cpaName, setCpaName] = useState("");
@@ -170,7 +202,7 @@ export function EventsCpaDealRoomPanel({
     setLoadingCpa(true);
     setError(null);
     try {
-      const [cRes, pRes] = await Promise.all([
+      const [cRes, pRes, dRes] = await Promise.allSettled([
         saasFetchJson<{ data?: CpaCampaign[] }>(`${apiUrl}/v1/cpa/campaigns`, {
           headers: ownerHeaders,
           fallbackError: "Could not load CPA conversion goals",
@@ -179,15 +211,22 @@ export function EventsCpaDealRoomPanel({
           headers: ownerHeaders,
           fallbackError: "Could not load CPA payouts",
         }),
+        ctx.isAuthenticated
+          ? saasFetchJson<{ data?: CpaDiagPayload }>(`${apiUrl}/v1/cpa/diagnostics`, {
+              headers: ownerHeaders,
+              fallbackError: "Could not load live conversion diagnostics",
+            })
+          : Promise.resolve(null),
       ]);
-      setCpaCampaigns(Array.isArray(cRes.data) ? cRes.data : []);
-      setCpaPayouts(Array.isArray(pRes.data) ? pRes.data : []);
+      if (cRes.status === "fulfilled") setCpaCampaigns(Array.isArray(cRes.value.data) ? cRes.value.data : []);
+      if (pRes.status === "fulfilled") setCpaPayouts(Array.isArray(pRes.value.data) ? pRes.value.data : []);
+      if (dRes.status === "fulfilled" && dRes.value?.data) setDiagnostics(dRes.value.data);
     } catch (err) {
       setError(getErrorMessage(err, "Could not load Events & CPA data"));
     } finally {
       setLoadingCpa(false);
     }
-  }, [apiUrl, ownerHeaders]);
+  }, [apiUrl, ctx.isAuthenticated, ownerHeaders]);
 
   // =========================================================================
   // MODE: DEAL ROOM & AI CHAT ADS
@@ -442,6 +481,88 @@ export function EventsCpaDealRoomPanel({
 
     return (
       <div style={{ display: "grid", gap: 14 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <SaasFilterPill active={eventsSubTab === "goals"} accent="#34d399" onClick={() => setEventsSubTab("goals")}>
+              <Target className="w-3.5 h-3.5" style={{ marginRight: 5 }} />
+              CPA Goals &amp; Payouts ({cpaCampaigns.length})
+            </SaasFilterPill>
+            <SaasFilterPill active={eventsSubTab === "diagnostics"} accent="#60a5fa" onClick={() => setEventsSubTab("diagnostics")}>
+              <Activity className="w-3.5 h-3.5" style={{ marginRight: 5 }} />
+              Live Diagnostics Stream ({diagnostics?.summary?.totalPings ?? 0})
+            </SaasFilterPill>
+            <SaasFilterPill active={eventsSubTab === "experiments"} accent="#a78bfa" onClick={() => setEventsSubTab("experiments")}>
+              <FlaskConical className="w-3.5 h-3.5" style={{ marginRight: 5 }} />
+              50/50 Split &amp; Lift Experiments
+            </SaasFilterPill>
+          </div>
+          {eventsSubTab !== "experiments" ? (
+            <SaasButton variant="ghost" size="sm" onClick={() => void loadCpa()} disabled={loadingCpa}>
+              <RefreshCw className="w-3.5 h-3.5" /> Refresh
+            </SaasButton>
+          ) : null}
+        </div>
+
+        {eventsSubTab === "experiments" ? (
+          <CatalogExperimentsPanel
+            mode="experiments"
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            campaigns={campaigns}
+            onDataMutated={onDataMutated}
+          />
+        ) : eventsSubTab === "diagnostics" ? (
+          <div style={{ display: "grid", gap: 14 }}>
+            <div style={SAAS_KPI_GRID_STYLE}>
+              <KpiGlowCard icon={<Activity className="w-4 h-4" />} label="Total Event Pings" value={String(diagnostics?.summary?.totalPings ?? 0)} subtext="Recent CAPI & Solana TX checks" accent="#60a5fa" />
+              <KpiGlowCard icon={<CheckCircle2 className="w-4 h-4" />} label="Match / Success Rate" value={`${diagnostics?.summary?.successRatePct ?? 100}%`} subtext={`${diagnostics?.summary?.errorCount ?? 0} signature/payload error(s)`} accent="#34d399" />
+              <KpiGlowCard icon={<ShieldCheck className="w-4 h-4" />} label="Duplicate Rate" value={`${diagnostics?.summary?.duplicateRatePct ?? 0}%`} subtext={`${diagnostics?.summary?.duplicateCount ?? 0} replay(s) deduplicated`} accent="#f59e0b" />
+              <KpiGlowCard icon={<Zap className="w-4 h-4" />} label="Avg Verify Latency" value={`${diagnostics?.summary?.avgLatencyMs ?? 0} ms`} subtext="Server-to-server zero-PII oracle" accent="#a78bfa" />
+            </div>
+
+            <SaasCard style={{ background: "rgba(25, 12, 66, 0.94)", display: "grid", gap: 10 }}>
+              <h3 style={{ margin: 0, fontSize: 16, color: "#ffffff" }}>Real-Time Conversion Events Stream (Zero PII)</h3>
+              {!diagnostics?.events || diagnostics.events.length === 0 ? (
+                <p style={{ margin: 0, fontSize: 13, color: "#c9bce9" }}>
+                  No conversion pings received yet. Create a goal and click <strong>Fire Live Test Conversion Ping</strong> to inspect latency, HMAC verification, and deduplication live.
+                </p>
+              ) : (
+                <div style={{ overflowX: "auto" }}>
+                  <table style={SAAS_TABLE_STYLE}>
+                    <thead>
+                      <tr style={SAAS_THEAD_ROW_STYLE}>
+                        <th style={SAAS_TH_STYLE}>Status</th>
+                        <th style={SAAS_TH_STYLE}>Campaign</th>
+                        <th style={SAAS_TH_STYLE}>Event Hint</th>
+                        <th style={SAAS_TH_STYLE}>Result / Error</th>
+                        <th style={SAAS_TH_STYLE}>Latency</th>
+                        <th style={SAAS_TH_STYLE}>Timestamp</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {diagnostics.events.map((ev) => (
+                        <tr key={ev.id} style={SAAS_TR_STYLE}>
+                          <td style={SAAS_TD_STYLE}>
+                            <SaasStatusBadge tone={ev.ok ? "active" : ev.duplicate ? "paused" : "danger"}>
+                              HTTP {ev.statusCode}
+                            </SaasStatusBadge>
+                          </td>
+                          <td style={SAAS_TD_STYLE}><code>{ev.campaignId}</code></td>
+                          <td style={SAAS_TD_STYLE}><code>{ev.eventKeyHint || "—"}</code></td>
+                          <td style={SAAS_TD_STYLE}>{ev.errorCode ? <code style={{ color: "#fca5a5" }}>{ev.errorCode}</code> : <span style={{ color: "#6ee7b7" }}>Verified &amp; Settled</span>}</td>
+                          <td style={SAAS_TD_STYLE}>{ev.latencyMs} ms</td>
+                          <td style={SAAS_TD_STYLE}>{String(ev.timestamp || "").slice(11, 19)} UTC</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </SaasCard>
+          </div>
+        ) : (
+        <>
         {error ? <SaasBanner tone="error">{error}</SaasBanner> : null}
         {notice ? <SaasBanner tone="success">{notice}</SaasBanner> : null}
 
@@ -669,6 +790,8 @@ export function EventsCpaDealRoomPanel({
             </SaasCard>
           </div>
         </div>
+        </>
+        )}
       </div>
     );
   }

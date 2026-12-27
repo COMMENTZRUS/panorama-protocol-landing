@@ -2242,6 +2242,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           ctx={ctx}
           apiUrl={apiUrl}
           ownerHeaders={ownerHeaders}
+          campaigns={campaignOptions}
           onDataMutated={loadData}
         />
       ) : null}
