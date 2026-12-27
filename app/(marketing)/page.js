@@ -302,7 +302,7 @@ export default function HomePage() {
                 <Lock className="w-3.5 h-3.5" /> External Audit Remediated (Dec 2026)
               </span>
               <span className="v2-pill">
-                <Cpu className="w-3.5 h-3.5" /> 206+ Automated Security &amp; Regression Tests
+                <Cpu className="w-3.5 h-3.5" /> 270+ Automated Security &amp; Regression Tests
               </span>
               <span className="v2-pill v2-pill--amber">
                 <Globe className="w-3.5 h-3.5" /> Open-Source Solana Smart Contracts

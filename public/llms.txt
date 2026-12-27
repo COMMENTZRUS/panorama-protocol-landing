@@ -97,4 +97,15 @@
   - Owner-only reveal (full advertiser spend salt + breakdown OR single-publisher Merkle proof): `GET /v1/audit/receipts/:receiptId/reveal`
   - Verified impression/click RFC-6962 leaf proof: `GET /v1/audit/receipts/:receiptId/leaf-proof/:eventId`
   - Service/operator batch & anchor lifecycle: `POST /v1/audit/receipts/batch-daily`, `GET /v1/audit/receipts/pending-anchor`, `POST /v1/audit/receipts/:receiptId/mark-anchored`
-- Zero-dependency offline verifier CLI: `node scripts/verify-campaign.mjs --self-test` and `node scripts/verify-campaign.mjs --tx <SOLANA_MEMO_TX> --reveal panorama-reveal-<receiptId>.json`
+- Zero-dependency offline verifier CLI: `node scripts/verify-campaign.mjs --self-test` (31 checks) and `node scripts/verify-campaign.mjs --tx <SOLANA_MEMO_TX> --reveal panorama-reveal-<receiptId>.json`
+
+## Ads Manager Pro (Full Advertiser Suite — OpenAPI 3.1 v2.2.0: 227 Paths · 273 Ops)
+- 3-Tier Hierarchy & Bulk Operations: `GET /v1/advertiser/hierarchy`, `POST /v1/advertiser/campaigns/structured`, `POST /v1/advertiser/bulk`
+- Slide-Over Inline Editor & Draft Queue: `PATCH /v1/advertiser/manager/{campaigns|adsets|ads}/:id`, `GET /v1/advertiser/drafts`, `POST /v1/advertiser/drafts/publish`, `DELETE /v1/advertiser/drafts/:id`
+- Zero-PII Geo/Language/Device Targeting, Saved Audiences & Direct Asset Uploads: `/v1/advertiser/audiences*`, `/v1/advertiser/assets*`, `POST /v1/advertiser/assets/upload`
+- Product Catalogs & 50/50 Split/Lift Experiments: `/v1/advertiser/catalogs*` (`sync`, `generate-ads`), `/v1/advertiser/experiments*` (`record`, two-proportion Z-test)
+- 24/7 Automated Rules, Strict Agency RBAC Teams, Change History, Scheduled Reports & Billing: `/v1/advertiser/rules*`, `/v1/advertiser/accounts*`, `GET /v1/advertiser/history`, `/v1/advertiser/reports/{views|schedules}*`, `GET /v1/cpa/diagnostics`, `/v1/advertiser/billing/{summary|onramp-session|topup|auto-reload}` (hosted Coinbase / Stripe Link USDC checkout works with zero Stripe secret key required)
+
+## Helius Server-Side RPC Proxy & Reactive Splitter Infrastructure
+- Browser Solana calls stay keyless through `POST /api/solana/rpc` (16-method allowlist, 32 KB cap, per-IP rate limit) and `GET /api/onchain/market` (short-TTL cached Helius `getProgramAccountsV2` indexer); Helius API keys live strictly in server-only `SOLANA_RPC_URL`.
+- Backend settlement (`services/settlement/helius-fees.js`) and `@panorama-protocol/x402-client` (`createHeliusPriorityFeeEstimator`) use dynamic Helius priority fees, optional Helius Sender (`HELIUS_SENDER_URL`), `getTransactionsForAddress` PDA lookup, and reactive split-vault syncs via `POST /api/webhooks/helius/splitter` (`HELIUS_WEBHOOK_SECRET`).

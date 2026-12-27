@@ -18,7 +18,7 @@ npm run dev
 ## Tests & production build
 
 ```bash
-npm run test:security   # 21 automated security & regression checks (tests/security.test.mjs)
+npm run test:security   # 33 automated security & regression checks (tests/security.test.mjs)
 npx tsc --noEmit
 npm run lint
 npm run build

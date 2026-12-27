@@ -39,7 +39,7 @@ const STATS = [
   {
     label: "🛡️ Real Human Proof",
     value: "RISC Zero 3.1",
-    sub: "Display, video, dynamic & AI chat sponsor citations verified",
+    sub: "All 6 circuits: display, video, dynamic, AI citations, human traffic & creator lift",
   },
 ];
 

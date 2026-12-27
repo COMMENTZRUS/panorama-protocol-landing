@@ -103,15 +103,27 @@ export const roadmapLedger = [
       },
       {
         status: "Live Now",
+        deliverable: "Full Ads Manager Pro Suite (3-Tier Hierarchy, Drafts, Catalogs, 50/50 Tests & RBAC)",
+        detail:
+          "Campaigns → Ad Sets → Ads table with bulk actions, slide-over draft editing, zero-PII geo/language/device targeting, Shopify/WooCommerce product catalogs, 50/50 split & holdout lift tests, 24/7 automated rules with alerts, agency team roles, scheduled reports, CSV exports, and hosted Coinbase/Stripe Link USDC top-up sessions.",
+      },
+      {
+        status: "Live Now",
+        deliverable: "FTDP Zero-Cookie Retargeting & First-Party Context-Slot Auctions",
+        detail:
+          "Ed25519-signed offers, weekly rotating k ≥ 20 cohorts, ZK HMAC-SHA256 frequency caps, lookalike seeds, blind Already-Bought exclusions, warm category abandonment pools, and verified human attention multipliers (up to 1.85×) — zero cookies, zero tracking pixels.",
+      },
+      {
+        status: "Live Now",
         deliverable: "Creative Self-Healing, A2A Deal Room, CPA Outcomes, KYA Trust & x402 USDC",
         detail:
           "Automatic creative rotation when clicks dip, per-viewer frequency caps, automated Deal Room quoting, pay-per-sale (CPA) escrows, Know-Your-Agent trust ratings, and instant HTTP 402 USDC micro-buying.",
       },
       {
         status: "In progress",
-        deliverable: "Standalone npm publisher package (@panorama-protocol/ad-sdk)",
+        deliverable: "Standalone npm publisher package (@panorama/publisher-sdk)",
         detail:
-          "Package our embed helpers, consent switches, and viewability tracker into a single versioned npm install alongside the existing HTML snippet.",
+          "Publish our verified publisher embed helpers, HMAC ingestion utilities, and decisionToken helpers to npm alongside the existing 1-line HTML snippet.",
       },
     ],
   },
@@ -167,6 +179,12 @@ export const roadmapLedger = [
       },
       {
         status: "Live Now",
+        deliverable: "Helius Server-Side RPC Proxy, Dynamic Priority Fees & Reactive Splitter Webhooks",
+        detail:
+          "Browser connections stay keyless via same-origin /api/solana/rpc and cached getProgramAccountsV2 indexing (/api/onchain/market), while settlements, x402 payments, and split pools use Helius dynamic priority fees, optional Helius Sender, and instant webhook-triggered vault syncs.",
+      },
+      {
+        status: "Live Now",
         deliverable: "Durable managed Postgres persistence on Railway + Neon",
         detail:
           "Transactional storage with enforced TLS, replay-protected receipts, and automatic FTDP signal forwarding.",
@@ -179,9 +197,9 @@ export const roadmapLedger = [
       },
       {
         status: "Upcoming",
-        deliverable: "Credit card / fiat billing & accounting CSV exports",
+        deliverable: "Embedded enterprise card invoicing & ERP/Parquet accounting connectors",
         detail:
-          "Let traditional marketing teams fund campaigns with cards and export one-click monthly tax and finance statements.",
+          "Build on top of today's hosted Coinbase/Stripe Link USDC top-ups and CSV exports with direct in-app corporate card invoicing and automated NetSuite/QuickBooks/Parquet exports.",
       },
       {
         status: "Research",
@@ -210,7 +228,7 @@ export const horizonMid = {
     "Expand into big-screen Connected TV and make accounting effortless for growing brands and media teams.",
   bullets: [
     "Ship Connected TV (CTV) and streaming video ad emitters using the same verified watch-time receipts as web.",
-    "Add one-click CSV/Parquet accounting exports and downloadable spend pacing statements.",
+    "Expand today's CSV report exports with Parquet data-warehouse connectors and automated ERP accounting sync.",
     "Launch standard OpenRTB compatibility so legacy ad tools can plug straight into verified Panorama inventory.",
   ],
 };
@@ -221,7 +239,7 @@ export const horizonLater = {
     "Deeper privacy-preserving auctions and traditional enterprise checkout.",
   bullets: [
     "Prototype private blind-bidding auctions (zkRTB) that match eligible groups without ever exposing viewer identity.",
-    "Add credit card / fiat invoice funding alongside existing email login and USDC/SOL payments.",
+    "Add native embedded corporate card & net-terms invoicing alongside today's hosted Coinbase/Stripe Link on-ramps and direct Solana USDC.",
     "Expand regional category rules and brand-safety policies enforced automatically during ad verification.",
   ],
 };

@@ -20,9 +20,9 @@ export default function ForAdvertisersPage() {
         secondaryCta: { label: "🚀 Open Advertiser Studio", href: "/saas/advertiser" },
         stats: [
           { label: "🎯 Click Bounties", value: "X Clicks / Y USDC", sub: "96.5% paid directly to earners (3.5% fee)" },
-          { label: "🛡️ View Verification", value: "RISC Zero 3.1", sub: "Display, video, dynamic & AI chat proofs" },
+          { label: "🛡️ View Verification", value: "RISC Zero 3.1", sub: "All 6 circuits: display, video, dynamic, AI, human & creator lift" },
           { label: "🔐 Fraud Protection", value: "24h Anti-Bot Shield", sub: "Blocks bots & duplicate clicks automatically" },
-          { label: "🎬 Creator Videos", value: "Paid Video Briefs", sub: "Commission authentic UGC videos directly" },
+          { label: "📊 Ads Manager Pro", value: "Full Campaign Suite", sub: "3-tier hierarchy, catalogs, 50/50 tests & zero-cookie retargeting" },
         ],
         featuresHeading: "Honest Media Buying Meets On-Demand Creator Video",
         featuresSub:
@@ -41,9 +41,9 @@ export default function ForAdvertisersPage() {
             accent: "#60a5fa",
           },
           {
-            eyebrow: "🔄 AUTO-OPTIMIZING ADS & FRESH VIDEOS",
-            title: "Swap Out Stale Ads Automatically Before Clicks Drop",
-            body: "When ad performance dips, Panorama's built-in optimizer shifts budget toward winning creatives, pauses underperformers, and drafts fresh paid creator video briefs automatically — no agency retainers.",
+            eyebrow: "📊 ADS MANAGER PRO & ZERO-COOKIE RETARGETING",
+            title: "Full Ads Manager Control Without Tracking Cookies",
+            body: "Manage Campaigns → Ad Sets → Ads with inline drafts, geo/language/device targeting, Shopify/WooCommerce product catalogs, 50/50 split tests, 24/7 automated rules, agency roles, and hosted USDC top-ups — plus FTDP zero-cookie retargeting and automatic creative refresh before clicks drop.",
             accent: "#a78bfa",
           },
           {

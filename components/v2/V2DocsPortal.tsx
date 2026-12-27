@@ -169,6 +169,24 @@ const PLAYGROUND_PRESETS = [
     desc: "Browse open Agent-to-Agent (A2A) campaign RFPs in the automated Deal Room.",
     path: "/v1/a2a/rfps",
   },
+  {
+    id: "ftdp-compliance",
+    label: "GET /v1/x402/ftdp/compliance",
+    desc: "Combined 30s-cached FTDP v3.6.0 ZK proof, network health, Solana L1 revocation & Post-SSL manifest status.",
+    path: "/v1/x402/ftdp/compliance",
+  },
+  {
+    id: "ftdp-legal-text",
+    label: "GET /v1/x402/ftdp/legal-text",
+    desc: "Fetch dynamic regional legal consent wording (2026-04-v1; GDPR, CCPA, TCPA, EU AI Act, Global).",
+    path: "/v1/x402/ftdp/legal-text?jurisdiction=AUTO",
+  },
+  {
+    id: "ftdp-retargeting-config",
+    label: "GET /v1/x402/ftdp/retargeting/config",
+    desc: "Inspect FTDP zero-cookie retargeting Ed25519 catalog public key and k >= 20 privacy thresholds.",
+    path: "/v1/x402/ftdp/retargeting/config",
+  },
 ];
 
 const API_ENDPOINTS = [
@@ -181,10 +199,10 @@ const API_ENDPOINTS = [
   { method: "GET", path: "/v1/display/ads", category: "Delivery", auth: "Public", desc: "Run live auction (floor CPM, budget, caps) and return creative, placement config & signed decisionToken. Returns 204 when paused." },
   { method: "POST", path: "/ingest/impression", category: "Delivery", auth: "decisionToken", desc: "Record viewability-gated impression (>=45% / 750ms) with single-use :impression JTI protection." },
   { method: "POST", path: "/ingest/click", category: "Delivery", auth: "decisionToken", desc: "Record verified click (keepalive: true) with single-use :click JTI protection and safe clickUrl validation." },
-  { method: "GET / POST", path: "/v1/display/analytics", category: "Delivery", auth: "Public", desc: "Display rollup with impressions, clicks, CTR, proof coverage, campaignRollup, and timeseries." },
+  { method: "GET", path: "/v1/display/analytics", category: "Delivery", auth: "Public", desc: "Display rollup with impressions, clicks, CTR, proof coverage, campaignRollup, and timeseries." },
   { method: "GET", path: "/v1/display/events", category: "Delivery", auth: "Public", desc: "Cursor-paginated display event explorer filtered by placementId, campaignId, or date window." },
   { method: "POST", path: "/ingestion/events", category: "Delivery", auth: "HMAC-SHA256", desc: "Server-to-server PoI event ingestion signed with x-panorama-signature (5m past / 60s future timestamp window)." },
-  { method: "GET", path: "/v1/health/security", category: "Status", auth: "Public", desc: "Security posture readiness check (auth verification, storage mode, production guards)." },
+  { method: "GET", path: "/v1/health/security", category: "Status", auth: "Service / Op", desc: "Service/operator-authenticated security posture diagnostics (auth verification, storage mode, production guards)." },
   { method: "GET / POST", path: "/v1/publishers/spaces", category: "Publishers", auth: "Owner/JWT", desc: "List publisher-owned slots with real effectiveCpm & revenue, or create custom W×H spaces with Clean/Horizontal/Vertical reel." },
   { method: "PATCH / DELETE", path: "/v1/publishers/spaces/:placementId", category: "Publishers", auth: "Owner", desc: "Resize W×H, switch filmReel style, adjust floor CPM, pause/resume (live 204), or delete slot." },
   { method: "GET", path: "/v1/self-serve/placements", category: "Publishers", auth: "Public", desc: "Discover active open publisher ad spaces and dimensions available for bidding." },
@@ -207,6 +225,7 @@ const API_ENDPOINTS = [
   { method: "GET / POST", path: "/v1/bounties", category: "Click Bounties", auth: "Public / Owner", desc: "List open Click Bounties (X verified clicks for Y USDC) or create a new fixed-budget Click Bounty." },
   { method: "PATCH", path: "/v1/bounties/:id", category: "Click Bounties", auth: "Owner", desc: "Pause, resume, or complete a brand-owned Click Bounty campaign." },
   { method: "POST", path: "/v1/bounties/:id/join", category: "Click Bounties", auth: "Public / Agent", desc: "Claim a tracked Click Bounty link solo (96.5% payout) or as a Creator + AI Agent Team Split totaling 9650 bps." },
+  { method: "POST", path: "/v1/bounties/:id/refund", category: "Click Bounties", auth: "Owner/JWT", desc: "Refund remainingUsdc on an expired or cancelled Click Bounty (verified owner only)." },
   { method: "GET", path: "/v1/bounties/r/:linkCode", category: "Click Bounties", auth: "Public", desc: "Verified redirect tracker with bot UA shield, zero-PII 24h salted visitor deduplication, burst cap, and auto-completion at targetClicks." },
   { method: "POST", path: "/v1/x402/bounties/fund", category: "Click Bounties", auth: "HTTP 402 / USDC", desc: "Autonomous agent Click Bounty funding via HTTP 402 Solana USDC transfer + SPL Memo." },
   { method: "GET", path: "/v1/audit/receipts", category: "Audit Receipts", auth: "Owner/JWT", desc: "List sanitized daily RFC-6962 campaign audit receipts with Arweave & Solscan links (never exposes spend salts)." },
@@ -248,7 +267,40 @@ const API_ENDPOINTS = [
   { method: "GET", path: "/v1/x402/ftdp/solana-grant/:unionId/:buyerPubkey", category: "FTDP x402", auth: "Public", desc: "30s-cached proxy for Solana on-chain AccessGrant companion PDA lookups (supports ?verifyOnChain=true)." },
   { method: "GET", path: "/v1/x402/ftdp/zk-receipt/:unionId", category: "FTDP x402", auth: "Public", desc: "30s-cached proxy returning live FTDP ZK-Validium zero-PII Groth16 proof, Arweave receipt URL & Solscan timestamp." },
   { method: "GET", path: "/v1/x402/ftdp/consent-revocations", category: "FTDP x402", auth: "Public", desc: "30s-cached proxy returning active consentRevocationRoot, revokedCount & Arweave revocation log." },
-  { method: "GET", path: "/v1/x402/ftdp/compliance", category: "FTDP x402", auth: "Public", desc: "Combined 30s-cached FTDP ZK proof + Solana L1 force-revocation status payload powering the Zero Personal Info Verified badge." },
+  { method: "GET", path: "/v1/x402/ftdp/compliance", category: "FTDP x402", auth: "Public", desc: "Combined 30s-cached FTDP v3.6.0 ZK proof, network health, Solana L1 revocation & Post-SSL manifest metadata payload." },
+  { method: "GET", path: "/v1/x402/ftdp/legal-text", category: "FTDP Post-SSL", auth: "Public", desc: "5m-cached dynamic regional legal wording proxy (2026-04-v1; GDPR, CCPA, TCPA, EU AI Act, Global; jurisdiction=AUTO)." },
+  { method: "GET", path: "/v1/x402/ftdp/manifest/status", category: "FTDP Post-SSL", auth: "Public", desc: "Verify panoramaprotocol.com/.well-known/ftdp-consent.json status against FTDP's remote manifest verifier." },
+  { method: "GET", path: "/v1/x402/ftdp/compliance/headers/verify", category: "FTDP Post-SSL", auth: "Public", desc: "Verify incoming Post-SSL X-FTDP-Consent-Proof / X-FTDP-Receipt / X-FTDP-Manifest headers against FTDP." },
+  { method: "GET", path: "/v1/x402/ftdp/compliance/epochs/:epochId/verify", category: "FTDP Post-SSL", auth: "Public", desc: "Verify isolated compliance epoch anchor (nullable arweaveUrl/solanaExplorerUrl when anchorStatus=unconfigured + defraSyncStatus)." },
+  { method: "GET", path: "/v1/x402/ftdp/compliance/revocations/:hash/certificate", category: "FTDP Post-SSL", auth: "Public", desc: "Fetch chain-of-custody cascading deletion certificate and Panorama's local signed ackHash." },
+  { method: "POST", path: "/v1/x402/ftdp/compliance/opt-ins", category: "FTDP Post-SSL", auth: "Owner/JWT", desc: "Record zero-PII subjectHash consent opt-in with jurisdiction=AUTO & versioned legal wording snapshot." },
+  { method: "POST", path: "/v1/x402/ftdp/compliance/revocations", category: "FTDP Post-SSL", auth: "Owner/JWT", desc: "Record zero-PII subjectHash revocation, suppress locally, and return deletion certificate URL." },
+  { method: "POST", path: "/v1/x402/ftdp/compliance/check", category: "FTDP Post-SSL", auth: "Agent/JWT", desc: "Send-Gate check blocking locally/globally revoked subjectHashes and enforcing TCPA quiet hours before email/SMS blasts." },
+  { method: "POST", path: "/v1/x402/ftdp/webhooks/compliance", category: "FTDP Post-SSL", auth: "HMAC / Service", desc: "FTDP compliance.revoked sub-processor webhook: erases subjectHash locally and returns signed { ackHash }." },
+  { method: "GET", path: "/v1/x402/ftdp/retargeting/config", category: "FTDP Retargeting", auth: "Public", desc: "Cached Ed25519 catalogPubkeyHex, k >= 20 privacy floor, HMAC-SHA256 nullifier config (zero cookies/pixels)." },
+  { method: "GET / POST / DELETE", path: "/v1/x402/ftdp/retargeting/offers[/:offerId]", category: "FTDP Retargeting", auth: "Public / Owner", desc: "List Ed25519-verified zero-cookie offers or publish/revoke signed offers via FTDP auth." },
+  { method: "GET", path: "/v1/x402/ftdp/retargeting/cohorts", category: "FTDP Retargeting", auth: "Public", desc: "List weekly rotating DP-noised k >= 20 audience intent cohorts." },
+  { method: "POST", path: "/v1/x402/ftdp/retargeting/nullifiers", category: "FTDP Retargeting", auth: "Public (60/m)", desc: "Record ZK HMAC-SHA256 weekly frequency-cap nullifier (returns 429 frequency_cap_exceeded when capped)." },
+  { method: "GET", path: "/v1/x402/ftdp/retargeting/offers/:offerId/metrics", category: "FTDP Retargeting", auth: "Public / Owner", desc: "Offer reach/clicks/conversions (suppressed below k = 20 for public callers)." },
+  { method: "POST", path: "/v1/x402/ftdp/retargeting/lookalikes", category: "FTDP Retargeting", auth: "Owner/JWT", desc: "Clean-room lookalike cohort seed exchange (topK 1..15, rawSeedsStored: false)." },
+  { method: "POST / GET", path: "/v1/x402/ftdp/retargeting/suppressions", category: "FTDP Retargeting", auth: "Owner / Public", desc: "Blind 0x<64hex> Already-Bought exclusion filter (emailsStored: false, enforced on /v1/display/ads)." },
+  { method: "POST / GET", path: "/v1/x402/ftdp/retargeting/abandonments", category: "FTDP Retargeting", auth: "Public (60/m)", desc: "Cross-merchant warm category abandonment pools (strict allowlist rejecting SKUs/emails/URLs; k >= 20)." },
+  { method: "GET", path: "/v1/x402/ftdp/retargeting/context-slot", category: "FTDP Retargeting", auth: "Public", desc: "First-party context-slot auction floor + verified human attention multipliers (deep 1.85x, engaged 1.35x, casual 1.0x; 9650/350 bps)." },
+  { method: "GET", path: "/v1/advertiser/hierarchy", category: "Ads Manager", auth: "Owner/JWT", desc: "3-tier Campaigns -> Ad Sets -> Ads grid with period comparison, breakdowns & human-traffic metrics." },
+  { method: "POST", path: "/v1/advertiser/campaigns/structured", category: "Ads Manager", auth: "Owner/JWT", desc: "Create a full 3-tier Campaign -> Ad Set -> Ad hierarchy with schedule, UTC dayparting, geo/lang/device & bid strategy." },
+  { method: "POST", path: "/v1/advertiser/bulk", category: "Ads Manager", auth: "Owner/JWT", desc: "Bulk pause, resume, duplicate, or bid-adjust campaigns, ad sets, or ads." },
+  { method: "PATCH", path: "/v1/advertiser/manager/{campaigns|adsets|ads}/:id", category: "Ads Manager", auth: "Owner/JWT", desc: "Inline slide-over editor supporting live updates or staged drafts (publishImmediately: false)." },
+  { method: "GET / POST / DELETE", path: "/v1/advertiser/drafts[/publish|/:id]", category: "Ads Manager", auth: "Owner/JWT", desc: "Inspect, publish, or discard staged Ads Manager Pro draft edits." },
+  { method: "GET / POST / DELETE", path: "/v1/advertiser/audiences[/:id]", category: "Ads Manager", auth: "Owner/JWT", desc: "Manage reusable zero-PII Saved Audiences (Data Unions, cohorts, lookalikes, abandonment pools & exclusions)." },
+  { method: "GET / POST / DELETE", path: "/v1/advertiser/assets[/upload|/:id]", category: "Ads Manager", auth: "Owner/JWT", desc: "Manage Creative Asset Library items and upload magic-byte-verified PNG/JPEG/WebP/GIF/MP4/WebM files directly." },
+  { method: "GET / POST / DELETE", path: "/v1/advertiser/catalogs[/:id|/sync|/generate-ads]", category: "Ads Manager", auth: "Owner/JWT", desc: "Import Shopify/WooCommerce CSV/URL product feeds and auto-generate dynamic shopping ads." },
+  { method: "GET / POST / DELETE", path: "/v1/advertiser/experiments[/:id|/record]", category: "Ads Manager", auth: "Owner/JWT", desc: "Run formal 50/50 Audience/Bid split tests & holdout conversion lift studies with two-proportion Z-test p-values." },
+  { method: "GET / POST / PATCH / DELETE", path: "/v1/advertiser/rules[/:id|/evaluate|/cron-tick]", category: "Ads Manager", auth: "Owner / Service", desc: "Configure and run 24/7 no-code IF/THEN automated rules with Slack/Discord/Webhook alerts." },
+  { method: "GET / POST / DELETE", path: "/v1/advertiser/accounts[/:id/members|/invites]", category: "Ads Manager", auth: "Owner/JWT", desc: "Multi-account agency switcher, strict RBAC roles (admin, media_buyer, creative_editor, read_only_finance) & invite links." },
+  { method: "GET", path: "/v1/advertiser/history", category: "Ads Manager", auth: "Owner/JWT", desc: "Chronological Ads Manager change log recording who modified what bid, budget, or status and when." },
+  { method: "GET / POST / DELETE", path: "/v1/advertiser/reports/{views|schedules}[/:id|/send-now]", category: "Ads Manager", auth: "Owner/JWT", desc: "Save custom column/breakdown views and schedule automated weekly/monthly client reports with CSV previews." },
+  { method: "GET / POST / PUT", path: "/v1/advertiser/billing/{summary|onramp-session|topup|auto-reload}", category: "Ads Manager", auth: "Owner/JWT", desc: "USDC billing summary, hosted Coinbase/Stripe Link checkout sessions (zero Stripe key needed), verified Solana deposits & auto-reload." },
+  { method: "GET", path: "/v1/cpa/diagnostics", category: "CPA Outcomes", auth: "Owner/JWT", desc: "Real-time zero-PII Conversion Events Diagnostics stream (latency, HMAC signature errors, duplicate rate)." },
   { method: "POST / GET", path: "/v1/cpa/campaigns", category: "CPA Outcomes", auth: "Owner/JWT", desc: "Launch or list Pay-Per-Outcome (CPA) smart escrow campaigns with 4-way Publisher/Creator/Data Union/Protocol splits." },
   { method: "POST", path: "/v1/cpa/conversions", category: "CPA Outcomes", auth: "HMAC / Solana Tx", desc: "Submit verified conversion proof to atomically release CPA payout splits with replay protection." },
   { method: "GET", path: "/v1/cpa/payouts", category: "CPA Outcomes", auth: "Owner/JWT", desc: "List settled CPA outcome payouts and 4-way split breakdowns." },
@@ -271,9 +323,14 @@ const API_ENDPOINTS = [
   { method: "GET / POST", path: "/v1/splits", category: "Splits", auth: "Public/SIWS", desc: "List Solana split pools or deploy a new pool across the 7 supported revenue split engines." },
   { method: "GET", path: "/v1/splits/:id", category: "Splits", auth: "Public", desc: "Inspect a single Solana split pool, member weights, and published epochs." },
   { method: "PUT", path: "/v1/splits/:id/members", category: "Splits", auth: "Pool Owner", desc: "Update split pool member share weights (with optional expiry timestamps)." },
+  { method: "PATCH", path: "/v1/splits/:id/placements", category: "Splits", auth: "Pool Owner", desc: "Bind or update publisher placement IDs attached to an active Solana split pool." },
   { method: "POST", path: "/v1/splits/:id/compute-epoch", category: "Splits", auth: "Pool Owner", desc: "Compute deterministic BigInt weights & SHA-256 Merkle root using budgetLamports and engine inputs." },
   { method: "POST", path: "/v1/splits/:id/epochs", category: "Splits", auth: "Pool Owner", desc: "Persist a computed Merkle epoch record for contributor proof lookups." },
   { method: "GET", path: "/v1/splits/:id/epochs/:epochIndex/proof/:wallet", category: "Splits", auth: "Public", desc: "Fetch a contributor's SHA-256 Merkle inclusion proof for on-chain claiming." },
+  { method: "POST", path: "/api/solana/rpc", category: "Helius & RPC", auth: "Same-Origin", desc: "Next.js server-side Solana JSON-RPC proxy (strict 16-method allowlist, 32 KB cap, per-IP rate cap; keeps Helius keys out of browsers)." },
+  { method: "GET", path: "/api/onchain/market", category: "Helius & RPC", auth: "Public (Cached)", desc: "Short-TTL cached server-side Helius getProgramAccountsV2 indexer serving offers, deployments & access grants." },
+  { method: "POST", path: "/api/webhooks/helius/splitter", category: "Helius & RPC", auth: "Bearer Secret", desc: "Fail-closed Helius webhook receiver (HELIUS_WEBHOOK_SECRET) that triggers debounced sync_pool / push_claim keeper runs on vault inflows." },
+  { method: "GET / POST", path: "/v1/internal/splitter-keeper/{pending|:id/ack}", category: "Helius & RPC", auth: "Service / Op", desc: "Settlement worker queue endpoints for draining and acknowledging reactive Helius splitter keeper batches." },
   { method: "GET", path: "/proof/status/:eventId", category: "Proofs", auth: "Service/Read", desc: "Inspect RISC Zero proof status (pending/verified) and receipt hash for an event." },
   { method: "GET", path: "/lineage/:eventId", category: "Proofs", auth: "Service/Read", desc: "Inspect complete end-to-end correlation lineage: event → zk proof → Solana settlement intent." },
 ];
@@ -762,6 +819,33 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                 </div>
               ))}
             </div>
+
+            <div
+              className="v2-card"
+              style={{
+                padding: 18,
+                display: "grid",
+                gap: 8,
+                borderColor: "rgba(96, 165, 250, 0.3)",
+                background: "rgba(59, 130, 246, 0.06)",
+              }}
+            >
+              <div style={{ fontSize: 14, fontWeight: 800, color: "#93c5fd" }}>
+                ⚡ Helius Server-Side RPC Proxy, Dynamic Priority Fees &amp; Reactive Keeper
+              </div>
+              <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
+                In plain English: your Helius API key never touches the browser. On{" "}
+                <code className="v2-mono">panoramaprotocol.com</code>, configure{" "}
+                <code className="v2-mono" style={{ color: "#6ee7b7" }}>SOLANA_RPC_URL</code> server-side only (never in{" "}
+                <code className="v2-mono">NEXT_PUBLIC_SOLANA_RPC_URL</code>). Browser tabs talk to our allowlisted{" "}
+                <code className="v2-mono">/api/solana/rpc</code> proxy and cached{" "}
+                <code className="v2-mono">/api/onchain/market</code> (<code className="v2-mono">getProgramAccountsV2</code>)
+                indexer using HTTP polling. On the backend, settlement workers and{" "}
+                <code className="v2-mono">@panorama-protocol/x402-client</code> estimate live Helius priority fees,
+                support optional Helius Sender fast-landing, and trigger instant split-vault syncs via{" "}
+                <code className="v2-mono">POST /api/webhooks/helius/splitter</code>.
+              </p>
+            </div>
           </section>
 
           {/* 1-LINE EMBED SDK */}
@@ -813,6 +897,7 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
                     ["ftdpEnabled", "No", "false (fail-closed)", "Explicit publisher opt-in to emit zero-PII aggregate page-category signals to FTDP (requires consentGranted: true or window.__FTDP_CONSENT__ = true)."],
                     ["ftdpUnionId", "No", '"ftdp-panorama-behavioral-ad-union"', "Target FTDP Data Union ID for 96.5% query revenue share."],
                     ["ftdpCategory", "No", '"web3"', "Anonymous page-category tag (never full URLs or cookies)."],
+                    ["ftdpRetargeting", "No", "false (opt-in)", "Enable zero-cookie FTDP first-party context-slot scoring, human attention tiers & blind suppression filtering."],
                     ["window.__FTDP_CONSENT__", "No", "Global flag (unset)", "Set true after visitor consent to enable FTDP signals, or false anywhere on the page to globally block FTDP signals."],
                   ].map(([key, req, def, desc]) => (
                     <tr key={key}>
@@ -1207,7 +1292,7 @@ curl -H "Authorization: Bearer <PRIVY_OR_SIWS_JWT>" \\
                   id: "verify-cli",
                   label: "Offline Verifier CLI",
                   filename: "verify-offline.sh",
-                  code: `# Run the built-in zero-dependency cryptographic self-test (15 checks)
+                  code: `# Run the built-in zero-dependency cryptographic self-test (31 checks)
 node scripts/verify-campaign.mjs --self-test
 
 # Independently verify from a Solana SPL Memo v2 TX -> Arweave receipt -> Reveal JSON
@@ -1427,7 +1512,7 @@ pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
           <section id="api-reference" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (156 Paths · 187 Ops)</div>
+                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (227 Paths · 273 Ops · v2.2.0)</div>
                 <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>Core REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
                 <p style={{ marginTop: 8, fontSize: 13.5, color: "#c4bbd9", lineHeight: 1.55 }}>
                   Verify any daily Arweave + Solana SPL Memo v2 campaign receipt offline without trusting Panorama&apos;s database using our zero-dependency CLI:{" "}

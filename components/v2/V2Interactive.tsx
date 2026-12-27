@@ -78,6 +78,7 @@ export function HeroCodePreview() {
     width: 1200,
     height: 198,
     filmReel: "${reel}", // "none" | "horizontal" | "vertical"
+    consentGranted: true, // set true only after visitor opt-in (FTDP fails closed otherwise)
     ftdpEnabled: true, // optional zero-PII FTDP Data Union trends (96.5% payout)
     ftdpUnionId: "du_topnews_crypto_pulse"
   };
@@ -117,8 +118,13 @@ export const PANORAMA_SPLITTER_PROGRAM_ID = new PublicKey(
 );
 
 // Constant O(1) u128 scaled-accumulator pool & double-hashed Merkle claim
+const [merkleEpochPda] = PublicKey.findProgramAddressSync(
+  [Buffer.from("merkle_epoch"), poolPda.toBuffer(), epochLeBytes],
+  PANORAMA_SPLITTER_PROGRAM_ID
+);
+
 const [epochReceiptPda] = PublicKey.findProgramAddressSync(
-  [Buffer.from("epoch_claim"), poolPda.toBuffer(), epochLeBytes, claimant.toBuffer()],
+  [Buffer.from("epoch_claim"), merkleEpochPda.toBuffer(), claimant.toBuffer()],
   PANORAMA_SPLITTER_PROGRAM_ID
 );`,
     },
@@ -464,7 +470,7 @@ const PIPELINE_STAGES = [
     payload: `{
   "cluster": "mainnet-beta",
   "program": "${MAINNET_SPLITTER_ID}",
-  "instruction": "claim_epoch_merkle",
+  "instruction": "claim_merkle_epoch",
   "leafEncoding": "sha256(domain, pool, epoch, wallet, amount)",
   "settlementTime": "~400ms finality"
 }`,

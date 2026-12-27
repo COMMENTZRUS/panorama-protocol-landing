@@ -440,7 +440,7 @@ export function LiveMarketplaceBoards({
             <div className="rounded-xl border border-amber-400/25 bg-[#0a0826]/85 p-3.5 flex flex-col justify-between gap-2">
               <div className="space-y-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-amber-200">🔌 Hosted Remote MCP &amp; OpenAPI 3.1 (API v2.1)</span>
+                  <span className="text-xs font-extrabold text-amber-200">🔌 Hosted Remote MCP &amp; OpenAPI 3.1 (API v2.2)</span>
                   <span className="font-mono text-[10.5px] text-cyan-300 font-bold">16 tools · 3 resources</span>
                 </div>
                 <p className="text-xs text-violet-200/75 leading-relaxed">
