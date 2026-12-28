@@ -6,7 +6,7 @@ import {
   fetchCachedOffersServer,
 } from "@/lib/server/onchainMarketCache";
 import {
-  checkProxyRateLimit,
+  checkProxyRateLimitDistributed,
   extractClientIp,
   isSameOriginRequest,
   sanitizeRpcErrorMessage,
@@ -14,6 +14,7 @@ import {
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 export async function GET(req: Request): Promise<Response> {
   if (!isSameOriginRequest(req, { allowSameOriginGetWithoutOriginHeader: true })) {
@@ -27,7 +28,7 @@ export async function GET(req: Request): Promise<Response> {
   }
 
   const ip = extractClientIp(req.headers);
-  const rl = checkProxyRateLimit(`market:${ip}`);
+  const rl = await checkProxyRateLimitDistributed(`market:${ip}`);
   if (!rl.allowed) {
     return new Response(JSON.stringify({ error: "rate_limit_exceeded" }), {
       status: 429,
@@ -43,7 +44,7 @@ export async function GET(req: Request): Promise<Response> {
   const kind = (url.searchParams.get("kind") || "offers").trim().toLowerCase();
 
   if (kind === "deployments" || kind === "grants") {
-    const walletRl = checkProxyRateLimit(`market:wallet:${ip}`, Date.now(), 60);
+    const walletRl = await checkProxyRateLimitDistributed(`market:wallet:${ip}`, Date.now(), 60);
     if (!walletRl.allowed) {
       return new Response(JSON.stringify({ error: "rate_limit_exceeded" }), {
         status: 429,

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Download, ExternalLink, Film, Play, Sparkles } from "lucide-react";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 
 export const metadata = {
   title: "How Stablecoins (USDC) Flow Through Panorama Protocol — Live Animation",
@@ -67,7 +68,7 @@ export default function StablecoinFlowsPage() {
               muted
               playsInline
               controls
-              poster="/media/panorama-master-flow-poster.png"
+              poster={resolveCdnAssetUrl("/media/panorama-master-flow-poster.webp")}
               style={{
                 width: "100%",
                 height: "auto",
@@ -76,7 +77,7 @@ export default function StablecoinFlowsPage() {
                 background: "#16093b",
               }}
             >
-              <source src="/media/panorama-master-flow.mp4" type="video/mp4" />
+              <source src={resolveCdnAssetUrl("/media/panorama-master-flow.mp4")} type="video/mp4" />
             </video>
           </div>
 

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Activity, BarChart3, ExternalLink, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { sanitizeExternalUrl } from "@/lib/security";
@@ -46,9 +46,11 @@ function truncateCorr(s: string | null, max = 14) {
   return `${s.slice(0, 8)}…${s.slice(-4)}`;
 }
 
+const VISIBILITY_REFRESH_MIN_GAP_MS = 10_000;
+
 export function DisplayAdAnalyticsLive({
   apiUrl,
-  pollMs = 4000,
+  pollMs = 30000,
   title = "Live display analytics",
 }: {
   apiUrl: string;
@@ -57,17 +59,23 @@ export function DisplayAdAnalyticsLive({
 }) {
   const safeApiBase = sanitizeExternalUrl(apiUrl);
   const base = safeApiBase ? safeApiBase.replace(/\/$/, "") : "";
+  const effectivePollMs = Number.isFinite(pollMs) && pollMs >= 10_000 ? pollMs : 30_000;
   const [data, setData] = useState<AnalyticsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedEvent, setSelectedEvent] = useState<DisplayRecentEvent | null>(null);
+  const inFlightRef = useRef(false);
+  const lastFetchedAtRef = useRef(0);
 
   const load = useCallback(async () => {
+    if (inFlightRef.current) return;
     if (!base) {
       setLoading(false);
       setError("NEXT_PUBLIC_API_URL is not configured");
       return;
     }
+    inFlightRef.current = true;
+    lastFetchedAtRef.current = Date.now();
     try {
       setError(null);
       const res = await fetch(`${base}/v1/display/analytics`);
@@ -81,15 +89,33 @@ export function DisplayAdAnalyticsLive({
       setError(e instanceof Error ? e.message : String(e));
       setData(null);
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   }, [base]);
 
   useEffect(() => {
-    void load();
-    const t = setInterval(() => void load(), pollMs);
-    return () => clearInterval(t);
-  }, [load, pollMs]);
+    const pollIfVisible = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void load();
+    };
+    const onVisibilityChange = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (Date.now() - lastFetchedAtRef.current < VISIBILITY_REFRESH_MIN_GAP_MS) return;
+      void load();
+    };
+    pollIfVisible();
+    const t = setInterval(pollIfVisible, effectivePollMs);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+    return () => {
+      clearInterval(t);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
+    };
+  }, [load, effectivePollMs]);
 
   return (
     <section className="demo-analytics" aria-label={title}>

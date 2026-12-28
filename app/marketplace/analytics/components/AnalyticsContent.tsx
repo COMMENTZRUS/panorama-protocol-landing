@@ -6,13 +6,7 @@ import { useSelector } from "react-redux";
 import { StoreStateType } from "@/types/store";
 import { downloadCsv, rowsToCsv } from "@/lib/csvExport";
 import {
-  fetchAttributionRecords,
-  fetchCampaigns,
-  fetchDisputes,
-  fetchDisplayAnalytics,
-  fetchOpsSlo,
-  fetchOptimizerActions,
-  fetchReconciliationRuns,
+  fetchDashboardSummary,
   getMarketApiUrl,
   type AttributionRecord,
   type CampaignRecord,
@@ -31,8 +25,10 @@ import { parsePollIntervalMs } from "@/lib/security";
 
 const POLL_MS = parsePollIntervalMs(
   process.env.NEXT_PUBLIC_PROTOCOL_STATUS_POLL_MS,
-  5000
+  30_000,
+  10_000
 );
+const VISIBILITY_REFRESH_MIN_GAP_MS = 10_000;
 const SAVED_VIEW_KEY = "panorama.analytics.savedView.v1";
 
 type TabId = "overview" | "placements" | "campaigns" | "activity" | "pipeline";
@@ -114,6 +110,7 @@ export default function AnalyticsContent() {
   const [granularity, setGranularity] = useState<"hour" | "day">("day");
   const hydratedRef = useRef(false);
   const inFlightRef = useRef(false);
+  const lastFetchedAtRef = useRef(0);
 
   useEffect(() => {
     try {
@@ -154,6 +151,7 @@ export default function AnalyticsContent() {
   const load = useCallback(async () => {
     if (!isConnected || !isAuth || inFlightRef.current) return;
     inFlightRef.current = true;
+    lastFetchedAtRef.current = Date.now();
     setLoading(true);
     setError("");
     try {
@@ -164,25 +162,14 @@ export default function AnalyticsContent() {
         to: filterTo || undefined,
         granularity,
       };
-      const [d, s, c, o, a, r, di] = await Promise.allSettled([
-        fetchDisplayAnalytics(analyticsQuery),
-        fetchOpsSlo(),
-        fetchCampaigns(),
-        fetchOptimizerActions(),
-        fetchAttributionRecords(),
-        fetchReconciliationRuns(),
-        fetchDisputes(),
-      ]);
-      const errors: string[] = [];
-      if (d.status === "fulfilled") setDisplay(d.value);
-      else errors.push(d.reason instanceof Error ? d.reason.message : String(d.reason));
-      if (s.status === "fulfilled") setSlo(s.value);
-      if (c.status === "fulfilled") setCampaigns(c.value);
-      if (o.status === "fulfilled") setOptimizerActions(o.value);
-      if (a.status === "fulfilled") setAttribution(a.value);
-      if (r.status === "fulfilled") setReconciliation(r.value);
-      if (di.status === "fulfilled") setDisputes(di.value);
-      if (errors.length > 0) setError(errors.join("; "));
+      const summary = await fetchDashboardSummary(analyticsQuery);
+      setDisplay(summary.display);
+      setSlo(summary.slo);
+      setCampaigns(summary.campaigns);
+      setOptimizerActions(summary.optimizerActions);
+      setAttribution(summary.attribution);
+      setReconciliation(summary.reconciliation);
+      setDisputes(summary.disputes);
       setLoadedOnce(true);
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : String(e));
@@ -194,9 +181,26 @@ export default function AnalyticsContent() {
 
   useEffect(() => {
     if (!isConnected || !isAuth) return;
-    load();
-    const t = setInterval(load, POLL_MS);
-    return () => clearInterval(t);
+    const pollIfVisible = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void load();
+    };
+    const onVisibilityChange = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (Date.now() - lastFetchedAtRef.current < VISIBILITY_REFRESH_MIN_GAP_MS) return;
+      void load();
+    };
+    pollIfVisible();
+    const t = setInterval(pollIfVisible, POLL_MS);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+    return () => {
+      clearInterval(t);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
+    };
   }, [isConnected, isAuth, load]);
 
   const filtered = useFilteredRollups(display, "", "", filterSearch);

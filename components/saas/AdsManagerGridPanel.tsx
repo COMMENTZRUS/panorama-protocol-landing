@@ -31,6 +31,7 @@ import {
 } from "@/components/saas/AdsManagerProDrawer";
 import { AdsManager3DStage } from "@/components/saas/AdsManager3DStage";
 import { KpiGlowCard } from "@/components/saas/DashboardCharts";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 import {
   SAAS_FORM_CARD_STYLE,
   SAAS_INPUT_STYLE,
@@ -263,7 +264,7 @@ export function AdsManagerGridPanel({
   const [wDescription, setWDescription] = useState("Verified zero-cookie display ad settled on Solana.");
   const [wCtaLabel, setWCtaLabel] = useState("Shop Now");
   const [wClickUrl, setWClickUrl] = useState("");
-  const [wAssetUrl, setWAssetUrl] = useState("/demo/adexample.png");
+  const [wAssetUrl, setWAssetUrl] = useState(() => resolveCdnAssetUrl("/demo/adexample.webp"));
   const [wAdType, setWAdType] = useState("static");
   const [wUtmSource, setWUtmSource] = useState("panorama");
   const [wUtmMedium, setWUtmMedium] = useState("display");
@@ -552,7 +553,7 @@ export function AdsManagerGridPanel({
     }
   };
 
-  const previewImgSrc = sanitizeMediaUrl(wAssetUrl) || "/demo/adexample.png";
+  const previewImgSrc = sanitizeMediaUrl(wAssetUrl) || resolveCdnAssetUrl("/demo/adexample.webp");
 
   const summary = data?.summary;
   const prev = data?.previousSummary;
@@ -1144,8 +1145,8 @@ export function AdsManagerGridPanel({
                   <label style={SAAS_LABEL_STYLE}>
                     Creative Asset (from Library or Preset)
                     <select value={wAssetUrl} onChange={(e) => setWAssetUrl(e.target.value)} style={SAAS_INPUT_STYLE}>
-                      <option value="/demo/adexample.png">Panorama Spotlight Card (300×250)</option>
-                      <option value="/demo/crypto-display-ad-demo.png">Crypto Display Banner (300×250)</option>
+                      <option value={resolveCdnAssetUrl("/demo/adexample.webp")}>Panorama Spotlight Card (300×250)</option>
+                      <option value={resolveCdnAssetUrl("/demo/crypto-display-ad-demo.webp")}>Crypto Display Banner (300×250)</option>
                       {assets.map((a) => (
                         <option key={a.id} value={a.assetUrl}>
                           {a.name} ({a.aspectTag})

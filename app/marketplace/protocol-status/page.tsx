@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ShieldCheck, X } from "lucide-react";
 import { DisplayAdAnalyticsLive } from "@/components/ad-network";
 import {
@@ -10,8 +10,9 @@ import {
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
 
 const API_URL = resolveSaasApiUrl();
-const RAW_POLL_MS = Number(process.env.NEXT_PUBLIC_PROTOCOL_STATUS_POLL_MS || 5000);
-const POLL_MS = Number.isFinite(RAW_POLL_MS) && RAW_POLL_MS >= 3000 ? RAW_POLL_MS : 5000;
+const RAW_POLL_MS = Number(process.env.NEXT_PUBLIC_PROTOCOL_STATUS_POLL_MS || 30000);
+const POLL_MS = Number.isFinite(RAW_POLL_MS) && RAW_POLL_MS >= 10000 ? RAW_POLL_MS : 30000;
+const VISIBILITY_REFRESH_MIN_GAP_MS = 10000;
 
 const DEMO_SUMMARY = {
   events: 2,
@@ -77,12 +78,17 @@ export default function ProtocolStatusPage() {
   const [summary, setSummary] = useState<ProtocolStatusSummary | null>(null);
   const [error, setError] = useState<string>("");
   const [selectedStage, setSelectedStage] = useState<StageKey | null>("verifiedProofs");
+  const inFlightRef = useRef(false);
+  const lastFetchedAtRef = useRef(0);
 
   const load = useCallback(async () => {
+    if (inFlightRef.current) return;
     if (!API_URL) {
       setSummary(null);
       return;
     }
+    inFlightRef.current = true;
+    lastFetchedAtRef.current = Date.now();
     try {
       setError("");
       const res = await fetch(`${API_URL}/v1/status/summary`, { cache: "no-store" });
@@ -119,15 +125,32 @@ export default function ProtocolStatusPage() {
       throw new Error(`Failed status fetch (${res.status})`);
     } catch (err: any) {
       setError(err?.message || String(err));
+    } finally {
+      inFlightRef.current = false;
     }
   }, []);
 
   useEffect(() => {
-    void load();
-    const timer = setInterval(() => {
+    const pollIfVisible = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       void load();
-    }, POLL_MS);
-    return () => clearInterval(timer);
+    };
+    const onVisibilityChange = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (Date.now() - lastFetchedAtRef.current < VISIBILITY_REFRESH_MIN_GAP_MS) return;
+      void load();
+    };
+    pollIfVisible();
+    const timer = setInterval(pollIfVisible, POLL_MS);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+    return () => {
+      clearInterval(timer);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
+    };
   }, [load]);
 
   const normalized = normalizeProtocolStatusSummary(summary);

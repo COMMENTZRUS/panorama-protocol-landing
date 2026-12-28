@@ -28,6 +28,7 @@ import {
   SaasFilterPill,
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 import { getErrorMessage, saasFetchJson } from "@/lib/saasApi";
 import {
   ALLOWED_CREATIVE_IMAGE_MIMES,
@@ -90,8 +91,8 @@ interface CreativeLibraryBanditPanelProps {
 const ASPECT_FILTERS = ["all", "300x250", "728x90", "9:16", "16:9", "ai-card"] as const;
 
 const PRESET_ASSETS = [
-  { label: "Panorama Spotlight Card", url: "/demo/adexample.png", aspect: "300x250", w: 300, h: 250 },
-  { label: "Crypto Display Banner", url: "/demo/crypto-display-ad-demo.png", aspect: "728x90", w: 728, h: 90 },
+  { label: "Panorama Spotlight Card", url: resolveCdnAssetUrl("/demo/adexample.webp"), aspect: "300x250", w: 300, h: 250 },
+  { label: "Crypto Display Banner", url: resolveCdnAssetUrl("/demo/crypto-display-ad-demo.webp"), aspect: "728x90", w: 728, h: 90 },
 ];
 
 export function CreativeLibraryBanditPanel({
@@ -117,7 +118,7 @@ export function CreativeLibraryBanditPanel({
   const [assetName, setAssetName] = useState("");
   const [assetMediaType, setAssetMediaType] = useState<"image" | "video" | "ai_card">("image");
   const [assetAspect, setAssetAspect] = useState("300x250");
-  const [assetUrl, setAssetUrl] = useState("/demo/adexample.png");
+  const [assetUrl, setAssetUrl] = useState(() => resolveCdnAssetUrl("/demo/adexample.webp"));
   const [assetHeadline, setAssetHeadline] = useState("");
   const [assetDescription, setAssetDescription] = useState("");
   const [assetCta, setAssetCta] = useState("Learn More");
@@ -129,7 +130,7 @@ export function CreativeLibraryBanditPanel({
   const [loadingBandit, setLoadingBandit] = useState(false);
   const [banditBusy, setBanditBusy] = useState(false);
   const [varTitle, setVarTitle] = useState("");
-  const [varUrl, setVarUrl] = useState("/demo/adexample.png");
+  const [varUrl, setVarUrl] = useState(() => resolveCdnAssetUrl("/demo/adexample.webp"));
   const [varSource, setVarSource] = useState<"manual" | "gen_ai_studio" | "ugc_rfv">("manual");
   const [lastSelection, setLastSelection] = useState<{ title: string; reason: string; sampledCtr: number | null } | null>(null);
 
@@ -631,7 +632,7 @@ export function CreativeLibraryBanditPanel({
                     type="text"
                     value={assetUrl}
                     onChange={(e) => setAssetUrl(e.target.value)}
-                    placeholder="https://... or /demo/adexample.png"
+                    placeholder="https://... or /demo/adexample.webp"
                     style={SAAS_INPUT_STYLE}
                   />
                 </label>
@@ -953,7 +954,7 @@ export function CreativeLibraryBanditPanel({
                   type="text"
                   value={varUrl}
                   onChange={(e) => setVarUrl(e.target.value)}
-                  placeholder="https://... or /demo/adexample.png"
+                  placeholder="https://... or /demo/adexample.webp"
                   style={SAAS_INPUT_STYLE}
                 />
               </label>

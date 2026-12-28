@@ -2676,3 +2676,579 @@ test("v5 audit M9-M11 & M19 & L16-L17: next.config.mjs CSP/dev-HSTS/discovery is
     assert.ok(src.includes("resolveSaasApiUrl()"), `${rel} must use resolveSaasApiUrl()`);
   }
 });
+
+test("Scaling S4-1: consolidated analytics polling (<=2 req/min/tab) and document.hidden pause across live boards", async () => {
+  const analytics = loadTsModule("lib/marketAnalytics.ts");
+
+  // 1. Runtime test: fetchDashboardSummary hits single GET /v1/analytics/dashboard-summary endpoint
+  const fetchedUrls = [];
+  const summary = await analytics.fetchDashboardSummary(
+    { placementId: "slot_1", granularity: "hour" },
+    {
+      apiUrlOverride: "https://panorama-market-api-production.up.railway.app",
+      fetchImpl: async (url) => {
+        fetchedUrls.push(String(url));
+        return new Response(
+          JSON.stringify({
+            data: {
+              display: {
+                updatedAt: "2026-12-28T00:00:00Z",
+                totals: { impressions: 420, clicks: 19, proofsPending: 1, proofsVerified: 419 },
+                placements: [],
+                recent: [],
+                campaignRollup: [],
+                creativeRollup: [],
+              },
+              slo: {
+                timestamp: "2026-12-28T00:00:00Z",
+                kpis: {
+                  eventsTotal: 439,
+                  proofsPending: 1,
+                  proofsVerified: 419,
+                  pendingSettlementIntents: 0,
+                  avgProofLagSec: 4,
+                },
+                targets: { avgProofLagSecLt: 30, pendingSettlementIntentsLt: 50 },
+              },
+              campaigns: [{ id: "cmp_1", name: "Launch", budget: 100, spend: 10, targetCpa: 2, status: "active" }],
+              optimizerActions: [],
+              attribution: [],
+              reconciliation: [],
+              disputes: [],
+            },
+          }),
+          { status: 200 }
+        );
+      },
+    }
+  );
+  assert.equal(fetchedUrls.length, 1, "fetchDashboardSummary must perform exactly 1 HTTP request");
+  assert.ok(
+    fetchedUrls[0].includes("/v1/analytics/dashboard-summary?placementId=slot_1&granularity=hour"),
+    "fetchDashboardSummary must query /v1/analytics/dashboard-summary with filter params"
+  );
+  assert.equal(summary.display.totals.impressions, 420);
+  assert.equal(summary.campaigns.length, 1);
+  assert.equal(summary.slo?.kpis.eventsTotal, 439);
+
+  // Non-404 errors must NOT trigger 7-way fallback storm
+  let errFetchCount = 0;
+  await assert.rejects(
+    () =>
+      analytics.fetchDashboardSummary(
+        {},
+        {
+          apiUrlOverride: "https://panorama-market-api-production.up.railway.app",
+          fetchImpl: async () => {
+            errFetchCount += 1;
+            return new Response(JSON.stringify({ message: "rate limited" }), { status: 429 });
+          },
+        }
+      ),
+    /dashboard summary failed \(429\)/
+  );
+  assert.equal(errFetchCount, 1);
+
+  // 2. AnalyticsContent.tsx uses single fetchDashboardSummary at 30_000ms (<=2 req/min/tab, <5 req/min/tab) & pauses when hidden
+  const analyticsContentSrc = fs.readFileSync(
+    path.join(repoRoot, "app", "marketplace", "analytics", "components", "AnalyticsContent.tsx"),
+    "utf8"
+  );
+  assert.ok(analyticsContentSrc.includes("fetchDashboardSummary(analyticsQuery)"));
+  assert.equal(analyticsContentSrc.includes("Promise.allSettled(["), false, "must eliminate 7-way parallel polling storm");
+  assert.ok(analyticsContentSrc.includes("30_000"), "AnalyticsContent POLL_MS must default to 30_000 ms");
+  assert.ok(analyticsContentSrc.includes("document.hidden"), "AnalyticsContent must pause polling when document.hidden");
+  assert.ok(analyticsContentSrc.includes('"visibilitychange"'), "AnalyticsContent must resume cleanly on visibilitychange");
+  assert.ok(analyticsContentSrc.includes("VISIBILITY_REFRESH_MIN_GAP_MS"), "visibilitychange resume must be throttled");
+
+  // 3. DisplayAdAnalyticsLive.tsx defaults pollMs to 30000 and pauses when document.hidden
+  const liveAdSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "ad-network", "DisplayAdAnalyticsLive.tsx"),
+    "utf8"
+  );
+  assert.ok(liveAdSrc.includes("pollMs = 30000"), "DisplayAdAnalyticsLive must default pollMs to 30000");
+  assert.equal(liveAdSrc.includes("pollMs = 4000"), false);
+  assert.ok(liveAdSrc.includes("document.hidden"));
+  assert.ok(liveAdSrc.includes('"visibilitychange"'));
+
+  // DemoLivePage must not override DisplayAdAnalyticsLive back down to 4000ms
+  const demoLiveSrc = fs.readFileSync(
+    path.join(repoRoot, "app", "(marketing)", "demo", "DemoLivePage.tsx"),
+    "utf8"
+  );
+  assert.equal(demoLiveSrc.includes("pollMs={4000}"), false);
+  assert.ok(demoLiveSrc.includes("pollMs={30000}"));
+
+  // 4. protocol-status/page.tsx defaults RAW_POLL_MS to 30000 (min 10000) and pauses when document.hidden
+  const statusSrc = fs.readFileSync(
+    path.join(repoRoot, "app", "marketplace", "protocol-status", "page.tsx"),
+    "utf8"
+  );
+  assert.ok(statusSrc.includes("NEXT_PUBLIC_PROTOCOL_STATUS_POLL_MS || 30000"));
+  assert.ok(statusSrc.includes("RAW_POLL_MS >= 10000 ? RAW_POLL_MS : 30000"));
+  assert.equal(statusSrc.includes("RAW_POLL_MS >= 3000"), false);
+  assert.ok(statusSrc.includes("document.hidden"));
+  assert.ok(statusSrc.includes('"visibilitychange"'));
+
+  // 5. AdAnalyticsDashboard.tsx defaults to 30_000 and pauses when document.hidden
+  const adAnalyticsSrc = fs.readFileSync(
+    path.join(repoRoot, "app", "marketplace", "ad-analytics", "components", "AdAnalyticsDashboard.tsx"),
+    "utf8"
+  );
+  assert.ok(adAnalyticsSrc.includes("30_000"));
+  assert.ok(adAnalyticsSrc.includes("document.hidden"));
+  assert.ok(adAnalyticsSrc.includes('"visibilitychange"'));
+});
+
+test("Scaling S4-2: <60 KB WebP assets, legacy PNG rewrites, minified embed loader, lib/cdnAssets.ts & R2 SigV4 uploader", async () => {
+  // 1. Every converted WebP exists and is strictly < 60,000 bytes; multi-MB source PNGs removed
+  const expectedWebps = [
+    "public/demo/adexample.webp",
+    "public/demo/crypto-display-ad-demo.webp",
+    "public/demo/topnews-degen.webp",
+    "public/demo/topnews-denizen.webp",
+    "public/media/panorama-creator-deal-poster.webp",
+    "public/media/panorama-master-flow-poster.webp",
+  ];
+  for (const rel of expectedWebps) {
+    const abs = path.join(repoRoot, rel);
+    assert.equal(fs.existsSync(abs), true, `Missing optimized WebP asset: ${rel}`);
+    const bytes = fs.statSync(abs).size;
+    assert.ok(bytes > 0 && bytes < 60_000, `${rel} must be strictly < 60 KB (actual: ${bytes} bytes)`);
+    const legacyPng = abs.replace(/\.webp$/, ".png");
+    assert.equal(fs.existsSync(legacyPng), false, `Multi-MB legacy PNG should be removed: ${rel.replace(/\.webp$/, ".png")}`);
+  }
+
+  // 2. next.config.mjs rewrites() maps all 6 legacy .png paths to .webp
+  const nextMod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const rewrites = await nextMod.default.rewrites();
+  assert.ok(Array.isArray(rewrites) && rewrites.length >= 6);
+  for (const rel of expectedWebps) {
+    const webpRoute = "/" + rel.replace(/^public\//, "");
+    const pngRoute = webpRoute.replace(/\.webp$/, ".png");
+    const match = rewrites.find((r) => r.source === pngRoute && r.destination === webpRoute);
+    assert.ok(match, `next.config.mjs rewrites() must map ${pngRoute} -> ${webpRoute}`);
+  }
+
+  // 3. Minified panorama-display-loader.min.js is smaller, syntax-clean, exports identical helpers & passes core checks
+  const origLoaderPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.js");
+  const minLoaderPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.min.js");
+  assert.equal(fs.existsSync(minLoaderPath), true, "public/embed/panorama-display-loader.min.js must exist");
+  const origBytes = fs.statSync(origLoaderPath).size;
+  const minBytes = fs.statSync(minLoaderPath).size;
+  assert.ok(minBytes > 1000 && minBytes < origBytes, `Minified loader (${minBytes}B) must be smaller than original (${origBytes}B)`);
+
+  const minSrc = fs.readFileSync(minLoaderPath, "utf8");
+  assert.equal(/\binnerHTML\b/.test(minSrc), false, "minified loader must not use innerHTML");
+  const origLoader = require(origLoaderPath);
+  const minLoader = require(minLoaderPath);
+  assert.deepEqual(Object.keys(minLoader).sort(), Object.keys(origLoader).sort());
+  assert.equal(minLoader.sanitizeHttpUrl("javascript:alert(1)"), "");
+  assert.equal(minLoader.sanitizeHttpUrl("https://topnews.network/crypto"), "https://topnews.network/crypto");
+  assert.equal(
+    minLoader.resolveAssetUrl("/demo/adexample.webp", "https://cdn.panoramaprotocol.com"),
+    "https://cdn.panoramaprotocol.com/demo/adexample.webp"
+  );
+  assert.equal(
+    minLoader.isFtdpSignalAllowed({ impressionOk: true, consent: true, cfgFtdpEnabled: true, cfgConsentGranted: true }),
+    true
+  );
+
+  // 4. lib/cdnAssets.ts safe CDN resolution & fallback
+  const cdn = loadTsModule("lib/cdnAssets.ts");
+  const prevCdn = process.env.NEXT_PUBLIC_CDN_BASE_URL;
+  const prevR2 = process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
+  try {
+    delete process.env.NEXT_PUBLIC_CDN_BASE_URL;
+    delete process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
+    assert.equal(cdn.resolveCdnAssetUrl("/demo/adexample.webp"), "/demo/adexample.webp");
+    assert.equal(cdn.resolveCdnAssetUrl("demo/adexample.webp"), "/demo/adexample.webp");
+    assert.equal(cdn.resolveCdnAssetUrl("javascript:alert(1)"), "");
+    assert.equal(cdn.resolveCdnAssetUrl("//evil.example/a.webp"), "");
+    assert.equal(cdn.resolveCdnAssetUrl("/demo/../secret.webp"), "");
+
+    process.env.NEXT_PUBLIC_CDN_BASE_URL = "https://cdn.panoramaprotocol.com/";
+    assert.equal(
+      cdn.resolveCdnAssetUrl("/demo/adexample.webp"),
+      "https://cdn.panoramaprotocol.com/demo/adexample.webp"
+    );
+
+    // Reject insecure http:// CDN base and fall back cleanly to local path
+    process.env.NEXT_PUBLIC_CDN_BASE_URL = "http://insecure.example";
+    assert.equal(cdn.resolveCdnAssetUrl("/demo/adexample.webp"), "/demo/adexample.webp");
+
+    // R2 fallback env var works when NEXT_PUBLIC_CDN_BASE_URL is unset
+    delete process.env.NEXT_PUBLIC_CDN_BASE_URL;
+    process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL = "https://pub-r2.panoramaprotocol.com";
+    assert.equal(
+      cdn.resolveCdnAssetUrl("/media/panorama-master-flow-poster.webp"),
+      "https://pub-r2.panoramaprotocol.com/media/panorama-master-flow-poster.webp"
+    );
+  } finally {
+    if (prevCdn === undefined) delete process.env.NEXT_PUBLIC_CDN_BASE_URL;
+    else process.env.NEXT_PUBLIC_CDN_BASE_URL = prevCdn;
+    if (prevR2 === undefined) delete process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL;
+    else process.env.NEXT_PUBLIC_R2_PUBLIC_BASE_URL = prevR2;
+  }
+
+  // 5. Cloudflare R2 upload script collects targets & signs valid AWS SigV4 requests
+  const r2Mod = await import(pathToFileURL(path.join(repoRoot, "scripts", "upload-static-to-r2.mjs")).href);
+  const targets = r2Mod.collectUploadTargets(repoRoot);
+  assert.ok(targets.some((t) => t.objectKey === "demo/adexample.webp" && t.contentType === "image/webp"));
+  assert.ok(targets.some((t) => t.objectKey === "media/panorama-master-flow.mp4" && t.contentType === "video/mp4"));
+  assert.ok(targets.some((t) => t.objectKey === "embed/panorama-display-loader.min.js"));
+  for (const t of targets) {
+    assert.equal(t.cacheControl, "public, max-age=31536000, immutable");
+  }
+  const signed = r2Mod.signAwsV4Request({
+    endpoint: "https://acct123.r2.cloudflarestorage.com",
+    bucket: "panorama-static",
+    objectKey: "demo/adexample.webp",
+    body: Buffer.from("webp-bytes"),
+    contentType: "image/webp",
+    accessKeyId: "AKIA_TEST",
+    secretAccessKey: "SECRET_TEST",
+    now: new Date("2026-12-28T00:00:00Z"),
+  });
+  assert.equal(signed.url, "https://acct123.r2.cloudflarestorage.com/panorama-static/demo/adexample.webp");
+  assert.match(signed.headers.Authorization, /^AWS4-HMAC-SHA256 Credential=AKIA_TEST\/20261228\/auto\/s3\/aws4_request/);
+  assert.equal(signed.headers["Cache-Control"], "public, max-age=31536000, immutable");
+});
+
+test("Scaling S4-3: RPC read-only L1+L2 cache, Upstash Redis rate limiting, maxDuration=30 & resumable market cache", async () => {
+  // 1. Both API route handlers export maxDuration = 30
+  const sharedCache = new Map();
+  const upstash = loadTsModule("lib/server/upstashRedis.ts", sharedCache);
+  const proxy = loadTsModule("lib/server/solanaRpcProxy.ts", sharedCache);
+  const marketCache = loadTsModule("lib/server/onchainMarketCache.ts", sharedCache);
+  const rpcRoute = loadTsModule("app/api/solana/rpc/route.ts", sharedCache);
+  const marketRoute = loadTsModule("app/api/onchain/market/route.ts", sharedCache);
+  const { PublicKey } = require("@solana/web3.js");
+
+  assert.equal(rpcRoute.maxDuration, 30, "/api/solana/rpc must export maxDuration = 30");
+  assert.equal(marketRoute.maxDuration, 30, "/api/onchain/market must export maxDuration = 30");
+  assert.equal(proxy.RPC_CACHE_TTL_GENESIS_HASH_SEC, 86_400);
+  assert.equal(proxy.RPC_CACHE_TTL_RENT_EXEMPTION_SEC, 3_600);
+  assert.equal(proxy.RPC_CACHE_TTL_ACCOUNT_INFO_SEC, 10);
+
+  // Build in-memory mock Upstash Redis client to verify L2 cache + distributed rate limits
+  const kvStore = new Map();
+  const rateStore = new Map();
+  const mockRedisStats = { getCalls: 0, setCalls: 0, incrCalls: 0 };
+  const mockUpstash = {
+    async getJson(key) {
+      mockRedisStats.getCalls += 1;
+      return kvStore.has(key) ? JSON.parse(kvStore.get(key)) : null;
+    },
+    async setJson(key, value) {
+      mockRedisStats.setCalls += 1;
+      kvStore.set(key, JSON.stringify(value));
+      return true;
+    },
+    async incrWindow(key, windowSec) {
+      mockRedisStats.incrCalls += 1;
+      const next = (rateStore.get(key) || 0) + 1;
+      rateStore.set(key, next);
+      return { count: next, ttlSec: windowSec };
+    },
+  };
+
+  try {
+    upstash.setUpstashClientForTests(mockUpstash);
+    proxy.resetSolanaRpcProxyRateLimits();
+    proxy.resetSolanaRpcProxyCache();
+    marketCache.clearOnchainMarketCache();
+
+    const makeRpcReq = (id, method, params, ip = "198.51.100.77") =>
+      new Request("https://panoramaprotocol.com/api/solana/rpc", {
+        method: "POST",
+        headers: {
+          origin: "https://panoramaprotocol.com",
+          "x-vercel-forwarded-for": ip,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+      });
+
+    // 2a. getGenesisHash: 1 upstream call across L1 hit AND cold L1 -> L2 Upstash hit!
+    let genesisUpstream = 0;
+    const genesisFetch = async () => {
+      genesisUpstream += 1;
+      return new Response(
+        JSON.stringify({ jsonrpc: "2.0", id: 1, result: "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d" }),
+        { status: 200 }
+      );
+    };
+    const g1 = await proxy.handleSolanaRpcProxyRequest(makeRpcReq(1, "getGenesisHash", []), {
+      upstreamUrl: "https://mainnet.helius-rpc.com/?api-key=secret",
+      fetchImpl: genesisFetch,
+      nowMs: 1_000_000,
+    });
+    const g2 = await proxy.handleSolanaRpcProxyRequest(makeRpcReq(2, "getGenesisHash", []), {
+      upstreamUrl: "https://mainnet.helius-rpc.com/?api-key=secret",
+      fetchImpl: genesisFetch,
+      nowMs: 1_001_000,
+    });
+    assert.equal(g1.headers.get("X-Panorama-Rpc-Cache"), "MISS");
+    assert.equal(g2.headers.get("X-Panorama-Rpc-Cache"), "HIT");
+    assert.equal((await g2.json()).id, 2);
+    assert.equal(genesisUpstream, 1, "getGenesisHash must only call upstream once across repeated hits");
+
+    // Simulate cold Vercel instance (clear L1): must hit Upstash L2 with 0 new upstream calls!
+    proxy.resetSolanaRpcProxyCache();
+    const g3 = await proxy.handleSolanaRpcProxyRequest(makeRpcReq(3, "getGenesisHash", []), {
+      upstreamUrl: "https://mainnet.helius-rpc.com/?api-key=secret",
+      fetchImpl: genesisFetch,
+      nowMs: 1_002_000,
+    });
+    assert.equal(g3.headers.get("X-Panorama-Rpc-Cache"), "HIT");
+    assert.equal(genesisUpstream, 1, "cold L1 must hydrate getGenesisHash from Upstash L2");
+
+    // 2b. getMinimumBalanceForRentExemption keyed by byte length
+    let rentUpstream = 0;
+    const rentFetch = async (_u, init) => {
+      rentUpstream += 1;
+      const body = JSON.parse(init.body);
+      return new Response(
+        JSON.stringify({ jsonrpc: "2.0", id: body.id, result: body.params[0] * 6960 }),
+        { status: 200 }
+      );
+    };
+    const r128a = await proxy.handleSolanaRpcProxyRequest(
+      makeRpcReq(10, "getMinimumBalanceForRentExemption", [128]),
+      { upstreamUrl: "https://mainnet.helius-rpc.com/?api-key=secret", fetchImpl: rentFetch, nowMs: 2_000_000 }
+    );
+    const r128b = await proxy.handleSolanaRpcProxyRequest(
+      makeRpcReq(11, "getMinimumBalanceForRentExemption", [128]),
+      { upstreamUrl: "https://mainnet.helius-rpc.com/?api-key=secret", fetchImpl: rentFetch, nowMs: 2_005_000 }
+    );
+    const r256 = await proxy.handleSolanaRpcProxyRequest(
+      makeRpcReq(12, "getMinimumBalanceForRentExemption", [256]),
+      { upstreamUrl: "https://mainnet.helius-rpc.com/?api-key=secret", fetchImpl: rentFetch, nowMs: 2_006_000 }
+    );
+    assert.equal(r128a.headers.get("X-Panorama-Rpc-Cache"), "MISS");
+    assert.equal(r128b.headers.get("X-Panorama-Rpc-Cache"), "HIT");
+    assert.equal(r256.headers.get("X-Panorama-Rpc-Cache"), "MISS");
+    assert.equal(rentUpstream, 2, "same byteLen hits cache; different byteLen fetches cleanly");
+
+    // 2c. getAccountInfo cached for 10s TTL and keyed by pubkey + encoding/commitment
+    const acctPk = PublicKey.unique().toBase58();
+    let acctUpstream = 0;
+    const acctFetch = async () => {
+      acctUpstream += 1;
+      return new Response(
+        JSON.stringify({ jsonrpc: "2.0", id: 1, result: { context: { slot: 100 + acctUpstream }, value: null } }),
+        { status: 200 }
+      );
+    };
+    const a1 = await proxy.handleSolanaRpcProxyRequest(
+      makeRpcReq(20, "getAccountInfo", [acctPk, { encoding: "base64", commitment: "confirmed" }]),
+      { upstreamUrl: "https://mainnet.helius-rpc.com/?api-key=secret", fetchImpl: acctFetch, nowMs: 3_000_000 }
+    );
+    const a2 = await proxy.handleSolanaRpcProxyRequest(
+      makeRpcReq(21, "getAccountInfo", [acctPk, { encoding: "base64", commitment: "confirmed" }]),
+      { upstreamUrl: "https://mainnet.helius-rpc.com/?api-key=secret", fetchImpl: acctFetch, nowMs: 3_005_000 }
+    );
+    assert.equal(a1.headers.get("X-Panorama-Rpc-Cache"), "MISS");
+    assert.equal(a2.headers.get("X-Panorama-Rpc-Cache"), "HIT");
+    assert.equal(acctUpstream, 1, "getAccountInfo within 10s TTL must hit cache");
+
+    // After 10s TTL expires (and L2 TTL simulated expired), upstream is called again
+    kvStore.clear();
+    const a3 = await proxy.handleSolanaRpcProxyRequest(
+      makeRpcReq(22, "getAccountInfo", [acctPk, { encoding: "base64", commitment: "confirmed" }]),
+      { upstreamUrl: "https://mainnet.helius-rpc.com/?api-key=secret", fetchImpl: acctFetch, nowMs: 3_011_000 }
+    );
+    assert.equal(a3.headers.get("X-Panorama-Rpc-Cache"), "MISS");
+    assert.equal(acctUpstream, 2);
+
+    // 2d. Upstash Redis backs distributed per-IP rate limiting
+    assert.ok(mockRedisStats.incrCalls > 0, "RPC proxy must use Upstash incrWindow for distributed rate limiting");
+    const rl1 = await proxy.handleSolanaRpcProxyRequest(
+      makeRpcReq(30, "getSlot", [], "198.51.100.201"),
+      {
+        rateLimitMax: 2,
+        nowMs: 4_000_000,
+        fetchImpl: async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 30, result: 1 }), { status: 200 }),
+      }
+    );
+    const rl2 = await proxy.handleSolanaRpcProxyRequest(
+      makeRpcReq(31, "getSlot", [], "198.51.100.201"),
+      {
+        rateLimitMax: 2,
+        nowMs: 4_000_000,
+        fetchImpl: async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 31, result: 2 }), { status: 200 }),
+      }
+    );
+    const rl3 = await proxy.handleSolanaRpcProxyRequest(
+      makeRpcReq(32, "getSlot", [], "198.51.100.201"),
+      {
+        rateLimitMax: 2,
+        nowMs: 4_000_000,
+        fetchImpl: async () => { throw new Error("must not call upstream when Upstash rate limit exceeded"); },
+      }
+    );
+    assert.equal(rl1.status, 200);
+    assert.equal(rl2.status, 200);
+    assert.equal(rl3.status, 429);
+
+    // 3. onchainMarketCache: default maxPages=100, ONCHAIN_MARKET_MAX_PAGES override, Upstash L2 & resumable large scan
+    assert.equal(marketCache.DEFAULT_ONCHAIN_MARKET_MAX_PAGES, 100);
+    const prevMaxPages = process.env.ONCHAIN_MARKET_MAX_PAGES;
+    try {
+      delete process.env.ONCHAIN_MARKET_MAX_PAGES;
+      assert.equal(marketCache.resolveOnchainMarketMaxPages(), 100);
+      process.env.ONCHAIN_MARKET_MAX_PAGES = "150";
+      assert.equal(marketCache.resolveOnchainMarketMaxPages(), 150);
+    } finally {
+      if (prevMaxPages === undefined) delete process.env.ONCHAIN_MARKET_MAX_PAGES;
+      else process.env.ONCHAIN_MARKET_MAX_PAGES = prevMaxPages;
+    }
+
+    kvStore.clear();
+    marketCache.clearOnchainMarketCache();
+    const programId = "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
+    const disc = crypto.createHash("sha256").update("account:Offer").digest().subarray(0, 8);
+    const configHash = crypto.createHash("sha256").update("panorama-market-v1").digest();
+    const [marketConfigPda] = PublicKey.findProgramAddressSync(
+      [Buffer.from("market_config"), configHash],
+      new PublicKey(programId)
+    );
+    const makeOfferB64 = (lamports) => {
+      const buf = Buffer.alloc(250);
+      disc.copy(buf, 0);
+      marketConfigPda.toBuffer().copy(buf, 8);
+      buf.writeBigUInt64LE(BigInt(lamports), 136);
+      PublicKey.default.toBuffer().copy(buf, 144);
+      buf[232] = 1;
+      return buf.toString("base64");
+    };
+
+    const pubP1 = PublicKey.unique().toBase58();
+    const pubP2 = PublicKey.unique().toBase58();
+    const seenCursors = [];
+    const resumeFetch = async (_url, init) => {
+      const body = JSON.parse(init.body);
+      const cursor = body.params[1].paginationKey ?? null;
+      seenCursors.push(cursor);
+      if (!cursor) {
+        return new Response(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            result: {
+              context: { slot: 12000 },
+              accounts: [{ pubkey: pubP1, account: { data: [makeOfferB64(1_000_000_000), "base64"] } }],
+              paginationKey: "resume_cursor_2",
+            },
+          }),
+          { status: 200 }
+        );
+      }
+      assert.equal(cursor, "resume_cursor_2");
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          result: {
+            context: { slot: 12001 },
+            accounts: [{ pubkey: pubP2, account: { data: [makeOfferB64(2_000_000_000), "base64"] } }],
+            paginationKey: null,
+          },
+        }),
+        { status: 200 }
+      );
+    };
+
+    // Request 1 hits maxPages=1 -> persists partial snapshot + nextPaginationKey without advancing lastSlot
+    const step1 = await marketCache.fetchCachedOffersServer({
+      rpcUrl: "https://devnet.helius-rpc.com/?api-key=test",
+      maxPages: 1,
+      nowMs: 5_000_000,
+      ttlMs: 30_000,
+      fetchImpl: resumeFetch,
+    });
+    assert.equal(step1.truncated, true);
+    assert.equal(step1.slot, null);
+    assert.equal(step1.nextPaginationKey, "resume_cursor_2");
+    assert.equal(step1.data.length, 1);
+
+    // Simulate cold Vercel instance (clear L1): Request 2 hydrates partial snapshot from Upstash L2 & resumes from cursor 2!
+    marketCache.clearOnchainMarketCache();
+    const step2 = await marketCache.fetchCachedOffersServer({
+      rpcUrl: "https://devnet.helius-rpc.com/?api-key=test",
+      maxPages: 1,
+      nowMs: 5_001_000,
+      ttlMs: 30_000,
+      fetchImpl: resumeFetch,
+    });
+    assert.equal(step2.truncated, undefined);
+    assert.equal(step2.data.length, 2, "resumed scan must merge persisted page 1 with page 2");
+    assert.deepEqual(seenCursors, [null, "resume_cursor_2"]);
+
+    // Request 3 on cold L1 hydrates completed snapshot from Upstash L2 with 0 upstream calls!
+    marketCache.clearOnchainMarketCache();
+    const step3 = await marketCache.fetchCachedOffersServer({
+      rpcUrl: "https://devnet.helius-rpc.com/?api-key=test",
+      maxPages: 1,
+      nowMs: 5_005_000,
+      ttlMs: 30_000,
+      fetchImpl: async () => {
+        throw new Error("completed snapshot in Upstash L2 must serve without RPC calls");
+      },
+    });
+    assert.equal(step3.cached, true);
+    assert.equal(step3.data.length, 2);
+  } finally {
+    upstash.setUpstashClientForTests(null);
+    proxy.resetSolanaRpcProxyRateLimits();
+    proxy.resetSolanaRpcProxyCache();
+    marketCache.clearOnchainMarketCache();
+  }
+});
+
+test("Scaling S4-4: AdvertiserDashboard & SavedAudiencesPanel lazy-load heavy tab panels via next/dynamic", () => {
+  const advSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "AdvertiserDashboard.tsx"),
+    "utf8"
+  );
+  assert.ok(advSrc.includes('import dynamic from "next/dynamic"'));
+  assert.ok(advSrc.includes('import type { AdAccountRecord } from "@/components/saas/TeamsBillingPanel"'));
+  assert.ok(advSrc.includes("function TabLoadingFallback()"));
+
+  const lazyPanels = [
+    "AdsManagerGridPanel",
+    "AutomatedRulesPanel",
+    "ClickBountiesPanel",
+    "CreativeLibraryBanditPanel",
+    "AuditReceiptsPanel",
+    "CreatorAttributionPanel",
+    "EventsCpaDealRoomPanel",
+    "SavedAudiencesPanel",
+    "TeamsBillingPanel",
+    "HumanTrafficAuditCard",
+  ];
+  for (const panel of lazyPanels) {
+    assert.ok(
+      advSrc.includes(`const ${panel} = dynamic(`),
+      `AdvertiserDashboard must lazy-load ${panel} via next/dynamic`
+    );
+    assert.equal(
+      new RegExp(`import\\s*\\{[^}]*\\b${panel}\\b`).test(advSrc),
+      false,
+      `AdvertiserDashboard must not statically import ${panel}`
+    );
+  }
+
+  const savedAudSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "SavedAudiencesPanel.tsx"),
+    "utf8"
+  );
+  assert.ok(savedAudSrc.includes('import dynamic from "next/dynamic"'));
+  assert.ok(savedAudSrc.includes("const ZeroCookieRetargetingPanel = dynamic("));
+  assert.equal(
+    /import\s*\{[^}]*\bZeroCookieRetargetingPanel\b/.test(savedAudSrc),
+    false,
+    "SavedAudiencesPanel must lazy-load ZeroCookieRetargetingPanel via next/dynamic"
+  );
+});

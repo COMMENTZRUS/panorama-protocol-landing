@@ -38,6 +38,7 @@ import {
 import type { PanoramaDisplayStatus, ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
 import { FILM_REEL_OPTIONS, type FilmReelStyle } from "@/lib/embedSnippet";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 import { getApiBaseUrl, sanitizeExternalUrl } from "@/lib/security";
 import SplitterLiveVisualizer from "@/components/marketplace/SplitterLiveVisualizer";
 
@@ -45,8 +46,8 @@ import SplitterLiveVisualizer from "@/components/marketplace/SplitterLiveVisuali
 const DEMO_DISPLAY_CLICK_URL = "https://topnews.network/crypto";
 const DEMO_DENIZEN_CLICK_URL = "https://topnews.network/denizen";
 const DEMO_DEGEN_CLICK_URL = "https://topnews.network/degen";
-const DENIZEN_AD_IMAGE = "/demo/topnews-denizen.png";
-const DEGEN_AD_IMAGE = "/demo/topnews-degen.png";
+const DENIZEN_AD_IMAGE = resolveCdnAssetUrl("/demo/topnews-denizen.webp");
+const DEGEN_AD_IMAGE = resolveCdnAssetUrl("/demo/topnews-degen.webp");
 
 const ALLOWED_IMAGE_MIMES = new Set(["image/png", "image/jpeg", "image/webp"]);
 const ALLOWED_VIDEO_MIMES = new Set(["video/mp4", "video/webm"]);
@@ -141,7 +142,7 @@ function DemoDisplaySlotCreative() {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/demo/adexample.png"
+        src={resolveCdnAssetUrl("/demo/adexample.webp")}
         alt="Sponsored crypto: Ostium RWA DEX on TopNews — Explore Today (opens topnews.network/crypto)"
         width={300}
         height={250}
@@ -1053,7 +1054,7 @@ export default function DemoLivePage() {
         </div>
       </section>
 
-      <DisplayAdAnalyticsLive apiUrl={apiUrl} pollMs={4000} title="Live display tracking & analytics" />
+      <DisplayAdAnalyticsLive apiUrl={apiUrl} pollMs={30000} title="Live display tracking & analytics" />
 
       <section className="demo-v3-stage mx-auto mt-10 max-w-5xl" aria-label="Backend verification pipeline">
         <header className="demo-v3-header">

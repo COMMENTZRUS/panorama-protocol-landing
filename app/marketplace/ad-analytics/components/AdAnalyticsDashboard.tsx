@@ -18,8 +18,10 @@ import { parsePollIntervalMs } from "@/lib/security";
 
 const POLL_MS = parsePollIntervalMs(
   process.env.NEXT_PUBLIC_PROTOCOL_STATUS_POLL_MS,
-  8000
+  30_000,
+  10_000
 );
+const VISIBILITY_REFRESH_MIN_GAP_MS = 10_000;
 
 function formatPct(x: number, digits = 2) {
   if (!Number.isFinite(x)) return "—";
@@ -49,10 +51,12 @@ export default function AdAnalyticsDashboard() {
   const [loadedOnce, setLoadedOnce] = useState(false);
   const [error, setError] = useState("");
   const inFlightRef = useRef(false);
+  const lastFetchedAtRef = useRef(0);
 
   const load = useCallback(async () => {
     if (!isConnected || !isAuth || inFlightRef.current) return;
     inFlightRef.current = true;
+    lastFetchedAtRef.current = Date.now();
     setLoading(true);
     setError("");
     try {
@@ -79,9 +83,26 @@ export default function AdAnalyticsDashboard() {
 
   useEffect(() => {
     if (!isConnected || !isAuth) return;
-    void load();
-    const t = setInterval(() => void load(), POLL_MS);
-    return () => clearInterval(t);
+    const pollIfVisible = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      void load();
+    };
+    const onVisibilityChange = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (Date.now() - lastFetchedAtRef.current < VISIBILITY_REFRESH_MIN_GAP_MS) return;
+      void load();
+    };
+    pollIfVisible();
+    const t = setInterval(pollIfVisible, POLL_MS);
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", onVisibilityChange);
+    }
+    return () => {
+      clearInterval(t);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+      }
+    };
   }, [isConnected, isAuth, load]);
 
   const totals = display?.totals;

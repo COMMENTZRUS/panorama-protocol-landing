@@ -1,4 +1,5 @@
 import DemoLivePage from "./DemoLivePage";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 
 export const metadata = {
   title: "Live Demo — Panorama Protocol",
@@ -9,7 +10,7 @@ export const metadata = {
 export default function DemoPage() {
   return (
     <>
-      <link rel="preload" href="/demo/adexample.png" as="image" />
+      <link rel="preload" href={resolveCdnAssetUrl("/demo/adexample.webp")} as="image" type="image/webp" />
       <DemoLivePage />
     </>
   );

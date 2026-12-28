@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import { ShieldCheck, Trash2, Users, Plus, Sparkles, RefreshCw } from "lucide-react";
 import type { WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
-import { ZeroCookieRetargetingPanel } from "@/components/saas/ZeroCookieRetargetingPanel";
 import {
   SAAS_FORM_CARD_STYLE,
   SAAS_INPUT_STYLE,
@@ -16,6 +16,32 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { getErrorMessage, saasFetchJson } from "@/lib/saasApi";
+
+function RetargetingLoadingFallback() {
+  return (
+    <div
+      style={{
+        borderRadius: 16,
+        border: "1px solid rgba(52, 211, 153, 0.28)",
+        background: "rgba(18, 10, 52, 0.72)",
+        padding: "24px 18px",
+        color: "#c9bce9",
+        fontSize: 13.5,
+        textAlign: "center",
+      }}
+    >
+      Loading Zero-Cookie Retargeting studio…
+    </div>
+  );
+}
+
+const ZeroCookieRetargetingPanel = dynamic(
+  () =>
+    import("@/components/saas/ZeroCookieRetargetingPanel").then(
+      (m) => m.ZeroCookieRetargetingPanel
+    ),
+  { ssr: false, loading: () => <RetargetingLoadingFallback /> }
+);
 
 const CANONICAL_FTDP_UNIONS = [
   {

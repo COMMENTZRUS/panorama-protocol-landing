@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { usePanoramaAd } from "./PanoramaAdContext";
 import { emitSignedImpression } from "@/lib/ad-network/ingest";
 import { newEventId } from "@/lib/ad-network/ids";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 import { sanitizeExternalUrl } from "@/lib/security";
 
 type PanoramaDynamicAdProps = {
@@ -115,7 +116,7 @@ export function PanoramaDynamicAd({
   const safeClickUrl = sanitizeExternalUrl(displayDecision?.creative?.clickUrl);
   const safeImgUrl = displayDecision?.creative?.assetUrl
     ? resolvePublisherAssetUrl(displayDecision.creative.assetUrl)
-    : "/demo/adexample.png";
+    : resolveCdnAssetUrl("/demo/adexample.webp");
 
   return (
     <div

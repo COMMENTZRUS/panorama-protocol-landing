@@ -11,6 +11,7 @@ import {
   AdNetworkProofStrip,
 } from "@/components/ad-network";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 import { getApiBaseUrl } from "@/lib/security";
 
 const DEMO_VIDEO = "https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
@@ -91,7 +92,7 @@ export default function LiveAdNetworkDemo() {
             <PanoramaDisplayAd label="Panorama static display ad">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/demo/crypto-display-ad-demo.png"
+                src={resolveCdnAssetUrl("/demo/crypto-display-ad-demo.webp")}
                 alt="Demo display creative"
                 className="mx-auto block max-h-72 w-full rounded-lg object-contain"
                 loading="lazy"

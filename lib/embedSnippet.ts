@@ -1,5 +1,8 @@
+import { resolveCdnAssetBaseUrl, resolveEmbedLoaderUrl } from "@/lib/cdnAssets";
+
 export const DEFAULT_EMBED_ASSET_ORIGIN = "https://panoramaprotocol.com";
 export const DEFAULT_EMBED_LOADER_URL = "https://panoramaprotocol.com/embed/panorama-display-loader.js";
+export const DEFAULT_EMBED_LOADER_MIN_URL = "https://panoramaprotocol.com/embed/panorama-display-loader.min.js";
 export const DEFAULT_FTDP_UNION_ID = "ftdp-panorama-behavioral-ad-union";
 
 export type FilmReelStyle = "horizontal" | "vertical" | "none";
@@ -45,6 +48,7 @@ export interface EmbedSnippetOptions {
   filmReel?: FilmReelStyle;
   assetOrigin?: string;
   loaderUrl?: string;
+  minifiedLoader?: boolean;
   includeDimensions?: boolean;
   commentLabel?: string;
   ftdpUnionId?: string;
@@ -107,8 +111,16 @@ export function buildEmbedSnippet(options: EmbedSnippetOptions): string {
   const safeH = Math.min(1200, Math.max(50, Math.round(Number(options.height ?? 250) || 250)));
   const safeFilmReel = normalizeFilmReelStyle(options.filmReel, "none");
   const safeApiUrl = escapeJsString(options.apiUrl);
-  const safeAssetOrigin = escapeJsString(options.assetOrigin || DEFAULT_EMBED_ASSET_ORIGIN);
-  const safeLoaderUrl = escapeHtmlAttr(options.loaderUrl || DEFAULT_EMBED_LOADER_URL);
+  const cdnAssetBase = resolveCdnAssetBaseUrl();
+  const safeAssetOrigin = escapeJsString(
+    options.assetOrigin || cdnAssetBase || DEFAULT_EMBED_ASSET_ORIGIN
+  );
+  const defaultLoaderUrl = resolveEmbedLoaderUrl({
+    minified: options.minifiedLoader !== false,
+    cdnBase: cdnAssetBase || undefined,
+    fallbackOrigin: DEFAULT_EMBED_ASSET_ORIGIN,
+  });
+  const safeLoaderUrl = escapeHtmlAttr(options.loaderUrl || defaultLoaderUrl);
   const reelSuffix = safeFilmReel === "none" ? "" : ` · ${safeFilmReel} reel`;
   const rawComment =
     options.commentLabel ||

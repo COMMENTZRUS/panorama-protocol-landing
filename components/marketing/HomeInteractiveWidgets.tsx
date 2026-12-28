@@ -6,6 +6,7 @@ import { Calculator, Check, Copy, Mail } from "lucide-react";
 import { PanoramaAdProvider, PanoramaDisplayAd } from "@/components/ad-network";
 import type { ViewabilityMetrics } from "@/components/ad-network/PanoramaDisplayAd";
 import type { PanoramaAdProviderConfig } from "@/lib/ad-network/types";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
 import { sanitizeExternalUrl } from "@/lib/security";
 
@@ -71,7 +72,7 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/demo/adexample.png"
+                  src={resolveCdnAssetUrl("/demo/adexample.webp")}
                   alt="Live Panorama display ad preview"
                   width={300}
                   height={250}

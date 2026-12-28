@@ -4,6 +4,11 @@ import {
   isValidSolanaSignature,
 } from "@/lib/security";
 import {
+  getJson as upstashGetJson,
+  incrWindow as upstashIncrWindow,
+  setJson as upstashSetJson,
+} from "@/lib/server/upstashRedis";
+import {
   CLUSTER_DEFAULT_RPCS,
   DEFAULT_SOLANA_RPC_URL,
   SolanaCluster,
@@ -19,7 +24,11 @@ export const SOLANA_RPC_MAX_MULTIPLE_ACCOUNTS = 25;
 export const SOLANA_RPC_MAX_SIGNATURE_STATUSES = 25;
 export const SOLANA_RPC_MAX_TX_BASE64_CHARS = 4096;
 export const SOLANA_RPC_MAX_TX_DECODED_BYTES = 2048;
+export const RPC_CACHE_TTL_GENESIS_HASH_SEC = 86_400; // 24h
+export const RPC_CACHE_TTL_RENT_EXEMPTION_SEC = 3_600; // 1h
+export const RPC_CACHE_TTL_ACCOUNT_INFO_SEC = 10; // 10s
 const MAX_RATE_BUCKET_ENTRIES = 10_000;
+const MAX_RPC_CACHE_ENTRIES = 2_000;
 
 export const ALLOWED_SOLANA_RPC_METHODS = new Set<string>([
   "getLatestBlockhash",
@@ -55,8 +64,15 @@ const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 type RateBucket = { count: number; resetAt: number };
 const ipRateBuckets = new Map<string, RateBucket>();
 
+type RpcCacheEntry = { result: unknown; expiresAt: number };
+const rpcResponseCache = new Map<string, RpcCacheEntry>();
+
 export function resetSolanaRpcProxyRateLimits(): void {
   ipRateBuckets.clear();
+}
+
+export function resetSolanaRpcProxyCache(): void {
+  rpcResponseCache.clear();
 }
 
 /**
@@ -186,6 +202,124 @@ export function checkProxyRateLimit(
   }
   existing.count += 1;
   return { allowed: true, remaining: Math.max(0, limit - existing.count), retryAfterSec: 0 };
+}
+
+/**
+ * Distributed per-IP rate limiter backed by Upstash Redis (`incrWindow`) across Vercel instances,
+ * falling back cleanly to the local in-memory map when Upstash is unconfigured or unreachable.
+ */
+export async function checkProxyRateLimitDistributed(
+  ip: string,
+  nowMs = Date.now(),
+  maxPerWindow?: number
+): Promise<{
+  allowed: boolean;
+  remaining: number;
+  retryAfterSec: number;
+  backend: "upstash" | "memory";
+}> {
+  const limitRaw =
+    maxPerWindow ??
+    Number(process.env.SOLANA_RPC_PROXY_RATE_MAX || SOLANA_RPC_PROXY_DEFAULT_RATE_MAX);
+  const limit =
+    Number.isFinite(limitRaw) && limitRaw > 0
+      ? Math.floor(limitRaw)
+      : SOLANA_RPC_PROXY_DEFAULT_RATE_MAX;
+  const windowSec = Math.max(1, Math.ceil(SOLANA_RPC_PROXY_RATE_WINDOW_MS / 1000));
+  const windowBucket = Math.floor(nowMs / SOLANA_RPC_PROXY_RATE_WINDOW_MS);
+  const redisKey = `panorama:rpc:rl:${ip}:${windowBucket}`;
+
+  const remote = await upstashIncrWindow(redisKey, windowSec);
+  if (remote) {
+    if (remote.count > limit) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSec: Math.max(1, remote.ttlSec),
+        backend: "upstash",
+      };
+    }
+    return {
+      allowed: true,
+      remaining: Math.max(0, limit - remote.count),
+      retryAfterSec: 0,
+      backend: "upstash",
+    };
+  }
+
+  const local = checkProxyRateLimit(ip, nowMs, limit);
+  return { ...local, backend: "memory" };
+}
+
+function resolveRpcCacheScope(upstreamUrl: string): string {
+  const cluster = resolveServerSolanaCluster();
+  try {
+    const host = new URL(upstreamUrl).host.toLowerCase();
+    return `${cluster}:${host}`;
+  } catch {
+    return cluster;
+  }
+}
+
+export function buildRpcReadCacheSpec(
+  method: string,
+  params: unknown,
+  upstreamUrl: string
+): { key: string; ttlSec: number } | null {
+  const list = Array.isArray(params) ? params : [];
+  const scope = resolveRpcCacheScope(upstreamUrl);
+
+  if (method === "getGenesisHash") {
+    return {
+      key: `panorama:rpc:v1:${scope}:getGenesisHash`,
+      ttlSec: RPC_CACHE_TTL_GENESIS_HASH_SEC,
+    };
+  }
+
+  if (method === "getMinimumBalanceForRentExemption") {
+    const byteLen = Number(list[0]);
+    if (!Number.isInteger(byteLen) || byteLen < 0) return null;
+    const cfg = isPlainObject(list[1]) ? list[1] : {};
+    const commitment = typeof cfg.commitment === "string" ? cfg.commitment : "default";
+    return {
+      key: `panorama:rpc:v1:${scope}:getMinimumBalanceForRentExemption:${byteLen}:${commitment}`,
+      ttlSec: RPC_CACHE_TTL_RENT_EXEMPTION_SEC,
+    };
+  }
+
+  if (method === "getAccountInfo") {
+    const pubkey = typeof list[0] === "string" ? list[0].trim() : "";
+    if (!pubkey) return null;
+    const cfg = isPlainObject(list[1]) ? list[1] : {};
+    const encoding = typeof cfg.encoding === "string" ? cfg.encoding : "default";
+    const commitment = typeof cfg.commitment === "string" ? cfg.commitment : "default";
+    const dataSlice = isPlainObject(cfg.dataSlice)
+      ? `${Number(cfg.dataSlice.offset ?? 0)}:${Number(cfg.dataSlice.length ?? 0)}`
+      : "full";
+    const minContextSlot =
+      typeof cfg.minContextSlot === "number" ? String(cfg.minContextSlot) : "none";
+    return {
+      key: `panorama:rpc:v1:${scope}:getAccountInfo:${pubkey}:${encoding}:${commitment}:${dataSlice}:${minContextSlot}`,
+      ttlSec: RPC_CACHE_TTL_ACCOUNT_INFO_SEC,
+    };
+  }
+
+  return null;
+}
+
+function setL1RpcCache(key: string, result: unknown, expiresAt: number, nowMs: number): void {
+  if (rpcResponseCache.size >= MAX_RPC_CACHE_ENTRIES) {
+    for (const [k, entry] of rpcResponseCache.entries()) {
+      if (entry.expiresAt <= nowMs) {
+        rpcResponseCache.delete(k);
+      }
+    }
+    if (rpcResponseCache.size >= MAX_RPC_CACHE_ENTRIES) {
+      const oldestKey = rpcResponseCache.keys().next().value;
+      if (oldestKey !== undefined) rpcResponseCache.delete(oldestKey);
+    }
+  }
+  rpcResponseCache.set(key, { result, expiresAt });
 }
 
 function normalizeAllowedOriginEntry(raw: string): string | null {
@@ -556,7 +690,7 @@ export async function handleSolanaRpcProxyRequest(
 
   const nowMs = options.nowMs ?? Date.now();
   const ip = extractClientIp(req.headers);
-  const rl = checkProxyRateLimit(ip, nowMs, options.rateLimitMax);
+  const rl = await checkProxyRateLimitDistributed(ip, nowMs, options.rateLimitMax);
   if (!rl.allowed) {
     return new Response(
       JSON.stringify({
@@ -666,7 +800,7 @@ export async function handleSolanaRpcProxyRequest(
       Number.isFinite(writeMaxRaw) && writeMaxRaw > 0
         ? Math.floor(writeMaxRaw)
         : SOLANA_RPC_PROXY_DEFAULT_WRITE_RATE_MAX;
-    const writeRl = checkProxyRateLimit(`write:${ip}`, nowMs, writeMax);
+    const writeRl = await checkProxyRateLimitDistributed(`write:${ip}`, nowMs, writeMax);
     if (!writeRl.allowed) {
       return new Response(
         JSON.stringify({
@@ -686,6 +820,47 @@ export async function handleSolanaRpcProxyRequest(
   }
 
   const upstreamUrl = options.upstreamUrl ?? resolveUpstreamSolanaRpcUrl();
+  const cacheSpec = buildRpcReadCacheSpec(parsed.method, parsed.params, upstreamUrl);
+
+  if (cacheSpec) {
+    const l1 = rpcResponseCache.get(cacheSpec.key);
+    if (l1 && l1.expiresAt > nowMs) {
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: rpcId,
+          result: l1.result,
+        }),
+        {
+          status: 200,
+          headers: {
+            ...baseHeaders,
+            "X-Panorama-Rpc-Cache": "HIT",
+          },
+        }
+      );
+    }
+
+    const l2 = await upstashGetJson<{ result?: unknown }>(cacheSpec.key);
+    if (l2 && typeof l2 === "object" && "result" in l2) {
+      setL1RpcCache(cacheSpec.key, l2.result ?? null, nowMs + cacheSpec.ttlSec * 1000, nowMs);
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: rpcId,
+          result: l2.result ?? null,
+        }),
+        {
+          status: 200,
+          headers: {
+            ...baseHeaders,
+            "X-Panorama-Rpc-Cache": "HIT",
+          },
+        }
+      );
+    }
+  }
+
   const doFetch = options.fetchImpl ?? globalThis.fetch;
   const controller = new AbortController();
   const timer = setTimeout(
@@ -740,13 +915,29 @@ export async function handleSolanaRpcProxyRequest(
       );
     }
 
+    const rpcResult = upstreamJson?.result ?? null;
+    if (cacheSpec) {
+      setL1RpcCache(cacheSpec.key, rpcResult, nowMs + cacheSpec.ttlSec * 1000, nowMs);
+      await upstashSetJson(
+        cacheSpec.key,
+        { result: rpcResult, cachedAt: nowMs },
+        cacheSpec.ttlSec
+      ).catch(() => false);
+    }
+
     return new Response(
       JSON.stringify({
         jsonrpc: "2.0",
         id: rpcId,
-        result: upstreamJson?.result ?? null,
+        result: rpcResult,
       }),
-      { status: 200, headers: baseHeaders }
+      {
+        status: 200,
+        headers: {
+          ...baseHeaders,
+          "X-Panorama-Rpc-Cache": "MISS",
+        },
+      }
     );
   } catch (err: any) {
     const isTimeout = err?.name === "AbortError";

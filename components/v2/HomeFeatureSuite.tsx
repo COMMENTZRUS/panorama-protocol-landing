@@ -19,6 +19,7 @@ import {
   Video,
 } from "lucide-react";
 import { HeroCodePreview, InteractiveProofPipeline } from "@/components/v2/V2Interactive";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 
 interface FeaturePillar {
   id: string;
@@ -605,7 +606,7 @@ export function HomeRoleShowcase() {
                   loop
                   muted
                   playsInline
-                  poster="/media/panorama-creator-deal-poster.png"
+                  poster={resolveCdnAssetUrl("/media/panorama-creator-deal-poster.webp")}
                   aria-label="Animated 3D comparison between the Old Creator Deal (30 to 50 percent lost to middlemen, flat fee, 90-day wait, creepy tracking) and the Panorama Deal (upfront plus viral royalties, automatic team splits for editors and clippers, zero PII and email login)"
                   style={{
                     width: "100%",
@@ -615,7 +616,7 @@ export function HomeRoleShowcase() {
                     background: "#16093b",
                   }}
                 >
-                  <source src="/media/panorama-creator-deal.mp4" type="video/mp4" />
+                  <source src={resolveCdnAssetUrl("/media/panorama-creator-deal.mp4")} type="video/mp4" />
                 </video>
               </div>
             ) : (
@@ -757,7 +758,7 @@ export function HomeHowItWorksTabs() {
                   loop
                   muted
                   playsInline
-                  poster="/media/panorama-master-flow-poster.png"
+                  poster={resolveCdnAssetUrl("/media/panorama-master-flow-poster.webp")}
                   aria-label="Animated 3D diagram showing how USDC flows through Panorama Protocol across Publishers, UGC Creators, FTDP Data Unions, Click Bounties, Brands, and AI Agents"
                   style={{
                     width: "100%",
@@ -767,7 +768,7 @@ export function HomeHowItWorksTabs() {
                     background: "#16093b",
                   }}
                 >
-                  <source src="/media/panorama-master-flow.mp4" type="video/mp4" />
+                  <source src={resolveCdnAssetUrl("/media/panorama-master-flow.mp4")} type="video/mp4" />
                 </video>
               </div>
               <div

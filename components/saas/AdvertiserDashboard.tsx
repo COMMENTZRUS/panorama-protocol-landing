@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import {
   Activity,
   Building2,
@@ -32,18 +33,9 @@ import {
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
 import { AdsManager3DStage } from "@/components/saas/AdsManager3DStage";
-import { AdsManagerGridPanel } from "@/components/saas/AdsManagerGridPanel";
-import { AutomatedRulesPanel } from "@/components/saas/AutomatedRulesPanel";
-import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
-import { CreativeLibraryBanditPanel } from "@/components/saas/CreativeLibraryBanditPanel";
-import { AuditReceiptsPanel } from "@/components/saas/AuditReceiptsPanel";
-import { CreatorAttributionPanel } from "@/components/saas/CreatorAttributionPanel";
-import { EventsCpaDealRoomPanel } from "@/components/saas/EventsCpaDealRoomPanel";
 import { FtdpZeroPiiBadge } from "@/components/saas/FtdpZeroPiiBadge";
 import { FtdpLegalConsentBox } from "@/components/saas/FtdpLegalConsentBox";
-import { SavedAudiencesPanel } from "@/components/saas/SavedAudiencesPanel";
-import { TeamsBillingPanel, type AdAccountRecord } from "@/components/saas/TeamsBillingPanel";
-import { HumanTrafficAuditCard } from "@/components/saas/HumanTrafficAuditCard";
+import type { AdAccountRecord } from "@/components/saas/TeamsBillingPanel";
 import {
   AdDimensionBlueprint,
   AreaTrendChart,
@@ -95,12 +87,72 @@ import {
   resolvePlacementDimensions,
   saasFetchJson,
 } from "@/lib/saasApi";
+import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
 import { sanitizeExternalUrl } from "@/lib/security";
 
+function TabLoadingFallback() {
+  return (
+    <div
+      style={{
+        borderRadius: 16,
+        border: "1px solid rgba(139, 114, 214, 0.28)",
+        background: "rgba(18, 10, 52, 0.72)",
+        padding: "28px 20px",
+        color: "#c9bce9",
+        fontSize: 13.5,
+        textAlign: "center",
+      }}
+    >
+      Loading workspace module…
+    </div>
+  );
+}
+
+const AdsManagerGridPanel = dynamic(
+  () => import("@/components/saas/AdsManagerGridPanel").then((m) => m.AdsManagerGridPanel),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const AutomatedRulesPanel = dynamic(
+  () => import("@/components/saas/AutomatedRulesPanel").then((m) => m.AutomatedRulesPanel),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const ClickBountiesPanel = dynamic(
+  () => import("@/components/saas/ClickBountiesPanel").then((m) => m.ClickBountiesPanel),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const CreativeLibraryBanditPanel = dynamic(
+  () => import("@/components/saas/CreativeLibraryBanditPanel").then((m) => m.CreativeLibraryBanditPanel),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const AuditReceiptsPanel = dynamic(
+  () => import("@/components/saas/AuditReceiptsPanel").then((m) => m.AuditReceiptsPanel),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const CreatorAttributionPanel = dynamic(
+  () => import("@/components/saas/CreatorAttributionPanel").then((m) => m.CreatorAttributionPanel),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const EventsCpaDealRoomPanel = dynamic(
+  () => import("@/components/saas/EventsCpaDealRoomPanel").then((m) => m.EventsCpaDealRoomPanel),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const SavedAudiencesPanel = dynamic(
+  () => import("@/components/saas/SavedAudiencesPanel").then((m) => m.SavedAudiencesPanel),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const TeamsBillingPanel = dynamic(
+  () => import("@/components/saas/TeamsBillingPanel").then((m) => m.TeamsBillingPanel),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+const HumanTrafficAuditCard = dynamic(
+  () => import("@/components/saas/HumanTrafficAuditCard").then((m) => m.HumanTrafficAuditCard),
+  { ssr: false, loading: () => <TabLoadingFallback /> }
+);
+
 const PRESET_BANNERS = [
-  { label: "Panorama Spotlight Card", path: "/demo/adexample.png" },
-  { label: "Crypto Display Banner", path: "/demo/crypto-display-ad-demo.png" },
+  { label: "Panorama Spotlight Card", path: resolveCdnAssetUrl("/demo/adexample.webp") },
+  { label: "Crypto Display Banner", path: resolveCdnAssetUrl("/demo/crypto-display-ad-demo.webp") },
 ];
 
 const ADVERTISER_TOOL_LINKS = [

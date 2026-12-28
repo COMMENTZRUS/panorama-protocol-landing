@@ -317,9 +317,17 @@ export type DisplayAnalyticsQuery = {
   recentCursor?: number;
 };
 
-export async function fetchDisplayAnalytics(
-  query: DisplayAnalyticsQuery = {}
-): Promise<DisplayAnalyticsPayload> {
+export type DashboardSummaryPayload = {
+  display: DisplayAnalyticsPayload;
+  slo: OpsSloPayload | null;
+  campaigns: CampaignRecord[];
+  optimizerActions: OptimizerActionRecord[];
+  attribution: AttributionRecord[];
+  reconciliation: ReconciliationRun[];
+  disputes: DisputeRecord[];
+};
+
+function buildDisplayAnalyticsQueryString(query: DisplayAnalyticsQuery = {}): string {
   const params = new URLSearchParams();
   if (query.placementId) params.set("placementId", query.placementId);
   if (query.campaignId) params.set("campaignId", query.campaignId);
@@ -329,20 +337,20 @@ export async function fetchDisplayAnalytics(
   if (query.recentLimit) params.set("recentLimit", String(query.recentLimit));
   if (query.recentCursor != null)
     params.set("recentCursor", String(query.recentCursor));
-  const qs = params.toString();
-  const res = await apiFetch(`/v1/display/analytics${qs ? `?${qs}` : ""}`, {
-    operation: "display analytics",
-  });
-  const json = await res.json();
-  const data = json?.data as DisplayAnalyticsPayload;
+  return params.toString();
+}
+
+function normalizeDisplayAnalyticsPayload(
+  data: Partial<DisplayAnalyticsPayload> | null | undefined
+): DisplayAnalyticsPayload {
   return {
     ...data,
     schemaVersion: data?.schemaVersion ?? 0,
-    placements: data?.placements ?? [],
-    recent: data?.recent ?? [],
-    campaignRollup: data?.campaignRollup ?? [],
-    creativeRollup: data?.creativeRollup ?? [],
-    timeseries: data?.timeseries ?? [],
+    placements: Array.isArray(data?.placements) ? data.placements : [],
+    recent: Array.isArray(data?.recent) ? data.recent : [],
+    campaignRollup: Array.isArray(data?.campaignRollup) ? data.campaignRollup : [],
+    creativeRollup: Array.isArray(data?.creativeRollup) ? data.creativeRollup : [],
+    timeseries: Array.isArray(data?.timeseries) ? data.timeseries : [],
     pageInfo: data?.pageInfo ?? { hasMoreRecent: false, nextRecentCursor: null },
     appliedFilters: data?.appliedFilters ?? {
       placementId: null,
@@ -358,6 +366,83 @@ export async function fetchDisplayAnalytics(
       proofsVerified: 0,
     },
     updatedAt: data?.updatedAt ?? new Date().toISOString(),
+  };
+}
+
+export async function fetchDisplayAnalytics(
+  query: DisplayAnalyticsQuery = {}
+): Promise<DisplayAnalyticsPayload> {
+  const qs = buildDisplayAnalyticsQueryString(query);
+  const res = await apiFetch(`/v1/display/analytics${qs ? `?${qs}` : ""}`, {
+    operation: "display analytics",
+  });
+  const json = await res.json();
+  const data = json?.data as DisplayAnalyticsPayload;
+  return normalizeDisplayAnalyticsPayload(data);
+}
+
+/**
+ * Consolidated analytics dashboard loader: hits GET /v1/analytics/dashboard-summary
+ * in a single request instead of fanning out 7 parallel polls per tab.
+ * Falls back cleanly to legacy split endpoints ONLY when a legacy API returns HTTP 404.
+ */
+export async function fetchDashboardSummary(
+  query: DisplayAnalyticsQuery = {},
+  options: { apiUrlOverride?: string; fetchImpl?: typeof fetch } = {}
+): Promise<DashboardSummaryPayload> {
+  const baseUrl = (options.apiUrlOverride ?? API_URL).replace(/\/+$/, "");
+  const doFetch = options.fetchImpl ?? globalThis.fetch;
+  const qs = buildDisplayAnalyticsQueryString(query);
+  const path = `/v1/analytics/dashboard-summary${qs ? `?${qs}` : ""}`;
+
+  const res = await doFetch(`${baseUrl}${path}`, {
+    headers: authHeader(),
+    cache: "no-store",
+  });
+
+  if (res.status === 401) {
+    notifyUnauthorizedSession();
+  }
+
+  if (res.status === 404) {
+    const [d, s, c, o, a, r, di] = await Promise.allSettled([
+      fetchDisplayAnalytics(query),
+      fetchOpsSlo(),
+      fetchCampaigns(),
+      fetchOptimizerActions(),
+      fetchAttributionRecords(),
+      fetchReconciliationRuns(),
+      fetchDisputes(),
+    ]);
+    if (d.status !== "fulfilled") {
+      throw d.reason instanceof Error ? d.reason : new Error(String(d.reason));
+    }
+    return {
+      display: d.value,
+      slo: s.status === "fulfilled" ? s.value : null,
+      campaigns: c.status === "fulfilled" ? c.value : [],
+      optimizerActions: o.status === "fulfilled" ? o.value : [],
+      attribution: a.status === "fulfilled" ? a.value : [],
+      reconciliation: r.status === "fulfilled" ? r.value : [],
+      disputes: di.status === "fulfilled" ? di.value : [],
+    };
+  }
+
+  if (!res.ok) {
+    const text = await res.text().catch(() => "");
+    throw new Error(sanitizeErrorMessage(res.status, text, "dashboard summary"));
+  }
+
+  const json = await res.json();
+  const data = (json?.data ?? json ?? {}) as Partial<DashboardSummaryPayload>;
+  return {
+    display: normalizeDisplayAnalyticsPayload(data.display),
+    slo: data.slo ?? null,
+    campaigns: Array.isArray(data.campaigns) ? data.campaigns : [],
+    optimizerActions: Array.isArray(data.optimizerActions) ? data.optimizerActions : [],
+    attribution: Array.isArray(data.attribution) ? data.attribution : [],
+    reconciliation: Array.isArray(data.reconciliation) ? data.reconciliation : [],
+    disputes: Array.isArray(data.disputes) ? data.disputes : [],
   };
 }
 

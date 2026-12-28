@@ -148,6 +148,10 @@ function buildHeaders() {
       headers: embedLoaderCacheHeaders,
     },
     {
+      source: "/embed/panorama-display-loader.min.js",
+      headers: embedLoaderCacheHeaders,
+    },
+    {
       source: "/embed/commentprotocol-stars-panorama.html",
       headers: staticEmbedHeaders,
     },
@@ -172,6 +176,16 @@ const nextConfig = {
   },
   async headers() {
     return buildHeaders();
+  },
+  async rewrites() {
+    return [
+      { source: "/demo/adexample.png", destination: "/demo/adexample.webp" },
+      { source: "/demo/crypto-display-ad-demo.png", destination: "/demo/crypto-display-ad-demo.webp" },
+      { source: "/demo/topnews-degen.png", destination: "/demo/topnews-degen.webp" },
+      { source: "/demo/topnews-denizen.png", destination: "/demo/topnews-denizen.webp" },
+      { source: "/media/panorama-creator-deal-poster.png", destination: "/media/panorama-creator-deal-poster.webp" },
+      { source: "/media/panorama-master-flow-poster.png", destination: "/media/panorama-master-flow-poster.webp" },
+    ];
   },
 };
 

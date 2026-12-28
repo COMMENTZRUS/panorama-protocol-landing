@@ -89,8 +89,8 @@ interface CatalogExperimentsPanelProps {
 }
 
 const SAMPLE_SHOPIFY_CSV = `Title,Variant Price,Image Src,URL,Type,Variant Inventory Qty,Variant SKU
-Carbon Pace Runner,165.00,/demo/adexample.png,https://panoramaprotocol.com,running-shoes,18,RUN-001
-Trail Shield Jacket,129.50,/demo/crypto-display-ad-demo.png,https://panoramaprotocol.com,outerwear,9,JKT-002`;
+Carbon Pace Runner,165.00,/demo/adexample.webp,https://panoramaprotocol.com,running-shoes,18,RUN-001
+Trail Shield Jacket,129.50,/demo/crypto-display-ad-demo.webp,https://panoramaprotocol.com,outerwear,9,JKT-002`;
 
 export function CatalogExperimentsPanel({
   mode,
