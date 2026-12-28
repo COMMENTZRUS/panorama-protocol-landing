@@ -22,6 +22,35 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { getErrorMessage, saasFetchJson } from "@/lib/saasApi";
+import { sanitizeExternalUrl, sanitizeMediaUrl } from "@/lib/security";
+
+const DRAWER_WEEKDAYS = [
+  { d: 0, label: "Sun" },
+  { d: 1, label: "Mon" },
+  { d: 2, label: "Tue" },
+  { d: 3, label: "Wed" },
+  { d: 4, label: "Thu" },
+  { d: 5, label: "Fri" },
+  { d: 6, label: "Sat" },
+];
+
+function toDateTimeLocalValue(raw: unknown): string {
+  if (!raw || typeof raw !== "string") return "";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function resolveScheduleIso(localValue: string, originalIso: string | null): string | null {
+  const trimmed = localValue.trim();
+  if (!trimmed) return null;
+  if (originalIso && trimmed === toDateTimeLocalValue(originalIso)) {
+    return originalIso;
+  }
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? originalIso : parsed.toISOString();
+}
 
 export interface EditTarget {
   type: "campaign" | "adset" | "ad";
@@ -109,7 +138,10 @@ export function AdsManagerInlineEditDrawer({
   const [freqCap, setFreqCap] = useState("3");
   const [startAt, setStartAt] = useState("");
   const [endAt, setEndAt] = useState("");
+  const [originalStartAtIso, setOriginalStartAtIso] = useState<string | null>(null);
+  const [originalEndAtIso, setOriginalEndAtIso] = useState<string | null>(null);
   const [daypartEnabled, setDaypartEnabled] = useState(false);
+  const [daypartDays, setDaypartDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [startHourUtc, setStartHourUtc] = useState("9");
   const [endHourUtc, setEndHourUtc] = useState("18");
   const [countries, setCountries] = useState<string[]>([]);
@@ -143,10 +175,24 @@ export function AdsManagerInlineEditDrawer({
     setPacing(String(init.pacing || "even"));
     setMinAttentionTier(String(init.minAttentionTier || "any"));
     setFreqCap(String(init.frequencyCapPerWeek ?? 3));
-    setStartAt(init.startAt ? String(init.startAt).slice(0, 10) : "");
-    setEndAt(init.endAt ? String(init.endAt).slice(0, 10) : "");
-    const dp = init.dayparting as { enabled?: boolean; startHourUtc?: number; endHourUtc?: number } | null;
+    const rawStart = typeof init.startAt === "string" && init.startAt.trim() ? init.startAt.trim() : null;
+    const rawEnd = typeof init.endAt === "string" && init.endAt.trim() ? init.endAt.trim() : null;
+    setOriginalStartAtIso(rawStart);
+    setOriginalEndAtIso(rawEnd);
+    setStartAt(toDateTimeLocalValue(rawStart));
+    setEndAt(toDateTimeLocalValue(rawEnd));
+    const dp = init.dayparting as {
+      enabled?: boolean;
+      days?: number[];
+      startHourUtc?: number;
+      endHourUtc?: number;
+    } | null;
     setDaypartEnabled(Boolean(dp?.enabled));
+    setDaypartDays(
+      Array.isArray(dp?.days) && dp.days.length > 0
+        ? dp.days.filter((d): d is number => typeof d === "number" && Number.isInteger(d) && d >= 0 && d <= 6)
+        : [1, 2, 3, 4, 5]
+    );
     setStartHourUtc(String(dp?.startHourUtc ?? 9));
     setEndHourUtc(String(dp?.endHourUtc ?? 18));
     const tg = init.targeting as { countries?: string[]; languages?: string[]; devices?: string[] } | null;
@@ -180,6 +226,29 @@ export function AdsManagerInlineEditDrawer({
           ? `${apiUrl}/v1/advertiser/manager/adsets/${encodeURIComponent(target.id)}`
           : `${apiUrl}/v1/advertiser/manager/ads/${encodeURIComponent(target.id)}`;
 
+    let sanitizedAssetUrl: string | undefined;
+    let sanitizedClickUrl: string | undefined;
+    if (target.type === "ad") {
+      if (assetUrl.trim()) {
+        const safeAsset = sanitizeMediaUrl(assetUrl.trim());
+        if (!safeAsset) {
+          setErr("Creative Media URL must be a valid relative path or public HTTPS URL.");
+          setBusy(false);
+          return;
+        }
+        sanitizedAssetUrl = safeAsset;
+      }
+      if (clickUrl.trim()) {
+        const safeClick = sanitizeExternalUrl(clickUrl.trim());
+        if (!safeClick) {
+          setErr("Destination URL must be a valid public HTTPS URL.");
+          setBusy(false);
+          return;
+        }
+        sanitizedClickUrl = safeClick;
+      }
+    }
+
     const payload =
       target.type === "campaign"
         ? {
@@ -203,11 +272,11 @@ export function AdsManagerInlineEditDrawer({
               pacing,
               minAttentionTier,
               frequencyCapPerWeek: Number(freqCap),
-              startAt: startAt || null,
-              endAt: endAt || null,
+              startAt: resolveScheduleIso(startAt, originalStartAtIso),
+              endAt: resolveScheduleIso(endAt, originalEndAtIso),
               dayparting: {
                 enabled: daypartEnabled,
-                days: [1, 2, 3, 4, 5],
+                days: daypartDays.length > 0 ? daypartDays : [1, 2, 3, 4, 5],
                 startHourUtc: Number(startHourUtc),
                 endHourUtc: Number(endHourUtc),
               },
@@ -218,8 +287,8 @@ export function AdsManagerInlineEditDrawer({
               headline: headline.trim(),
               description: description.trim(),
               ctaLabel: ctaLabel.trim(),
-              assetUrl: assetUrl.trim() || undefined,
-              clickUrl: clickUrl.trim() || undefined,
+              assetUrl: sanitizedAssetUrl,
+              clickUrl: sanitizedClickUrl,
               bidUsdc: Number(bidAmountUsdc),
               status,
               utm: { utm_source: utmSource.trim() || "panorama", utm_campaign: utmCampaign.trim() || undefined },
@@ -249,23 +318,25 @@ export function AdsManagerInlineEditDrawer({
     <div
       role="dialog"
       aria-label={`Edit ${target.type}`}
+      className="ads-drawer-backdrop"
       style={{
         position: "fixed",
         inset: 0,
         zIndex: 60,
         background: "rgba(4, 2, 16, 0.72)",
-        backdropFilter: "blur(6px)",
+        backdropFilter: "blur(8px)",
         display: "flex",
         justifyContent: "flex-end",
       }}
     >
       <div
+        className="ads-drawer-panel"
         style={{
           width: "min(520px, 100vw)",
           height: "100%",
           overflowY: "auto",
-          background: "linear-gradient(180deg, #170b3d 0%, #0b0520 100%)",
-          borderLeft: "1px solid rgba(96, 165, 250, 0.45)",
+          background: "linear-gradient(180deg, rgba(28, 13, 72, 0.98) 0%, rgba(11, 5, 32, 0.99) 100%)",
+          borderLeft: "1px solid rgba(96, 165, 250, 0.5)",
           padding: 22,
           display: "grid",
           gap: 14,
@@ -473,22 +544,52 @@ export function AdsManagerInlineEditDrawer({
 
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
               <label style={SAAS_LABEL_STYLE}>
-                Start Date
-                <input type="date" value={startAt} onChange={(e) => setStartAt(e.target.value)} style={SAAS_INPUT_STYLE} />
+                Start Date &amp; Time
+                <input type="datetime-local" value={startAt} onChange={(e) => setStartAt(e.target.value)} style={SAAS_INPUT_STYLE} />
               </label>
               <label style={SAAS_LABEL_STYLE}>
-                End Date
-                <input type="date" value={endAt} onChange={(e) => setEndAt(e.target.value)} style={SAAS_INPUT_STYLE} />
+                End Date &amp; Time
+                <input type="datetime-local" value={endAt} onChange={(e) => setEndAt(e.target.value)} style={SAAS_INPUT_STYLE} />
               </label>
             </div>
             <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "#e8dff7" }}>
               <input type="checkbox" checked={daypartEnabled} onChange={(e) => setDaypartEnabled(e.target.checked)} />
-              Enable Weekday UTC Dayparting ({startHourUtc}:00–{endHourUtc}:00 UTC)
+              Enable UTC Dayparting ({daypartDays.length}d/wk · {startHourUtc}:00–{endHourUtc}:00 UTC)
             </label>
             {daypartEnabled ? (
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
-                <label style={SAAS_LABEL_STYLE}>Start Hour (UTC) <input type="number" min="0" max="23" value={startHourUtc} onChange={(e) => setStartHourUtc(e.target.value)} style={SAAS_INPUT_STYLE} /></label>
-                <label style={SAAS_LABEL_STYLE}>End Hour (UTC) <input type="number" min="0" max="23" value={endHourUtc} onChange={(e) => setEndHourUtc(e.target.value)} style={SAAS_INPUT_STYLE} /></label>
+              <div style={{ display: "grid", gap: 8 }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                  {DRAWER_WEEKDAYS.map((wd) => {
+                    const on = daypartDays.includes(wd.d);
+                    return (
+                      <button
+                        key={wd.d}
+                        type="button"
+                        onClick={() =>
+                          setDaypartDays((prev) =>
+                            on ? prev.filter((x) => x !== wd.d) : [...prev, wd.d].sort()
+                          )
+                        }
+                        style={{
+                          padding: "3px 8px",
+                          borderRadius: 7,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          border: on ? "1px solid #34d399" : "1px solid #4f3b84",
+                          background: on ? "rgba(52,211,153,0.22)" : "transparent",
+                          color: on ? "#a7f3d0" : "#c9bce9",
+                        }}
+                      >
+                        {wd.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <label style={SAAS_LABEL_STYLE}>Start Hour (UTC) <input type="number" min="0" max="23" value={startHourUtc} onChange={(e) => setStartHourUtc(e.target.value)} style={SAAS_INPUT_STYLE} /></label>
+                  <label style={SAAS_LABEL_STYLE}>End Hour (UTC) <input type="number" min="0" max="23" value={endHourUtc} onChange={(e) => setEndHourUtc(e.target.value)} style={SAAS_INPUT_STYLE} /></label>
+                </div>
               </div>
             ) : null}
           </div>
@@ -561,6 +662,7 @@ export function SavedViewsAndSchedulesBar({
   currentConfig,
   onApplyView,
   onNotice,
+  onError,
 }: {
   apiUrl: string;
   ownerHeaders?: Record<string, string>;
@@ -574,6 +676,7 @@ export function SavedViewsAndSchedulesBar({
   };
   onApplyView: (v: SavedReportView) => void;
   onNotice: (msg: string) => void;
+  onError?: (msg: string) => void;
 }) {
   const [views, setViews] = useState<SavedReportView[]>([]);
   const [schedules, setSchedules] = useState<ReportSchedule[]>([]);
@@ -584,6 +687,12 @@ export function SavedViewsAndSchedulesBar({
   const [schedChannel, setSchedChannel] = useState<"email" | "slack" | "webhook">("email");
   const [schedDest, setSchedDest] = useState("");
   const [busy, setBusy] = useState(false);
+  const [localError, setLocalError] = useState<string | null>(null);
+
+  const reportError = (msg: string) => {
+    setLocalError(msg);
+    onError?.(msg);
+  };
 
   const load = useCallback(async () => {
     if (!ownerHeaders) return;
@@ -603,6 +712,7 @@ export function SavedViewsAndSchedulesBar({
     const clean = viewName.trim();
     if (clean.length < 2) return;
     setBusy(true);
+    setLocalError(null);
     try {
       await saasFetchJson(`${apiUrl}/v1/advertiser/reports/views`, {
         method: "POST",
@@ -613,6 +723,8 @@ export function SavedViewsAndSchedulesBar({
       setViewName("");
       onNotice(`Saved custom report view "${clean}".`);
       await load();
+    } catch (e) {
+      reportError(getErrorMessage(e, "Could not save report view"));
     } finally {
       setBusy(false);
     }
@@ -621,7 +733,16 @@ export function SavedViewsAndSchedulesBar({
   const handleSaveSchedule = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
+    setLocalError(null);
     try {
+      const dest = schedDest.trim();
+      if (schedChannel === "slack" || schedChannel === "webhook") {
+        const safeWebhook = sanitizeExternalUrl(dest);
+        if (!safeWebhook) {
+          reportError("Webhook destination must be a valid HTTPS URL.");
+          return;
+        }
+      }
       await saasFetchJson(`${apiUrl}/v1/advertiser/reports/schedules`, {
         method: "POST",
         headers: ownerHeaders,
@@ -630,7 +751,7 @@ export function SavedViewsAndSchedulesBar({
           cadence: schedCadence,
           dayOfWeek: 1,
           deliveryChannel: schedChannel,
-          destination: schedDest.trim(),
+          destination: dest,
           accountId: currentConfig.accountId || undefined,
         },
         fallbackError: "Could not create scheduled report",
@@ -639,6 +760,8 @@ export function SavedViewsAndSchedulesBar({
       setSchedDest("");
       onNotice("Scheduled automated client report cleanly.");
       await load();
+    } catch (err) {
+      reportError(getErrorMessage(err, "Could not create scheduled report"));
     } finally {
       setBusy(false);
     }
@@ -646,6 +769,7 @@ export function SavedViewsAndSchedulesBar({
 
   const handleSendNow = async (id: string) => {
     setBusy(true);
+    setLocalError(null);
     try {
       const res = await saasFetchJson<{ data?: { deliveryStatus: string; campaignsIncluded: number } }>(
         `${apiUrl}/v1/advertiser/reports/schedules/${encodeURIComponent(id)}/send-now`,
@@ -653,6 +777,26 @@ export function SavedViewsAndSchedulesBar({
       );
       onNotice(`Report dispatched (${res.data?.deliveryStatus}, ${res.data?.campaignsIncluded ?? 0} campaigns).`);
       await load();
+    } catch (err) {
+      reportError(getErrorMessage(err, "Could not dispatch report"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDeleteSchedule = async (id: string) => {
+    setBusy(true);
+    setLocalError(null);
+    try {
+      await saasFetchJson(`${apiUrl}/v1/advertiser/reports/schedules/${encodeURIComponent(id)}`, {
+        method: "DELETE",
+        headers: ownerHeaders,
+        fallbackError: "Could not delete scheduled report",
+      });
+      onNotice("Deleted scheduled report.");
+      await load();
+    } catch (err) {
+      reportError(getErrorMessage(err, "Could not delete scheduled report"));
     } finally {
       setBusy(false);
     }
@@ -660,6 +804,7 @@ export function SavedViewsAndSchedulesBar({
 
   return (
     <div style={{ display: "grid", gap: 8 }}>
+      <SaasBanner variant="error" message={localError} />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <Bookmark className="w-3.5 h-3.5 text-sky-400" />
@@ -741,13 +886,7 @@ export function SavedViewsAndSchedulesBar({
                       variant="danger"
                       size="sm"
                       disabled={busy}
-                      onClick={async () => {
-                        await saasFetchJson(`${apiUrl}/v1/advertiser/reports/schedules/${encodeURIComponent(s.id)}`, {
-                          method: "DELETE",
-                          headers: ownerHeaders,
-                        });
-                        await load();
-                      }}
+                      onClick={() => void handleDeleteSchedule(s.id)}
                     >
                       <Trash2 className="w-3 h-3" />
                     </SaasButton>

@@ -110,18 +110,48 @@ export interface ZeroCookieRetargetingPanelProps {
 }
 
 const DEFAULT_UNION = "ftdp-panorama-behavioral-ad-union";
+const MIN_SUPPRESSION_SALT_LEN = 16;
+const MAX_SUPPRESSION_ROWS = 5_000;
+const MAX_SUPPRESSION_BYTES = 512 * 1024;
+const BASIC_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-async function hashEmailsInBrowserTo0x64(rawText: string, salt: string): Promise<string[]> {
+function generateRandomSuppressionSalt(): string {
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    const bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    return Array.from(bytes)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  return "";
+}
+
+async function hashEmailsInBrowserTo0x64(
+  rawText: string,
+  salt: string
+): Promise<{ hashes: string[]; skippedInvalid: number; truncatedCount: number }> {
   if (typeof window === "undefined" || !window.crypto?.subtle) {
     throw new Error("WebCrypto SHA-256 is unavailable in this browser.");
   }
-  const lines = rawText
+  const cleanSalt = salt.trim();
+  if (cleanSalt.length < MIN_SUPPRESSION_SALT_LEN) {
+    throw new Error(
+      `Local suppression salt must be at least ${MIN_SUPPRESSION_SALT_LEN} characters (use the generated random salt or provide a strong domain salt).`
+    );
+  }
+  const enc = new TextEncoder();
+  if (enc.encode(rawText).byteLength > MAX_SUPPRESSION_BYTES) {
+    throw new Error("Input exceeds the 512 KB browser hashing cap. Split into smaller batches.");
+  }
+  const allLines = rawText
     .split(/[\r\n,;]+/)
     .map((s) => s.trim().toLowerCase())
     .filter((s) => s.length > 0);
-  const enc = new TextEncoder();
+  const truncatedCount = Math.max(0, allLines.length - MAX_SUPPRESSION_ROWS);
+  const lines = allLines.slice(0, MAX_SUPPRESSION_ROWS);
   const seen = new Set<string>();
   const out: string[] = [];
+  let skippedInvalid = 0;
   for (const item of lines) {
     if (/^0x[0-9a-f]{64}$/i.test(item)) {
       const h = item.toLowerCase();
@@ -131,7 +161,11 @@ async function hashEmailsInBrowserTo0x64(rawText: string, salt: string): Promise
       }
       continue;
     }
-    const buf = await window.crypto.subtle.digest("SHA-256", enc.encode(`${salt}:${item}`));
+    if (!BASIC_EMAIL_RE.test(item)) {
+      skippedInvalid += 1;
+      continue;
+    }
+    const buf = await window.crypto.subtle.digest("SHA-256", enc.encode(`${cleanSalt}:${item}`));
     const hex = Array.from(new Uint8Array(buf))
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
@@ -141,7 +175,7 @@ async function hashEmailsInBrowserTo0x64(rawText: string, salt: string): Promise
       out.push(h);
     }
   }
-  return out;
+  return { hashes: out, skippedInvalid, truncatedCount };
 }
 
 function shortHex(raw: string | null | undefined): string {
@@ -185,10 +219,21 @@ export function ZeroCookieRetargetingPanel({
   // Blind Suppression ("Already Bought") browser-side hasher
   const [supDomain, setSupDomain] = useState("");
   const [supOfferId, setSupOfferId] = useState("");
-  const [supSalt, setSupSalt] = useState("ftdp-already-bought-v1");
+  const [supSalt, setSupSalt] = useState("");
   const [supRawInput, setSupRawInput] = useState("");
   const [supHashes, setSupHashes] = useState<string[]>([]);
   const [uploadingSup, setUploadingSup] = useState(false);
+
+  useEffect(() => {
+    setSupSalt((prev) => prev || generateRandomSuppressionSalt());
+  }, []);
+
+  useEffect(() => {
+    if (!ctx.isAuthenticated) {
+      setSupRawInput("");
+      setSupHashes([]);
+    }
+  }, [ctx.isAuthenticated]);
 
   // Lookalike Cohort Seed Exchange
   const [lookTopic, setLookTopic] = useState("crypto");
@@ -229,19 +274,34 @@ export function ZeroCookieRetargetingPanel({
         ),
       ]);
 
+      const loadErrors: string[] = [];
       if (cfgRes.status === "fulfilled" && cfgRes.value?.data) setConfig(cfgRes.value.data);
+      else if (cfgRes.status === "rejected") loadErrors.push(getErrorMessage(cfgRes.reason, "Could not load FTDP retargeting config"));
+
       if (offRes.status === "fulfilled" && offRes.value?.data) {
         setOffers(Array.isArray(offRes.value.data.offers) ? offRes.value.data.offers : []);
         setRejectedSigs(Number(offRes.value.data.rejectedSignatureCount || 0));
+      } else if (offRes.status === "rejected") {
+        loadErrors.push(getErrorMessage(offRes.reason, "Could not load signed offers"));
       }
+
       if (cohRes.status === "fulfilled" && cohRes.value?.data) {
         setCohorts(Array.isArray(cohRes.value.data.cohorts) ? cohRes.value.data.cohorts : []);
         setSuppressedCohorts(Number(cohRes.value.data.suppressedCohorts || 0));
         if (cohRes.value.data.epochWeek) setEpochWeek(cohRes.value.data.epochWeek);
+      } else if (cohRes.status === "rejected") {
+        loadErrors.push(getErrorMessage(cohRes.reason, "Could not load weekly cohorts"));
       }
+
       if (abRes.status === "fulfilled" && abRes.value?.data) {
         setAbandonments(Array.isArray(abRes.value.data.pools) ? abRes.value.data.pools : []);
         setSuppressedPools(Number(abRes.value.data.suppressedPools || 0));
+      } else if (abRes.status === "rejected") {
+        loadErrors.push(getErrorMessage(abRes.reason, "Could not load abandonment pools"));
+      }
+
+      if (loadErrors.length > 0) {
+        setError(loadErrors.join(" · "));
       }
     } catch (err) {
       setError(getErrorMessage(err, "Failed to load FTDP retargeting state"));
@@ -264,12 +324,17 @@ export function ZeroCookieRetargetingPanel({
     setNotice(null);
     setError(null);
     try {
+      const safeCtaUrl = sanitizeExternalUrl(ctaUrl.trim());
+      if (!safeCtaUrl) {
+        setError("CTA URL must be a valid public HTTPS URL.");
+        return;
+      }
       const payload: Record<string, unknown> = {
         sponsorName: sponsorName.trim(),
         headline: headline.trim(),
         bodyText: bodyText.trim(),
         topic: topic.trim().toLowerCase(),
-        ctaUrl: ctaUrl.trim(),
+        ctaUrl: safeCtaUrl,
         unionId: DEFAULT_UNION,
         intentStages: ["comparison", "cart", "research"],
         offerUsdc: Number(offerUsdc || 0),
@@ -340,12 +405,31 @@ export function ZeroCookieRetargetingPanel({
   const handleHashSuppressionsLocally = async () => {
     setError(null);
     setNotice(null);
+    const rawSnapshot = supRawInput;
     try {
-      const hashes = await hashEmailsInBrowserTo0x64(supRawInput, supSalt.trim() || "ftdp-already-bought-v1");
+      const { hashes, skippedInvalid, truncatedCount } = await hashEmailsInBrowserTo0x64(
+        rawSnapshot,
+        supSalt.trim()
+      );
+      if (hashes.length === 0) {
+        setError(
+          skippedInvalid > 0
+            ? `No valid buyer emails or 0x64hex hashes found (${skippedInvalid} invalid entries skipped).`
+            : "Enter at least one buyer email or 0x64hex hash."
+        );
+        return;
+      }
       setSupHashes(hashes);
-      setNotice(`Hashed ${hashes.length} entries strictly in your browser — 0 raw emails will leave your device.`);
+      const extras: string[] = [];
+      if (skippedInvalid > 0) extras.push(`${skippedInvalid} invalid skipped`);
+      if (truncatedCount > 0) extras.push(`${truncatedCount} beyond ${MAX_SUPPRESSION_ROWS}-row cap truncated`);
+      setNotice(
+        `Hashed ${hashes.length} entries strictly in your browser — raw input cleared and 0 raw emails will leave your device.${extras.length > 0 ? ` (${extras.join(", ")})` : ""}`
+      );
     } catch (err) {
       setError(getErrorMessage(err, "Failed to hash inputs locally"));
+    } finally {
+      setSupRawInput("");
     }
   };
 
@@ -695,10 +779,17 @@ export function ZeroCookieRetargetingPanel({
               Paste recent buyer emails or pre-hashed <code>0x64hex</code> values. Emails are hashed strictly in your browser
               and never transmitted — Panorama excludes matching hashes before bidding or rendering.
             </p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr auto", gap: 8, alignItems: "center" }}>
               <input value={supDomain} onChange={(e) => setSupDomain(e.target.value)} placeholder="Domain (brand.com)" style={SAAS_INPUT_STYLE} />
               <input value={supOfferId} onChange={(e) => setSupOfferId(e.target.value)} placeholder="or Offer ID" style={SAAS_INPUT_STYLE} />
-              <input value={supSalt} onChange={(e) => setSupSalt(e.target.value)} placeholder="Local salt" style={SAAS_INPUT_STYLE} />
+              <input value={supSalt} onChange={(e) => setSupSalt(e.target.value)} placeholder="Random salt (min 16 chars)" style={SAAS_INPUT_STYLE} />
+              <SaasButton
+                type="button"
+                variant="ghost"
+                onClick={() => setSupSalt(generateRandomSuppressionSalt())}
+              >
+                New Salt
+              </SaasButton>
             </div>
             <textarea
               rows={2}

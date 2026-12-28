@@ -29,7 +29,15 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { getErrorMessage, saasFetchJson } from "@/lib/saasApi";
-import { sanitizeMediaUrl } from "@/lib/security";
+import {
+  ALLOWED_CREATIVE_IMAGE_MIMES,
+  ALLOWED_CREATOR_VIDEO_MIMES,
+  sanitizeExternalUrl,
+  sanitizeMediaUrl,
+} from "@/lib/security";
+
+const ALLOWED_IMAGE_MIME_SET = new Set<string>(ALLOWED_CREATIVE_IMAGE_MIMES);
+const ALLOWED_VIDEO_MIME_SET = new Set<string>(ALLOWED_CREATOR_VIDEO_MIMES);
 
 interface CreativeAssetRecord {
   id: string;
@@ -198,6 +206,11 @@ export function CreativeLibraryBanditPanel({
       ctx.openLogin();
       return;
     }
+    const safeAssetUrl = sanitizeMediaUrl(assetUrl.trim()) || sanitizeExternalUrl(assetUrl.trim());
+    if (!safeAssetUrl) {
+      setError("Asset URL must be a valid relative path or public HTTPS URL.");
+      return;
+    }
     setSavingAsset(true);
     setError(null);
     setNotice(null);
@@ -217,7 +230,7 @@ export function CreativeLibraryBanditPanel({
           name: assetName.trim(),
           mediaType: assetMediaType,
           aspectTag: assetAspect,
-          assetUrl: assetUrl.trim(),
+          assetUrl: safeAssetUrl,
           headline: assetHeadline.trim(),
           description: assetDescription.trim(),
           ctaLabel: assetCta.trim() || "Learn More",
@@ -273,9 +286,14 @@ export function CreativeLibraryBanditPanel({
     setError(null);
     setNotice(null);
     try {
-      const normalizedUrl = varUrl.startsWith("/")
-        ? `https://panoramaprotocol.com${varUrl}`
-        : varUrl.trim();
+      const safeVarUrl = sanitizeMediaUrl(varUrl.trim());
+      if (!safeVarUrl) {
+        setError("Variant media URL must be a valid relative path or public HTTPS URL.");
+        return;
+      }
+      const normalizedUrl = safeVarUrl.startsWith("/")
+        ? `https://panoramaprotocol.com${safeVarUrl}`
+        : safeVarUrl;
       await saasFetchJson(
         `${apiUrl}/v1/campaigns/${encodeURIComponent(selectedCampaignId)}/bandit/variants`,
         {
@@ -401,7 +419,15 @@ export function CreativeLibraryBanditPanel({
     let okCount = 0;
     try {
       for (const f of files) {
-        const isVideo = f.type.startsWith("video/");
+        const mime = (f.type || "").toLowerCase();
+        const isImage = ALLOWED_IMAGE_MIME_SET.has(mime);
+        const isVideo = ALLOWED_VIDEO_MIME_SET.has(mime);
+        if (!isImage && !isVideo) {
+          setError(
+            `"${f.name}" has unsupported file type (${mime || "unknown"}). Allowed: PNG, JPEG, GIF, WebP, MP4, WebM, MOV.`
+          );
+          continue;
+        }
         const maxBytes = isVideo ? 3.5 * 1024 * 1024 : 2 * 1024 * 1024;
         if (f.size > maxBytes) {
           setError(`"${f.name}" exceeds max size (${isVideo ? "3.5 MB video" : "2 MB image"}).`);

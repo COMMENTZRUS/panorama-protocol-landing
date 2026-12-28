@@ -218,9 +218,18 @@ export function EventsCpaDealRoomPanel({
             })
           : Promise.resolve(null),
       ]);
+      const loadErrors: string[] = [];
       if (cRes.status === "fulfilled") setCpaCampaigns(Array.isArray(cRes.value.data) ? cRes.value.data : []);
+      else loadErrors.push(getErrorMessage(cRes.reason, "Could not load CPA conversion goals"));
       if (pRes.status === "fulfilled") setCpaPayouts(Array.isArray(pRes.value.data) ? pRes.value.data : []);
+      else loadErrors.push(getErrorMessage(pRes.reason, "Could not load CPA payouts"));
       if (dRes.status === "fulfilled" && dRes.value?.data) setDiagnostics(dRes.value.data);
+      else if (dRes.status === "rejected") {
+        loadErrors.push(getErrorMessage(dRes.reason, "Could not load live conversion diagnostics"));
+      }
+      if (loadErrors.length > 0) {
+        setError(loadErrors.join(" · "));
+      }
     } catch (err) {
       setError(getErrorMessage(err, "Could not load Events & CPA data"));
     } finally {

@@ -19,7 +19,8 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import { U64_MAX, decodeBase58, getApiBaseUrl, isValidSolanaAddress } from "@/lib/security";
+import { U64_MAX, decodeBase58, isValidSolanaAddress } from "@/lib/security";
+import { resolveSaasApiUrl } from "@/lib/saasRoles";
 import { RPS_PRECISION, getPanoramaSplitterProgramId } from "@/lib/onchain/panoramaSplitter";
 import {
   buildSolanaExplorerAddressUrl,
@@ -399,7 +400,7 @@ export default function RevenueSplitsConsole() {
   }, []);
 
   useEffect(() => {
-    const apiUrl = getApiBaseUrl();
+    const apiUrl = resolveSaasApiUrl();
     if (!apiUrl) return;
     let cancelled = false;
     (async () => {

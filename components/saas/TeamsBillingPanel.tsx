@@ -37,7 +37,11 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { getErrorMessage, saasFetchJson } from "@/lib/saasApi";
-import { sanitizeExternalUrl } from "@/lib/security";
+import {
+  sanitizeArweaveUrl,
+  sanitizeExternalUrl,
+  sanitizeSolscanTxUrl,
+} from "@/lib/security";
 
 interface BillingLedgerItem {
   id: string;
@@ -162,7 +166,10 @@ export function TeamsBillingPanel({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const tok = new URLSearchParams(window.location.search).get("invite");
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const hashTok = hashParams.get("invite");
+    const queryTok = new URLSearchParams(window.location.search).get("invite");
+    const tok = (hashTok || queryTok || "").trim();
     if (tok && tok.startsWith("inv_")) {
       setPendingInviteToken(tok);
       setSubTab("teams");
@@ -209,6 +216,7 @@ export function TeamsBillingPanel({
           { headers: ownerHeaders, fallbackError: "Could not load change history" }
         ),
       ]);
+      const loadErrors: string[] = [];
       if (bRes.status === "fulfilled" && bRes.value.data) {
         setBilling(bRes.value.data);
         setAutoEnabled(Boolean(bRes.value.data.autoReloadEnabled));
@@ -217,24 +225,33 @@ export function TeamsBillingPanel({
         setAutoMethod(
           (bRes.value.data.preferredMethod as "solana_usdc" | "x402_usdc" | "card_onramp") || "solana_usdc"
         );
+      } else if (bRes.status === "rejected") {
+        loadErrors.push(getErrorMessage(bRes.reason, "Could not load billing summary"));
       }
       if (aRes.status === "fulfilled") {
         const list = Array.isArray(aRes.value.data) ? aRes.value.data : [];
         setAccounts(list);
         onAccountsLoaded?.(list);
-        if (!inviteAcctId && list.length > 0) {
-          setInviteAcctId(list[0].id);
+        if (list.length > 0) {
+          setInviteAcctId((prev) => prev || list[0].id);
         }
+      } else if (aRes.status === "rejected") {
+        loadErrors.push(getErrorMessage(aRes.reason, "Could not load agency ad accounts"));
       }
       if (hRes.status === "fulfilled" && Array.isArray(hRes.value.data)) {
         setHistoryRows(hRes.value.data);
+      } else if (hRes.status === "rejected") {
+        loadErrors.push(getErrorMessage(hRes.reason, "Could not load change history"));
+      }
+      if (loadErrors.length > 0) {
+        setError(loadErrors.join(" · "));
       }
     } catch (err) {
       setError(getErrorMessage(err, "Could not load billing & team data"));
     } finally {
       setLoading(false);
     }
-  }, [apiUrl, ctx.isAuthenticated, historyFilter, inviteAcctId, onAccountsLoaded, ownerHeaders]);
+  }, [apiUrl, ctx.isAuthenticated, historyFilter, onAccountsLoaded, ownerHeaders]);
 
   useEffect(() => {
     void loadAll();
@@ -452,13 +469,22 @@ export function TeamsBillingPanel({
 
   const handleAcceptPendingInvite = async () => {
     if (!pendingInviteToken) return;
+    if (!ctx.isAuthenticated) {
+      ctx.openLogin();
+      return;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       const res = await saasFetchJson<{ data?: { assignedRole: string; account?: { name: string } } }>(
-        `${apiUrl}/v1/advertiser/accounts/invites/${encodeURIComponent(pendingInviteToken)}/accept`,
-        { method: "POST", headers: ownerHeaders, body: {}, fallbackError: "Could not accept team invite" }
+        `${apiUrl}/v1/advertiser/accounts/invites/accept`,
+        {
+          method: "POST",
+          headers: ownerHeaders,
+          body: { token: pendingInviteToken },
+          fallbackError: "Could not accept team invite",
+        }
       );
       setNotice(`Joined "${res.data?.account?.name || "Ad Account"}" as ${res.data?.assignedRole}!`);
       setPendingInviteToken(null);
@@ -497,9 +523,15 @@ export function TeamsBillingPanel({
           <strong style={{ color: "#ffffff", fontSize: 14 }}>
             🎉 You have a pending Agency Team Invite ready to accept!
           </strong>
-          <SaasButton variant="primary" size="sm" accentBg="#34d399" accentColor="#06281c" disabled={busy} onClick={() => void handleAcceptPendingInvite()}>
-            Accept Team Invite Now
-          </SaasButton>
+          {ctx.isAuthenticated ? (
+            <SaasButton variant="primary" size="sm" accentBg="#34d399" accentColor="#06281c" disabled={busy} onClick={() => void handleAcceptPendingInvite()}>
+              Accept Team Invite Now
+            </SaasButton>
+          ) : (
+            <SaasButton variant="primary" size="sm" accentBg="#34d399" accentColor="#06281c" onClick={ctx.openLogin}>
+              Sign In to Accept Invite
+            </SaasButton>
+          )}
         </SaasCard>
       ) : null}
 
@@ -627,16 +659,19 @@ export function TeamsBillingPanel({
                   </div>
                   <div>Treasury: <code>{onrampSession.solanaDeposit.treasuryWallet}</code></div>
                   <div>Deposit Memo: <code>{onrampSession.solanaDeposit.depositMemo}</code></div>
-                  {onrampSession.hostedCheckoutUrl && sanitizeExternalUrl(onrampSession.hostedCheckoutUrl) ? (
-                    <a
-                      href={sanitizeExternalUrl(onrampSession.hostedCheckoutUrl) || "#"}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      style={{ color: "#93c5fd", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}
-                    >
-                      Open Hosted {onrampSession.provider.toUpperCase()} Card Checkout <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
-                  ) : null}
+                  {(() => {
+                    const safeCheckoutUrl = sanitizeExternalUrl(onrampSession.hostedCheckoutUrl);
+                    return safeCheckoutUrl ? (
+                      <a
+                        href={safeCheckoutUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        style={{ color: "#93c5fd", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 4 }}
+                      >
+                        Open Hosted {onrampSession.provider.toUpperCase()} Card Checkout <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    ) : null;
+                  })()}
                 </div>
               ) : null}
               <SaasButton type="submit" variant="primary" size="lg" accentBg="#34d399" accentColor="#06281c" disabled={busy}>
@@ -724,8 +759,8 @@ export function TeamsBillingPanel({
                   </thead>
                   <tbody>
                     {billing.invoices.map((inv) => {
-                      const arUrl = inv.arweaveLinks[0] ? sanitizeExternalUrl(inv.arweaveLinks[0]) : null;
-                      const solUrl = inv.solscanLinks[0] ? sanitizeExternalUrl(inv.solscanLinks[0]) : null;
+                      const arUrl = inv.arweaveLinks[0] ? sanitizeArweaveUrl(inv.arweaveLinks[0]) : null;
+                      const solUrl = inv.solscanLinks[0] ? sanitizeSolscanTxUrl(inv.solscanLinks[0]) : null;
                       return (
                         <tr key={inv.invoiceId} style={SAAS_TR_STYLE}>
                           <td style={SAAS_TD_STYLE}><strong>{inv.invoiceId}</strong></td>

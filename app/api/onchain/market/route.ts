@@ -8,6 +8,7 @@ import {
 import {
   checkProxyRateLimit,
   extractClientIp,
+  isSameOriginRequest,
   sanitizeRpcErrorMessage,
 } from "@/lib/server/solanaRpcProxy";
 
@@ -15,6 +16,16 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request): Promise<Response> {
+  if (!isSameOriginRequest(req, { allowSameOriginGetWithoutOriginHeader: true })) {
+    return new Response(JSON.stringify({ error: "cross_origin_rejected" }), {
+      status: 403,
+      headers: {
+        "Content-Type": "application/json",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
   const ip = extractClientIp(req.headers);
   const rl = checkProxyRateLimit(`market:${ip}`);
   if (!rl.allowed) {
@@ -30,6 +41,20 @@ export async function GET(req: Request): Promise<Response> {
 
   const url = new URL(req.url);
   const kind = (url.searchParams.get("kind") || "offers").trim().toLowerCase();
+
+  if (kind === "deployments" || kind === "grants") {
+    const walletRl = checkProxyRateLimit(`market:wallet:${ip}`, Date.now(), 60);
+    if (!walletRl.allowed) {
+      return new Response(JSON.stringify({ error: "rate_limit_exceeded" }), {
+        status: 429,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "Retry-After": String(walletRl.retryAfterSec),
+        },
+      });
+    }
+  }
 
   try {
     if (kind === "offers") {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { usePrivy } from "@privy-io/react-auth";
 import { V2Header } from "@/components/v2/V2Shell";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
+import { setSaasAuthTokenProvider, setSaasIdentityTokenProvider } from "@/lib/saasApi";
 import {
   SAAS_ROLE_MAP,
   SaasRole,
@@ -38,6 +39,8 @@ function PrivySyncedNav({ activeRole }: { activeRole?: SaasRole }) {
   }, [ready, authenticated, displayLabel, resolvedRole]);
 
   const handleLogout = async () => {
+    setSaasAuthTokenProvider(null);
+    setSaasIdentityTokenProvider(null);
     clearSaasSessionUi();
     try {
       await logout();

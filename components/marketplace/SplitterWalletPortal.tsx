@@ -14,7 +14,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { useSolanaContext } from "@/providers/SolanaProvider";
-import { U64_MAX, getApiBaseUrl } from "@/lib/security";
+import { resolveSaasApiUrl } from "@/lib/saasRoles";
+import { U64_MAX } from "@/lib/security";
 import { buildSolanaExplorerTxUrl } from "@/web3/config";
 import { formatBaseUnits, shortenSolanaAddress } from "./splitFormat";
 import {
@@ -39,6 +40,23 @@ import {
 const RECEIPT_RENT_WARNING_LAMPORTS = BigInt(1_500_000); // ~0.0015 SOL EpochClaimReceipt rent
 const MAX_API_CANDIDATE_POOLS = 25;
 const MAX_API_EPOCHS_PER_POOL = 10;
+
+const NATIVE_SOL_MINTS = new Set<string>([
+  PublicKey.default.toBase58(),
+  "So11111111111111111111111111111111111111112",
+]);
+
+const USDC_MINTS = new Set<string>([
+  "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", // Mainnet-Beta USDC
+  "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU", // Devnet USDC
+]);
+
+export function resolvePaymentMintSymbol(paymentMint: string | null | undefined): string {
+  const mint = String(paymentMint || "").trim();
+  if (!mint || NATIVE_SOL_MINTS.has(mint)) return "SOL";
+  if (USDC_MINTS.has(mint)) return "USDC";
+  return "SPL";
+}
 
 const MAINNET_KNOWN_POOLS = [
   {
@@ -177,7 +195,7 @@ export default function SplitterWalletPortal() {
           candidates.set(p.poolPda, { id: p.id, label: p.displayName, epochs: [] });
         }
 
-        const apiUrl = getApiBaseUrl();
+        const apiUrl = resolveSaasApiUrl();
         if (apiUrl) {
           try {
             const res = await fetch(`${apiUrl}/v1/splits`, { signal: controller.signal });
@@ -584,7 +602,9 @@ export default function SplitterWalletPortal() {
             </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
-              {sharePositions.map((pos) => (
+              {sharePositions.map((pos) => {
+                const ticker = resolvePaymentMintSymbol(pos.pool.paymentMint);
+                return (
                 <div
                   key={pos.poolPda}
                   className="rounded-xl border border-emerald-400/25 bg-black/30 p-3.5 space-y-2 text-xs"
@@ -596,8 +616,8 @@ export default function SplitterWalletPortal() {
                     </span>
                   </div>
                   <div className="font-mono text-[11px] text-violet-200 flex justify-between">
-                    <span>Claimable: {formatSol(pos.claimableLamports, pos.pool.tokenDecimals)} SOL</span>
-                    <span>Claimed: {formatSol(pos.memberShare.totalClaimed, pos.pool.tokenDecimals)} SOL</span>
+                    <span>Claimable: {formatSol(pos.claimableLamports, pos.pool.tokenDecimals)} {ticker}</span>
+                    <span>Claimed: {formatSol(pos.memberShare.totalClaimed, pos.pool.tokenDecimals)} {ticker}</span>
                   </div>
                   <div className="flex flex-wrap gap-2 pt-1">
                     {pos.memberShare.isLegacy ? (
@@ -626,7 +646,8 @@ export default function SplitterWalletPortal() {
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
 
               {merklePositions.map((pos) => (
                 <div

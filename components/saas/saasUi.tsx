@@ -184,11 +184,13 @@ export function SaasFilterPill({
       type="button"
       onClick={onClick}
       aria-pressed={active}
+      className="saas-interactive-btn"
       style={{
         borderRadius: shape === "pill" ? 999 : 8,
         border: active ? `1px solid ${accent}` : "1px solid #4f3b84",
         padding: shape === "pill" ? "6px 12px" : "6px 11px",
         background: active ? activeBg : "rgba(24,11,60,0.8)",
+        boxShadow: active ? `0 4px 14px rgba(4, 2, 18, 0.45), 0 0 12px ${accent}33` : undefined,
         color: active ? activeColor : "#d8ccec",
         fontSize: 12,
         fontWeight: 600,
@@ -251,6 +253,7 @@ export function SaasButton({
       type="button"
       disabled={disabled}
       {...props}
+      className={props.className ? `saas-interactive-btn ${props.className}` : "saas-interactive-btn"}
       style={{
         borderRadius, padding, fontSize,
         cursor: disabled ? "not-allowed" : "pointer",
@@ -453,8 +456,11 @@ export function SaasSidebarLayout<T extends string>({
                         ? `1px solid ${itemAccent}`
                         : "1px solid transparent",
                       background: isActive
-                        ? "rgba(139, 92, 246, 0.2)"
+                        ? "linear-gradient(135deg, rgba(139, 92, 246, 0.28), rgba(59, 130, 246, 0.16))"
                         : "transparent",
+                      boxShadow: isActive
+                        ? `0 6px 18px rgba(4, 2, 18, 0.45), 0 0 14px ${itemAccent}2a, inset 0 1px 0 rgba(255,255,255,0.18)`
+                        : undefined,
                       color: isActive ? "#ffffff" : "#d8ccec",
                     }}
                   >

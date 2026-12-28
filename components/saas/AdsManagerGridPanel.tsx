@@ -29,6 +29,7 @@ import {
   type SavedReportView,
   type StagedDraft,
 } from "@/components/saas/AdsManagerProDrawer";
+import { AdsManager3DStage } from "@/components/saas/AdsManager3DStage";
 import { KpiGlowCard } from "@/components/saas/DashboardCharts";
 import {
   SAAS_FORM_CARD_STYLE,
@@ -47,6 +48,7 @@ import {
   SaasFilterPill,
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
+import { downloadCsv, escapeCell as escapeCsvCell, rowsToCsv } from "@/lib/csvExport";
 import { OpenPlacementItem, getErrorMessage, saasFetchJson } from "@/lib/saasApi";
 import { sanitizeExternalUrl, sanitizeMediaUrl } from "@/lib/security";
 
@@ -167,6 +169,7 @@ export interface AdsManagerGridPanelProps {
   activeAccountId?: string;
   openSpaces: OpenPlacementItem[];
   onDataMutated?: () => void;
+  onOpenCharts?: () => void;
 }
 
 type TierLevel = "campaign" | "adset" | "ad";
@@ -192,12 +195,6 @@ const WEEKDAYS = [
   { d: 6, label: "Sat" },
 ];
 
-function csvSafeCell(v: unknown): string {
-  const raw = String(v ?? "");
-  const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
-  return `"${safe.replace(/"/g, '""')}"`;
-}
-
 function formatDeltaPct(cur: number, prev: number): string {
   if (prev <= 0 && cur <= 0) return "0% vs prior";
   if (prev <= 0) return "+100% vs prior";
@@ -212,6 +209,7 @@ export function AdsManagerGridPanel({
   activeAccountId = "",
   openSpaces,
   onDataMutated,
+  onOpenCharts,
 }: AdsManagerGridPanelProps) {
   const [tier, setTier] = useState<TierLevel>("campaign");
   const [days, setDays] = useState<number>(7);
@@ -453,20 +451,25 @@ export function AdsManagerGridPanel({
         ]);
       }
     }
-    const csv = [headers.map(csvSafeCell).join(","), ...rows.map((r) => r.map(csvSafeCell).join(","))].join("\n");
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `panorama-ads-manager-${tier}s-${days}d.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    const csv = rowsToCsv([headers, ...rows.map((r) => r.map((cell) => cell ?? ""))]);
+    void escapeCsvCell;
+    downloadCsv(`panorama-ads-manager-${tier}s-${days}d.csv`, csv);
   };
 
   const handleCreateStructured = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!ctx.isAuthenticated) {
       ctx.openLogin();
+      return;
+    }
+    const safeAssetUrl = sanitizeMediaUrl(wAssetUrl.trim());
+    if (!safeAssetUrl) {
+      setError("Creative asset URL must be a valid relative path or public HTTPS URL.");
+      return;
+    }
+    const safeClickUrl = sanitizeExternalUrl(wClickUrl.trim());
+    if (!safeClickUrl) {
+      setError("Landing URL must be a valid public HTTPS URL.");
       return;
     }
     setBusy(true);
@@ -521,8 +524,8 @@ export function AdsManagerGridPanel({
                 description: wDescription.trim(),
                 ctaLabel: wCtaLabel.trim() || "Learn More",
                 adType: wAdType,
-                assetUrl: wAssetUrl,
-                clickUrl: wClickUrl.trim(),
+                assetUrl: safeAssetUrl,
+                clickUrl: safeClickUrl,
                 utm: {
                   utm_source: wUtmSource.trim(),
                   utm_medium: wUtmMedium.trim(),
@@ -556,6 +559,31 @@ export function AdsManagerGridPanel({
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
+      {/* Interactive 3D Isometric Ads Command Stage */}
+      <AdsManager3DStage
+        activeTier={tier}
+        onSelectTier={(nextTier) => setTier(nextTier)}
+        campaignCount={campaigns.length}
+        adSetCount={allAdSets.length}
+        adCount={allAds.length}
+        draftCount={drafts.length}
+        impressions={summary?.impressions ?? 0}
+        ctrPct={summary?.ctrPct ?? 0}
+        proofCoveragePct={summary?.proofCoveragePct ?? 0}
+        totalSpendUsdc={summary?.totalSpendUsdc ?? 0}
+        totalBotSavedUsdc={summary?.totalBotSavedUsdc ?? 0}
+        botBlocked={summary?.botBlocked ?? 0}
+        onCreateCampaign={() => {
+          if (!ctx.isAuthenticated) {
+            ctx.openLogin();
+            return;
+          }
+          setShowWizard(true);
+          setWizardStep(1);
+        }}
+        onOpenCharts={onOpenCharts}
+      />
+
       {/* Top KPI Summary Strip with Period-over-Period Deltas */}
       <div style={SAAS_KPI_GRID_STYLE}>
         <KpiGlowCard
@@ -617,7 +645,7 @@ export function AdsManagerGridPanel({
             </SaasButton>
 
             {/* 3-Tier Hierarchy Switcher */}
-            <div style={{ display: "inline-flex", gap: 6, background: "rgba(9,4,28,0.7)", padding: 4, borderRadius: 10, border: "1px solid rgba(167,139,250,0.22)" }}>
+            <div className="ads-tier-switcher" role="tablist" aria-label="Ads Manager tier switcher">
               {([
                 { id: "campaign", label: `Campaigns (${campaigns.length})` },
                 { id: "adset", label: `Ad Sets (${allAdSets.length})` },
@@ -626,17 +654,10 @@ export function AdsManagerGridPanel({
                 <button
                   key={t.id}
                   type="button"
+                  role="tab"
+                  aria-selected={tier === t.id}
                   onClick={() => setTier(t.id)}
-                  style={{
-                    border: "none",
-                    borderRadius: 7,
-                    padding: "6px 11px",
-                    fontSize: 12.5,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    background: tier === t.id ? "rgba(96,165,250,0.24)" : "transparent",
-                    color: tier === t.id ? "#ffffff" : "#b8aed0",
-                  }}
+                  className={`ads-tier-pill ${tier === t.id ? "ads-tier-pill--active" : ""}`}
                 >
                   {t.label}
                 </button>
@@ -730,12 +751,23 @@ export function AdsManagerGridPanel({
                   <button
                     type="button"
                     aria-label="Discard draft"
+                    disabled={busy}
                     onClick={async () => {
-                      await saasFetchJson(`${apiUrl}/v1/advertiser/drafts/${encodeURIComponent(dr.id)}`, {
-                        method: "DELETE",
-                        headers: ownerHeaders,
-                      });
-                      await loadHierarchy();
+                      setBusy(true);
+                      setError(null);
+                      try {
+                        await saasFetchJson(`${apiUrl}/v1/advertiser/drafts/${encodeURIComponent(dr.id)}`, {
+                          method: "DELETE",
+                          headers: ownerHeaders,
+                          fallbackError: "Could not discard staged draft",
+                        });
+                        setNotice(`Discarded draft for "${dr.entityName}".`);
+                        await loadHierarchy();
+                      } catch (err) {
+                        setError(getErrorMessage(err, "Could not discard staged draft"));
+                      } finally {
+                        setBusy(false);
+                      }
                     }}
                     style={{ background: "transparent", border: "none", color: "#fca5a5", cursor: "pointer", padding: 0 }}
                   >
@@ -762,6 +794,7 @@ export function AdsManagerGridPanel({
               setNotice(`Applied saved view "${v.name}".`);
             }}
             onNotice={(m) => setNotice(m)}
+            onError={(m) => setError(m)}
           />
         ) : null}
 
@@ -1090,13 +1123,17 @@ export function AdsManagerGridPanel({
                     Primary Copy / Description
                     <input value={wDescription} onChange={(e) => setWDescription(e.target.value)} style={SAAS_INPUT_STYLE} />
                   </label>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
                     <label style={SAAS_LABEL_STYLE}>
                       Landing URL (HTTPS)
                       <input required type="url" value={wClickUrl} onChange={(e) => setWClickUrl(e.target.value)} placeholder="https://brand.com/launch" style={SAAS_INPUT_STYLE} />
                     </label>
                     <label style={SAAS_LABEL_STYLE}>
-                      Format &amp; CTA
+                      CTA Button Label
+                      <input value={wCtaLabel} onChange={(e) => setWCtaLabel(e.target.value)} placeholder="Shop Now" style={SAAS_INPUT_STYLE} />
+                    </label>
+                    <label style={SAAS_LABEL_STYLE}>
+                      Ad Format
                       <select value={wAdType} onChange={(e) => setWAdType(e.target.value)} style={SAAS_INPUT_STYLE}>
                         <option value="static">Display Banner</option>
                         <option value="video">Video Preroll</option>
@@ -1286,7 +1323,7 @@ export function AdsManagerGridPanel({
 
                 {tier === "campaign" &&
                   filteredCampaigns.map((c) => (
-                    <tr key={c.id} style={SAAS_TR_STYLE}>
+                    <tr key={c.id} className="ads-table-row" style={SAAS_TR_STYLE}>
                       <td style={SAAS_TD_STYLE}>
                         <input type="checkbox" checked={selectedIds.includes(c.id)} onChange={() => toggleSelect(c.id)} />
                       </td>
@@ -1353,7 +1390,7 @@ export function AdsManagerGridPanel({
 
                 {tier === "adset" &&
                   filteredAdSets.map((as) => (
-                    <tr key={as.id} style={SAAS_TR_STYLE}>
+                    <tr key={as.id} className="ads-table-row" style={SAAS_TR_STYLE}>
                       <td style={SAAS_TD_STYLE}>
                         <input
                           type="checkbox"
@@ -1389,14 +1426,17 @@ export function AdsManagerGridPanel({
                         <SaasButton
                           variant="ghost"
                           size="sm"
-                          onClick={() =>
+                          disabled={Boolean(as.synthetic)}
+                          title={as.synthetic ? "Auto-generated default Ad Set cannot be edited directly" : "Edit Ad Set"}
+                          onClick={() => {
+                            if (as.synthetic) return;
                             setEditTarget({
                               type: "adset",
                               id: as.id,
                               name: as.name,
                               initial: { ...as },
-                            })
-                          }
+                            });
+                          }}
                         >
                           <Edit3 className="w-3 h-3" /> Edit
                         </SaasButton>
@@ -1408,7 +1448,7 @@ export function AdsManagerGridPanel({
                   filteredAds.map((ad) => {
                     const safeHref = sanitizeExternalUrl(ad.clickUrl);
                     return (
-                      <tr key={ad.id} style={SAAS_TR_STYLE}>
+                      <tr key={ad.id} className="ads-table-row" style={SAAS_TR_STYLE}>
                         <td style={SAAS_TD_STYLE}>
                           <input type="checkbox" checked={selectedIds.includes(ad.id)} onChange={() => toggleSelect(ad.id)} />
                         </td>

@@ -1,4 +1,8 @@
-import { isDevelopmentRuntime } from "@/lib/security";
+import {
+  isDevelopmentRuntime,
+  isValidSolanaAddress,
+  isValidSolanaSignature,
+} from "@/lib/security";
 import {
   CLUSTER_DEFAULT_RPCS,
   DEFAULT_SOLANA_RPC_URL,
@@ -10,6 +14,11 @@ export const SOLANA_RPC_PROXY_MAX_BODY_BYTES = 32 * 1024; // 32 KB
 export const SOLANA_RPC_PROXY_TIMEOUT_MS = 15_000;
 export const SOLANA_RPC_PROXY_RATE_WINDOW_MS = 60_000;
 export const SOLANA_RPC_PROXY_DEFAULT_RATE_MAX = 120;
+export const SOLANA_RPC_PROXY_DEFAULT_WRITE_RATE_MAX = 20;
+export const SOLANA_RPC_MAX_MULTIPLE_ACCOUNTS = 25;
+export const SOLANA_RPC_MAX_SIGNATURE_STATUSES = 25;
+export const SOLANA_RPC_MAX_TX_BASE64_CHARS = 4096;
+export const SOLANA_RPC_MAX_TX_DECODED_BYTES = 2048;
 const MAX_RATE_BUCKET_ENTRIES = 10_000;
 
 export const ALLOWED_SOLANA_RPC_METHODS = new Set<string>([
@@ -31,7 +40,17 @@ export const ALLOWED_SOLANA_RPC_METHODS = new Set<string>([
   "getGenesisHash",
 ]);
 
+export const WRITE_SOLANA_RPC_METHODS = new Set<string>([
+  "sendTransaction",
+  "simulateTransaction",
+]);
+
 const LOCAL_DEV_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
+const CANONICAL_ALLOWED_ORIGINS = new Set<string>([
+  "https://panoramaprotocol.com",
+  "https://www.panoramaprotocol.com",
+]);
+const STRICT_BASE64_RE = /^[A-Za-z0-9+/]+={0,2}$/;
 
 type RateBucket = { count: number; resetAt: number };
 const ipRateBuckets = new Map<string, RateBucket>();
@@ -103,13 +122,32 @@ export function resolveUpstreamSolanaRpcUrl(
 }
 
 export function extractClientIp(headers: Headers): string {
+  const vercelIp = headers.get("x-vercel-forwarded-for");
+  if (vercelIp) {
+    const hops = vercelIp
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const chosen = hops[hops.length - 1];
+    if (chosen) return chosen.slice(0, 128);
+  }
+  const cfIp = headers.get("cf-connecting-ip");
+  if (cfIp && cfIp.trim()) {
+    return cfIp.trim().slice(0, 128);
+  }
+  const realIp = headers.get("x-real-ip");
+  if (realIp && realIp.trim()) {
+    return realIp.trim().slice(0, 128);
+  }
   const xff = headers.get("x-forwarded-for");
   if (xff) {
-    const first = xff.split(",")[0]?.trim();
-    if (first) return first.slice(0, 128);
+    const hops = xff
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const rightmost = hops[hops.length - 1];
+    if (rightmost) return rightmost.slice(0, 128);
   }
-  const realIp = headers.get("x-real-ip") || headers.get("cf-connecting-ip");
-  if (realIp && realIp.trim()) return realIp.trim().slice(0, 128);
   return "unknown";
 }
 
@@ -150,12 +188,53 @@ export function checkProxyRateLimit(
   return { allowed: true, remaining: Math.max(0, limit - existing.count), retryAfterSec: 0 };
 }
 
-function normalizeHost(raw: string | null): string {
-  if (!raw) return "";
-  return raw.split(",")[0].trim().toLowerCase();
+function normalizeAllowedOriginEntry(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    const hostname = parsed.hostname.toLowerCase();
+    const isHttps = parsed.protocol === "https:";
+    const isLocalHttp =
+      parsed.protocol === "http:" &&
+      isDevelopmentRuntime() &&
+      LOCAL_DEV_HOSTS.has(hostname);
+    if (!isHttps && !isLocalHttp) return null;
+    if (LOCAL_DEV_HOSTS.has(hostname) && !isDevelopmentRuntime()) return null;
+    return parsed.origin.toLowerCase();
+  } catch {
+    return null;
+  }
 }
 
-export function isSameOriginRequest(req: { url?: string; headers: Headers }): boolean {
+export function getAllowedRpcOrigins(): Set<string> {
+  const allowed = new Set<string>(CANONICAL_ALLOWED_ORIGINS);
+  const envOrigins = (process.env.SOLANA_RPC_ALLOWED_ORIGINS || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (const entry of envOrigins) {
+    const normalized = normalizeAllowedOriginEntry(entry);
+    if (normalized) allowed.add(normalized);
+  }
+  for (const vercelHost of [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_BRANCH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]) {
+    if (vercelHost && vercelHost.trim()) {
+      const normalized = normalizeAllowedOriginEntry(vercelHost);
+      if (normalized) allowed.add(normalized);
+    }
+  }
+  return allowed;
+}
+
+export function isSameOriginRequest(
+  req: { url?: string; headers: Headers },
+  options: { allowSameOriginGetWithoutOriginHeader?: boolean } = {}
+): boolean {
   const originHeader = (req.headers.get("origin") || "").trim();
   const refererHeader = (req.headers.get("referer") || "").trim();
   const secFetchSite = (req.headers.get("sec-fetch-site") || "").trim().toLowerCase();
@@ -166,6 +245,9 @@ export function isSameOriginRequest(req: { url?: string; headers: Headers }): bo
 
   const candidateOriginRaw = originHeader || refererHeader;
   if (!candidateOriginRaw) {
+    if (options.allowSameOriginGetWithoutOriginHeader) {
+      return !secFetchSite || secFetchSite === "same-origin" || secFetchSite === "none";
+    }
     return false;
   }
 
@@ -176,46 +258,207 @@ export function isSameOriginRequest(req: { url?: string; headers: Headers }): bo
     return false;
   }
 
-  const allowedHosts = new Set<string>();
-  const forwardedHost = normalizeHost(req.headers.get("x-forwarded-host"));
-  const hostHeader = normalizeHost(req.headers.get("host"));
-  if (forwardedHost) allowedHosts.add(forwardedHost);
-  if (hostHeader) allowedHosts.add(hostHeader);
-
-  if (req.url) {
-    try {
-      const reqUrl = new URL(req.url);
-      if (reqUrl.host) allowedHosts.add(reqUrl.host.toLowerCase());
-    } catch {
-      // ignore relative req.url
-    }
-  }
-
-  const vercelUrl = (process.env.VERCEL_URL || "").trim().toLowerCase();
-  if (vercelUrl) {
-    allowedHosts.add(vercelUrl.replace(/^https?:\/\//, ""));
-  }
-
-  const candidateHost = candidateUrl.host.toLowerCase();
-  const isHttps = candidateUrl.protocol === "https:";
+  const candidateHostname = candidateUrl.hostname.toLowerCase();
   const isLocalHttp =
     candidateUrl.protocol === "http:" &&
-    (isDevelopmentRuntime() || LOCAL_DEV_HOSTS.has(candidateUrl.hostname.toLowerCase())) &&
-    LOCAL_DEV_HOSTS.has(candidateUrl.hostname.toLowerCase());
+    isDevelopmentRuntime() &&
+    LOCAL_DEV_HOSTS.has(candidateHostname);
+  const isLocalHttps =
+    candidateUrl.protocol === "https:" &&
+    isDevelopmentRuntime() &&
+    LOCAL_DEV_HOSTS.has(candidateHostname);
 
-  if (!isHttps && !isLocalHttp) {
+  if (isLocalHttp || isLocalHttps) {
+    return true;
+  }
+
+  if (candidateUrl.protocol !== "https:") {
     return false;
   }
 
-  if (allowedHosts.size > 0) {
-    return allowedHosts.has(candidateHost);
+  const allowedOrigins = getAllowedRpcOrigins();
+  return allowedOrigins.has(candidateUrl.origin.toLowerCase());
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === "object" && !Array.isArray(value);
+}
+
+function isValidBase64Payload(raw: unknown, maxChars: number, maxDecodedBytes: number): boolean {
+  if (typeof raw !== "string") return false;
+  const trimmed = raw.trim();
+  if (trimmed.length < 16 || trimmed.length > maxChars) return false;
+  if (!STRICT_BASE64_RE.test(trimmed)) return false;
+  const decoded = Buffer.from(trimmed, "base64");
+  return decoded.byteLength >= 1 && decoded.byteLength <= maxDecodedBytes;
+}
+
+export function validateRpcMethodParams(
+  method: string,
+  params: unknown
+): { ok: true } | { ok: false; error: string } {
+  const list = params === undefined ? [] : params;
+  if (!Array.isArray(list)) {
+    return { ok: false, error: "JSON-RPC params must be an array" };
   }
 
-  return (
-    candidateHost === "panoramaprotocol.com" ||
-    candidateHost === "www.panoramaprotocol.com" ||
-    isLocalHttp
-  );
+  switch (method) {
+    case "getMultipleAccounts": {
+      if (list.length < 1 || list.length > 2) {
+        return { ok: false, error: "getMultipleAccounts requires 1-2 parameters" };
+      }
+      const pubkeys = list[0];
+      if (!Array.isArray(pubkeys) || pubkeys.length === 0 || pubkeys.length > SOLANA_RPC_MAX_MULTIPLE_ACCOUNTS) {
+        return {
+          ok: false,
+          error: `getMultipleAccounts requires 1-${SOLANA_RPC_MAX_MULTIPLE_ACCOUNTS} Solana public keys`,
+        };
+      }
+      for (const pk of pubkeys) {
+        if (typeof pk !== "string" || !isValidSolanaAddress(pk)) {
+          return { ok: false, error: "getMultipleAccounts contains an invalid Solana public key" };
+        }
+      }
+      if (list[1] !== undefined && !isPlainObject(list[1])) {
+        return { ok: false, error: "getMultipleAccounts config must be an object" };
+      }
+      return { ok: true };
+    }
+    case "sendTransaction":
+    case "simulateTransaction": {
+      if (list.length < 1 || list.length > 2) {
+        return { ok: false, error: `${method} requires 1-2 parameters` };
+      }
+      if (
+        !isValidBase64Payload(
+          list[0],
+          SOLANA_RPC_MAX_TX_BASE64_CHARS,
+          SOLANA_RPC_MAX_TX_DECODED_BYTES
+        )
+      ) {
+        return {
+          ok: false,
+          error: `${method} requires a valid base64-encoded transaction within the byte cap`,
+        };
+      }
+      if (list[1] !== undefined) {
+        if (!isPlainObject(list[1])) {
+          return { ok: false, error: `${method} config must be an object` };
+        }
+        if (list[1].encoding !== undefined && list[1].encoding !== "base64") {
+          return { ok: false, error: `${method} only supports base64 encoding` };
+        }
+      }
+      return { ok: true };
+    }
+    case "getAccountInfo":
+    case "getBalance":
+    case "getTokenAccountBalance": {
+      if (list.length < 1 || list.length > 2) {
+        return { ok: false, error: `${method} requires 1-2 parameters` };
+      }
+      if (typeof list[0] !== "string" || !isValidSolanaAddress(list[0])) {
+        return { ok: false, error: `${method} requires a valid Solana public key` };
+      }
+      if (list[1] !== undefined && !isPlainObject(list[1])) {
+        return { ok: false, error: `${method} config must be an object` };
+      }
+      return { ok: true };
+    }
+    case "getTokenAccountsByOwner": {
+      if (list.length < 2 || list.length > 3) {
+        return { ok: false, error: "getTokenAccountsByOwner requires 2-3 parameters" };
+      }
+      if (typeof list[0] !== "string" || !isValidSolanaAddress(list[0])) {
+        return { ok: false, error: "getTokenAccountsByOwner requires a valid owner Solana public key" };
+      }
+      if (!isPlainObject(list[1])) {
+        return { ok: false, error: "getTokenAccountsByOwner filter must be an object" };
+      }
+      const mint = list[1].mint;
+      const programId = list[1].programId;
+      const validMint = typeof mint === "string" && isValidSolanaAddress(mint);
+      const validProgram = typeof programId === "string" && isValidSolanaAddress(programId);
+      if (!validMint && !validProgram) {
+        return { ok: false, error: "getTokenAccountsByOwner filter requires a valid mint or programId" };
+      }
+      if (list[2] !== undefined && !isPlainObject(list[2])) {
+        return { ok: false, error: "getTokenAccountsByOwner config must be an object" };
+      }
+      return { ok: true };
+    }
+    case "getSignatureStatuses": {
+      if (list.length < 1 || list.length > 2) {
+        return { ok: false, error: "getSignatureStatuses requires 1-2 parameters" };
+      }
+      const sigs = list[0];
+      if (!Array.isArray(sigs) || sigs.length === 0 || sigs.length > SOLANA_RPC_MAX_SIGNATURE_STATUSES) {
+        return {
+          ok: false,
+          error: `getSignatureStatuses requires 1-${SOLANA_RPC_MAX_SIGNATURE_STATUSES} Solana signatures`,
+        };
+      }
+      for (const sig of sigs) {
+        if (typeof sig !== "string" || !isValidSolanaSignature(sig)) {
+          return { ok: false, error: "getSignatureStatuses contains an invalid Solana signature" };
+        }
+      }
+      if (list[1] !== undefined && !isPlainObject(list[1])) {
+        return { ok: false, error: "getSignatureStatuses config must be an object" };
+      }
+      return { ok: true };
+    }
+    case "getTransaction": {
+      if (list.length < 1 || list.length > 2) {
+        return { ok: false, error: "getTransaction requires 1-2 parameters" };
+      }
+      if (typeof list[0] !== "string" || !isValidSolanaSignature(list[0])) {
+        return { ok: false, error: "getTransaction requires a valid Solana signature" };
+      }
+      if (list[1] !== undefined && !isPlainObject(list[1])) {
+        return { ok: false, error: "getTransaction config must be an object" };
+      }
+      return { ok: true };
+    }
+    case "getFeeForMessage": {
+      if (list.length < 1 || list.length > 2) {
+        return { ok: false, error: "getFeeForMessage requires 1-2 parameters" };
+      }
+      if (!isValidBase64Payload(list[0], SOLANA_RPC_MAX_TX_BASE64_CHARS, SOLANA_RPC_MAX_TX_DECODED_BYTES)) {
+        return { ok: false, error: "getFeeForMessage requires a valid base64 message" };
+      }
+      if (list[1] !== undefined && !isPlainObject(list[1])) {
+        return { ok: false, error: "getFeeForMessage config must be an object" };
+      }
+      return { ok: true };
+    }
+    case "getMinimumBalanceForRentExemption": {
+      if (list.length < 1 || list.length > 2) {
+        return { ok: false, error: "getMinimumBalanceForRentExemption requires 1-2 parameters" };
+      }
+      if (
+        typeof list[0] !== "number" ||
+        !Number.isInteger(list[0]) ||
+        list[0] < 0 ||
+        list[0] > 10_485_760
+      ) {
+        return { ok: false, error: "getMinimumBalanceForRentExemption requires a valid byte length" };
+      }
+      if (list[1] !== undefined && !isPlainObject(list[1])) {
+        return { ok: false, error: "getMinimumBalanceForRentExemption config must be an object" };
+      }
+      return { ok: true };
+    }
+    default: {
+      if (list.length > 1) {
+        return { ok: false, error: `${method} accepts at most 1 config parameter` };
+      }
+      if (list[0] !== undefined && !isPlainObject(list[0])) {
+        return { ok: false, error: `${method} config parameter must be an object` };
+      }
+      return { ok: true };
+    }
+  }
 }
 
 async function readBodyWithByteCap(
@@ -231,7 +474,12 @@ async function readBodyWithByteCap(
   }
 
   if (req.body && typeof req.body.getReader === "function") {
-    const reader = req.body.getReader();
+    let reader: ReadableStreamDefaultReader<Uint8Array>;
+    try {
+      reader = req.body.getReader();
+    } catch {
+      return { ok: false, status: 400, error: "Malformed or aborted request body" };
+    }
     const chunks: Uint8Array[] = [];
     let total = 0;
     try {
@@ -247,6 +495,9 @@ async function readBodyWithByteCap(
           chunks.push(value);
         }
       }
+    } catch {
+      await reader.cancel().catch(() => {});
+      return { ok: false, status: 400, error: "Malformed or aborted request body" };
     } finally {
       try {
         reader.releaseLock();
@@ -263,17 +514,22 @@ async function readBodyWithByteCap(
     return { ok: true, text: new TextDecoder("utf-8").decode(merged) };
   }
 
-  const text = await req.text();
-  if (new TextEncoder().encode(text).byteLength > maxBytes) {
-    return { ok: false, status: 413, error: "Request body exceeds 32 KB limit." };
+  try {
+    const text = await req.text();
+    if (new TextEncoder().encode(text).byteLength > maxBytes) {
+      return { ok: false, status: 413, error: "Request body exceeds 32 KB limit." };
+    }
+    return { ok: true, text };
+  } catch {
+    return { ok: false, status: 400, error: "Malformed or aborted request body" };
   }
-  return { ok: true, text };
 }
 
 export interface ProxyHandlerOptions {
   fetchImpl?: typeof fetch;
   upstreamUrl?: string;
   rateLimitMax?: number;
+  writeRateLimitMax?: number;
   nowMs?: number;
   timeoutMs?: number;
 }
@@ -298,8 +554,9 @@ export async function handleSolanaRpcProxyRequest(
     );
   }
 
+  const nowMs = options.nowMs ?? Date.now();
   const ip = extractClientIp(req.headers);
-  const rl = checkProxyRateLimit(ip, options.nowMs ?? Date.now(), options.rateLimitMax);
+  const rl = checkProxyRateLimit(ip, nowMs, options.rateLimitMax);
   if (!rl.allowed) {
     return new Response(
       JSON.stringify({
@@ -383,6 +640,49 @@ export async function handleSolanaRpcProxyRequest(
       }),
       { status: 403, headers: baseHeaders }
     );
+  }
+
+  const paramCheck = validateRpcMethodParams(parsed.method, parsed.params);
+  if (paramCheck.ok === false) {
+    const failedParam = paramCheck as { ok: false; error: string };
+    return new Response(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: rpcId,
+        error: {
+          code: -32602,
+          message: failedParam.error,
+        },
+      }),
+      { status: 400, headers: baseHeaders }
+    );
+  }
+
+  if (WRITE_SOLANA_RPC_METHODS.has(parsed.method)) {
+    const writeMaxRaw =
+      options.writeRateLimitMax ??
+      Number(process.env.SOLANA_RPC_PROXY_WRITE_RATE_MAX || SOLANA_RPC_PROXY_DEFAULT_WRITE_RATE_MAX);
+    const writeMax =
+      Number.isFinite(writeMaxRaw) && writeMaxRaw > 0
+        ? Math.floor(writeMaxRaw)
+        : SOLANA_RPC_PROXY_DEFAULT_WRITE_RATE_MAX;
+    const writeRl = checkProxyRateLimit(`write:${ip}`, nowMs, writeMax);
+    if (!writeRl.allowed) {
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: rpcId,
+          error: { code: -32005, message: "Solana RPC write rate limit exceeded" },
+        }),
+        {
+          status: 429,
+          headers: {
+            ...baseHeaders,
+            "Retry-After": String(writeRl.retryAfterSec),
+          },
+        }
+      );
+    }
   }
 
   const upstreamUrl = options.upstreamUrl ?? resolveUpstreamSolanaRpcUrl();

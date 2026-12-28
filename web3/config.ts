@@ -101,10 +101,12 @@ export function resolvePanoramaMarketProgramId(
   cluster: SolanaCluster = resolveSolanaCluster(),
   configuredOverride?: string
 ): string {
+  const envConfigured =
+    cluster === resolveSolanaCluster()
+      ? (process.env.NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID ?? "")
+      : "";
   const configured = (
-    configuredOverride ??
-    process.env.NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID ??
-    ""
+    configuredOverride !== undefined ? configuredOverride : envConfigured
   ).trim();
   const defaultId =
     cluster === "mainnet-beta"

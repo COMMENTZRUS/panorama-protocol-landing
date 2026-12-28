@@ -254,20 +254,27 @@ test("PL-08 & PL-13: next.config.mjs sets security headers, disables X-Powered-B
   assert.equal(cfg.typescript?.ignoreBuildErrors, undefined);
   assert.equal(cfg.eslint?.ignoreDuringBuilds, undefined);
 
-  const headerRules = await cfg.headers();
-  assert.ok(Array.isArray(headerRules) && headerRules.length >= 2);
-  const appRule = headerRules.find((r) => r.source.includes("embed") === false || r.source.includes("?!embed"));
-  assert.ok(appRule, "expected main app header rule");
-  const keys = new Set(appRule.headers.map((h) => h.key));
-  for (const required of [
-    "Content-Security-Policy",
-    "Strict-Transport-Security",
-    "X-Frame-Options",
-    "X-Content-Type-Options",
-    "Referrer-Policy",
-    "Permissions-Policy",
-  ]) {
-    assert.ok(keys.has(required), `missing header ${required}`);
+  const prevNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = "production";
+    const headerRules = await cfg.headers();
+    assert.ok(Array.isArray(headerRules) && headerRules.length >= 2);
+    const appRule = headerRules.find((r) => r.source.includes("embed") === false || r.source.includes("?!embed"));
+    assert.ok(appRule, "expected main app header rule");
+    const keys = new Set(appRule.headers.map((h) => h.key));
+    for (const required of [
+      "Content-Security-Policy",
+      "Strict-Transport-Security",
+      "X-Frame-Options",
+      "X-Content-Type-Options",
+      "Referrer-Policy",
+      "Permissions-Policy",
+    ]) {
+      assert.ok(keys.has(required), `missing header ${required}`);
+    }
+  } finally {
+    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevNodeEnv;
   }
 });
 
@@ -705,7 +712,7 @@ test("Audit remediation: next.config.mjs CORP cross-origin header on /embed/:pat
   const mod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
   const rules = await mod.default.headers();
   const embedRule = rules.find((r) => r.source === "/embed/:path*");
-  const appRule = rules.find((r) => r.source === "/((?!embed/).*)");
+  const appRule = rules.find((r) => r.source.startsWith("/((?!embed/"));
   assert.ok(embedRule && appRule);
 
   const corp = embedRule.headers.find((h) => h.key === "Cross-Origin-Resource-Policy");
@@ -919,7 +926,7 @@ test("v2 audit: opt-in FTDP defaults in embedSnippet & loader, CSP M22 headers, 
   // M22 headers
   const mod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
   const rules = await mod.default.headers();
-  const appRule = rules.find((r) => r.source === "/((?!embed/).*)");
+  const appRule = rules.find((r) => r.source.startsWith("/((?!embed/"));
   const appCsp = appRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
   assert.ok(appCsp.includes("wss://api.testnet.solana.com"));
   assert.ok(appCsp.includes("worker-src 'self' blob:"));
@@ -975,7 +982,7 @@ test("Wave C audit: CSV formula injection, prod http rejection, Privy WSS CSP, H
   // CSP includes wss://*.rpc.privy.systems and only @solana-program/memo is aliased to false among Solana pkgs
   const mod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
   const rules = await mod.default.headers();
-  const appRule = rules.find((r) => r.source === "/((?!embed/).*)");
+  const appRule = rules.find((r) => r.source.startsWith("/((?!embed/"));
   const appCsp = appRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
   assert.ok(appCsp.includes("wss://*.rpc.privy.systems"));
   const wpCfg = mod.default.webpack({ resolve: { alias: {} } });
@@ -1221,7 +1228,7 @@ test("v4 Phase 4 audit: saasFetchJson origin guard, attribution clean-room reset
   // 4. P2-19d: next.config.mjs CORP same-origin, scoped ACAO, loader Cache-Control, SEO & sitemap
   const nextMod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
   const rules = await nextMod.default.headers();
-  const appRule = rules.find((r) => r.source === "/((?!embed/).*)");
+  const appRule = rules.find((r) => r.source.startsWith("/((?!embed/"));
   assert.equal(
     appRule.headers.find((h) => h.key === "Cross-Origin-Resource-Policy")?.value,
     "same-origin",
@@ -1331,7 +1338,7 @@ test("FTDP Post-SSL manifest, v1.7.0 snippet upgrade, regional legal wording & i
   assert.equal(manifest.schema, "ftdp-consent-manifest.v1");
   assert.equal(manifest.domain, "panoramaprotocol.com");
   assert.ok(typeof manifest.deploymentId === "string" && manifest.deploymentId.length > 0);
-  assert.equal(manifest.policyVersion, "2026-04");
+  assert.equal(manifest.policyVersion, "2026-04-v1");
   assert.match(manifest.policyHash, /^0x[a-f0-9]{64}$/);
   assert.deepEqual(manifest.jurisdictions, ["GDPR", "CCPA", "TCPA", "EU_AI_ACT", "GLOBAL"]);
   assert.deepEqual(manifest.headers, ["X-FTDP-Consent-Proof", "X-FTDP-Receipt", "X-FTDP-Manifest"]);
@@ -1485,7 +1492,10 @@ test("Ads Manager Parity Suite: XSS-free panels, CSV formula guard, URL sanitiza
   }
 
   const gridSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "AdsManagerGridPanel.tsx"), "utf8");
-  assert.ok(gridSrc.includes("csvSafeCell"), "AdsManagerGridPanel must guard CSV exports against formula injection");
+  assert.ok(
+    gridSrc.includes('from "@/lib/csvExport"') && gridSrc.includes("downloadCsv"),
+    "AdsManagerGridPanel must guard CSV exports via shared lib/csvExport"
+  );
   assert.ok(gridSrc.includes("/v1/advertiser/hierarchy"));
   assert.ok(gridSrc.includes("/v1/advertiser/campaigns/structured"));
   assert.ok(gridSrc.includes("/v1/advertiser/bulk"));
@@ -1848,4 +1858,821 @@ test("Helius upgrade: /api/onchain/market uses getProgramAccountsV2 pagination +
     "utf8"
   );
   assert.ok(purchasesSrc.includes("fetchAccessGrantsForGranteeViaApi"));
+});
+
+
+test("v5 audit H25 & L5: hardened RPC proxy origin allowlist, IP extraction, param caps, write rate bucket, and stream error handling", async () => {
+  const proxy = loadTsModule("lib/server/solanaRpcProxy.ts");
+  const { PublicKey } = require("@solana/web3.js");
+  proxy.resetSolanaRpcProxyRateLimits();
+
+  const prevEnv = {
+    NODE_ENV: process.env.NODE_ENV,
+    SOLANA_RPC_ALLOWED_ORIGINS: process.env.SOLANA_RPC_ALLOWED_ORIGINS,
+    VERCEL_URL: process.env.VERCEL_URL,
+  };
+
+  try {
+    process.env.NODE_ENV = "production";
+    delete process.env.SOLANA_RPC_ALLOWED_ORIGINS;
+    process.env.VERCEL_URL = "preview-panorama.vercel.app";
+
+    // 1. Spoofed Host / X-Forwarded-Host must NOT grant origin bypass
+    assert.equal(
+      proxy.isSameOriginRequest({
+        url: "https://evil.example/api/solana/rpc",
+        headers: new Headers({
+          host: "evil.example",
+          "x-forwarded-host": "evil.example",
+          origin: "https://evil.example",
+        }),
+      }),
+      false
+    );
+
+    // 2. http://localhost MUST be rejected in production (fixed boolean tautology)
+    assert.equal(
+      proxy.isSameOriginRequest({
+        url: "http://localhost:3000/api/solana/rpc",
+        headers: new Headers({
+          host: "localhost:3000",
+          origin: "http://localhost:3000",
+        }),
+      }),
+      false
+    );
+
+    // 3. Canonical & VERCEL_URL & SOLANA_RPC_ALLOWED_ORIGINS allowed over HTTPS
+    assert.equal(
+      proxy.isSameOriginRequest({
+        headers: new Headers({ origin: "https://panoramaprotocol.com" }),
+      }),
+      true
+    );
+    assert.equal(
+      proxy.isSameOriginRequest({
+        headers: new Headers({ origin: "https://preview-panorama.vercel.app" }),
+      }),
+      true
+    );
+    process.env.SOLANA_RPC_ALLOWED_ORIGINS = "https://staging.panoramaprotocol.com";
+    assert.equal(
+      proxy.isSameOriginRequest({
+        headers: new Headers({ origin: "https://staging.panoramaprotocol.com" }),
+      }),
+      true
+    );
+
+    // 4. Missing Origin/Referer with Sec-Fetch-Site: cross-site rejected even for GET
+    assert.equal(
+      proxy.isSameOriginRequest(
+        { headers: new Headers({ "sec-fetch-site": "cross-site" }) },
+        { allowSameOriginGetWithoutOriginHeader: true }
+      ),
+      false
+    );
+
+    // 5. http://localhost allowed ONLY in development
+    process.env.NODE_ENV = "development";
+    assert.equal(
+      proxy.isSameOriginRequest({
+        headers: new Headers({ origin: "http://localhost:3000" }),
+      }),
+      true
+    );
+    process.env.NODE_ENV = "production";
+
+    // 6. extractClientIp trusts platform-verified headers first and rightmost XFF hop
+    assert.equal(
+      proxy.extractClientIp(
+        new Headers({
+          "x-forwarded-for": "1.1.1.1, 2.2.2.2",
+          "x-vercel-forwarded-for": "203.0.113.7",
+          "cf-connecting-ip": "203.0.113.8",
+        })
+      ),
+      "203.0.113.7"
+    );
+    assert.equal(
+      proxy.extractClientIp(
+        new Headers({
+          "x-forwarded-for": "1.1.1.1, 2.2.2.2",
+          "cf-connecting-ip": "203.0.113.8",
+        })
+      ),
+      "203.0.113.8"
+    );
+    assert.equal(
+      proxy.extractClientIp(new Headers({ "x-forwarded-for": "198.51.100.1, 203.0.113.99" })),
+      "203.0.113.99"
+    );
+
+    // 7. Per-method param caps: getMultipleAccounts > 25 pubkeys rejected (400 -32602)
+    const twentySixKeys = Array.from({ length: 26 }, () => PublicKey.unique().toBase58());
+    const overCapReq = new Request("https://panoramaprotocol.com/api/solana/rpc", {
+      method: "POST",
+      headers: {
+        origin: "https://panoramaprotocol.com",
+        "x-vercel-forwarded-for": "203.0.113.50",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 10, method: "getMultipleAccounts", params: [twentySixKeys] }),
+    });
+    const overCapRes = await proxy.handleSolanaRpcProxyRequest(overCapReq, {
+      fetchImpl: async () => { throw new Error("must not call upstream"); },
+    });
+    assert.equal(overCapRes.status, 400);
+    assert.equal((await overCapRes.json()).error.code, -32602);
+
+    // 8. sendTransaction requires valid base64 within cap & enforces dedicated write rate tier
+    const badTxReq = new Request("https://panoramaprotocol.com/api/solana/rpc", {
+      method: "POST",
+      headers: {
+        origin: "https://panoramaprotocol.com",
+        "x-vercel-forwarded-for": "203.0.113.51",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 11, method: "sendTransaction", params: ["not-base64!!!"] }),
+    });
+    const badTxRes = await proxy.handleSolanaRpcProxyRequest(badTxReq, {
+      fetchImpl: async () => { throw new Error("must not call upstream"); },
+    });
+    assert.equal(badTxRes.status, 400);
+
+    const validTxBase64 = Buffer.alloc(128, 7).toString("base64");
+    const mkWriteReq = () =>
+      new Request("https://panoramaprotocol.com/api/solana/rpc", {
+        method: "POST",
+        headers: {
+          origin: "https://panoramaprotocol.com",
+          "x-vercel-forwarded-for": "203.0.113.52",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 12,
+          method: "sendTransaction",
+          params: [validTxBase64, { encoding: "base64" }],
+        }),
+      });
+    const w1 = await proxy.handleSolanaRpcProxyRequest(mkWriteReq(), {
+      rateLimitMax: 100,
+      writeRateLimitMax: 1,
+      fetchImpl: async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 12, result: "1".repeat(64) }), { status: 200 }),
+    });
+    const w2 = await proxy.handleSolanaRpcProxyRequest(mkWriteReq(), {
+      rateLimitMax: 100,
+      writeRateLimitMax: 1,
+      fetchImpl: async () => new Response(JSON.stringify({ jsonrpc: "2.0", id: 12, result: "1".repeat(64) }), { status: 200 }),
+    });
+    assert.equal(w1.status, 200);
+    assert.equal(w2.status, 429);
+
+    // 9. L5: aborted/errored request stream returns clean HTTP 400 JSON-RPC error instead of throwing 500
+    const brokenStream = new ReadableStream({
+      pull() {
+        return Promise.reject(new Error("client aborted stream"));
+      },
+    });
+    const brokenReq = {
+      url: "https://panoramaprotocol.com/api/solana/rpc",
+      headers: new Headers({
+        origin: "https://panoramaprotocol.com",
+        "x-vercel-forwarded-for": "203.0.113.53",
+      }),
+      body: brokenStream,
+      text: async () => {
+        throw new Error("aborted");
+      },
+    };
+    const brokenRes = await proxy.handleSolanaRpcProxyRequest(brokenReq, {
+      fetchImpl: async () => { throw new Error("must not call upstream"); },
+    });
+    assert.equal(brokenRes.status, 400);
+    const brokenJson = await brokenRes.json();
+    assert.match(brokenJson.error.message, /Malformed or aborted request body/i);
+  } finally {
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});
+
+test("v5 audit H25 & M8 & M9: market cache empty-page pagination, min-slot, truncation safety, isolated offers LRU, coalescing & cluster parity", async () => {
+  const cacheMod = loadTsModule("lib/server/onchainMarketCache.ts");
+  const routeMod = loadTsModule("app/api/onchain/market/route.ts");
+  const { PublicKey } = require("@solana/web3.js");
+  cacheMod.clearOnchainMarketCache();
+
+  // M8: FULL_REFRESH_INTERVAL_MS lowered to 60_000 ms
+  assert.equal(cacheMod.ONCHAIN_MARKET_FULL_REFRESH_INTERVAL_MS, 60_000);
+
+  const programId = "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
+  const disc = crypto.createHash("sha256").update("account:Offer").digest().subarray(0, 8);
+  const depDisc = crypto.createHash("sha256").update("account:Deployment").digest().subarray(0, 8);
+  const configHash = crypto.createHash("sha256").update("panorama-market-v1").digest();
+  const [marketConfigPda] = PublicKey.findProgramAddressSync(
+    [Buffer.from("market_config"), configHash],
+    new PublicKey(programId)
+  );
+  const makeOfferB64 = (lamports) => {
+    const buf = Buffer.alloc(250);
+    disc.copy(buf, 0);
+    marketConfigPda.toBuffer().copy(buf, 8);
+    buf.writeBigUInt64LE(BigInt(lamports), 136);
+    PublicKey.default.toBuffer().copy(buf, 144);
+    buf[232] = 1;
+    return buf.toString("base64");
+  };
+  const makeDepB64 = (ownerPk) => {
+    const buf = Buffer.alloc(114);
+    depDisc.copy(buf, 0);
+    marketConfigPda.toBuffer().copy(buf, 8);
+    ownerPk.toBuffer().copy(buf, 72);
+    buf[104] = 1;
+    return buf.toString("base64");
+  };
+
+  // 1. Empty intermediate page with non-null paginationKey must NOT break early, and min slot is recorded
+  const pub1 = PublicKey.unique().toBase58();
+  const pub3 = PublicKey.unique().toBase58();
+  const pageCalls = [];
+  const emptyMidFetch = async (_url, init) => {
+    const body = JSON.parse(init.body);
+    pageCalls.push(body.params[1].paginationKey ?? null);
+    const cursor = body.params[1].paginationKey;
+    if (!cursor) {
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          result: {
+            context: { slot: 8000 },
+            accounts: [{ pubkey: pub1, account: { data: [makeOfferB64(1_000_000_000), "base64"] } }],
+            paginationKey: "page_2_empty",
+          },
+        }),
+        { status: 200 }
+      );
+    }
+    if (cursor === "page_2_empty") {
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          result: {
+            context: { slot: 8004 },
+            accounts: [],
+            paginationKey: "page_3_final",
+          },
+        }),
+        { status: 200 }
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        result: {
+          context: { slot: 8009 },
+          accounts: [{ pubkey: pub3, account: { data: [makeOfferB64(2_000_000_000), "base64"] } }],
+          paginationKey: null,
+        },
+      }),
+      { status: 200 }
+    );
+  };
+
+  const multiRes = await cacheMod.fetchCachedOffersServer({
+    rpcUrl: "https://devnet.helius-rpc.com/?api-key=test",
+    fetchImpl: emptyMidFetch,
+    ttlMs: 30_000,
+    nowMs: 100_000,
+  });
+  assert.deepEqual(pageCalls, [null, "page_2_empty", "page_3_final"]);
+  assert.equal(multiRes.data.length, 2, "must collect accounts past an empty intermediate page");
+  assert.equal(multiRes.slot, 8000, "must record minimum scan-start slot across pages");
+
+  // 2. Global offers cache is isolated from 210 per-wallet cache entries (never evicted!)
+  let walletCalls = 0;
+  for (let i = 0; i < 210; i += 1) {
+    const ownerPk = PublicKey.unique();
+    await cacheMod.fetchCachedDeploymentsServer(ownerPk.toBase58(), {
+      rpcUrl: "https://devnet.helius-rpc.com/?api-key=test",
+      nowMs: 105_000,
+      ttlMs: 30_000,
+      fetchImpl: async () => {
+        walletCalls += 1;
+        return new Response(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: 1,
+            result: {
+              context: { slot: 8010 },
+              accounts: [{ pubkey: PublicKey.unique().toBase58(), account: { data: [makeDepB64(ownerPk), "base64"] } }],
+              paginationKey: null,
+            },
+          }),
+          { status: 200 }
+        );
+      },
+    });
+  }
+  assert.equal(walletCalls, 210);
+  const offersStillCached = await cacheMod.fetchCachedOffersServer({
+    rpcUrl: "https://devnet.helius-rpc.com/?api-key=test",
+    nowMs: 110_000,
+    ttlMs: 30_000,
+    fetchImpl: async () => {
+      throw new Error("global offers cache must NOT be evicted by wallet queries");
+    },
+  });
+  assert.equal(offersStillCached.cached, true);
+  assert.equal(offersStillCached.data.length, 2);
+
+  // 3. Truncated scan at maxPages does NOT poison cache or advance lastSlot
+  cacheMod.clearOnchainMarketCache();
+  let truncCalls = 0;
+  const truncRes = await cacheMod.fetchCachedOffersServer({
+    rpcUrl: "https://devnet.helius-rpc.com/?api-key=test",
+    maxPages: 1,
+    nowMs: 200_000,
+    ttlMs: 60_000,
+    fetchImpl: async () => {
+      truncCalls += 1;
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          result: {
+            context: { slot: 9999 },
+            accounts: [{ pubkey: pub1, account: { data: [makeOfferB64(1_000_000_000), "base64"] } }],
+            paginationKey: "still_more_pages",
+          },
+        }),
+        { status: 200 }
+      );
+    },
+  });
+  assert.equal(truncRes.truncated, true);
+  assert.equal(truncRes.slot, null);
+  // Immediately requesting again must NOT hit a poisoned cache
+  await cacheMod.fetchCachedOffersServer({
+    rpcUrl: "https://devnet.helius-rpc.com/?api-key=test",
+    maxPages: 1,
+    nowMs: 201_000,
+    ttlMs: 60_000,
+    fetchImpl: async () => {
+      truncCalls += 1;
+      return new Response(
+        JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          result: {
+            context: { slot: 9999 },
+            accounts: [],
+            paginationKey: null,
+          },
+        }),
+        { status: 200 }
+      );
+    },
+  });
+  assert.equal(truncCalls, 2, "truncated result must not be cached");
+
+  // 4. In-flight promise coalescing collapses concurrent cache misses into 1 upstream fetch
+  cacheMod.clearOnchainMarketCache();
+  let concurrentUpstream = 0;
+  const slowFetch = async () => {
+    concurrentUpstream += 1;
+    await new Promise((r) => setTimeout(r, 30));
+    return new Response(
+      JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        result: {
+          context: { slot: 9100 },
+          accounts: [{ pubkey: pub1, account: { data: [makeOfferB64(1_000_000_000), "base64"] } }],
+          paginationKey: null,
+        },
+      }),
+      { status: 200 }
+    );
+  };
+  const [c1, c2, c3, c4] = await Promise.all([
+    cacheMod.fetchCachedOffersServer({ rpcUrl: "https://devnet.helius-rpc.com/?api-key=test", fetchImpl: slowFetch, nowMs: 300_000 }),
+    cacheMod.fetchCachedOffersServer({ rpcUrl: "https://devnet.helius-rpc.com/?api-key=test", fetchImpl: slowFetch, nowMs: 300_000 }),
+    cacheMod.fetchCachedOffersServer({ rpcUrl: "https://devnet.helius-rpc.com/?api-key=test", fetchImpl: slowFetch, nowMs: 300_000 }),
+    cacheMod.fetchCachedOffersServer({ rpcUrl: "https://devnet.helius-rpc.com/?api-key=test", fetchImpl: slowFetch, nowMs: 300_000 }),
+  ]);
+  assert.equal(concurrentUpstream, 1, "concurrent misses must coalesce into a single RPC fetch");
+  assert.equal(c1.data.length, 1);
+  assert.equal(c4.data.length, 1);
+
+  // 5. /api/onchain/market rejects cross-origin requests (403)
+  const crossMarketRes = await routeMod.GET(
+    new Request("https://panoramaprotocol.com/api/onchain/market?kind=offers", {
+      headers: { origin: "https://evil.example", "sec-fetch-site": "cross-site" },
+    })
+  );
+  assert.equal(crossMarketRes.status, 403);
+
+  // 6. M9: Server-only PANORAMA_MARKET_PROGRAM_ID & cluster skew safety (no 502 crash)
+  const prevEnv = {
+    SOLANA_CLUSTER: process.env.SOLANA_CLUSTER,
+    NEXT_PUBLIC_SOLANA_CLUSTER: process.env.NEXT_PUBLIC_SOLANA_CLUSTER,
+    NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID: process.env.NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID,
+    PANORAMA_MARKET_PROGRAM_ID: process.env.PANORAMA_MARKET_PROGRAM_ID,
+  };
+  try {
+    process.env.SOLANA_CLUSTER = "mainnet-beta";
+    process.env.NEXT_PUBLIC_SOLANA_CLUSTER = "devnet";
+    process.env.NEXT_PUBLIC_PANORAMA_MARKET_PROGRAM_ID = "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
+    delete process.env.PANORAMA_MARKET_PROGRAM_ID;
+    assert.equal(
+      cacheMod.getServerMarketProgramId().toBase58(),
+      "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA"
+    );
+
+    const customServerPid = PublicKey.unique().toBase58();
+    process.env.PANORAMA_MARKET_PROGRAM_ID = customServerPid;
+    assert.equal(cacheMod.getServerMarketProgramId().toBase58(), customServerPid);
+  } finally {
+    for (const [k, v] of Object.entries(prevEnv)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+});
+
+test("v5 audit M4: SolanaProvider polling transient retry, deferred history search, pre-expiry re-check & signTransaction priority", async () => {
+  const solanaProviderMod = loadTsModule("providers/SolanaProvider.tsx");
+  const providerSrc = fs.readFileSync(path.join(repoRoot, "providers", "SolanaProvider.tsx"), "utf8");
+
+  // Prefer signTransaction + sendRawTransaction over signAndSendTransaction and stamp fresh blockhash
+  const signTxIdx = providerSrc.indexOf('typeof activeWallet.provider.signTransaction === "function"');
+  const signAndSendIdx = providerSrc.indexOf('typeof activeWallet.provider.signAndSendTransaction === "function"');
+  assert.ok(signTxIdx > 0 && signAndSendIdx > signTxIdx, "must prefer signTransaction over signAndSendTransaction");
+  assert.ok(providerSrc.includes("transaction.recentBlockhash = latest.blockhash;"));
+  assert.ok(providerSrc.includes("transaction.lastValidBlockHeight = latest.lastValidBlockHeight;"));
+
+  // 1. First 4 polls use searchTransactionHistory: false, poll 5 switches to true, survives transient 502 error
+  const seenHistoryFlags = [];
+  let attempt = 0;
+  const res1 = await solanaProviderMod.confirmSignatureViaPolling(
+    {
+      getSignatureStatuses: async (_sigs, opts) => {
+        attempt += 1;
+        seenHistoryFlags.push(Boolean(opts?.searchTransactionHistory));
+        if (attempt === 2) {
+          throw new Error("HTTP 502 Bad Gateway");
+        }
+        if (attempt < 5) {
+          return { value: [null] };
+        }
+        return { value: [{ confirmationStatus: "confirmed", err: null }] };
+      },
+      getBlockHeight: async () => 100,
+    },
+    { signature: "1".repeat(64), lastValidBlockHeight: 500 },
+    "confirmed",
+    { pollIntervalMs: 50, timeoutMs: 3000 }
+  );
+  assert.equal(res1.value.err, null);
+  assert.deepEqual(seenHistoryFlags, [false, false, false, false, true]);
+
+  // 2. Final archival re-check before declaring blockhash expiry succeeds if tx landed on last valid block
+  let statusCalls = 0;
+  const finalOpts = [];
+  const res2 = await solanaProviderMod.confirmSignatureViaPolling(
+    {
+      getSignatureStatuses: async (_sigs, opts) => {
+        statusCalls += 1;
+        finalOpts.push(Boolean(opts?.searchTransactionHistory));
+        if (statusCalls === 1) return { value: [null] };
+        return { value: [{ confirmationStatus: "confirmed", err: null }] };
+      },
+      getBlockHeight: async () => 201, // already past lastValidBlockHeight=200
+    },
+    { signature: "1".repeat(64), lastValidBlockHeight: 200 },
+    "confirmed",
+    { pollIntervalMs: 50, timeoutMs: 2000 }
+  );
+  assert.equal(res2.value.err, null);
+  assert.deepEqual(finalOpts, [false, true], "must run final searchTransactionHistory: true check before expiry");
+});
+
+test("v5 audit H27: getPrivySolanaAddress strictly rejects EVM 0x... wallets", () => {
+  const roles = loadTsModule("lib/saasRoles.ts");
+  const validSol = "6NSU4y7nZggS6xSj9k6ChFgyU2DyTBZpVCq74wjg2hKY";
+  const evmAddr = "0x381CFAfe120c0c2fFB35Fdbb06791c4BfD61eEAb";
+
+  // EVM primary wallet without linked Solana wallet must return "" (and ownerKey must not leak 0x...)
+  const evmOnlyUser = {
+    id: "did:privy:evm123",
+    wallet: { address: evmAddr, chainType: "ethereum" },
+    linkedAccounts: [{ type: "wallet", chainType: "ethereum", address: evmAddr }],
+  };
+  assert.equal(roles.getPrivySolanaAddress(evmOnlyUser), "");
+  assert.equal(roles.getPrivyOwnerKey(evmOnlyUser), "privy:did:privy:evm123");
+
+  // Unspecified chainType with 0x address must also return ""
+  assert.equal(roles.getPrivySolanaAddress({ wallet: { address: evmAddr } }), "");
+
+  // Valid Solana wallet returns cleanly
+  assert.equal(
+    roles.getPrivySolanaAddress({ wallet: { address: validSol, chainType: "solana" } }),
+    validSol
+  );
+  assert.equal(
+    roles.getPrivySolanaAddress({
+      wallet: { address: evmAddr, chainType: "ethereum" },
+      linkedAccounts: [{ type: "wallet", chainType: "solana", address: validSol }],
+    }),
+    validSol
+  );
+});
+
+test("v5 audit H26 & M18 & L20: blind suppression privacy, loader visibility timer, cadence, headers, SPA cleanup & defaults", () => {
+  // 1. ZeroCookieRetargetingPanel removes static salt, adds random salt + caps + clears state in finally + sanitizes ctaUrl
+  const retargetSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "ZeroCookieRetargetingPanel.tsx"),
+    "utf8"
+  );
+  assert.equal(retargetSrc.includes("ftdp-already-bought-v1"), false, "must remove static default salt");
+  assert.ok(retargetSrc.includes("window.crypto?.getRandomValues"), "must generate random cryptographic salt");
+  assert.ok(retargetSrc.includes("MIN_SUPPRESSION_SALT_LEN = 16"));
+  assert.ok(retargetSrc.includes("MAX_SUPPRESSION_ROWS = 5_000"));
+  assert.ok(retargetSrc.includes("MAX_SUPPRESSION_BYTES = 512 * 1024"));
+  assert.ok(retargetSrc.includes("sanitizeExternalUrl(ctaUrl.trim())"));
+  assert.ok(retargetSrc.includes("finally {\n      setSupRawInput(\"\")") || retargetSrc.includes('finally {\r\n      setSupRawInput("")'));
+
+  // 2. panorama-display-loader.js sends suppressionHash & cohortPass in custom headers, NOT GET query string
+  const loaderPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.js");
+  const loaderSrc = fs.readFileSync(loaderPath, "utf8");
+  assert.equal(loaderSrc.includes("&suppressionHash="), false, "must NOT send suppressionHash in GET query string");
+  assert.equal(loaderSrc.includes('"&cohortPass=" + encodeURIComponent(safeCohortPass)'), false);
+  assert.ok(loaderSrc.includes('"X-Panorama-Suppression-Hash"'));
+  assert.ok(loaderSrc.includes('"X-Panorama-Cohort-Pass"'));
+  assert.ok(loaderSrc.includes("hasExplicitTelemetryConsent"));
+  assert.ok(loaderSrc.includes("cfg.ftdpRetargeting === true"));
+  assert.ok(loaderSrc.includes("isNullifierSuppressed(safeSuppressionHash"));
+  assert.ok(loaderSrc.includes("resolveContextSlotForLoader({"));
+  assert.ok(loaderSrc.includes("resolveAttentionTierLocal("));
+  assert.ok(loaderSrc.includes("!document.contains(mount)"));
+  assert.ok(loaderSrc.includes("subtree: true"));
+
+  // 3. M18 runtime test: scroll cadence < 3 -> "no-scroll" and visibility timer credits ONLY visible time
+  const loader = require(loaderPath);
+  assert.equal(loader.classifyScrollCadence([]), "no-scroll");
+  assert.equal(loader.classifyScrollCadence([400, 850]), "no-scroll");
+  assert.equal(
+    loader.buildSafeHumanSignals({
+      activeReadBucket: "5-14s",
+      scrollDepthBucket: "0-14%",
+      cadenceClass: "no-scroll",
+      visibleRatioBucket: "50-74%",
+      piiFields: 0,
+    })?.cadenceClass,
+    "no-scroll"
+  );
+
+  // Runtime test of createCoarseReadingObserver: 1s visible -> 10s hidden -> 1s visible => ~2s visible ("0-4s"), NOT 11s ("5-14s")!
+  const prevDoc = globalThis.document;
+  const prevWin = globalThis.window;
+  const prevNow = Date.now;
+  try {
+    let fakeNow = 1_000_000;
+    Date.now = () => fakeNow;
+    const listeners = {};
+    globalThis.document = {
+      visibilityState: "visible",
+      addEventListener: (ev, fn) => {
+        listeners[ev] = fn;
+      },
+      removeEventListener: (ev) => {
+        delete listeners[ev];
+      },
+    };
+    globalThis.window = {
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    };
+    const obs = loader.createCoarseReadingObserver();
+    // 2s visible -> transitions to hidden
+    fakeNow += 2_000;
+    globalThis.document.visibilityState = "hidden";
+    listeners.visibilitychange();
+    // 10s hidden -> transitions back to visible (must NOT credit 10s hidden time!)
+    fakeNow += 10_000;
+    globalThis.document.visibilityState = "visible";
+    listeners.visibilitychange();
+    // 1s visible -> snapshot (total visible = 3s / 13s = 23% -> "0-4s" and "0-49%")
+    fakeNow += 1_000;
+    const sigs = obs.snapshotAndClear();
+    assert.equal(sigs.activeReadBucket, "0-4s", "hidden time must NOT be credited to activeReadBucket");
+    assert.equal(sigs.visibleRatioBucket, "0-49%", "visible ratio must reflect 3s/13s (~23%), not 11s/13s");
+    assert.equal(sigs.cadenceClass, "no-scroll");
+  } finally {
+    Date.now = prevNow;
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+    if (prevWin === undefined) delete globalThis.window;
+    else globalThis.window = prevWin;
+  }
+
+  // 4. L20: embedSnippet default union & ftdp-consent.json policyVersion alignment
+  const embedSnippet = loadTsModule("lib/embedSnippet.ts");
+  assert.equal(embedSnippet.DEFAULT_FTDP_UNION_ID, "ftdp-panorama-behavioral-ad-union");
+  const defaultSnippet = embedSnippet.buildEmbedSnippet({
+    publisherId: "pub_x",
+    placementId: "slot_x",
+    apiUrl: "https://panorama-market-api-production.up.railway.app",
+  });
+  assert.ok(defaultSnippet.includes('ftdpUnionId: "ftdp-panorama-behavioral-ad-union"'));
+  const consentManifest = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, "public", ".well-known", "ftdp-consent.json"), "utf8")
+  );
+  assert.equal(consentManifest.policyVersion, "2026-04-v1");
+});
+
+test("v5 audit H28: /marketplace/protocol-status maps live data.totals & video ads forward decisionToken + quartile", () => {
+  const analytics = loadTsModule("lib/marketAnalytics.ts");
+  const norm = analytics.normalizeProtocolStatusSummary({
+    updatedAt: "2026-12-27T00:00:00Z",
+    totals: {
+      eventsTotal: 142,
+      proofsPending: 4,
+      proofsVerified: 138,
+      settlementIntentsPending: 2,
+      settlementIntentsSettled: 136,
+      campaignsActive: 9,
+      placementsActive: 15,
+    },
+  });
+  assert.equal(norm.hasLiveData, true);
+  assert.equal(norm.events, 142);
+  assert.equal(norm.verifiedProofs, 138);
+  assert.equal(norm.proofsPending, 4);
+  assert.equal(norm.settledIntents, 136);
+  assert.equal(norm.pendingIntents, 2);
+  assert.equal(norm.campaignsActive, 9);
+  assert.equal(norm.placementsActive, 15);
+
+  const statusPageSrc = fs.readFileSync(
+    path.join(repoRoot, "app", "marketplace", "protocol-status", "page.tsx"),
+    "utf8"
+  );
+  assert.ok(statusPageSrc.includes("normalizeProtocolStatusSummary"));
+  assert.ok(statusPageSrc.includes("resolveSaasApiUrl()"));
+
+  const videoPlayerSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "ad-network", "PanoramaCreatorVideoPlayer.tsx"),
+    "utf8"
+  );
+  assert.ok(videoPlayerSrc.includes("slot.decisionToken"));
+  assert.ok(videoPlayerSrc.includes("slot.decisionId"));
+  assert.ok(videoPlayerSrc.includes("quartile: milestone"));
+
+  const adCtxSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "ad-network", "PanoramaAdContext.tsx"),
+    "utf8"
+  );
+  assert.ok(adCtxSrc.includes('adType: "video"'));
+  assert.ok(adCtxSrc.includes("fetchVideoDecision"));
+  assert.ok(adCtxSrc.includes("activeVideoDecision?.decisionToken"));
+  assert.ok(adCtxSrc.includes("quartile: milestone"));
+});
+
+test("v5 audit M12-M15 & L16: hardened SaaS Studio panels, payoutWallet checks, logout token cleanup & ref stability", () => {
+  const gridSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "AdsManagerGridPanel.tsx"), "utf8");
+  assert.equal(gridSrc.includes("function csvSafeCell"), false);
+  assert.ok(gridSrc.includes("disabled={Boolean(as.synthetic)}"));
+  assert.ok(gridSrc.includes("CTA Button Label"));
+  assert.ok(gridSrc.includes("Could not discard staged draft"));
+
+  const drawerSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "AdsManagerProDrawer.tsx"), "utf8");
+  assert.ok(drawerSrc.includes("setDaypartDays"));
+  assert.ok(drawerSrc.includes("resolveScheduleIso"));
+  assert.ok(drawerSrc.includes("sanitizeMediaUrl"));
+  assert.ok(drawerSrc.includes("sanitizeExternalUrl"));
+  assert.ok(drawerSrc.includes("handleDeleteSchedule"));
+
+  const attrSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "CreatorAttributionPanel.tsx"), "utf8");
+  assert.ok(attrSrc.includes("[cohortRole, cohortChannel, cohortTopic, cohortRevenue, cohortCreatorId]"));
+  assert.ok(attrSrc.includes("reader.onerror"));
+  assert.equal(attrSrc.includes("setRawEmailText(txt)"), false);
+
+  const creativeSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "saas", "CreativeLibraryBanditPanel.tsx"),
+    "utf8"
+  );
+  assert.ok(creativeSrc.includes("ALLOWED_CREATIVE_IMAGE_MIMES"));
+  assert.ok(creativeSrc.includes("ALLOWED_CREATOR_VIDEO_MIMES"));
+  assert.ok(creativeSrc.includes("sanitizeMediaUrl(varUrl.trim())"));
+
+  const billingSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "TeamsBillingPanel.tsx"), "utf8");
+  assert.ok(billingSrc.includes("sanitizeArweaveUrl"));
+  assert.ok(billingSrc.includes("sanitizeSolscanTxUrl"));
+  assert.equal(billingSrc.includes('|| "#"'), false, "must never render href='#' with target='_blank'");
+  assert.ok(billingSrc.includes("/v1/advertiser/accounts/invites/accept"));
+  assert.ok(billingSrc.includes("body: { token: pendingInviteToken }"));
+  assert.ok(billingSrc.includes("window.location.hash"));
+  assert.ok(billingSrc.includes("setInviteAcctId((prev) => prev || list[0].id)"));
+
+  const creatorDashSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "CreatorDashboard.tsx"), "utf8");
+  assert.ok(creatorDashSrc.includes("isNonZeroSolanaAddress(resolvedPayoutWallet)"));
+  assert.ok(creatorDashSrc.includes("isNonZeroSolanaAddress(rawWallet)"));
+
+  const pubDashSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "PublisherDashboard.tsx"), "utf8");
+  assert.ok(pubDashSrc.includes("isNonZeroSolanaAddress(resolvedPayoutWallet)"));
+
+  const saasHeaderSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "Header.tsx"), "utf8");
+  assert.ok(saasHeaderSrc.includes("setSaasAuthTokenProvider(null)"));
+  assert.ok(saasHeaderSrc.includes("setSaasIdentityTokenProvider(null)"));
+
+  const authFormSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "AuthForm.tsx"), "utf8");
+  assert.ok(authFormSrc.includes("setSaasAuthTokenProvider(null)"));
+  assert.ok(authFormSrc.includes("setSaasIdentityTokenProvider(null)"));
+
+  const eventsSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "EventsCpaDealRoomPanel.tsx"), "utf8");
+  assert.ok(eventsSrc.includes("if (loadErrors.length > 0)"));
+
+  const consentBoxSrc = fs.readFileSync(path.join(repoRoot, "components", "saas", "FtdpLegalConsentBox.tsx"), "utf8");
+  assert.ok(consentBoxSrc.includes("onJurisdictionChangeRef"));
+  assert.equal(consentBoxSrc.includes("purposes, onJurisdictionChange]"), false);
+});
+
+test("v5 audit M9-M11 & M19 & L16-L17: next.config.mjs CSP/dev-HSTS/discovery isolation, Marketplace UX & API URL parity", async () => {
+  // 1. M19: next.config.mjs removes Helius from connect-src, gates HSTS & upgrade-insecure-requests on prod, isolates /.well-known & /llms.txt
+  const nextMod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const prevNodeEnv = process.env.NODE_ENV;
+  try {
+    process.env.NODE_ENV = "development";
+    const devRules = await nextMod.default.headers();
+    const devAppRule = devRules.find((r) => r.source.startsWith("/((?!embed/"));
+    const devCsp = devAppRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+    assert.equal(devCsp.includes("helius-rpc.com"), false, "Helius must NOT be in browser connect-src");
+    assert.equal(devCsp.includes("upgrade-insecure-requests"), false, "dev CSP must omit upgrade-insecure-requests");
+    assert.equal(
+      devAppRule.headers.find((h) => h.key === "Strict-Transport-Security"),
+      undefined,
+      "dev headers must omit HSTS"
+    );
+
+    process.env.NODE_ENV = "production";
+    const prodRules = await nextMod.default.headers();
+    const prodAppRule = prodRules.find((r) => r.source.startsWith("/((?!embed/"));
+    const prodCsp = prodAppRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+    assert.ok(prodCsp.includes("upgrade-insecure-requests"), "prod CSP must include upgrade-insecure-requests");
+    assert.ok(
+      prodAppRule.headers.find((h) => h.key === "Strict-Transport-Security"),
+      "prod headers must include HSTS"
+    );
+    assert.ok(prodAppRule.source.includes(".well-known"), "app rule must exclude /.well-known/");
+    assert.ok(prodAppRule.source.includes("llms"), "app rule must exclude /llms.txt");
+    const wellKnownRule = prodRules.find((r) => r.source === "/.well-known/:path*");
+    assert.equal(wellKnownRule.headers.find((h) => h.key === "X-Frame-Options"), undefined);
+  } finally {
+    if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevNodeEnv;
+  }
+
+  // 2. M9 (UX): PUBLIC_MARKETPLACE_PATHS includes onchain, purchases, offers
+  const mktHeaderSrc = fs.readFileSync(path.join(repoRoot, "components", "Header", "index.tsx"), "utf8");
+  for (const p of ['"/marketplace/onchain"', '"/marketplace/purchases"', '"/marketplace/offers"']) {
+    assert.ok(mktHeaderSrc.includes(p), `PUBLIC_MARKETPLACE_PATHS must include ${p}`);
+  }
+
+  // 3. M10: SplitterWalletPortal resolves payment mint ticker dynamically
+  const portalMod = loadTsModule("components/marketplace/SplitterWalletPortal.tsx");
+  assert.equal(portalMod.resolvePaymentMintSymbol("11111111111111111111111111111111"), "SOL");
+  assert.equal(portalMod.resolvePaymentMintSymbol("EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"), "USDC");
+  assert.equal(portalMod.resolvePaymentMintSymbol("4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU"), "USDC");
+  assert.equal(portalMod.resolvePaymentMintSymbol("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"), "SPL");
+
+  // 4. M11: OfferItem fetches fresh nonce via useAccountNonce when !nonce
+  const offerItemSrc = fs.readFileSync(path.join(repoRoot, "components", "OfferItem", "index.tsx"), "utf8");
+  assert.ok(offerItemSrc.includes("useAccountNonce(address)"));
+  assert.ok(offerItemSrc.includes("await fetchNonceAsync()"));
+
+  // 5. L16 & L17: Cluster-aware SplitterLiveVisualizer & SelfServePortal, plus resolveSaasApiUrl() parity
+  const vizSrc = fs.readFileSync(
+    path.join(repoRoot, "components", "marketplace", "SplitterLiveVisualizer.tsx"),
+    "utf8"
+  );
+  assert.ok(vizSrc.includes("solanaCluster"));
+  assert.ok(vizSrc.includes("3qGLYEk9...ZYAXE"));
+  assert.ok(vizSrc.includes("24Yy2Xnf...AnoVw"));
+
+  for (const rel of [
+    "components/marketplace/SelfServePortal.tsx",
+    "app/marketplace/protocol-status/page.tsx",
+    "components/marketplace/RevenueSplitsConsole.tsx",
+    "components/marketplace/SplitterWalletPortal.tsx",
+  ]) {
+    const src = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    assert.ok(src.includes("resolveSaasApiUrl()"), `${rel} must use resolveSaasApiUrl()`);
+  }
 });

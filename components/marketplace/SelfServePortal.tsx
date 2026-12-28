@@ -20,7 +20,10 @@ import {
 } from "lucide-react";
 import { useAccountNonce, useAccountVerify, useSolanaWallet } from "@/hooks";
 import { apiClient, getApiAuthSession, setApiAuthSession } from "@/lib/apiClient";
-import { getApiBaseUrl, sanitizeExternalUrl, sanitizeMediaUrl } from "@/lib/security";
+import { getPanoramaSplitterProgramId } from "@/lib/onchain/panoramaSplitter";
+import { resolveSaasApiUrl } from "@/lib/saasRoles";
+import { sanitizeExternalUrl, sanitizeMediaUrl } from "@/lib/security";
+import { panoramaMarketProgramId, solanaCluster } from "@/web3/config";
 import { shortenSolanaAddress } from "./splitFormat";
 import { setIsAuth, setSigninMessage } from "@/store";
 import { StoreStateType } from "@/types/store";
@@ -80,10 +83,20 @@ interface LiveAdRecord {
 const MAX_BANNER_BYTES = 512 * 1024;
 const ALLOWED_BANNER_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/gif"]);
 
-const MAINNET_PUBLIC_CONTRACTS = [
+const IS_MAINNET = solanaCluster === "mainnet-beta";
+const CLUSTER_LABEL = IS_MAINNET ? "Mainnet-Beta" : solanaCluster === "devnet" ? "Devnet" : solanaCluster;
+const ACTIVE_SPLITTER_PROGRAM_ID = getPanoramaSplitterProgramId(solanaCluster).toBase58();
+const ACTIVE_MARKET_PROGRAM_ID = panoramaMarketProgramId;
+const ACTIVE_COMMENT_PROGRAM_ID =
+  process.env.NEXT_PUBLIC_COMMENT_PROTOCOL_PROGRAM_ID ||
+  (IS_MAINNET
+    ? "3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY"
+    : "6T9t151KH4VKSVhPkmDmPp8vbqBe7Wyd8YEXnNkFZXGA");
+
+const CLUSTER_PUBLIC_CONTRACTS = [
   {
     name: "Automatic Revenue Splitter (panorama-splitter v2)",
-    programId: "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ",
+    programId: ACTIVE_SPLITTER_PROGRAM_ID,
     detail:
       "Open on-chain SOL/USDC split vaults, chained parent-to-child pools, time-limited referrals, and privacy-safe Data Union claims.",
     href: "/marketplace/splits",
@@ -92,18 +105,18 @@ const MAINNET_PUBLIC_CONTRACTS = [
   },
   {
     name: "Ad Marketplace & Settlement (panorama-market)",
-    programId: "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA",
-    detail:
-      "List placements or data offers, buy verified access grants (96.5% direct / 3.5% protocol fee), and audit Proof of Impression payouts on Solana Mainnet-Beta.",
+    programId: ACTIVE_MARKET_PROGRAM_ID,
+    detail: `List placements or data offers, buy verified access grants (96.5% direct / 3.5% protocol fee), and audit Proof of Impression payouts on Solana ${CLUSTER_LABEL}.`,
     href: "/marketplace/offers",
     cta: "Manage On-Chain Offers →",
     icon: "market" as const,
   },
   {
     name: "Monetized Comment Threads (comment-protocol)",
-    programId: "3ft8KQ6hA98SdfH3j8RDVpfpFCHpzoZn4zsVRUzVaPdY",
-    detail:
-      "Config: FJ1YaWtKidE3Y7JTmMkyaYVnSrZUP13B6LKPBN7gdG4R · Open Public AppRegistry (panorama-public): DQQSVhyd1B12Via1UKnyYe2HDa1EkVehBTZDMLzJCvcg — any wallet can create profiles, comment, and vote without waiting for approval.",
+    programId: ACTIVE_COMMENT_PROGRAM_ID,
+    detail: IS_MAINNET
+      ? "Config: FJ1YaWtKidE3Y7JTmMkyaYVnSrZUP13B6LKPBN7gdG4R · Open Public AppRegistry (panorama-public): DQQSVhyd1B12Via1UKnyYe2HDa1EkVehBTZDMLzJCvcg — any wallet can create profiles, comment, and vote without waiting for approval."
+      : `Solana ${CLUSTER_LABEL} comment-protocol deployment — any wallet can create profiles, comment, and vote without waiting for approval.`,
     href: "/integrations/comment-protocol",
     cta: "Open Comment Protocol Guide →",
     icon: "comment" as const,
@@ -159,7 +172,7 @@ export default function SelfServePortal() {
   const [adBusy, setAdBusy] = useState(false);
   const [myAds, setMyAds] = useState<LiveAdRecord[]>([]);
 
-  const apiBase = getApiBaseUrl();
+  const apiBase = resolveSaasApiUrl();
 
   const loadOpenPlacements = useCallback(async () => {
     if (!apiBase) return;
@@ -463,7 +476,7 @@ export default function SelfServePortal() {
       {/* Header */}
       <div className="rounded-2xl border border-violet-400/25 bg-[#12092b]/90 p-6 sm:p-8 shadow-xl">
         <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-emerald-300 mb-2">
-          <Sparkles size={14} /> 100% Permissionless Self-Service · Solana Mainnet-Beta Live
+          <Sparkles size={14} /> 100% Permissionless Self-Service · Solana {CLUSTER_LABEL} Live
         </div>
         <h1 className="text-2xl sm:text-3xl font-bold text-[#f4ecd8]">
           Self-Serve Onboarding Portal
@@ -923,10 +936,10 @@ export default function SelfServePortal() {
         </div>
       ) : null}
 
-      {/* Tab 3: Permissionless Mainnet Contracts */}
+      {/* Tab 3: Permissionless Cluster Contracts */}
       {tab === "onchain" ? (
         <div className="grid gap-4 md:grid-cols-3">
-          {MAINNET_PUBLIC_CONTRACTS.map((item) => (
+          {CLUSTER_PUBLIC_CONTRACTS.map((item) => (
             <div
               key={item.programId}
               className="rounded-2xl border border-violet-400/25 bg-[#12092b]/85 p-5 flex flex-col justify-between space-y-4"
@@ -940,7 +953,7 @@ export default function SelfServePortal() {
                   ) : (
                     <MessageSquare size={14} />
                   )}{" "}
-                  Open on Mainnet-Beta
+                  Open on {CLUSTER_LABEL}
                 </div>
                 <h3 className="text-base font-bold text-[#f4ecd8]">{item.name}</h3>
                 <div className="rounded-lg bg-black/40 px-2.5 py-1.5 font-mono text-[11px] text-violet-200 break-all">

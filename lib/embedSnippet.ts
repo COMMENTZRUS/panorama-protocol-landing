@@ -1,5 +1,6 @@
 export const DEFAULT_EMBED_ASSET_ORIGIN = "https://panoramaprotocol.com";
 export const DEFAULT_EMBED_LOADER_URL = "https://panoramaprotocol.com/embed/panorama-display-loader.js";
+export const DEFAULT_FTDP_UNION_ID = "ftdp-panorama-behavioral-ad-union";
 
 export type FilmReelStyle = "horizontal" | "vertical" | "none";
 
@@ -127,7 +128,7 @@ export function buildEmbedSnippet(options: EmbedSnippetOptions): string {
   if (includeDimensions) {
     configLines.push(`    width: ${safeW},`, `    height: ${safeH},`);
   }
-  const safeFtdpUnion = sanitizeEmbedId(options.ftdpUnionId || "du_topnews_crypto_pulse", "du_topnews_crypto_pulse");
+  const safeFtdpUnion = sanitizeEmbedId(options.ftdpUnionId || DEFAULT_FTDP_UNION_ID, DEFAULT_FTDP_UNION_ID);
   const safeFtdpCategory = sanitizeEmbedId(options.ftdpCategory || "web3", "web3", true);
   configLines.push(`    filmReel: "${safeFilmReel}",`);
   if (options.ftdpEnabled === true) {

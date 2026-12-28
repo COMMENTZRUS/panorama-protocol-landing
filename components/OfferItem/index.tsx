@@ -11,7 +11,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { walletSignin } from "@/utils";
 import { setSigninMessage } from "@/store";
 import { StoreStateType } from "@/types/store";
-import { useAccountVerify, useSolanaWallet } from "@/hooks";
+import { useAccountNonce, useAccountVerify, useSolanaWallet } from "@/hooks";
 import { buildSolanaExplorerAddressUrl } from "@/web3/config";
 import {
   isNonZeroSolanaAddress,
@@ -44,6 +44,7 @@ export default function OfferItem({
   const { isAuth, nonce } = useSelector((state: StoreStateType) => state.auth);
   const [busy, setBusy] = useState(false);
 
+  const { mutateAsync: fetchNonceAsync } = useAccountNonce(address);
   const { mutateAsync: verifyAccountAsync } = useAccountVerify(
     address,
     null,
@@ -116,8 +117,16 @@ export default function OfferItem({
     setBusy(true);
     try {
       if (!isAuth) {
+        let activeNonce = nonce;
+        if (!activeNonce) {
+          const nonceResult: any = await fetchNonceAsync();
+          activeNonce = nonceResult?.data?.data?.attributes?.nonce || "";
+        }
+        if (!activeNonce) {
+          throw new Error("Could not fetch SIWS login nonce from market-api.");
+        }
         const { message, signature } = await walletSignin(
-          nonce,
+          activeNonce,
           address,
           signMessage,
           cluster

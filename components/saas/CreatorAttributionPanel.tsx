@@ -200,6 +200,11 @@ export function CreatorAttributionPanel({
     }
   }, [activeCampaignId]);
 
+  // M14: Clear stale hashedPreview whenever cohort metadata changes so per-row metadata never desyncs from POST body
+  useEffect(() => {
+    setHashedPreview(null);
+  }, [cohortRole, cohortChannel, cohortTopic, cohortRevenue, cohortCreatorId]);
+
   // P1-13: Re-sync cohortCreatorId & cohortChannel whenever activeCampaign changes and current ID is absent
   useEffect(() => {
     if (!activeCampaign || activeCampaign.creators.length === 0) {
@@ -345,6 +350,7 @@ export function CreatorAttributionPanel({
     } catch (err) {
       setError(getErrorMessage(err, "Local WebCrypto hashing failed"));
     } finally {
+      setRawEmailText("");
       setHashing(false);
     }
   };
@@ -357,13 +363,17 @@ export function CreatorAttributionPanel({
       );
       return;
     }
+    if (!activeCampaign?.hashingSalt) {
+      setError("Select or create an attribution clean room first to get its unique hashingSalt.");
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => {
+      setError("Could not read the CSV file locally in your browser.");
+    };
     reader.onload = () => {
       const txt = typeof reader.result === "string" ? reader.result : "";
-      setRawEmailText(txt);
-      if (activeCampaign?.hashingSalt) {
-        void handleHashLocally(txt);
-      }
+      void handleHashLocally(txt);
     };
     reader.readAsText(file);
   };
@@ -827,7 +837,14 @@ export function CreatorAttributionPanel({
                 Creator Roster Slot
                 <select
                   value={cohortCreatorId}
-                  onChange={(e) => setCohortCreatorId(e.target.value)}
+                  onChange={(e) => {
+                    const nextId = e.target.value;
+                    setCohortCreatorId(nextId);
+                    const matchedCreator = activeCampaign.creators.find((c) => c.creatorId === nextId);
+                    if (matchedCreator) {
+                      setCohortChannel(matchedCreator.channel);
+                    }
+                  }}
                   style={SAAS_INPUT_STYLE}
                 >
                   {activeCampaign.creators.map((c) => (

@@ -59,6 +59,7 @@ export type IngestImpressionBody = {
   decisionToken?: string;
   creativeId?: string;
   adType?: AdSurface;
+  quartile?: VideoMilestone | string;
   schemaVersion?: number;
   publisherId?: string;
   viewerKey?: string;

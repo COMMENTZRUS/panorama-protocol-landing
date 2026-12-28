@@ -31,6 +31,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { WorkspaceShell, WorkspaceUserContext } from "@/components/saas/WorkspaceShell";
+import { AdsManager3DStage } from "@/components/saas/AdsManager3DStage";
 import { AdsManagerGridPanel } from "@/components/saas/AdsManagerGridPanel";
 import { AutomatedRulesPanel } from "@/components/saas/AutomatedRulesPanel";
 import { ClickBountiesPanel } from "@/components/saas/ClickBountiesPanel";
@@ -1137,9 +1138,43 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               activeAccountId={activeAccountId}
               openSpaces={openSpaces}
               onDataMutated={loadData}
+              onOpenCharts={() => setCtrView("charts")}
             />
           ) : (
             <div style={{ display: "grid", gap: 22 }}>
+              {/* Interactive 3D Isometric Ads Command Stage (visible in Preview & Charts views too) */}
+              <AdsManager3DStage
+                activeTier="campaign"
+                onSelectTier={() => {
+                  if (!ctx.isAuthenticated) {
+                    ctx.openLogin();
+                    return;
+                  }
+                  setCtrView("manager");
+                }}
+                campaignCount={ctx.isAuthenticated ? myCampaigns.length : Math.max(1, allBiddableSpaces.length)}
+                adSetCount={ctx.isAuthenticated ? Math.max(myCampaigns.length, 1) : allBiddableSpaces.length}
+                adCount={ctx.isAuthenticated ? myCampaigns.length : allBiddableSpaces.length}
+                draftCount={0}
+                impressions={activeTotals.impressions}
+                ctrPct={Number(avgCtr) || 0}
+                proofCoveragePct={
+                  activeTotals.proofsVerified + activeTotals.proofsPending > 0
+                    ? Math.round((activeTotals.proofsVerified / (activeTotals.proofsVerified + activeTotals.proofsPending)) * 100)
+                    : 100
+                }
+                totalSpendUsdc={myCampaigns.reduce((sum, c) => sum + Number(c.spend || 0), 0)}
+                totalBotSavedUsdc={0}
+                botBlocked={0}
+                onCreateCampaign={() => {
+                  if (!ctx.isAuthenticated) {
+                    ctx.openLogin();
+                    return;
+                  }
+                  setCtrView("manager");
+                }}
+              />
+
               {/* KPI Glow Strip — strictly scoped to user's campaigns when logged in */}
               <div style={SAAS_KPI_GRID_STYLE}>
                 <KpiGlowCard

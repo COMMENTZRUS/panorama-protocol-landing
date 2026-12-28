@@ -63,7 +63,7 @@ import {
   saasFetchJson,
 } from "@/lib/saasApi";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
-import { sanitizeExternalUrl } from "@/lib/security";
+import { isNonZeroSolanaAddress, sanitizeExternalUrl } from "@/lib/security";
 
 export type { RfvRequestItem, RfvSubmissionItem };
 
@@ -352,6 +352,11 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setSubmitError("Video draft or portfolio link must be a valid https:// URL.");
       return;
     }
+    const resolvedPayoutWallet = payoutWallet.trim() || ctx.solanaWallet;
+    if (resolvedPayoutWallet && !isNonZeroSolanaAddress(resolvedPayoutWallet)) {
+      setSubmitError("Solana payout wallet must be a valid non-zero Base58 Solana address.");
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
@@ -365,7 +370,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
             creatorHandle: trimmedHandle,
             videoUrl: safeVideoUrl,
             pitchNote: pitchNote.trim(),
-            payoutWallet: payoutWallet.trim() || ctx.solanaWallet,
+            payoutWallet: resolvedPayoutWallet,
             creatorKey: ctx.ownerKey,
             ...(ctx.solanaWallet ? { wallet: ctx.solanaWallet } : {}),
           },
@@ -424,6 +429,11 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setProfileError("Portfolio or reel link must be a valid https:// URL.");
       return;
     }
+    const rawWallet = payoutWallet.trim();
+    if (rawWallet && !isNonZeroSolanaAddress(rawWallet)) {
+      setProfileError("Solana payout wallet must be a valid non-zero Base58 Solana address.");
+      return;
+    }
     setSavingProfile(true);
     setProfileNotice(null);
     setProfileError(null);
@@ -438,7 +448,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           niche: niche.trim(),
           bio: bio.trim(),
           portfolioUrl: safePortfolioUrl || undefined,
-          payoutWallet: payoutWallet.trim() || undefined,
+          payoutWallet: rawWallet || undefined,
         },
         fallbackError: "Failed to save profile",
       });

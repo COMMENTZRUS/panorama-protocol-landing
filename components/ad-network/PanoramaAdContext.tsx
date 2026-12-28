@@ -73,6 +73,8 @@ export function PanoramaAdProvider({
   );
   const [displayDecisionError, setDisplayDecisionError] = useState<string | null>(null);
   const displayDecisionRef = useRef<DisplayAdDecision | null>(null);
+  const videoDecisionRef = useRef<DisplayAdDecision | null>(null);
+  const videoDecisionInFlightRef = useRef<Promise<DisplayAdDecision | null> | null>(null);
 
   const recordEmit = useCallback((result: EmitResult) => {
     setLastEmit(result);
@@ -100,6 +102,54 @@ export function PanoramaAdProvider({
     }
     return null;
   }, [useAdDecision, config.apiUrl, config.placementDisplay, config.publisherId]);
+
+  const fetchVideoDecision = useCallback(async (signal?: AbortSignal): Promise<DisplayAdDecision | null> => {
+    const safeApi = sanitizeExternalUrl(config.apiUrl);
+    if (!useAdDecision || !safeApi || !config.placementVideo) {
+      return null;
+    }
+    const url = `${safeApi.replace(/\/$/, "")}/v1/display/ads?${new URLSearchParams({
+      placementId: config.placementVideo,
+      publisherId: config.publisherId || "",
+      adType: "video",
+    }).toString()}`;
+    const res = await fetch(url, { signal });
+    if (res.status === 204) return null;
+    if (!res.ok) {
+      throw new Error(`video ads decision HTTP ${res.status}`);
+    }
+    const json = (await res.json()) as { data?: DisplayAdDecision };
+    if (json?.data?.campaignId && (json.data.decisionToken || json.data.decisionId)) {
+      return json.data;
+    }
+    return null;
+  }, [useAdDecision, config.apiUrl, config.placementVideo, config.publisherId]);
+
+  useEffect(() => {
+    const safeApi = sanitizeExternalUrl(config.apiUrl);
+    if (!useAdDecision || !safeApi || !config.placementVideo) {
+      videoDecisionRef.current = null;
+      return;
+    }
+    let cancelled = false;
+    const controller = new AbortController();
+    const req = fetchVideoDecision(controller.signal)
+      .then((next) => {
+        if (!cancelled) {
+          videoDecisionRef.current = next;
+        }
+        return next;
+      })
+      .catch(() => null);
+    videoDecisionInFlightRef.current = req;
+    return () => {
+      cancelled = true;
+      controller.abort();
+      if (videoDecisionInFlightRef.current === req) {
+        videoDecisionInFlightRef.current = null;
+      }
+    };
+  }, [useAdDecision, config.apiUrl, config.placementVideo, config.publisherId, fetchVideoDecision]);
 
   useEffect(() => {
     const safeApi = sanitizeExternalUrl(config.apiUrl);
@@ -233,11 +283,31 @@ export function PanoramaAdProvider({
         recordEmit(r);
         return r;
       }
+      let activeVideoDecision = videoDecisionRef.current;
+      if (!activeVideoDecision && useAdDecision) {
+        try {
+          if (videoDecisionInFlightRef.current) {
+            activeVideoDecision = await videoDecisionInFlightRef.current;
+          } else {
+            activeVideoDecision = await fetchVideoDecision();
+          }
+          if (activeVideoDecision) {
+            videoDecisionRef.current = activeVideoDecision;
+          }
+        } catch {
+          activeVideoDecision = null;
+        }
+      }
       const eventId = newEventId("evt_video");
       const body = {
         eventId,
         placementId: effectiveConfig.placementVideo,
-        campaignId: effectiveConfig.campaignId,
+        campaignId: activeVideoDecision?.campaignId || effectiveConfig.campaignId,
+        adType: "video" as const,
+        quartile: milestone,
+        ...(activeVideoDecision?.decisionId ? { decisionId: activeVideoDecision.decisionId } : {}),
+        ...(activeVideoDecision?.decisionToken ? { decisionToken: activeVideoDecision.decisionToken } : {}),
+        ...(activeVideoDecision?.creativeId ? { creativeId: activeVideoDecision.creativeId } : {}),
       };
       const result = await emitSignedImpression({
         apiUrl: effectiveConfig.apiUrl,
@@ -245,15 +315,16 @@ export function PanoramaAdProvider({
         telemetry: {
           correlationId: effectiveConfig.correlationId,
           publisherId: effectiveConfig.publisherId,
+          adType: "video",
           surface: "video",
-          context: { ...ctx, milestone },
+          context: { ...ctx, milestone, quartile: milestone },
         },
         riscZeroMode: effectiveConfig.riscZeroMode,
       });
       recordEmit(result);
       return result;
     },
-    [effectiveConfig, recordEmit]
+    [effectiveConfig, useAdDecision, fetchVideoDecision, recordEmit]
   );
 
   const value = useMemo(

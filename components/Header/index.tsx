@@ -37,6 +37,9 @@ const PUBLIC_MARKETPLACE_PATHS = new Set([
   "/marketplace/splits",
   "/marketplace/sdk-demo",
   "/marketplace/publisher-analytics",
+  "/marketplace/onchain",
+  "/marketplace/purchases",
+  "/marketplace/offers",
 ]);
 
 export default function Header() {

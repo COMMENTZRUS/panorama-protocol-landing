@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, Globe, ShieldCheck } from "lucide-react";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
 
@@ -102,6 +102,10 @@ export function FtdpLegalConsentBox({
   const [detectedSource, setDetectedSource] = useState<string>("fallback");
   const [loading, setLoading] = useState<boolean>(true);
   const [showOptOutText, setShowOptOutText] = useState<boolean>(false);
+  const onJurisdictionChangeRef = useRef(onJurisdictionChange);
+  useEffect(() => {
+    onJurisdictionChangeRef.current = onJurisdictionChange;
+  }, [onJurisdictionChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -142,11 +146,11 @@ export function FtdpLegalConsentBox({
               ? `${payload.detected.country}${payload.detected.region ? `-${payload.detected.region}` : ""}`
               : payload?.detected?.source || "live"
           );
-          onJurisdictionChange?.(selectedJurisdiction, normalized.jurisdiction);
+          onJurisdictionChangeRef.current?.(selectedJurisdiction, normalized.jurisdiction);
         } else {
           setWording(OFFLINE_FALLBACK_WORDING);
           setDetectedSource("offline-default");
-          onJurisdictionChange?.(selectedJurisdiction, "GLOBAL");
+          onJurisdictionChangeRef.current?.(selectedJurisdiction, "GLOBAL");
         }
       })
       .finally(() => {
@@ -159,7 +163,7 @@ export function FtdpLegalConsentBox({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [resolvedApi, selectedJurisdiction, channel, purposes, onJurisdictionChange]);
+  }, [resolvedApi, selectedJurisdiction, channel, purposes]);
 
   return (
     <div

@@ -2688,3 +2688,450 @@ button:active:not(:disabled) {
     grid-template-columns: 1fr;
   }
 }
+
+/* =====================================================================
+   ADS MANAGER 3D COMMAND STAGE & TACTILE ANIMATED UI EFFECTS
+   ===================================================================== */
+
+@keyframes ads3dFloatA {
+  0%, 100% {
+    transform: translateY(var(--ads3d-y, 0px)) translateZ(var(--ads3d-z, 0px));
+  }
+  50% {
+    transform: translateY(calc(var(--ads3d-y, 0px) - 5px)) translateZ(calc(var(--ads3d-z, 0px) + 7px));
+  }
+}
+
+@keyframes ads3dOrbitSpin {
+  from {
+    transform: translateZ(14px) rotateZ(0deg);
+  }
+  to {
+    transform: translateZ(14px) rotateZ(360deg);
+  }
+}
+
+@keyframes ads3dPulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.72);
+  }
+  70% {
+    box-shadow: 0 0 0 8px rgba(52, 211, 153, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(52, 211, 153, 0);
+  }
+}
+
+@keyframes ads3dBeamPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes adsDrawerFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes adsDrawerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(36px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+.ads3d-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid rgba(167, 139, 250, 0.34);
+  background:
+    radial-gradient(ellipse 70% 80% at 88% 12%, rgba(96, 165, 250, 0.16), transparent 62%),
+    radial-gradient(ellipse 65% 80% at 10% 90%, rgba(52, 211, 153, 0.12), transparent 62%),
+    linear-gradient(150deg, rgba(32, 16, 86, 0.92) 0%, rgba(14, 7, 42, 0.96) 58%, rgba(8, 4, 26, 0.99) 100%);
+  padding: 20px 22px;
+  box-shadow:
+    0 20px 44px rgba(3, 1, 16, 0.56),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.ads3d-ambient-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: background 180ms ease;
+}
+
+.ads3d-stage-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(240px, 0.95fr);
+  gap: 20px;
+  align-items: center;
+}
+
+.ads3d-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #a7f3d0;
+  background: rgba(16, 185, 129, 0.15);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.ads3d-pulse-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #34d399;
+  animation: ads3dPulseRing 2s infinite;
+}
+
+.ads3d-draft-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 999px;
+  padding: 4px 9px;
+}
+
+.ads3d-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  background: rgba(14, 7, 42, 0.72);
+  color: #cfc3ec;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, transform 160ms ease;
+}
+
+.ads3d-collapse-btn:hover {
+  border-color: rgba(167, 139, 250, 0.7);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.ads3d-tier-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 11px;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.24);
+  background: rgba(10, 5, 32, 0.76);
+  cursor: pointer;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+}
+
+.ads3d-tier-card:hover {
+  transform: translateY(-2px);
+  background: rgba(26, 13, 72, 0.88);
+}
+
+.ads3d-tier-card--active {
+  background: linear-gradient(155deg, rgba(44, 21, 108, 0.85), rgba(14, 7, 42, 0.94));
+}
+
+.ads3d-viewport {
+  position: relative;
+  min-height: 218px;
+  display: grid;
+  place-items: center;
+  perspective: 980px;
+  user-select: none;
+}
+
+.ads3d-scene {
+  position: relative;
+  width: 230px;
+  height: 150px;
+  transform-style: preserve-3d;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ads3d-floor-grid {
+  position: absolute;
+  inset: -18px;
+  border-radius: 22px;
+  transform: translateZ(-44px);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(124, 92, 255, 0.36) 0%, rgba(52, 211, 153, 0.14) 45%, transparent 74%),
+    linear-gradient(rgba(167, 139, 250, 0.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(167, 139, 250, 0.16) 1px, transparent 1px);
+  background-size: 100% 100%, 22px 22px, 22px 22px;
+  border: 1px solid rgba(167, 139, 250, 0.2);
+  box-shadow: 0 26px 40px rgba(0, 0, 0, 0.6);
+}
+
+.ads3d-orbit-ring {
+  position: absolute;
+  inset: -26px;
+  border-radius: 999px;
+  border: 1px dashed rgba(167, 139, 250, 0.32);
+  transform-style: preserve-3d;
+  animation: ads3dOrbitSpin 16s linear infinite;
+  pointer-events: none;
+}
+
+.ads3d-orbit-orb {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+}
+
+.ads3d-orbit-orb--emerald {
+  top: -5px;
+  left: 50%;
+  background: #34d399;
+  box-shadow: 0 0 14px #34d399, 0 0 4px #ffffff;
+}
+
+.ads3d-orbit-orb--blue {
+  bottom: 14%;
+  right: 4%;
+  background: #60a5fa;
+  box-shadow: 0 0 14px #60a5fa, 0 0 4px #ffffff;
+}
+
+.ads3d-orbit-orb--amber {
+  bottom: 14%;
+  left: 4%;
+  background: #fbbf24;
+  box-shadow: 0 0 14px #fbbf24, 0 0 4px #ffffff;
+}
+
+.ads3d-beam {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68px;
+  height: 68px;
+  margin-left: -34px;
+  margin-top: -34px;
+  border-radius: 999px;
+  transform: translateZ(16px);
+  background: radial-gradient(circle, rgba(52, 211, 153, 0.52) 0%, rgba(96, 165, 250, 0.24) 45%, transparent 72%);
+  filter: blur(8px);
+  animation: ads3dBeamPulse 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.ads3d-plane {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 32px;
+  padding: 11px 13px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(145deg, rgba(40, 19, 102, 0.88) 0%, rgba(14, 7, 42, 0.94) 100%);
+  backdrop-filter: blur(8px);
+  text-align: left;
+  cursor: pointer;
+  transform-style: preserve-3d;
+  box-shadow:
+    -10px 14px 26px rgba(3, 1, 16, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+  transition: border-color 180ms ease, box-shadow 220ms ease, filter 180ms ease;
+}
+
+.ads3d-plane:hover {
+  border-color: var(--ads3d-accent, #60a5fa);
+  box-shadow:
+    -14px 20px 32px rgba(3, 1, 16, 0.72),
+    0 0 26px var(--ads3d-glow, rgba(96, 165, 250, 0.45)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  filter: brightness(1.08);
+}
+
+.ads3d-plane--active {
+  border-color: var(--ads3d-accent, #60a5fa);
+  background: linear-gradient(145deg, rgba(54, 27, 134, 0.94) 0%, rgba(18, 9, 54, 0.96) 100%);
+  box-shadow:
+    -14px 22px 34px rgba(3, 1, 16, 0.76),
+    0 0 28px var(--ads3d-glow, rgba(96, 165, 250, 0.5)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+}
+
+.ads3d-float-1 {
+  animation: ads3dFloatA 4.8s ease-in-out infinite;
+}
+
+.ads3d-float-2 {
+  animation: ads3dFloatA 4.8s ease-in-out -1.6s infinite;
+}
+
+.ads3d-float-3 {
+  animation: ads3dFloatA 4.8s ease-in-out -3.2s infinite;
+}
+
+.ads3d-plane-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ads3d-plane-step {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.ads3d-plane-count {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-variant-numeric: tabular-nums;
+}
+
+.ads3d-plane-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 3px;
+  letter-spacing: -0.01em;
+}
+
+.ads3d-plane-metric {
+  font-size: 10px;
+  color: #cfc3ec;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ads3d-plane-edge {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 999px;
+  opacity: 0.85;
+}
+
+.ads-tier-switcher {
+  display: inline-flex;
+  gap: 5px;
+  background: rgba(9, 4, 28, 0.82);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.26);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.ads-tier-pill {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  background: transparent;
+  color: #b8aed0;
+  transition: transform 160ms ease, background 160ms ease, color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+}
+
+.ads-tier-pill:hover {
+  color: #ffffff;
+  background: rgba(139, 92, 246, 0.16);
+}
+
+.ads-tier-pill--active {
+  color: #ffffff;
+  border-color: rgba(96, 165, 250, 0.55);
+  background: linear-gradient(155deg, rgba(59, 130, 246, 0.34), rgba(124, 92, 255, 0.28));
+  box-shadow: 0 4px 12px rgba(4, 2, 18, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+.ads-table-row {
+  transition: background 150ms ease, box-shadow 150ms ease;
+}
+
+.ads-table-row:hover {
+  background: rgba(124, 92, 255, 0.12);
+}
+
+.ads-drawer-backdrop {
+  animation: adsDrawerFadeIn 180ms ease-out forwards;
+}
+
+.ads-drawer-panel {
+  animation: adsDrawerSlideIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  box-shadow: -20px 0 60px rgba(3, 1, 16, 0.72), inset 1px 0 0 rgba(255, 255, 255, 0.12);
+}
+
+.saas-interactive-btn {
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), filter 150ms ease, box-shadow 180ms ease;
+}
+
+.saas-interactive-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+
+.saas-interactive-btn:active:not(:disabled) {
+  transform: translateY(0px) scale(0.985);
+}
+
+.saas-sidebar-nav-btn {
+  transition: transform 150ms ease, background 150ms ease, border-color 150ms ease, box-shadow 180ms ease;
+}
+
+.saas-sidebar-nav-btn:hover {
+  transform: translateX(3px);
+  background: rgba(139, 92, 246, 0.13) !important;
+}
+
+@media (max-width: 860px) {
+  .ads3d-stage-grid {
+    grid-template-columns: 1fr;
+  }
+  .ads3d-viewport {
+    min-height: 196px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ads3d-float-1,
+  .ads3d-float-2,
+  .ads3d-float-3,
+  .ads3d-orbit-ring,
+  .ads3d-beam,
+  .ads3d-pulse-dot,
+  .ads-drawer-backdrop,
+  .ads-drawer-panel {
+    animation: none !important;
+  }
+}

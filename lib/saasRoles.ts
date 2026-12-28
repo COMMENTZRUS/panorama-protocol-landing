@@ -1,6 +1,6 @@
 "use client";
 
-import { getApiBaseUrl } from "@/lib/security";
+import { getApiBaseUrl, isValidSolanaAddress } from "@/lib/security";
 
 export type SaasRole = "publisher" | "advertiser" | "creator";
 
@@ -172,13 +172,20 @@ export function getPrivySolanaAddress(user: PrivyUserLike | null | undefined): s
   if (!user) return "";
   const linked = Array.isArray(user.linkedAccounts) ? user.linkedAccounts : [];
   const solAccount = linked.find(
-    (acct) => acct?.type === "wallet" && acct?.chainType === "solana" && typeof acct.address === "string"
+    (acct) =>
+      acct?.type === "wallet" &&
+      acct?.chainType === "solana" &&
+      typeof acct.address === "string" &&
+      isValidSolanaAddress(acct.address)
   );
   if (solAccount?.address) return solAccount.address;
-  if (user.wallet?.address && user.wallet.chainType === "solana") {
+  if (
+    user.wallet?.address &&
+    user.wallet.chainType === "solana" &&
+    isValidSolanaAddress(user.wallet.address)
+  ) {
     return user.wallet.address;
   }
-  if (user.wallet?.address) return user.wallet.address;
   return "";
 }
 

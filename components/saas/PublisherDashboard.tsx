@@ -376,6 +376,11 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
       setCreateError("Minimum floor CPM must be between $0 and $5,000.");
       return;
     }
+    const resolvedPayoutWallet = payoutWallet.trim() || ctx.solanaWallet;
+    if (resolvedPayoutWallet && !isNonZeroSolanaAddress(resolvedPayoutWallet)) {
+      setCreateError("Payout wallet must be a valid non-zero Base58 Solana address.");
+      return;
+    }
     setCustomWidth(safeW);
     setCustomHeight(safeH);
     setCreatingSpace(true);
@@ -410,7 +415,7 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           floorOverride: parsedFloor,
           ftdpEnabled,
           ftdpUnionId: ftdpEnabled ? ftdpUnionId : null,
-          payoutWallet: payoutWallet.trim() || ctx.solanaWallet,
+          payoutWallet: resolvedPayoutWallet,
         },
         fallbackError: "Failed to create ad space",
       });

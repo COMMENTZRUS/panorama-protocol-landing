@@ -297,7 +297,7 @@
 
   var HUMAN_ACTIVE_BUCKETS = { "0-4s": true, "5-14s": true, "15-44s": true, "45s+": true };
   var HUMAN_SCROLL_BUCKETS = { "0-14%": true, "15-24%": true, "25-49%": true, "50-74%": true, "75%+": true };
-  var HUMAN_CADENCE_CLASSES = { "human-organic": true, mechanical: true };
+  var HUMAN_CADENCE_CLASSES = { "human-organic": true, mechanical: true, "no-scroll": true };
   var HUMAN_VISIBLE_BUCKETS = { "0-49%": true, "50-74%": true, "75-89%": true, "90%+": true };
 
   function bucketActiveReadSeconds(sec) {
@@ -326,7 +326,7 @@
   }
 
   function classifyScrollCadence(deltasMs) {
-    if (!Array.isArray(deltasMs) || deltasMs.length < 3) return "human-organic";
+    if (!Array.isArray(deltasMs) || deltasMs.length < 3) return "no-scroll";
     var sum = 0;
     for (var i = 0; i < deltasMs.length; i++) sum += deltasMs[i];
     var mean = sum / deltasMs.length;
@@ -375,12 +375,17 @@
       return typeof document === "undefined" || document.visibilityState === "visible";
     }
 
+    // Track prior visibility state so transitioning visible -> hidden credits visible elapsed time
+    // and transitioning hidden -> visible does NOT credit hidden background time.
+    var wasVisible = isVisible();
+
     function flushVisibleTime() {
       var now = Date.now();
-      if (isVisible()) {
+      if (wasVisible) {
         visibleMs += Math.max(0, now - lastTickMs);
       }
       lastTickMs = now;
+      wasVisible = isVisible();
     }
 
     function onScroll() {
@@ -651,6 +656,11 @@
       ? cfg.suppressionHash.trim().toLowerCase()
       : "";
     var safeCohortPass = isValidCohortPass(cfg.cohortPass) ? cfg.cohortPass.trim() : "";
+    var hasExplicitTelemetryConsent =
+      cfg.consentGranted !== false &&
+      (typeof window === "undefined" || window.__FTDP_CONSENT__ !== false) &&
+      (cfg.consentGranted === true ||
+        (typeof window !== "undefined" && window.__FTDP_CONSENT__ === true));
 
     function requestDecision() {
       var decisionUrl =
@@ -659,15 +669,19 @@
         encodeURIComponent(cfg.placementId) +
         "&publisherId=" +
         encodeURIComponent(cfg.publisherId);
+      // Transmit blind suppression hash & rotating cohort pass via non-logged custom headers
+      // rather than GET URL query parameters to prevent CDN/proxy/history access-log leakage.
+      var decisionHeaders = {};
       if (safeSuppressionHash) {
-        decisionUrl += "&suppressionHash=" + encodeURIComponent(safeSuppressionHash);
+        decisionHeaders["X-Panorama-Suppression-Hash"] = safeSuppressionHash;
       }
       if (safeCohortPass) {
-        decisionUrl += "&cohortPass=" + encodeURIComponent(safeCohortPass);
+        decisionHeaders["X-Panorama-Cohort-Pass"] = safeCohortPass;
       }
       return fetch(decisionUrl, {
         credentials: "omit",
         referrerPolicy: "no-referrer",
+        headers: decisionHeaders,
       }).then(function (r) {
         if (r.status === 204) throw new Error("no_fill");
         if (!r.ok) throw new Error("decision_" + r.status);
@@ -679,6 +693,40 @@
       .then(function (json) {
         var d = json && json.data;
         if (!d || !d.creative || !d.creative.assetUrl) throw new Error("bad_decision");
+        // Fail-safe FTDP zero-cookie retargeting: blind suppression & first-party context-slot evaluation
+        var retargetingContextSlot = null;
+        if (cfg.ftdpRetargeting === true) {
+          if (
+            safeSuppressionHash &&
+            Array.isArray(d.suppressedHashes) &&
+            isNullifierSuppressed(safeSuppressionHash, d.suppressedHashes)
+          ) {
+            while (mount.firstChild) {
+              mount.removeChild(mount.firstChild);
+            }
+            return;
+          }
+          var localAttention = resolveAttentionTierLocal(0, 0, 0);
+          retargetingContextSlot = localAttention;
+          resolveContextSlotForLoader({
+            api: api,
+            topic: cfg.ftdpCategory || (d.placement && d.placement.category) || "web3",
+            unionId:
+              cfg.ftdpUnionId ||
+              (d.placement && d.placement.ftdpUnionId) ||
+              "ftdp-panorama-behavioral-ad-union",
+            cohortPass: safeCohortPass,
+            dwellSeconds: 1,
+            scrollPct: 0,
+            interactions: 0,
+          })
+            .then(function (resolvedSlot) {
+              if (resolvedSlot && typeof resolvedSlot === "object") {
+                retargetingContextSlot = resolvedSlot;
+              }
+            })
+            .catch(function () {});
+        }
         var imgUrl = resolveAssetUrl(d.creative.assetUrl, assetOrigin, apiOrigin);
         if (!imgUrl) throw new Error("unsafe_asset_url");
 
@@ -707,7 +755,8 @@
         var clickDecisionId = d.decisionId;
         var clickCreativeId = d.creativeId;
         var emitted = false;
-        var readingObserver = createCoarseReadingObserver();
+        // Only collect scroll/visibility humanSignals when explicit consent is granted.
+        var readingObserver = hasExplicitTelemetryConsent ? createCoarseReadingObserver() : null;
 
         function emitClick(clickedUrl) {
           if (!campaignId || !clickToken || typeof clickToken !== "string") return;
@@ -781,14 +830,23 @@
         function emit(box) {
           if (emitted) return Promise.resolve();
           emitted = true;
-          var humanSignals = readingObserver.snapshotAndClear();
+          var humanSignals =
+            hasExplicitTelemetryConsent && readingObserver
+              ? readingObserver.snapshotAndClear()
+              : null;
           var eventId = newEventId("evt_display");
           var ctx = {
             viewabilityThreshold: 0.45,
             dwellMs: 750,
             source: "panorama-display-loader",
-            box: box,
           };
+          // Only attach layout box coordinates when explicit consent is granted.
+          if (hasExplicitTelemetryConsent && box) {
+            ctx.box = box;
+          }
+          if (hasExplicitTelemetryConsent && retargetingContextSlot && retargetingContextSlot.attentionTier) {
+            ctx.attentionTier = String(retargetingContextSlot.attentionTier);
+          }
           var payload = {
             eventId: eventId,
             placementId: cfg.placementId,
@@ -886,7 +944,9 @@
           if (cleanedUp) return;
           cleanedUp = true;
           clearDwellTimer();
-          readingObserver.dispose();
+          if (readingObserver) {
+            readingObserver.dispose();
+          }
           if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
             document.removeEventListener("visibilitychange", onVisibilityChange);
           }
@@ -957,6 +1017,7 @@
         if (typeof MutationObserver === "function" && mount) {
           mo = new MutationObserver(function () {
             if (
+              (typeof document !== "undefined" && !document.contains(mount)) ||
               (slot && slot.isConnected === false) ||
               mount.isConnected === false ||
               (slot && !mount.contains(slot))
@@ -964,10 +1025,9 @@
               cleanup();
             }
           });
-          mo.observe(mount, { childList: true });
-          if (mount.parentNode) {
-            mo.observe(mount.parentNode, { childList: true });
-          }
+          var observeTarget =
+            (typeof document !== "undefined" && document.body) || mount.parentNode || mount;
+          mo.observe(observeTarget, { childList: true, subtree: true });
         }
         if (slot) io.observe(slot);
       })
@@ -992,6 +1052,7 @@
       isFtdpSignalAllowed: isFtdpSignalAllowed,
       buildSafeHumanSignals: buildSafeHumanSignals,
       classifyScrollCadence: classifyScrollCadence,
+      createCoarseReadingObserver: createCoarseReadingObserver,
       isValidHex64Hash: isValidHex64Hash,
       isValidCohortPass: isValidCohortPass,
       isNullifierSuppressed: isNullifierSuppressed,

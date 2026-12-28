@@ -17,6 +17,8 @@ type PlaybackAdSlot = {
   campaignId: string | null;
   creativeId: string;
   placementId: string | null;
+  decisionId?: string | null;
+  decisionToken?: string | null;
   creative: {
     title?: string;
     poster?: string;
@@ -38,6 +40,8 @@ type PlaybackManifest = {
   poster?: string | null;
   sources: Source[];
   placementId?: string | null;
+  decisionId?: string | null;
+  decisionToken?: string | null;
   adPolicy?: AdPolicy;
   adSlots: PlaybackAdSlot[];
 };
@@ -174,6 +178,8 @@ export function PanoramaCreatorVideoPlayer({ videoId, className = "" }: Panorama
         const eventId = newEventId("evt_creator_video");
         const placementId =
           slot.placementId || effectiveConfig.placementVideo || manifest?.placementId || "creator-video";
+        const decisionId = slot.decisionId || manifest?.decisionId || undefined;
+        const decisionToken = slot.decisionToken || manifest?.decisionToken || undefined;
         const result = await emitSignedImpression({
           apiUrl: effectiveConfig.apiUrl,
           body: {
@@ -182,6 +188,9 @@ export function PanoramaCreatorVideoPlayer({ videoId, className = "" }: Panorama
             campaignId: slot.campaignId || effectiveConfig.campaignId || "",
             creativeId: slot.creativeId,
             adType: "video",
+            quartile: milestone,
+            ...(decisionId ? { decisionId } : {}),
+            ...(decisionToken ? { decisionToken } : {}),
             schemaVersion: 1,
             publisherId: effectiveConfig.publisherId,
             ...(effectiveConfig.viewerKey ? { viewerKey: effectiveConfig.viewerKey } : {}),
@@ -194,6 +203,7 @@ export function PanoramaCreatorVideoPlayer({ videoId, className = "" }: Panorama
             context: {
               ...ctx,
               milestone,
+              quartile: milestone,
               creatorVideoId: manifest?.videoId,
               slotId: slot.slotId,
               slotType: slot.slotType,

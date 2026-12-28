@@ -3,37 +3,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck, X } from "lucide-react";
 import { DisplayAdAnalyticsLive } from "@/components/ad-network";
-import { getApiBaseUrl } from "@/lib/security";
+import {
+  ProtocolStatusSummary,
+  normalizeProtocolStatusSummary,
+} from "@/lib/marketAnalytics";
+import { resolveSaasApiUrl } from "@/lib/saasRoles";
 
-const API_URL = getApiBaseUrl();
+const API_URL = resolveSaasApiUrl();
 const RAW_POLL_MS = Number(process.env.NEXT_PUBLIC_PROTOCOL_STATUS_POLL_MS || 5000);
 const POLL_MS = Number.isFinite(RAW_POLL_MS) && RAW_POLL_MS >= 3000 ? RAW_POLL_MS : 5000;
 
-type StatusSummary = {
-  counts?: {
-    events?: number;
-    settledIntents?: number;
-    pendingIntents?: number;
-    verifiedProofs?: number;
-    optimizerActions?: number;
-    attributionRecords?: number;
-  };
-  updatedAt?: string;
-  events?: number;
-  settledIntents?: number;
-  pendingIntents?: number;
-  verifiedProofs?: number;
-  optimizerActions?: number;
-  attributionRecords?: number;
-};
-
 const DEMO_SUMMARY = {
   events: 2,
+  verifiedProofs: 1,
   settledIntents: 1,
   pendingIntents: 1,
-  verifiedProofs: 1,
-  optimizerActions: 1,
-  attributionRecords: 1,
+  campaignsActive: 1,
+  placementsActive: 1,
 };
 
 type StageKey =
@@ -41,8 +27,8 @@ type StageKey =
   | "verifiedProofs"
   | "settledIntents"
   | "pendingIntents"
-  | "optimizerActions"
-  | "attributionRecords";
+  | "campaignsActive"
+  | "placementsActive";
 
 const STAGE_DETAILS: Record<
   StageKey,
@@ -73,22 +59,22 @@ const STAGE_DETAILS: Record<
     checks: "Verified batches waiting for Solana confirmation or safe automatic retry.",
     privacy: "Same zero-personal-data format as completed payouts.",
   },
-  optimizerActions: {
-    label: "AI Agent Updates",
-    owner: "Campaign optimizer & connected AI agents",
-    checks: "Reviews verified performance and adjusts pacing or budgets within 24-hour safety caps.",
+  campaignsActive: {
+    label: "Active Campaigns",
+    owner: "Advertiser Ads Manager & optimizer",
+    checks: "Tracks live advertiser campaigns actively bidding across verified inventory within safety caps.",
     privacy: "Works strictly from aggregate campaign counts.",
   },
-  attributionRecords: {
-    label: "Verified Outcomes",
-    owner: "Outcome & click-bounty tracker",
-    checks: "Links verified views and bot-shielded clicks to campaign conversions without cross-site tracking.",
-    privacy: "Scoped to the single campaign event — never follows visitors across sites.",
+  placementsActive: {
+    label: "Active Placements",
+    owner: "Publisher & creator ad inventory",
+    checks: "Tracks live verified display, video, dynamic, and agent placements receiving traffic.",
+    privacy: "Scoped to publisher placement IDs — never tracks visitors across sites.",
   },
 };
 
 export default function ProtocolStatusPage() {
-  const [summary, setSummary] = useState<StatusSummary | null>(null);
+  const [summary, setSummary] = useState<ProtocolStatusSummary | null>(null);
   const [error, setError] = useState<string>("");
   const [selectedStage, setSelectedStage] = useState<StageKey | null>("verifiedProofs");
 
@@ -99,14 +85,14 @@ export default function ProtocolStatusPage() {
     }
     try {
       setError("");
-      const res = await fetch(`${API_URL}/v1/status/summary`);
+      const res = await fetch(`${API_URL}/v1/status/summary`, { cache: "no-store" });
       if (res.ok) {
         const json = await res.json();
-        setSummary(json?.data ?? json ?? null);
+        setSummary((json?.data ?? json ?? null) as ProtocolStatusSummary | null);
         return;
       }
       if (res.status === 404) {
-        const analyticsRes = await fetch(`${API_URL}/v1/display/analytics`);
+        const analyticsRes = await fetch(`${API_URL}/v1/display/analytics`, { cache: "no-store" });
         if (analyticsRes.ok) {
           const analyticsJson = await analyticsRes.json();
           const data = analyticsJson?.data ?? analyticsJson;
@@ -117,13 +103,14 @@ export default function ProtocolStatusPage() {
           const pendingIntents = Number(totals.proofsPending ?? 0);
           setSummary({
             updatedAt: data?.updatedAt,
-            counts: {
-              events: impressions + clicks,
-              verifiedProofs,
-              settledIntents: verifiedProofs,
-              pendingIntents,
-              optimizerActions: 0,
-              attributionRecords: clicks,
+            totals: {
+              eventsTotal: impressions + clicks,
+              proofsVerified: verifiedProofs,
+              proofsPending: pendingIntents,
+              settlementIntentsSettled: verifiedProofs,
+              settlementIntentsPending: pendingIntents,
+              campaignsActive: Array.isArray(data?.campaignRollup) ? data.campaignRollup.length : 0,
+              placementsActive: Array.isArray(data?.placements) ? data.placements.length : 0,
             },
           });
           return;
@@ -143,22 +130,17 @@ export default function ProtocolStatusPage() {
     return () => clearInterval(timer);
   }, [load]);
 
-  const counts = summary?.counts ?? summary;
-  const hasLiveData =
-    Boolean(counts) &&
-    ((counts?.events ?? 0) > 0 ||
-      (counts?.settledIntents ?? 0) > 0 ||
-      (counts?.pendingIntents ?? 0) > 0 ||
-      (counts?.optimizerActions ?? 0) > 0);
+  const normalized = normalizeProtocolStatusSummary(summary);
+  const hasLiveData = normalized.hasLiveData;
 
   const effective: Record<StageKey, number> = hasLiveData
     ? {
-        events: Number(counts?.events ?? 0),
-        settledIntents: Number(counts?.settledIntents ?? 0),
-        pendingIntents: Number(counts?.pendingIntents ?? 0),
-        verifiedProofs: Number(counts?.verifiedProofs ?? 0),
-        optimizerActions: Number(counts?.optimizerActions ?? 0),
-        attributionRecords: Number(counts?.attributionRecords ?? 0),
+        events: normalized.events,
+        verifiedProofs: normalized.verifiedProofs,
+        settledIntents: normalized.settledIntents,
+        pendingIntents: normalized.pendingIntents,
+        campaignsActive: normalized.campaignsActive,
+        placementsActive: normalized.placementsActive,
       }
     : DEMO_SUMMARY;
 

@@ -8,6 +8,7 @@ import { Check, Sparkles } from "lucide-react";
 import { SaasRoleIcon } from "@/components/saas/saasUi";
 import { FtdpLegalConsentBox } from "@/components/saas/FtdpLegalConsentBox";
 import { usePrivyConfigured } from "@/providers/PrivyProvider";
+import { setSaasAuthTokenProvider, setSaasIdentityTokenProvider } from "@/lib/saasApi";
 import {
   SAAS_ROLES,
   SAAS_ROLE_MAP,
@@ -103,6 +104,8 @@ function PrivyRoleAuthCard({
           <button
             type="button"
             onClick={() => {
+              setSaasAuthTokenProvider(null);
+              setSaasIdentityTokenProvider(null);
               clearSaasSessionUi();
               void logout().catch(() => {});
             }}

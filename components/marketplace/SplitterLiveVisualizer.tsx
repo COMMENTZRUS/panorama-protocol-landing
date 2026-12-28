@@ -17,7 +17,12 @@ import {
 } from "lucide-react";
 
 import { RPS_PRECISION } from "@/lib/onchain/panoramaSplitter";
+import { solanaCluster } from "@/web3/config";
 import { formatBaseUnits, parseBaseUnits } from "./splitFormat";
+
+const IS_MAINNET_CLUSTER = solanaCluster === "mainnet-beta";
+const PRESET_PUB_VAULT = IS_MAINNET_CLUSTER ? "3qGLYEk9...ZYAXE" : "3nC1jT1t...of7Jb";
+const PRESET_DU_VAULT = IS_MAINNET_CLUSTER ? "24Yy2Xnf...AnoVw" : "4UvHYu97...76E";
 
 const SLICE_PALETTE = [
   { stroke: "#34d399", glow: "rgba(52,211,153,0.45)", bg: "bg-emerald-400", text: "text-emerald-300", hex: "#34d399" },
@@ -77,7 +82,7 @@ const STANDALONE_PRESETS: StandalonePreset[] = [
     members: [
       { id: "c1", label: "Host Website (TopNews)", wallet: "2JAZcuTm...9pEiD", shares: "5000" },
       { id: "c2", label: "Original Thread Author", wallet: "6ZcvTkx4...VDEh", shares: "2650" },
-      { id: "c3", label: "Verified Commenters Vault", wallet: "4UvHYu97...76E", shares: "2000" },
+      { id: "c3", label: "Verified Commenters Vault", wallet: PRESET_DU_VAULT, shares: "2000" },
       { id: "c4", label: "Protocol Fee (3.5%)", wallet: "7fUAJdSt...2K5s", shares: "350" },
     ],
   },
@@ -89,8 +94,8 @@ const STANDALONE_PRESETS: StandalonePreset[] = [
     burstSol: "6.0",
     isChained: true,
     members: [
-      { id: "p1", label: "TopNews Network Vault", wallet: "3nC1jT1t...of7Jb", shares: "5000" },
-      { id: "p2", label: "Comment Protocol Child Vault", wallet: "4UvHYu97...76E", shares: "3000" },
+      { id: "p1", label: "TopNews Network Vault", wallet: PRESET_PUB_VAULT, shares: "5000" },
+      { id: "p2", label: "Comment Protocol Child Vault", wallet: PRESET_DU_VAULT, shares: "3000" },
       { id: "p3", label: "Creator Syndicate Child Vault", wallet: "H4yiPhdS...6agKH", shares: "2000" },
     ],
   },

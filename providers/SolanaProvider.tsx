@@ -41,23 +41,42 @@ export async function confirmSignatureViaPolling(
   const timeoutMs = Math.max(500, options.timeoutMs ?? CONFIRM_TIMEOUT_MS);
   const deadline = Date.now() + timeoutMs;
 
-  while (Date.now() <= deadline) {
-    const statusRes = await connection.getSignatureStatuses([params.signature], {
-      searchTransactionHistory: true,
-    });
+  const evaluateStatus = (
+    statusRes: Awaited<ReturnType<Connection["getSignatureStatuses"]>> | null | undefined
+  ): { value: { err: unknown } } | null => {
     const status = statusRes?.value?.[0];
-    if (status) {
-      if (status.err) {
-        return { value: { err: status.err } };
+    if (!status) return null;
+    if (status.err) {
+      return { value: { err: status.err } };
+    }
+    const confirmed =
+      commitment === "finalized"
+        ? status.confirmationStatus === "finalized"
+        : status.confirmationStatus === "confirmed" ||
+          status.confirmationStatus === "finalized";
+    if (confirmed) {
+      return { value: { err: null } };
+    }
+    return null;
+  };
+
+  let pollAttempt = 0;
+
+  while (Date.now() <= deadline) {
+    pollAttempt += 1;
+    // Avoid costly archival scans on the first 4 polls; switch to history search only from poll #5 onward.
+    const searchTransactionHistory = pollAttempt > 4;
+
+    try {
+      const statusRes = await connection.getSignatureStatuses([params.signature], {
+        searchTransactionHistory,
+      });
+      const resolved = evaluateStatus(statusRes);
+      if (resolved) {
+        return resolved;
       }
-      const confirmed =
-        commitment === "finalized"
-          ? status.confirmationStatus === "finalized"
-          : status.confirmationStatus === "confirmed" ||
-            status.confirmationStatus === "finalized";
-      if (confirmed) {
-        return { value: { err: null } };
-      }
+    } catch {
+      // Transient RPC error (e.g., 429 / 502 / network hiccup) — keep polling until deadline
     }
 
     if (
@@ -67,6 +86,19 @@ export async function confirmSignatureViaPolling(
       try {
         const blockHeight = await connection.getBlockHeight(commitment);
         if (blockHeight > params.lastValidBlockHeight) {
+          // Always perform one final archival status check before declaring blockhash expiry
+          // in case the transaction landed on the last valid block right between polls.
+          try {
+            const finalStatusRes = await connection.getSignatureStatuses([params.signature], {
+              searchTransactionHistory: true,
+            });
+            const finalResolved = evaluateStatus(finalStatusRes);
+            if (finalResolved) {
+              return finalResolved;
+            }
+          } catch {
+            // Fall through to expiry error if final re-check also fails
+          }
           throw new Error("Transaction blockhash expired before confirmation.");
         }
       } catch (err: any) {
@@ -362,19 +394,23 @@ export function SolanaProvider({ children }: { children: React.ReactNode }) {
       await assertSolanaCluster(connection, solanaCluster);
       const latest = await connection.getLatestBlockhash("confirmed");
       transaction.feePayer = transaction.feePayer ?? publicKey;
-      transaction.recentBlockhash = transaction.recentBlockhash ?? latest.blockhash;
+      // Always stamp the fresh blockhash & matching lastValidBlockHeight so expiry checks align.
+      transaction.recentBlockhash = latest.blockhash;
+      transaction.lastValidBlockHeight = latest.lastValidBlockHeight;
 
       let signature: string;
-      if (typeof activeWallet.provider.signAndSendTransaction === "function") {
-        const res = await activeWallet.provider.signAndSendTransaction(transaction, {
-          preflightCommitment: "confirmed",
-        });
-        signature = typeof res === "string" ? res : res?.signature;
-      } else if (typeof activeWallet.provider.signTransaction === "function") {
+      // Prefer signTransaction + sendRawTransaction via our cluster-verified /api/solana/rpc proxy
+      // so the wallet cannot broadcast on a mismatched RPC cluster or overwrite recentBlockhash.
+      if (typeof activeWallet.provider.signTransaction === "function") {
         const signed = await activeWallet.provider.signTransaction(transaction);
         signature = await connection.sendRawTransaction(signed.serialize(), {
           preflightCommitment: "confirmed",
         });
+      } else if (typeof activeWallet.provider.signAndSendTransaction === "function") {
+        const res = await activeWallet.provider.signAndSendTransaction(transaction, {
+          preflightCommitment: "confirmed",
+        });
+        signature = typeof res === "string" ? res : res?.signature;
       } else {
         throw new Error(`${activeWallet.name} does not support transaction signing.`);
       }

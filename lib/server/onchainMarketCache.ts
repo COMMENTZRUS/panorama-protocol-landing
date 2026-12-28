@@ -13,9 +13,10 @@ import {
 } from "@/lib/server/solanaRpcProxy";
 
 export const ONCHAIN_MARKET_CACHE_TTL_MS = 20_000;
-const FULL_REFRESH_INTERVAL_MS = 300_000; // Full refresh every 5 minutes to evict closed accounts
+export const ONCHAIN_MARKET_FULL_REFRESH_INTERVAL_MS = 60_000; // Full refresh every 60s to evict closed/reassigned accounts
+const FULL_REFRESH_INTERVAL_MS = ONCHAIN_MARKET_FULL_REFRESH_INTERVAL_MS;
 const MAX_GPA_V2_PAGES = 20;
-const MAX_CACHE_ENTRIES = 200;
+export const MAX_WALLET_CACHE_ENTRIES = 200;
 const RPC_TIMEOUT_MS = 15_000;
 
 export interface SerializedOffer {
@@ -70,10 +71,24 @@ type CacheBucket = {
   source: "getProgramAccountsV2" | "getProgramAccounts";
 };
 
-const programAccountsCache = new Map<string, CacheBucket>();
+type CachedAccountsResult = {
+  accounts: RawProgramAccount[];
+  cached: boolean;
+  source: "getProgramAccountsV2" | "getProgramAccounts";
+  slot: number | null;
+  deltaApplied: boolean;
+  truncated?: boolean;
+};
+
+// Pin global offers cache separately from per-wallet LRU cache so arbitrary pubkeys can never evict offers.
+const globalOffersCache = new Map<string, CacheBucket>();
+const walletAccountsCache = new Map<string, CacheBucket>();
+const inFlightByKey = new Map<string, Promise<CachedAccountsResult>>();
 
 export function clearOnchainMarketCache(): void {
-  programAccountsCache.clear();
+  globalOffersCache.clear();
+  walletAccountsCache.clear();
+  inFlightByKey.clear();
 }
 
 function sha256(input: string): Uint8Array {
@@ -92,8 +107,12 @@ function hexOrLabelToBytes32Sync(value: string): Uint8Array {
   return sha256(trimmed);
 }
 
-function getServerMarketProgramId(): PublicKey {
+export function getServerMarketProgramId(): PublicKey {
   const cluster = resolveServerSolanaCluster();
+  const serverOverride = (process.env.PANORAMA_MARKET_PROGRAM_ID || "").trim();
+  if (serverOverride) {
+    return new PublicKey(resolvePanoramaMarketProgramId(cluster, serverOverride));
+  }
   return new PublicKey(resolvePanoramaMarketProgramId(cluster));
 }
 
@@ -205,6 +224,7 @@ export async function fetchProgramAccountsPaginated(
   slot: number | null;
   source: "getProgramAccountsV2" | "getProgramAccounts";
   isDelta: boolean;
+  truncated: boolean;
 }> {
   const rpcUrl = options.rpcUrl ?? resolveUpstreamSolanaRpcUrl();
   const fetchImpl = options.fetchImpl ?? globalThis.fetch;
@@ -219,6 +239,7 @@ export async function fetchProgramAccountsPaginated(
     const collected: RawProgramAccount[] = [];
     let paginationKey: string | null = null;
     let observedSlot: number | null = null;
+    let truncated = false;
 
     for (let page = 0; page < maxPages; page += 1) {
       const cfg: Record<string, unknown> = {
@@ -248,7 +269,10 @@ export async function fetchProgramAccountsPaginated(
       const slotCandidate =
         result?.context?.slot ?? container?.context?.slot ?? result?.slot ?? null;
       if (typeof slotCandidate === "number" && Number.isFinite(slotCandidate)) {
-        observedSlot = Math.max(observedSlot ?? 0, slotCandidate);
+        // Track the minimum slot observed across pages (scan start slot) so concurrent updates
+        // landing during pagination are never skipped by subsequent changedSinceSlot deltas.
+        observedSlot =
+          observedSlot === null ? slotCandidate : Math.min(observedSlot, slotCandidate);
       }
 
       const rows = Array.isArray(container?.accounts)
@@ -274,33 +298,27 @@ export async function fetchProgramAccountsPaginated(
         typeof container?.paginationKey === "string" && container.paginationKey.trim()
           ? container.paginationKey.trim()
           : null;
-      if (!nextKey || rows.length === 0) {
+      // Do NOT break on empty intermediate pages when paginationKey is non-null:
+      // filtered/delta getProgramAccountsV2 pages can legitimately return 0 matching rows while more pages follow.
+      if (!nextKey) {
+        paginationKey = null;
+        break;
+      }
+      if (nextKey === paginationKey || page === maxPages - 1) {
+        truncated = true;
         break;
       }
       paginationKey = nextKey;
     }
 
-    if (observedSlot === null) {
-      try {
-        const slot = await postSolanaJsonRpc(
-          rpcUrl,
-          "getSlot",
-          [{ commitment: "confirmed" }],
-          fetchImpl
-        );
-        if (typeof slot === "number" && Number.isFinite(slot)) {
-          observedSlot = slot;
-        }
-      } catch {
-        // non-fatal; slot stays null
-      }
-    }
-
     return {
       accounts: collected,
-      slot: observedSlot,
+      // Never advance lastSlot on a truncated scan; if no page context slot was returned, keep slot null
+      // so the next refresh safely runs a full scan instead of advancing past concurrent writes.
+      slot: truncated ? null : observedSlot,
       source: "getProgramAccountsV2",
       isDelta: useChangedSinceSlot,
+      truncated,
     };
   } catch (err) {
     if (!isUnsupportedV2Error(err)) {
@@ -333,12 +351,14 @@ export async function fetchProgramAccountsPaginated(
       slot: null,
       source: "getProgramAccounts",
       isDelta: false,
+      truncated: false,
     };
   }
 }
 
 async function getCachedProgramAccounts(
   cacheKey: string,
+  scope: "global" | "wallet",
   programIdBase58: string,
   filters: Array<{ memcmp: { offset: number; bytes: string } }>,
   options: {
@@ -346,19 +366,20 @@ async function getCachedProgramAccounts(
     fetchImpl?: typeof fetch;
     ttlMs?: number;
     nowMs?: number;
+    maxPages?: number;
   } = {}
-): Promise<{
-  accounts: RawProgramAccount[];
-  cached: boolean;
-  source: "getProgramAccountsV2" | "getProgramAccounts";
-  slot: number | null;
-  deltaApplied: boolean;
-}> {
+): Promise<CachedAccountsResult> {
   const nowMs = options.nowMs ?? Date.now();
   const ttlMs = options.ttlMs ?? ONCHAIN_MARKET_CACHE_TTL_MS;
-  const existing = programAccountsCache.get(cacheKey);
+  const cacheStore = scope === "global" ? globalOffersCache : walletAccountsCache;
+  const existing = cacheStore.get(cacheKey);
 
   if (existing && nowMs - existing.cachedAt < ttlMs) {
+    if (scope === "wallet") {
+      // Refresh LRU recency on hit
+      cacheStore.delete(cacheKey);
+      cacheStore.set(cacheKey, existing);
+    }
     return {
       accounts: Array.from(existing.accountsByPubkey.entries()).map(([pubkey, data]) => ({
         pubkey,
@@ -371,66 +392,111 @@ async function getCachedProgramAccounts(
     };
   }
 
-  const canDeltaRefresh =
-    Boolean(existing) &&
-    existing!.source === "getProgramAccountsV2" &&
-    existing!.lastSlot !== null &&
-    nowMs - existing!.lastFullRefreshAt < FULL_REFRESH_INTERVAL_MS;
-
-  const fetched = await fetchProgramAccountsPaginated(programIdBase58, filters, {
-    rpcUrl: options.rpcUrl,
-    fetchImpl: options.fetchImpl,
-    changedSinceSlot: canDeltaRefresh ? existing!.lastSlot : null,
-  });
-
-  let accountsByPubkey: Map<string, Uint8Array>;
-  let lastFullRefreshAt = nowMs;
-  if (fetched.isDelta && existing) {
-    accountsByPubkey = new Map(existing.accountsByPubkey);
-    for (const item of fetched.accounts) {
-      accountsByPubkey.set(item.pubkey, item.data);
-    }
-    lastFullRefreshAt = existing.lastFullRefreshAt;
-  } else {
-    accountsByPubkey = new Map();
-    for (const item of fetched.accounts) {
-      accountsByPubkey.set(item.pubkey, item.data);
-    }
+  const inFlight = inFlightByKey.get(cacheKey);
+  if (inFlight) {
+    return inFlight;
   }
 
-  if (programAccountsCache.size >= MAX_CACHE_ENTRIES && !programAccountsCache.has(cacheKey)) {
-    const oldestKey = programAccountsCache.keys().next().value;
-    if (oldestKey !== undefined) programAccountsCache.delete(oldestKey);
+  const work = (async (): Promise<CachedAccountsResult> => {
+    const canDeltaRefresh =
+      Boolean(existing) &&
+      existing!.source === "getProgramAccountsV2" &&
+      existing!.lastSlot !== null &&
+      nowMs - existing!.lastFullRefreshAt < FULL_REFRESH_INTERVAL_MS;
+
+    const fetched = await fetchProgramAccountsPaginated(programIdBase58, filters, {
+      rpcUrl: options.rpcUrl,
+      fetchImpl: options.fetchImpl,
+      changedSinceSlot: canDeltaRefresh ? existing!.lastSlot : null,
+      maxPages: options.maxPages,
+    });
+
+    let accountsByPubkey: Map<string, Uint8Array>;
+    let lastFullRefreshAt = nowMs;
+    if (fetched.isDelta && existing) {
+      accountsByPubkey = new Map(existing.accountsByPubkey);
+      for (const item of fetched.accounts) {
+        accountsByPubkey.set(item.pubkey, item.data);
+      }
+      lastFullRefreshAt = existing.lastFullRefreshAt;
+    } else {
+      accountsByPubkey = new Map();
+      for (const item of fetched.accounts) {
+        accountsByPubkey.set(item.pubkey, item.data);
+      }
+    }
+
+    // Never poison the cache or advance lastSlot when pagination truncated at maxPages.
+    if (fetched.truncated) {
+      return {
+        accounts: Array.from(accountsByPubkey.entries()).map(([pubkey, data]) => ({
+          pubkey,
+          data,
+        })),
+        cached: false,
+        source: fetched.source,
+        slot: existing?.lastSlot ?? null,
+        deltaApplied: false,
+        truncated: true,
+      };
+    }
+
+    if (scope === "wallet") {
+      cacheStore.delete(cacheKey);
+      while (cacheStore.size >= MAX_WALLET_CACHE_ENTRIES) {
+        const oldestKey = cacheStore.keys().next().value;
+        if (oldestKey === undefined) break;
+        cacheStore.delete(oldestKey);
+      }
+    }
+
+    const nextSlot = fetched.slot ?? (fetched.isDelta ? existing?.lastSlot ?? null : null);
+    cacheStore.set(cacheKey, {
+      accountsByPubkey,
+      cachedAt: nowMs,
+      lastFullRefreshAt,
+      lastSlot: nextSlot,
+      source: fetched.source,
+    });
+
+    return {
+      accounts: Array.from(accountsByPubkey.entries()).map(([pubkey, data]) => ({
+        pubkey,
+        data,
+      })),
+      cached: false,
+      source: fetched.source,
+      slot: nextSlot,
+      deltaApplied: fetched.isDelta,
+      truncated: false,
+    };
+  })();
+
+  inFlightByKey.set(cacheKey, work);
+  try {
+    return await work;
+  } finally {
+    if (inFlightByKey.get(cacheKey) === work) {
+      inFlightByKey.delete(cacheKey);
+    }
   }
-
-  programAccountsCache.set(cacheKey, {
-    accountsByPubkey,
-    cachedAt: nowMs,
-    lastFullRefreshAt,
-    lastSlot: fetched.slot ?? existing?.lastSlot ?? null,
-    source: fetched.source,
-  });
-
-  return {
-    accounts: Array.from(accountsByPubkey.entries()).map(([pubkey, data]) => ({
-      pubkey,
-      data,
-    })),
-    cached: false,
-    source: fetched.source,
-    slot: fetched.slot ?? existing?.lastSlot ?? null,
-    deltaApplied: fetched.isDelta,
-  };
 }
 
 export async function fetchCachedOffersServer(
-  options: { rpcUrl?: string; fetchImpl?: typeof fetch; ttlMs?: number; nowMs?: number } = {}
+  options: {
+    rpcUrl?: string;
+    fetchImpl?: typeof fetch;
+    ttlMs?: number;
+    nowMs?: number;
+    maxPages?: number;
+  } = {}
 ): Promise<{
   data: SerializedOffer[];
   cached: boolean;
   source: "getProgramAccountsV2" | "getProgramAccounts";
   slot: number | null;
   deltaApplied: boolean;
+  truncated?: boolean;
 }> {
   const programId = getServerMarketProgramId();
   const marketConfigPda = getServerMarketConfigPda(programId);
@@ -442,6 +508,7 @@ export async function fetchCachedOffersServer(
 
   const res = await getCachedProgramAccounts(
     `offers:${programId.toBase58()}:${marketConfigPda.toBase58()}`,
+    "global",
     programId.toBase58(),
     filters,
     options
@@ -479,18 +546,26 @@ export async function fetchCachedOffersServer(
     source: res.source,
     slot: res.slot,
     deltaApplied: res.deltaApplied,
+    ...(res.truncated ? { truncated: true } : {}),
   };
 }
 
 export async function fetchCachedDeploymentsServer(
   ownerBase58: string,
-  options: { rpcUrl?: string; fetchImpl?: typeof fetch; ttlMs?: number; nowMs?: number } = {}
+  options: {
+    rpcUrl?: string;
+    fetchImpl?: typeof fetch;
+    ttlMs?: number;
+    nowMs?: number;
+    maxPages?: number;
+  } = {}
 ): Promise<{
   data: SerializedDeployment[];
   cached: boolean;
   source: "getProgramAccountsV2" | "getProgramAccounts";
   slot: number | null;
   deltaApplied: boolean;
+  truncated?: boolean;
 }> {
   if (!isValidSolanaAddress(ownerBase58)) {
     throw new Error("Invalid Solana owner public key");
@@ -506,6 +581,7 @@ export async function fetchCachedDeploymentsServer(
 
   const res = await getCachedProgramAccounts(
     `deployments:${programId.toBase58()}:${marketConfigPda.toBase58()}:${ownerBase58}`,
+    "wallet",
     programId.toBase58(),
     filters,
     options
@@ -530,18 +606,26 @@ export async function fetchCachedDeploymentsServer(
     source: res.source,
     slot: res.slot,
     deltaApplied: res.deltaApplied,
+    ...(res.truncated ? { truncated: true } : {}),
   };
 }
 
 export async function fetchCachedAccessGrantsServer(
   granteeBase58: string,
-  options: { rpcUrl?: string; fetchImpl?: typeof fetch; ttlMs?: number; nowMs?: number } = {}
+  options: {
+    rpcUrl?: string;
+    fetchImpl?: typeof fetch;
+    ttlMs?: number;
+    nowMs?: number;
+    maxPages?: number;
+  } = {}
 ): Promise<{
   data: SerializedAccessGrant[];
   cached: boolean;
   source: "getProgramAccountsV2" | "getProgramAccounts";
   slot: number | null;
   deltaApplied: boolean;
+  truncated?: boolean;
 }> {
   if (!isValidSolanaAddress(granteeBase58)) {
     throw new Error("Invalid Solana grantee public key");
@@ -557,6 +641,7 @@ export async function fetchCachedAccessGrantsServer(
 
   const res = await getCachedProgramAccounts(
     `grants:${programId.toBase58()}:${marketConfigPda.toBase58()}:${granteeBase58}`,
+    "wallet",
     programId.toBase58(),
     filters,
     options
@@ -586,5 +671,6 @@ export async function fetchCachedAccessGrantsServer(
     source: res.source,
     slot: res.slot,
     deltaApplied: res.deltaApplied,
+    ...(res.truncated ? { truncated: true } : {}),
   };
 }

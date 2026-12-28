@@ -130,22 +130,129 @@ export type OpsSloPayload = {
 
 export type ProtocolStatusSummary = {
   timestamp?: string;
+  updatedAt?: string;
   status?: string;
   chain?: string;
   cluster?: string;
   programId?: string;
+  totals?: {
+    eventsTotal?: number;
+    proofsPending?: number;
+    proofsVerified?: number;
+    settlementIntentsPending?: number;
+    settlementIntentsSettled?: number;
+    campaignsActive?: number;
+    placementsActive?: number;
+    optimizerActions?: number;
+    attributionRecords?: number;
+  };
   counts?: {
     events?: number;
     settledIntents?: number;
     pendingIntents?: number;
+    verifiedProofs?: number;
     proofsVerified?: number;
     proofsPending?: number;
+    campaignsActive?: number;
+    placementsActive?: number;
     optimizerActions?: number;
     attributionRecords?: number;
   };
+  events?: number;
+  settledIntents?: number;
+  pendingIntents?: number;
+  verifiedProofs?: number;
+  optimizerActions?: number;
+  attributionRecords?: number;
   kpis?: OpsSloPayload["kpis"];
   targets?: OpsSloPayload["targets"];
 };
+
+export type NormalizedProtocolStatusCounters = {
+  hasLiveData: boolean;
+  events: number;
+  verifiedProofs: number;
+  proofsPending: number;
+  settledIntents: number;
+  pendingIntents: number;
+  campaignsActive: number;
+  placementsActive: number;
+  updatedAt?: string;
+};
+
+export function normalizeProtocolStatusSummary(
+  summary: ProtocolStatusSummary | null | undefined
+): NormalizedProtocolStatusCounters {
+  if (!summary || typeof summary !== "object") {
+    return {
+      hasLiveData: false,
+      events: 0,
+      verifiedProofs: 0,
+      proofsPending: 0,
+      settledIntents: 0,
+      pendingIntents: 0,
+      campaignsActive: 0,
+      placementsActive: 0,
+    };
+  }
+  const totals = summary.totals;
+  const counts = summary.counts;
+  const hasTotalsObj = Boolean(totals && typeof totals === "object");
+  const events = Number(totals?.eventsTotal ?? counts?.events ?? summary.events ?? 0);
+  const verifiedProofs = Number(
+    totals?.proofsVerified ??
+      counts?.verifiedProofs ??
+      counts?.proofsVerified ??
+      summary.verifiedProofs ??
+      0
+  );
+  const proofsPending = Number(totals?.proofsPending ?? counts?.proofsPending ?? 0);
+  const settledIntents = Number(
+    totals?.settlementIntentsSettled ?? counts?.settledIntents ?? summary.settledIntents ?? 0
+  );
+  const pendingIntents = Number(
+    totals?.settlementIntentsPending ??
+      counts?.pendingIntents ??
+      summary.pendingIntents ??
+      totals?.proofsPending ??
+      0
+  );
+  const campaignsActive = Number(
+    totals?.campaignsActive ??
+      counts?.campaignsActive ??
+      counts?.optimizerActions ??
+      summary.optimizerActions ??
+      0
+  );
+  const placementsActive = Number(
+    totals?.placementsActive ??
+      counts?.placementsActive ??
+      counts?.attributionRecords ??
+      summary.attributionRecords ??
+      0
+  );
+
+  const hasLiveData =
+    hasTotalsObj ||
+    events > 0 ||
+    verifiedProofs > 0 ||
+    settledIntents > 0 ||
+    pendingIntents > 0 ||
+    campaignsActive > 0 ||
+    placementsActive > 0;
+
+  return {
+    hasLiveData,
+    events: Number.isFinite(events) ? events : 0,
+    verifiedProofs: Number.isFinite(verifiedProofs) ? verifiedProofs : 0,
+    proofsPending: Number.isFinite(proofsPending) ? proofsPending : 0,
+    settledIntents: Number.isFinite(settledIntents) ? settledIntents : 0,
+    pendingIntents: Number.isFinite(pendingIntents) ? pendingIntents : 0,
+    campaignsActive: Number.isFinite(campaignsActive) ? campaignsActive : 0,
+    placementsActive: Number.isFinite(placementsActive) ? placementsActive : 0,
+    updatedAt: summary.updatedAt ?? summary.timestamp,
+  };
+}
 
 function authHeader(): Record<string, string> {
   const token = getStoredAccessToken();
