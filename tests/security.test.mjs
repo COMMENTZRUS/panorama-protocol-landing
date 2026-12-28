@@ -3252,3 +3252,42 @@ test("Scaling S4-4: AdvertiserDashboard & SavedAudiencesPanel lazy-load heavy ta
     "SavedAudiencesPanel must lazy-load ZeroCookieRetargetingPanel via next/dynamic"
   );
 });
+
+test("FTDP v1.7.0 Free Compliance Suite snippet in app/layout.js, CSP headers, and manifest deploymentId parity", async () => {
+  const layoutSrc = fs.readFileSync(path.join(repoRoot, "app", "layout.js"), "utf8");
+  assert.ok(layoutSrc.includes('import Script from "next/script"'));
+  assert.ok(layoutSrc.includes('src="https://fairtradedata.org/sdk/ftdp-snippet.js"'));
+  assert.ok(layoutSrc.includes('id="ftdp-init"'));
+  assert.ok(layoutSrc.includes('strategy="afterInteractive"'));
+  assert.ok(layoutSrc.includes("https://ftdp-node-production.up.railway.app"));
+  assert.ok(layoutSrc.includes("0x2d3cfdb77981f7a74f6868c91bbe65ec4e5973dcca55fb25ea8212d7ee1fdd78"));
+  assert.ok(layoutSrc.includes("dga7yi2pqYoMghGa21GrikdGiHNXZirx9gKSHfGRFmr"));
+  assert.ok(layoutSrc.includes('namespace: "panoramaprotocol.com"'));
+  assert.ok(layoutSrc.includes('consentFlags: "11"'));
+  assert.ok(layoutSrc.includes('payoutRail: "solana-usdc"'));
+  assert.ok(layoutSrc.includes('plan: "free-community"'));
+  assert.ok(layoutSrc.includes('policyVersion: "2026-04"'));
+  assert.ok(layoutSrc.includes('jurisdiction: "AUTO"'));
+  assert.ok(layoutSrc.includes('defaultListSlug: "default-contacts"'));
+  assert.ok(layoutSrc.includes("window.FTDP.init("), "init script must wait for window.FTDP.init before invoking");
+  assert.equal(layoutSrc.includes("REPLACE_WITH_SOLANA_WALLET"), false);
+
+  const manifest = JSON.parse(
+    fs.readFileSync(path.join(repoRoot, "public", ".well-known", "ftdp-consent.json"), "utf8")
+  );
+  assert.equal(
+    manifest.deploymentId,
+    "0x2d3cfdb77981f7a74f6868c91bbe65ec4e5973dcca55fb25ea8212d7ee1fdd78"
+  );
+
+  const nextMod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const rules = await nextMod.default.headers();
+  const appRule = rules.find((r) => r.source.includes("(?!embed/"));
+  const appCsp = appRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+  assert.match(appCsp, /script-src[^;]*https:\/\/fairtradedata\.org/);
+  assert.match(appCsp, /connect-src[^;]*https:\/\/ftdp-node-production\.up\.railway\.app/);
+
+  const staticEmbedRule = rules.find((r) => r.source === "/embed/commentprotocol-stars-panorama.html");
+  const staticCsp = staticEmbedRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+  assert.ok(staticCsp.includes("script-src 'none'"));
+});

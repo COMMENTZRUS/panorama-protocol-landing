@@ -1,7 +1,7 @@
 {
   "schema": "ftdp-consent-manifest.v1",
   "domain": "panoramaprotocol.com",
-  "deploymentId": "panorama-protocol",
+  "deploymentId": "0x2d3cfdb77981f7a74f6868c91bbe65ec4e5973dcca55fb25ea8212d7ee1fdd78",
   "tier": "free-community",
   "policyVersion": "2026-04-v1",
   "policyHash": "0x35f51078eaaa30ba1b056e7c5897f35f55ee565b6e130167557a9e97b7322e7a",
