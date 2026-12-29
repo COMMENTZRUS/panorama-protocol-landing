@@ -631,6 +631,7 @@ export function TeamsBillingPanel({
                 Solana TX Signature (optional — required if verifying on-chain)
                 <input
                   type="text"
+                  data-ftdp-ignore="true"
                   value={topupTx}
                   onChange={(e) => setTopupTx(e.target.value)}
                   placeholder="Optional Solscan signature"
@@ -903,6 +904,7 @@ export function TeamsBillingPanel({
                   <input
                     required
                     type="text"
+                    data-ftdp-ignore="true"
                     value={memberKey}
                     onChange={(e) => setMemberKey(e.target.value)}
                     placeholder="email:buyer@agency.com or Solana pubkey"
@@ -938,9 +940,12 @@ export function TeamsBillingPanel({
                   </SaasButton>
                 </div>
                 {generatedInviteUrl ? (
-                  <div style={{ ...SAAS_SUBCARD_STYLE, border: "1px solid rgba(52,211,153,0.45)", fontSize: 12, gap: 6 }}>
+                  <div
+                    data-ftdp-ignore="true"
+                    style={{ ...SAAS_SUBCARD_STYLE, border: "1px solid rgba(52,211,153,0.45)", fontSize: 12, gap: 6 }}
+                  >
                     <strong style={{ color: "#6ee7b7" }}>Shareable 7-Day RBAC Invite Link (Shown Once):</strong>
-                    <code style={{ wordBreak: "break-all", color: "#e8dff7" }}>{generatedInviteUrl}</code>
+                    <code data-ftdp-ignore="true" style={{ wordBreak: "break-all", color: "#e8dff7" }}>{generatedInviteUrl}</code>
                     <SaasButton
                       type="button"
                       variant="ghost"

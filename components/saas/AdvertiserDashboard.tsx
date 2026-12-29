@@ -87,9 +87,89 @@ import {
   resolvePlacementDimensions,
   saasFetchJson,
 } from "@/lib/saasApi";
-import { resolveCdnAssetUrl } from "@/lib/cdnAssets";
 import { resolveSaasApiUrl } from "@/lib/saasRoles";
 import { sanitizeExternalUrl } from "@/lib/security";
+
+class DynamicTabErrorBoundary extends React.Component<
+  { resetKey?: string; children: React.ReactNode },
+  { hasError: boolean; isChunkError: boolean; message: string }
+> {
+  constructor(props: { resetKey?: string; children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, isChunkError: false, message: "" };
+  }
+
+  static getDerivedStateFromError(error: unknown) {
+    const rawMsg = error instanceof Error ? error.message : String(error || "Module failed to load");
+    const name = error instanceof Error ? error.name : "";
+    const isChunkError =
+      name === "ChunkLoadError" ||
+      /Loading chunk|ChunkLoadError|Failed to fetch dynamically imported module/i.test(rawMsg);
+    return {
+      hasError: true,
+      isChunkError,
+      message: isChunkError
+        ? "A newer version of this workspace was deployed. Reload the page to load the updated module."
+        : rawMsg,
+    };
+  }
+
+  componentDidUpdate(prevProps: { resetKey?: string }) {
+    if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+      this.setState({ hasError: false, isChunkError: false, message: "" });
+    }
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          role="alert"
+          style={{
+            borderRadius: 16,
+            border: "1px solid rgba(248, 113, 113, 0.45)",
+            background: "rgba(38, 12, 42, 0.85)",
+            padding: "24px 20px",
+            color: "#fecaca",
+            display: "grid",
+            gap: 12,
+            justifyItems: "start",
+          }}
+        >
+          <strong style={{ fontSize: 15, color: "#ffffff" }}>
+            {this.state.isChunkError ? "Workspace update available" : "Workspace module failed to load"}
+          </strong>
+          <p style={{ margin: 0, fontSize: 13, color: "#f5d0fe", lineHeight: 1.5 }}>
+            {this.state.message}
+          </p>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <SaasButton
+              type="button"
+              variant="primary"
+              size="sm"
+              accentBg="#60a5fa"
+              accentColor="#0b1936"
+              onClick={() => {
+                if (typeof window !== "undefined") window.location.reload();
+              }}
+            >
+              Reload Page
+            </SaasButton>
+            <SaasButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => this.setState({ hasError: false, isChunkError: false, message: "" })}
+            >
+              Try Again
+            </SaasButton>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 function TabLoadingFallback() {
   return (
@@ -151,8 +231,8 @@ const HumanTrafficAuditCard = dynamic(
 );
 
 const PRESET_BANNERS = [
-  { label: "Panorama Spotlight Card", path: resolveCdnAssetUrl("/demo/adexample.webp") },
-  { label: "Crypto Display Banner", path: resolveCdnAssetUrl("/demo/crypto-display-ad-demo.webp") },
+  { label: "Panorama Spotlight Card", path: "/demo/adexample.webp" },
+  { label: "Crypto Display Banner", path: "/demo/crypto-display-ad-demo.webp" },
 ];
 
 const ADVERTISER_TOOL_LINKS = [
@@ -1183,15 +1263,17 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
           ) : null}
 
           {ctx.isAuthenticated && ctrView === "manager" ? (
-            <AdsManagerGridPanel
-              ctx={ctx}
-              apiUrl={apiUrl}
-              ownerHeaders={ownerHeaders}
-              activeAccountId={activeAccountId}
-              openSpaces={openSpaces}
-              onDataMutated={loadData}
-              onOpenCharts={() => setCtrView("charts")}
-            />
+            <DynamicTabErrorBoundary resetKey={`${tab}:${ctrView}`}>
+              <AdsManagerGridPanel
+                ctx={ctx}
+                apiUrl={apiUrl}
+                ownerHeaders={ownerHeaders}
+                activeAccountId={activeAccountId}
+                openSpaces={openSpaces}
+                onDataMutated={loadData}
+                onOpenCharts={() => setCtrView("charts")}
+              />
+            </DynamicTabErrorBoundary>
           ) : (
             <div style={{ display: "grid", gap: 22 }}>
               {/* Interactive 3D Isometric Ads Command Stage (visible in Preview & Charts views too) */}
@@ -1636,17 +1718,19 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   })}
                 </tbody>
               </table>
-              <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
-                {myCampaigns.map((c) => (
-                  <HumanTrafficAuditCard
-                    key={`ht_${c.lineItemId}`}
-                    apiUrl={apiUrl}
-                    campaignId={c.campaignId}
-                    campaignTitle={c.title}
-                    compact
-                  />
-                ))}
-              </div>
+              <DynamicTabErrorBoundary resetKey={`${tab}:${ctrView}:audit`}>
+                <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
+                  {myCampaigns.map((c) => (
+                    <HumanTrafficAuditCard
+                      key={`ht_${c.lineItemId}`}
+                      apiUrl={apiUrl}
+                      campaignId={c.campaignId}
+                      campaignTitle={c.title}
+                      compact
+                    />
+                  ))}
+                </div>
+              </DynamicTabErrorBoundary>
             </SaasCard>
           ) : null}
 
@@ -2284,97 +2368,99 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
         </div>
       ) : null}
 
-      {tab === "bounties" ? (
-        <ClickBountiesPanel
-          role="advertiser"
-          ctx={ctx}
-          apiUrl={apiUrl}
-          ownerHeaders={ownerHeaders}
-          accent="#34d399"
-        />
-      ) : null}
+      <DynamicTabErrorBoundary resetKey={tab}>
+        {tab === "bounties" ? (
+          <ClickBountiesPanel
+            role="advertiser"
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            accent="#34d399"
+          />
+        ) : null}
 
-      {tab === "deals" ? (
-        <EventsCpaDealRoomPanel
-          mode="deals"
-          ctx={ctx}
-          apiUrl={apiUrl}
-          ownerHeaders={ownerHeaders}
-          onDataMutated={loadData}
-        />
-      ) : null}
+        {tab === "deals" ? (
+          <EventsCpaDealRoomPanel
+            mode="deals"
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            onDataMutated={loadData}
+          />
+        ) : null}
 
-      {tab === "retargeting" ? (
-        <SavedAudiencesPanel
-          ctx={ctx}
-          apiUrl={apiUrl}
-          ownerHeaders={ownerHeaders}
-          onDataMutated={loadData}
-        />
-      ) : null}
+        {tab === "retargeting" ? (
+          <SavedAudiencesPanel
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            onDataMutated={loadData}
+          />
+        ) : null}
 
-      {tab === "creatives" ? (
-        <CreativeLibraryBanditPanel
-          ctx={ctx}
-          apiUrl={apiUrl}
-          ownerHeaders={ownerHeaders}
-          campaigns={campaignOptions}
-          onDataMutated={loadData}
-        />
-      ) : null}
+        {tab === "creatives" ? (
+          <CreativeLibraryBanditPanel
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            campaigns={campaignOptions}
+            onDataMutated={loadData}
+          />
+        ) : null}
 
-      {tab === "events" ? (
-        <EventsCpaDealRoomPanel
-          mode="events"
-          ctx={ctx}
-          apiUrl={apiUrl}
-          ownerHeaders={ownerHeaders}
-          campaigns={campaignOptions}
-          onDataMutated={loadData}
-        />
-      ) : null}
+        {tab === "events" ? (
+          <EventsCpaDealRoomPanel
+            mode="events"
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            campaigns={campaignOptions}
+            onDataMutated={loadData}
+          />
+        ) : null}
 
-      {tab === "attribution" ? (
-        <CreatorAttributionPanel
-          ctx={ctx}
-          apiUrl={apiUrl}
-          ownerHeaders={ownerHeaders}
-          mode="advertiser"
-          onDataMutated={loadData}
-        />
-      ) : null}
+        {tab === "attribution" ? (
+          <CreatorAttributionPanel
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            mode="advertiser"
+            onDataMutated={loadData}
+          />
+        ) : null}
 
-      {tab === "audit" ? (
-        <AuditReceiptsPanel
-          role="advertiser"
-          ctx={ctx}
-          apiUrl={apiUrl}
-          ownerHeaders={ownerHeaders}
-          accent="#60a5fa"
-          campaigns={campaignOptions}
-        />
-      ) : null}
+        {tab === "audit" ? (
+          <AuditReceiptsPanel
+            role="advertiser"
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            accent="#60a5fa"
+            campaigns={campaignOptions}
+          />
+        ) : null}
 
-      {tab === "agents" ? (
-        <AutomatedRulesPanel
-          ctx={ctx}
-          apiUrl={apiUrl}
-          ownerHeaders={ownerHeaders}
-          campaigns={campaignOptions}
-          onDataMutated={loadData}
-        />
-      ) : null}
+        {tab === "agents" ? (
+          <AutomatedRulesPanel
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            campaigns={campaignOptions}
+            onDataMutated={loadData}
+          />
+        ) : null}
 
-      {tab === "billing" ? (
-        <TeamsBillingPanel
-          ctx={ctx}
-          apiUrl={apiUrl}
-          ownerHeaders={ownerHeaders}
-          activeAccountId={activeAccountId}
-          onSelectAccount={setActiveAccountId}
-          onAccountsLoaded={setAdAccounts}
-        />
-      ) : null}
+        {tab === "billing" ? (
+          <TeamsBillingPanel
+            ctx={ctx}
+            apiUrl={apiUrl}
+            ownerHeaders={ownerHeaders}
+            activeAccountId={activeAccountId}
+            onSelectAccount={setActiveAccountId}
+            onAccountsLoaded={setAdAccounts}
+          />
+        ) : null}
+      </DynamicTabErrorBoundary>
     </SaasSidebarLayout>
   );
 }

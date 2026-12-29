@@ -12,12 +12,15 @@ import {
   sanitizeRpcErrorMessage,
 } from "@/lib/server/solanaRpcProxy";
 import {
+  delKey as upstashDelKey,
   getJson as upstashGetJson,
   setJson as upstashSetJson,
 } from "@/lib/server/upstashRedis";
 
+export const ONCHAIN_MARKET_CACHE_VERSION = "v2";
 export const ONCHAIN_MARKET_CACHE_TTL_MS = 20_000;
 export const ONCHAIN_MARKET_FULL_REFRESH_INTERVAL_MS = 60_000; // Full refresh every 60s to evict closed/reassigned accounts
+export const ONCHAIN_MARKET_MAX_DELTA_CYCLES = 10; // Force full reconciliation after 10 delta cycles
 const FULL_REFRESH_INTERVAL_MS = ONCHAIN_MARKET_FULL_REFRESH_INTERVAL_MS;
 export const DEFAULT_ONCHAIN_MARKET_MAX_PAGES = 100;
 const MAX_CONFIGURABLE_GPA_V2_PAGES = 500;
@@ -84,15 +87,18 @@ type CacheBucket = {
   cachedAt: number;
   lastFullRefreshAt: number;
   lastSlot: number | null;
+  deltaCycles: number;
   source: "getProgramAccountsV2" | "getProgramAccounts";
   nextPaginationKey: string | null;
 };
 
 type SerializedL2CacheBucket = {
+  version?: string;
   accounts: Array<[string, string]>;
   cachedAt: number;
   lastFullRefreshAt: number;
   lastSlot: number | null;
+  deltaCycles?: number;
   source: "getProgramAccountsV2" | "getProgramAccounts";
   nextPaginationKey: string | null;
 };
@@ -103,6 +109,7 @@ type CachedAccountsResult = {
   source: "getProgramAccountsV2" | "getProgramAccounts";
   slot: number | null;
   deltaApplied: boolean;
+  partial?: boolean;
   truncated?: boolean;
   nextPaginationKey?: string | null;
 };
@@ -112,13 +119,21 @@ const globalOffersCache = new Map<string, CacheBucket>();
 const walletAccountsCache = new Map<string, CacheBucket>();
 const inFlightByKey = new Map<string, Promise<CachedAccountsResult>>();
 
-function l2RedisKey(cacheKey: string): string {
-  return `panorama:market:v1:${cacheKey}`;
+export function buildMarketCacheKey(
+  kind: "offers" | "deployments" | "grants",
+  programIdBase58: string,
+  marketConfigPdaBase58: string,
+  walletBase58?: string
+): string {
+  const cluster = resolveServerSolanaCluster();
+  const suffix = walletBase58 ? `:${walletBase58}` : "";
+  return `panorama:market:${ONCHAIN_MARKET_CACHE_VERSION}:${cluster}:${kind}:${programIdBase58}:${marketConfigPdaBase58}${suffix}`;
 }
 
 async function loadBucketFromL2(cacheKey: string): Promise<CacheBucket | null> {
-  const raw = await upstashGetJson<SerializedL2CacheBucket>(l2RedisKey(cacheKey));
+  const raw = await upstashGetJson<SerializedL2CacheBucket>(cacheKey);
   if (!raw || !Array.isArray(raw.accounts)) return null;
+  if (raw.version && raw.version !== ONCHAIN_MARKET_CACHE_VERSION) return null;
   if (raw.source !== "getProgramAccountsV2" && raw.source !== "getProgramAccounts") {
     return null;
   }
@@ -134,6 +149,10 @@ async function loadBucketFromL2(cacheKey: string): Promise<CacheBucket | null> {
     cachedAt: Number.isFinite(raw.cachedAt) ? raw.cachedAt : 0,
     lastFullRefreshAt: Number.isFinite(raw.lastFullRefreshAt) ? raw.lastFullRefreshAt : 0,
     lastSlot: typeof raw.lastSlot === "number" && Number.isFinite(raw.lastSlot) ? raw.lastSlot : null,
+    deltaCycles:
+      typeof raw.deltaCycles === "number" && Number.isInteger(raw.deltaCycles) && raw.deltaCycles >= 0
+        ? raw.deltaCycles
+        : 0,
     source: raw.source,
     nextPaginationKey:
       typeof raw.nextPaginationKey === "string" && raw.nextPaginationKey.trim()
@@ -148,6 +167,7 @@ async function saveBucketToL2(
   ttlMs: number
 ): Promise<void> {
   const payload: SerializedL2CacheBucket = {
+    version: ONCHAIN_MARKET_CACHE_VERSION,
     accounts: Array.from(bucket.accountsByPubkey.entries()).map(([pubkey, data]) => [
       pubkey,
       Buffer.from(data).toString("base64"),
@@ -155,6 +175,7 @@ async function saveBucketToL2(
     cachedAt: bucket.cachedAt,
     lastFullRefreshAt: bucket.lastFullRefreshAt,
     lastSlot: bucket.lastSlot,
+    deltaCycles: bucket.deltaCycles,
     source: bucket.source,
     nextPaginationKey: bucket.nextPaginationKey,
   };
@@ -165,13 +186,15 @@ async function saveBucketToL2(
     return;
   }
   if (serializedLen > MAX_L2_CACHE_BYTES) {
+    // Evict any older smaller snapshot in L2 so cold instances never serve stale data.
+    await upstashDelKey(cacheKey).catch(() => false);
     return;
   }
   const ttlSec = Math.max(
     60,
     Math.ceil(Math.max(ttlMs * 3, FULL_REFRESH_INTERVAL_MS * 2) / 1000)
   );
-  await upstashSetJson(l2RedisKey(cacheKey), payload, ttlSec).catch(() => false);
+  await upstashSetJson(cacheKey, payload, ttlSec).catch(() => false);
 }
 
 export function clearOnchainMarketCache(): void {
@@ -497,9 +520,9 @@ async function getCachedProgramAccounts(
   const cacheStore = scope === "global" ? globalOffersCache : walletAccountsCache;
   let existing = cacheStore.get(cacheKey);
 
-  if (!existing) {
+  if (!existing || Boolean(existing.nextPaginationKey) || nowMs - existing.cachedAt >= ttlMs) {
     const l2Bucket = await loadBucketFromL2(cacheKey);
-    if (l2Bucket) {
+    if (l2Bucket && (!existing || l2Bucket.cachedAt > existing.cachedAt)) {
       setL1CacheBucket(cacheStore, scope, cacheKey, l2Bucket);
       existing = l2Bucket;
     }
@@ -520,6 +543,7 @@ async function getCachedProgramAccounts(
       source: existing.source,
       slot: existing.lastSlot,
       deltaApplied: false,
+      partial: false,
       truncated: false,
       nextPaginationKey: null,
     };
@@ -542,6 +566,7 @@ async function getCachedProgramAccounts(
       Boolean(existing) &&
       existing!.source === "getProgramAccountsV2" &&
       existing!.lastSlot !== null &&
+      existing!.deltaCycles < ONCHAIN_MARKET_MAX_DELTA_CYCLES &&
       nowMs - existing!.lastFullRefreshAt < FULL_REFRESH_INTERVAL_MS;
 
     const fetched = await fetchProgramAccountsPaginated(programIdBase58, filters, {
@@ -552,9 +577,17 @@ async function getCachedProgramAccounts(
       maxPages: options.maxPages,
     });
 
+    // Only merge on top of existing accounts when getProgramAccountsV2 returned a delta or resumed
+    // partial scan. A legacy getProgramAccounts fallback is always a complete snapshot and must
+    // replace accountsByPubkey wholesale to evict closed/deleted zombie accounts.
+    const shouldMergeExisting =
+      fetched.source === "getProgramAccountsV2" &&
+      (fetched.isDelta || isResumingPartial) &&
+      Boolean(existing);
+
     let accountsByPubkey: Map<string, Uint8Array>;
     let lastFullRefreshAt = nowMs;
-    if ((fetched.isDelta || isResumingPartial) && existing) {
+    if (shouldMergeExisting && existing) {
       accountsByPubkey = new Map(existing.accountsByPubkey);
       for (const item of fetched.accounts) {
         accountsByPubkey.set(item.pubkey, item.data);
@@ -569,21 +602,28 @@ async function getCachedProgramAccounts(
       }
     }
 
-    // If a very large scan still exceeds a single request's page budget, persist the collected
-    // partial snapshot + nextPaginationKey (WITHOUT advancing lastSlot) so subsequent requests
-    // resume cleanly from the next page instead of discarding prior work and slamming Helius.
+    // Never advance lastSlot on truncated scans.
+    // - If a delta scan truncated, discard its paginationKey (delta cursors cannot safely resume
+    //   without changedSinceSlot) and force a full reconciliation on the next refresh.
+    // - If a cursor got stuck (truncated with nextPaginationKey === null), clear stale cursor state.
+    // - If a full scan truncated with a valid nextPaginationKey, persist partial state for resume.
     if (fetched.truncated) {
-      if (fetched.nextPaginationKey) {
+      if (!fetched.isDelta && fetched.nextPaginationKey) {
         const partialBucket: CacheBucket = {
           accountsByPubkey,
           cachedAt: nowMs,
           lastFullRefreshAt: existing?.lastFullRefreshAt ?? 0,
           lastSlot: null,
+          deltaCycles: existing?.deltaCycles ?? 0,
           source: fetched.source,
           nextPaginationKey: fetched.nextPaginationKey,
         };
         setL1CacheBucket(cacheStore, scope, cacheKey, partialBucket);
         await saveBucketToL2(cacheKey, partialBucket, ttlMs);
+      } else {
+        // Clear any pinned nextPaginationKey and force full scan on next refresh without advancing lastSlot.
+        cacheStore.delete(cacheKey);
+        await upstashDelKey(cacheKey).catch(() => false);
       }
       return {
         accounts: Array.from(accountsByPubkey.entries()).map(([pubkey, data]) => ({
@@ -594,19 +634,26 @@ async function getCachedProgramAccounts(
         source: fetched.source,
         slot: null,
         deltaApplied: false,
+        partial: true,
         truncated: true,
-        nextPaginationKey: fetched.nextPaginationKey,
+        nextPaginationKey: fetched.isDelta ? null : fetched.nextPaginationKey,
       };
     }
 
-    const nextSlot = isResumingPartial
-      ? null
-      : fetched.slot ?? (fetched.isDelta ? existing?.lastSlot ?? null : null);
+    const nextSlot =
+      fetched.source === "getProgramAccounts" || isResumingPartial
+        ? null
+        : fetched.slot ?? (fetched.isDelta ? existing?.lastSlot ?? null : null);
+    const nextDeltaCycles =
+      fetched.source === "getProgramAccountsV2" && fetched.isDelta
+        ? (existing?.deltaCycles ?? 0) + 1
+        : 0;
     const completeBucket: CacheBucket = {
       accountsByPubkey,
       cachedAt: nowMs,
       lastFullRefreshAt,
       lastSlot: nextSlot,
+      deltaCycles: nextDeltaCycles,
       source: fetched.source,
       nextPaginationKey: null,
     };
@@ -622,6 +669,7 @@ async function getCachedProgramAccounts(
       source: fetched.source,
       slot: nextSlot,
       deltaApplied: fetched.isDelta,
+      partial: false,
       truncated: false,
       nextPaginationKey: null,
     };
@@ -651,6 +699,7 @@ export async function fetchCachedOffersServer(
   source: "getProgramAccountsV2" | "getProgramAccounts";
   slot: number | null;
   deltaApplied: boolean;
+  partial?: boolean;
   truncated?: boolean;
   nextPaginationKey?: string | null;
 }> {
@@ -663,7 +712,7 @@ export async function fetchCachedOffersServer(
   ];
 
   const res = await getCachedProgramAccounts(
-    `offers:${programId.toBase58()}:${marketConfigPda.toBase58()}`,
+    buildMarketCacheKey("offers", programId.toBase58(), marketConfigPda.toBase58()),
     "global",
     programId.toBase58(),
     filters,
@@ -702,7 +751,7 @@ export async function fetchCachedOffersServer(
     source: res.source,
     slot: res.slot,
     deltaApplied: res.deltaApplied,
-    ...(res.truncated ? { truncated: true } : {}),
+    ...(res.truncated ? { partial: true, truncated: true } : {}),
     ...(res.nextPaginationKey ? { nextPaginationKey: res.nextPaginationKey } : {}),
   };
 }
@@ -722,6 +771,7 @@ export async function fetchCachedDeploymentsServer(
   source: "getProgramAccountsV2" | "getProgramAccounts";
   slot: number | null;
   deltaApplied: boolean;
+  partial?: boolean;
   truncated?: boolean;
   nextPaginationKey?: string | null;
 }> {
@@ -738,7 +788,12 @@ export async function fetchCachedDeploymentsServer(
   ];
 
   const res = await getCachedProgramAccounts(
-    `deployments:${programId.toBase58()}:${marketConfigPda.toBase58()}:${ownerBase58}`,
+    buildMarketCacheKey(
+      "deployments",
+      programId.toBase58(),
+      marketConfigPda.toBase58(),
+      ownerBase58
+    ),
     "wallet",
     programId.toBase58(),
     filters,
@@ -764,7 +819,7 @@ export async function fetchCachedDeploymentsServer(
     source: res.source,
     slot: res.slot,
     deltaApplied: res.deltaApplied,
-    ...(res.truncated ? { truncated: true } : {}),
+    ...(res.truncated ? { partial: true, truncated: true } : {}),
     ...(res.nextPaginationKey ? { nextPaginationKey: res.nextPaginationKey } : {}),
   };
 }
@@ -784,6 +839,7 @@ export async function fetchCachedAccessGrantsServer(
   source: "getProgramAccountsV2" | "getProgramAccounts";
   slot: number | null;
   deltaApplied: boolean;
+  partial?: boolean;
   truncated?: boolean;
   nextPaginationKey?: string | null;
 }> {
@@ -800,7 +856,12 @@ export async function fetchCachedAccessGrantsServer(
   ];
 
   const res = await getCachedProgramAccounts(
-    `grants:${programId.toBase58()}:${marketConfigPda.toBase58()}:${granteeBase58}`,
+    buildMarketCacheKey(
+      "grants",
+      programId.toBase58(),
+      marketConfigPda.toBase58(),
+      granteeBase58
+    ),
     "wallet",
     programId.toBase58(),
     filters,
@@ -831,7 +892,7 @@ export async function fetchCachedAccessGrantsServer(
     source: res.source,
     slot: res.slot,
     deltaApplied: res.deltaApplied,
-    ...(res.truncated ? { truncated: true } : {}),
+    ...(res.truncated ? { partial: true, truncated: true } : {}),
     ...(res.nextPaginationKey ? { nextPaginationKey: res.nextPaginationKey } : {}),
   };
 }

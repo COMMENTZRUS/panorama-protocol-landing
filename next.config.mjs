@@ -9,8 +9,43 @@ const embedLoaderCacheHeaders = [
   },
 ];
 
+function parseConfiguredOrigin(rawUrl) {
+  const trimmed = String(rawUrl || "").trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
+}
+
 function buildHeaders() {
   const isProd = process.env.NODE_ENV === "production";
+  const connectSources = [
+    "'self'",
+    "https://api.devnet.solana.com",
+    "wss://api.devnet.solana.com",
+    "https://api.mainnet-beta.solana.com",
+    "wss://api.mainnet-beta.solana.com",
+    "https://api.testnet.solana.com",
+    "wss://api.testnet.solana.com",
+    "https://panorama-market-api-production.up.railway.app",
+    "https://ftdp-node-production.up.railway.app",
+    "https://auth.privy.io",
+    "https://*.privy.io",
+    "https://*.rpc.privy.systems",
+    "wss://*.rpc.privy.systems",
+    "https://challenges.cloudflare.com",
+  ];
+  const configuredApiOrigin = parseConfiguredOrigin(process.env.NEXT_PUBLIC_API_URL);
+  if (configuredApiOrigin && !connectSources.includes(configuredApiOrigin)) {
+    connectSources.push(configuredApiOrigin);
+  }
+  if (!isProd) {
+    connectSources.push("http://localhost:*", "http://127.0.0.1:*");
+  }
 
   const baseCspDirectives = [
     "default-src 'self'",
@@ -19,7 +54,7 @@ function buildHeaders() {
     "img-src 'self' data: blob: https:",
     "font-src 'self' data: https://fonts.gstatic.com",
     "media-src 'self' blob: https:",
-    "connect-src 'self' https://api.devnet.solana.com wss://api.devnet.solana.com https://api.mainnet-beta.solana.com wss://api.mainnet-beta.solana.com https://api.testnet.solana.com wss://api.testnet.solana.com https://panorama-market-api-production.up.railway.app https://ftdp-node-production.up.railway.app https://auth.privy.io https://*.privy.io https://*.rpc.privy.systems wss://*.rpc.privy.systems https://challenges.cloudflare.com",
+    `connect-src ${connectSources.join(" ")}`,
     "worker-src 'self' blob:",
     "frame-src 'self' https://auth.privy.io https://*.privy.io https://challenges.cloudflare.com",
     "object-src 'none'",

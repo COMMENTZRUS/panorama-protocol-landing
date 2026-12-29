@@ -61,7 +61,9 @@
     "clickBounties": "https://panorama-market-api-production.up.railway.app/v1/bounties",
     "humanProofs": "https://panorama-market-api-production.up.railway.app/v1/campaigns/{id}/human-proofs",
     "creatorAttributionCampaigns": "https://panorama-market-api-production.up.railway.app/v1/creator-attribution/campaigns",
+    "creatorAttributionEndpoint": "https://panorama-market-api-production.up.railway.app/v1/creator-attribution/campaigns",
     "creatorAttributionSimulate": "https://panorama-market-api-production.up.railway.app/v1/creator-attribution/simulate",
+    "dashboardSummary": "https://panorama-market-api-production.up.railway.app/v1/analytics/dashboard-summary",
     "dataUnions": "https://panorama-market-api-production.up.railway.app/v1/x402/data-unions",
     "a2aDealRoom": "https://panorama-market-api-production.up.railway.app/v1/a2a/rfps",
     "kyaReputation": "https://panorama-market-api-production.up.railway.app/v1/kya/{actorId}",
@@ -105,7 +107,15 @@
     "proofOfImpression": {
       "system": "risc0",
       "prover": "risc0-zkvm-3.1",
-      "guests": ["VIEWABILITY_V1", "PLAYBACK_QUARTILES_V1", "DYNAMIC_RENDER_V1", "AGENT_CITATION_V1", "HUMAN_TRAFFIC_V1", "CREATOR_ATTRIBUTION_V1"],
+      "guests": [
+        "VIEWABILITY_V1",
+        "PLAYBACK_QUARTILES_V1",
+        "DYNAMIC_RENDER_V1",
+        "AGENT_CITATION_V1",
+        "HUMAN_TRAFFIC_V1",
+        "CREATOR_ATTRIBUTION_V1",
+        "EPOCH_MERKLE_BATCH_V1"
+      ],
       "zeroPiiOnChain": true
     },
     "creatorAttribution": {

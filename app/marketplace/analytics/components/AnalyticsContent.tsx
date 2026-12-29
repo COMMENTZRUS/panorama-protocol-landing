@@ -109,7 +109,8 @@ export default function AnalyticsContent() {
   const [filterTo, setFilterTo] = useState("");
   const [granularity, setGranularity] = useState<"hour" | "day">("day");
   const hydratedRef = useRef(false);
-  const inFlightRef = useRef(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
   const lastFetchedAtRef = useRef(0);
 
   useEffect(() => {
@@ -149,8 +150,13 @@ export default function AnalyticsContent() {
   }, [filterPlacement, filterCampaign, filterSearch, filterFrom, filterTo, granularity]);
 
   const load = useCallback(async () => {
-    if (!isConnected || !isAuth || inFlightRef.current) return;
-    inFlightRef.current = true;
+    if (!isConnected || !isAuth) return;
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const requestId = ++requestIdRef.current;
     lastFetchedAtRef.current = Date.now();
     setLoading(true);
     setError("");
@@ -162,7 +168,12 @@ export default function AnalyticsContent() {
         to: filterTo || undefined,
         granularity,
       };
-      const summary = await fetchDashboardSummary(analyticsQuery);
+      const summary = await fetchDashboardSummary(analyticsQuery, {
+        signal: controller.signal,
+      });
+      if (requestId !== requestIdRef.current || controller.signal.aborted) {
+        return;
+      }
       setDisplay(summary.display);
       setSlo(summary.slo);
       setCampaigns(summary.campaigns);
@@ -172,10 +183,21 @@ export default function AnalyticsContent() {
       setDisputes(summary.disputes);
       setLoadedOnce(true);
     } catch (e: unknown) {
+      if (
+        requestId !== requestIdRef.current ||
+        controller.signal.aborted ||
+        (e instanceof Error && e.name === "AbortError")
+      ) {
+        return;
+      }
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      inFlightRef.current = false;
-      setLoading(false);
+      if (requestId === requestIdRef.current) {
+        if (abortControllerRef.current === controller) {
+          abortControllerRef.current = null;
+        }
+        setLoading(false);
+      }
     }
   }, [isConnected, isAuth, filterPlacement, filterCampaign, filterFrom, filterTo, granularity]);
 
@@ -197,6 +219,10 @@ export default function AnalyticsContent() {
     }
     return () => {
       clearInterval(t);
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+        abortControllerRef.current = null;
+      }
       if (typeof document !== "undefined") {
         document.removeEventListener("visibilitychange", onVisibilityChange);
       }

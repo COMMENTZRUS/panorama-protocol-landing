@@ -31,6 +31,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..");
 
 export const R2_IMMUTABLE_CACHE_CONTROL = "public, max-age=31536000, immutable";
+export const R2_LOADER_CACHE_CONTROL =
+  "public, max-age=60, s-maxage=300, stale-while-revalidate=3600";
+export const R2_UPLOAD_TIMEOUT_MS = 30_000;
 
 const CONTENT_TYPES = {
   ".webp": "image/webp",
@@ -63,15 +66,15 @@ function encodeObjectPath(objectPath) {
 
 /**
  * Collects all static CDN upload targets from `public/`:
- * - `public/demo/*.webp`
- * - `public/media/*.{webp,mp4}`
- * - `public/embed/panorama-display-loader.min.js`
+ * - `public/demo/*.webp` (immutable 1y cache)
+ * - `public/media/*.{webp,mp4}` (immutable 1y cache)
+ * - `public/embed/panorama-display-loader.js` & `.min.js` (short revalidating cache, never immutable)
  */
 export function collectUploadTargets(repoRoot = REPO_ROOT, prefix = "") {
   const cleanPrefix = String(prefix || "").replace(/^\/+|\/+$/g, "");
   const targets = [];
 
-  const pushFile = (absPath, relFromPublic) => {
+  const pushFile = (absPath, relFromPublic, cacheControl = R2_IMMUTABLE_CACHE_CONTROL) => {
     if (!fs.existsSync(absPath) || !fs.statSync(absPath).isFile()) return;
     const ext = path.extname(absPath).toLowerCase();
     const contentType = CONTENT_TYPES[ext] || "application/octet-stream";
@@ -83,7 +86,7 @@ export function collectUploadTargets(repoRoot = REPO_ROOT, prefix = "") {
       objectKey,
       contentType,
       bytes: fs.statSync(absPath).size,
-      cacheControl: R2_IMMUTABLE_CACHE_CONTROL,
+      cacheControl,
     });
   };
 
@@ -91,7 +94,7 @@ export function collectUploadTargets(repoRoot = REPO_ROOT, prefix = "") {
   if (fs.existsSync(demoDir)) {
     for (const ent of fs.readdirSync(demoDir, { withFileTypes: true })) {
       if (ent.isFile() && ent.name.toLowerCase().endsWith(".webp")) {
-        pushFile(path.join(demoDir, ent.name), `demo/${ent.name}`);
+        pushFile(path.join(demoDir, ent.name), `demo/${ent.name}`, R2_IMMUTABLE_CACHE_CONTROL);
       }
     }
   }
@@ -101,14 +104,20 @@ export function collectUploadTargets(repoRoot = REPO_ROOT, prefix = "") {
     for (const ent of fs.readdirSync(mediaDir, { withFileTypes: true })) {
       const lower = ent.name.toLowerCase();
       if (ent.isFile() && (lower.endsWith(".webp") || lower.endsWith(".mp4"))) {
-        pushFile(path.join(mediaDir, ent.name), `media/${ent.name}`);
+        pushFile(path.join(mediaDir, ent.name), `media/${ent.name}`, R2_IMMUTABLE_CACHE_CONTROL);
       }
     }
   }
 
   pushFile(
+    path.join(repoRoot, "public", "embed", "panorama-display-loader.js"),
+    "embed/panorama-display-loader.js",
+    R2_LOADER_CACHE_CONTROL
+  );
+  pushFile(
     path.join(repoRoot, "public", "embed", "panorama-display-loader.min.js"),
-    "embed/panorama-display-loader.min.js"
+    "embed/panorama-display-loader.min.js",
+    R2_LOADER_CACHE_CONTROL
   );
 
   return targets.sort((a, b) => a.objectKey.localeCompare(b.objectKey));
@@ -135,9 +144,13 @@ export function signAwsV4Request({
   if (base.protocol !== "https:") {
     throw new Error("R2 endpoint must use https://");
   }
+  const basePathSegments = base.pathname
+    .split("/")
+    .filter((s) => s.length > 0)
+    .map((s) => encodeRfc3986(decodeURIComponent(s)));
   const encodedBucket = encodeRfc3986(bucket);
   const encodedKey = encodeObjectPath(objectKey);
-  const canonicalUri = `/${encodedBucket}/${encodedKey}`;
+  const canonicalUri = `/${[...basePathSegments, encodedBucket, encodedKey].join("/")}`;
   const url = `${base.origin}${canonicalUri}`;
 
   const iso = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
@@ -258,6 +271,8 @@ async function main() {
       method: "PUT",
       headers: signed.headers,
       body,
+      redirect: "error",
+      signal: AbortSignal.timeout(R2_UPLOAD_TIMEOUT_MS),
     });
 
     if (!res.ok) {

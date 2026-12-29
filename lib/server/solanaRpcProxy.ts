@@ -1,3 +1,5 @@
+import crypto from "node:crypto";
+import { isIP } from "node:net";
 import {
   isDevelopmentRuntime,
   isValidSolanaAddress,
@@ -29,6 +31,14 @@ export const RPC_CACHE_TTL_RENT_EXEMPTION_SEC = 3_600; // 1h
 export const RPC_CACHE_TTL_ACCOUNT_INFO_SEC = 10; // 10s
 const MAX_RATE_BUCKET_ENTRIES = 10_000;
 const MAX_RPC_CACHE_ENTRIES = 2_000;
+const MAX_RPC_L2_CACHE_BYTES = 256 * 1024;
+const ALLOWED_RPC_COMMITMENTS = new Set<string>(["processed", "confirmed", "finalized"]);
+const ALLOWED_RPC_ENCODINGS = new Set<string>([
+  "base58",
+  "base64",
+  "base64+zstd",
+  "jsonParsed",
+]);
 
 export const ALLOWED_SOLANA_RPC_METHODS = new Set<string>([
   "getLatestBlockhash",
@@ -137,34 +147,61 @@ export function resolveUpstreamSolanaRpcUrl(
   return CLUSTER_DEFAULT_RPCS[cluster] || DEFAULT_SOLANA_RPC_URL;
 }
 
+function parseValidatedIp(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  let candidate = raw.trim();
+  if (!candidate || candidate.length > 128) return null;
+  if (candidate.startsWith("[") && candidate.endsWith("]")) {
+    candidate = candidate.slice(1, -1);
+  }
+  if (isIP(candidate) === 0) return null;
+  return candidate.toLowerCase();
+}
+
+function pickRightmostValidIp(headerValue: string | null): string | null {
+  if (!headerValue) return null;
+  const hops = headerValue
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
+  for (let i = hops.length - 1; i >= 0; i -= 1) {
+    const valid = parseValidatedIp(hops[i]);
+    if (valid) return valid;
+  }
+  return null;
+}
+
 export function extractClientIp(headers: Headers): string {
-  const vercelIp = headers.get("x-vercel-forwarded-for");
-  if (vercelIp) {
-    const hops = vercelIp
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const chosen = hops[hops.length - 1];
-    if (chosen) return chosen.slice(0, 128);
+  // Only trust x-vercel-forwarded-for when actually running on Vercel (VERCEL === "1").
+  if (process.env.VERCEL === "1") {
+    const vercelIp = pickRightmostValidIp(headers.get("x-vercel-forwarded-for"));
+    if (vercelIp) return vercelIp;
   }
-  const cfIp = headers.get("cf-connecting-ip");
-  if (cfIp && cfIp.trim()) {
-    return cfIp.trim().slice(0, 128);
-  }
-  const realIp = headers.get("x-real-ip");
-  if (realIp && realIp.trim()) {
-    return realIp.trim().slice(0, 128);
-  }
-  const xff = headers.get("x-forwarded-for");
-  if (xff) {
-    const hops = xff
-      .split(",")
-      .map((s) => s.trim())
-      .filter(Boolean);
-    const rightmost = hops[hops.length - 1];
-    if (rightmost) return rightmost.slice(0, 128);
-  }
+  const cfIp = parseValidatedIp(headers.get("cf-connecting-ip"));
+  if (cfIp) return cfIp;
+  const realIp = parseValidatedIp(headers.get("x-real-ip"));
+  if (realIp) return realIp;
+  const xffIp = pickRightmostValidIp(headers.get("x-forwarded-for"));
+  if (xffIp) return xffIp;
   return "unknown";
+}
+
+export function hashClientIpForRateLimit(ip: string): string {
+  return crypto
+    .createHash("sha256")
+    .update(String(ip || "unknown"), "utf8")
+    .digest("hex")
+    .slice(0, 32);
+}
+
+export function buildRateLimitRedisKey(
+  bucket: string,
+  ip: string,
+  windowBucket: number
+): string {
+  const safeBucket = String(bucket || "rpc").replace(/[^a-zA-Z0-9_-]/g, "_") || "rpc";
+  const ipHash = hashClientIpForRateLimit(ip);
+  return `panorama:rpc:rl:${safeBucket}:${ipHash}:${windowBucket}`;
 }
 
 export function checkProxyRateLimit(
@@ -211,7 +248,8 @@ export function checkProxyRateLimit(
 export async function checkProxyRateLimitDistributed(
   ip: string,
   nowMs = Date.now(),
-  maxPerWindow?: number
+  maxPerWindow?: number,
+  bucket = "rpc"
 ): Promise<{
   allowed: boolean;
   remaining: number;
@@ -227,7 +265,9 @@ export async function checkProxyRateLimitDistributed(
       : SOLANA_RPC_PROXY_DEFAULT_RATE_MAX;
   const windowSec = Math.max(1, Math.ceil(SOLANA_RPC_PROXY_RATE_WINDOW_MS / 1000));
   const windowBucket = Math.floor(nowMs / SOLANA_RPC_PROXY_RATE_WINDOW_MS);
-  const redisKey = `panorama:rpc:rl:${ip}:${windowBucket}`;
+  const safeBucket = String(bucket || "rpc").replace(/[^a-zA-Z0-9_-]/g, "_") || "rpc";
+  const ipHash = hashClientIpForRateLimit(ip);
+  const redisKey = `panorama:rpc:rl:${safeBucket}:${ipHash}:${windowBucket}`;
 
   const remote = await upstashIncrWindow(redisKey, windowSec);
   if (remote) {
@@ -247,18 +287,30 @@ export async function checkProxyRateLimitDistributed(
     };
   }
 
-  const local = checkProxyRateLimit(ip, nowMs, limit);
+  const local = checkProxyRateLimit(`${safeBucket}:${ipHash}`, nowMs, limit);
   return { ...local, backend: "memory" };
 }
 
 function resolveRpcCacheScope(upstreamUrl: string): string {
   const cluster = resolveServerSolanaCluster();
   try {
-    const host = new URL(upstreamUrl).host.toLowerCase();
-    return `${cluster}:${host}`;
+    const parsed = new URL(upstreamUrl);
+    const host = parsed.host.toLowerCase();
+    const pathHash = parsed.pathname && parsed.pathname !== "/"
+      ? `:${crypto.createHash("sha256").update(parsed.pathname, "utf8").digest("hex").slice(0, 8)}`
+      : "";
+    return `${cluster}:${host}${pathHash}`;
   } catch {
     return cluster;
   }
+}
+
+function sanitizeCacheToken(raw: unknown, allowlist: Set<string>, fallback: string): string | null {
+  if (raw === undefined || raw === null) return fallback;
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!allowlist.has(trimmed)) return null;
+  return trimmed;
 }
 
 export function buildRpcReadCacheSpec(
@@ -271,7 +323,7 @@ export function buildRpcReadCacheSpec(
 
   if (method === "getGenesisHash") {
     return {
-      key: `panorama:rpc:v1:${scope}:getGenesisHash`,
+      key: `panorama:rpc:v2:${scope}:getGenesisHash`,
       ttlSec: RPC_CACHE_TTL_GENESIS_HASH_SEC,
     };
   }
@@ -280,9 +332,14 @@ export function buildRpcReadCacheSpec(
     const byteLen = Number(list[0]);
     if (!Number.isInteger(byteLen) || byteLen < 0) return null;
     const cfg = isPlainObject(list[1]) ? list[1] : {};
-    const commitment = typeof cfg.commitment === "string" ? cfg.commitment : "default";
+    const commitment = sanitizeCacheToken(cfg.commitment, ALLOWED_RPC_COMMITMENTS, "default");
+    if (!commitment) return null;
+    const minContextSlot =
+      typeof cfg.minContextSlot === "number" && Number.isInteger(cfg.minContextSlot) && cfg.minContextSlot >= 0
+        ? String(cfg.minContextSlot)
+        : "none";
     return {
-      key: `panorama:rpc:v1:${scope}:getMinimumBalanceForRentExemption:${byteLen}:${commitment}`,
+      key: `panorama:rpc:v2:${scope}:getMinimumBalanceForRentExemption:${byteLen}:${commitment}:${minContextSlot}`,
       ttlSec: RPC_CACHE_TTL_RENT_EXEMPTION_SEC,
     };
   }
@@ -291,20 +348,48 @@ export function buildRpcReadCacheSpec(
     const pubkey = typeof list[0] === "string" ? list[0].trim() : "";
     if (!pubkey) return null;
     const cfg = isPlainObject(list[1]) ? list[1] : {};
-    const encoding = typeof cfg.encoding === "string" ? cfg.encoding : "default";
-    const commitment = typeof cfg.commitment === "string" ? cfg.commitment : "default";
+    const encoding = sanitizeCacheToken(cfg.encoding, ALLOWED_RPC_ENCODINGS, "default");
+    const commitment = sanitizeCacheToken(cfg.commitment, ALLOWED_RPC_COMMITMENTS, "default");
+    if (!encoding || !commitment) return null;
     const dataSlice = isPlainObject(cfg.dataSlice)
       ? `${Number(cfg.dataSlice.offset ?? 0)}:${Number(cfg.dataSlice.length ?? 0)}`
       : "full";
     const minContextSlot =
-      typeof cfg.minContextSlot === "number" ? String(cfg.minContextSlot) : "none";
+      typeof cfg.minContextSlot === "number" && Number.isInteger(cfg.minContextSlot) && cfg.minContextSlot >= 0
+        ? String(cfg.minContextSlot)
+        : "none";
     return {
-      key: `panorama:rpc:v1:${scope}:getAccountInfo:${pubkey}:${encoding}:${commitment}:${dataSlice}:${minContextSlot}`,
+      key: `panorama:rpc:v2:${scope}:getAccountInfo:${pubkey}:${encoding}:${commitment}:${dataSlice}:${minContextSlot}`,
       ttlSec: RPC_CACHE_TTL_ACCOUNT_INFO_SEC,
     };
   }
 
   return null;
+}
+
+function isCacheableRpcResult(method: string, upstreamJson: unknown): boolean {
+  if (!isPlainObject(upstreamJson) || upstreamJson.error !== undefined) return false;
+  if (!Object.prototype.hasOwnProperty.call(upstreamJson, "result")) return false;
+  const result = upstreamJson.result;
+  if (result === null || result === undefined) return false;
+  if (method === "getGenesisHash") {
+    return typeof result === "string" && result.trim().length > 0;
+  }
+  if (method === "getMinimumBalanceForRentExemption") {
+    return typeof result === "number" && Number.isInteger(result) && result >= 0;
+  }
+  if (method === "getAccountInfo") {
+    return isPlainObject(result);
+  }
+  return true;
+}
+
+function shouldBypassRpcCache(method: string, headers: Headers): boolean {
+  if (method !== "getAccountInfo") return false;
+  const freshHeader = (headers.get("x-panorama-rpc-fresh") || "").trim().toLowerCase();
+  if (freshHeader === "1" || freshHeader === "true") return true;
+  const cacheControl = (headers.get("cache-control") || "").toLowerCase();
+  return /\bno-cache\b|\bno-store\b|\bmax-age=0\b/.test(cacheControl);
 }
 
 function setL1RpcCache(key: string, result: unknown, expiresAt: number, nowMs: number): void {
@@ -690,7 +775,7 @@ export async function handleSolanaRpcProxyRequest(
 
   const nowMs = options.nowMs ?? Date.now();
   const ip = extractClientIp(req.headers);
-  const rl = await checkProxyRateLimitDistributed(ip, nowMs, options.rateLimitMax);
+  const rl = await checkProxyRateLimitDistributed(ip, nowMs, options.rateLimitMax, "rpc");
   if (!rl.allowed) {
     return new Response(
       JSON.stringify({
@@ -800,7 +885,7 @@ export async function handleSolanaRpcProxyRequest(
       Number.isFinite(writeMaxRaw) && writeMaxRaw > 0
         ? Math.floor(writeMaxRaw)
         : SOLANA_RPC_PROXY_DEFAULT_WRITE_RATE_MAX;
-    const writeRl = await checkProxyRateLimitDistributed(`write:${ip}`, nowMs, writeMax);
+    const writeRl = await checkProxyRateLimitDistributed(ip, nowMs, writeMax, "write");
     if (!writeRl.allowed) {
       return new Response(
         JSON.stringify({
@@ -821,8 +906,9 @@ export async function handleSolanaRpcProxyRequest(
 
   const upstreamUrl = options.upstreamUrl ?? resolveUpstreamSolanaRpcUrl();
   const cacheSpec = buildRpcReadCacheSpec(parsed.method, parsed.params, upstreamUrl);
+  const bypassCache = shouldBypassRpcCache(parsed.method, req.headers);
 
-  if (cacheSpec) {
+  if (cacheSpec && !bypassCache) {
     const l1 = rpcResponseCache.get(cacheSpec.key);
     if (l1 && l1.expiresAt > nowMs) {
       return new Response(
@@ -841,23 +927,37 @@ export async function handleSolanaRpcProxyRequest(
       );
     }
 
-    const l2 = await upstashGetJson<{ result?: unknown }>(cacheSpec.key);
-    if (l2 && typeof l2 === "object" && "result" in l2) {
-      setL1RpcCache(cacheSpec.key, l2.result ?? null, nowMs + cacheSpec.ttlSec * 1000, nowMs);
-      return new Response(
-        JSON.stringify({
-          jsonrpc: "2.0",
-          id: rpcId,
-          result: l2.result ?? null,
-        }),
-        {
-          status: 200,
-          headers: {
-            ...baseHeaders,
-            "X-Panorama-Rpc-Cache": "HIT",
-          },
-        }
-      );
+    const l2 = await upstashGetJson<{
+      result?: unknown;
+      cachedAt?: number;
+      expiresAt?: number;
+    }>(cacheSpec.key);
+    if (l2 && isPlainObject(l2) && isCacheableRpcResult(parsed.method, { result: l2.result })) {
+      const maxExpiresAt = nowMs + cacheSpec.ttlSec * 1000;
+      const derivedExpiresAt =
+        typeof l2.expiresAt === "number" && Number.isFinite(l2.expiresAt)
+          ? l2.expiresAt
+          : typeof l2.cachedAt === "number" && Number.isFinite(l2.cachedAt)
+            ? l2.cachedAt + cacheSpec.ttlSec * 1000
+            : maxExpiresAt;
+      if (derivedExpiresAt > nowMs) {
+        const remainingExpiresAt = Math.min(derivedExpiresAt, maxExpiresAt);
+        setL1RpcCache(cacheSpec.key, l2.result, remainingExpiresAt, nowMs);
+        return new Response(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: rpcId,
+            result: l2.result,
+          }),
+          {
+            status: 200,
+            headers: {
+              ...baseHeaders,
+              "X-Panorama-Rpc-Cache": "HIT",
+            },
+          }
+        );
+      }
     }
   }
 
@@ -916,13 +1016,19 @@ export async function handleSolanaRpcProxyRequest(
     }
 
     const rpcResult = upstreamJson?.result ?? null;
-    if (cacheSpec) {
-      setL1RpcCache(cacheSpec.key, rpcResult, nowMs + cacheSpec.ttlSec * 1000, nowMs);
-      await upstashSetJson(
-        cacheSpec.key,
-        { result: rpcResult, cachedAt: nowMs },
-        cacheSpec.ttlSec
-      ).catch(() => false);
+    if (cacheSpec && isCacheableRpcResult(parsed.method, upstreamJson)) {
+      const expiresAt = nowMs + cacheSpec.ttlSec * 1000;
+      setL1RpcCache(cacheSpec.key, rpcResult, expiresAt, nowMs);
+      const l2Envelope = { result: rpcResult, cachedAt: nowMs, expiresAt };
+      let envelopeBytes = MAX_RPC_L2_CACHE_BYTES + 1;
+      try {
+        envelopeBytes = Buffer.byteLength(JSON.stringify(l2Envelope), "utf8");
+      } catch {
+        envelopeBytes = MAX_RPC_L2_CACHE_BYTES + 1;
+      }
+      if (envelopeBytes <= MAX_RPC_L2_CACHE_BYTES) {
+        await upstashSetJson(cacheSpec.key, l2Envelope, cacheSpec.ttlSec).catch(() => false);
+      }
     }
 
     return new Response(
@@ -935,7 +1041,7 @@ export async function handleSolanaRpcProxyRequest(
         status: 200,
         headers: {
           ...baseHeaders,
-          "X-Panorama-Rpc-Cache": "MISS",
+          "X-Panorama-Rpc-Cache": bypassCache ? "BYPASS" : "MISS",
         },
       }
     );

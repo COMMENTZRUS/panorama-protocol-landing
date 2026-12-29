@@ -1,6 +1,6 @@
 # Panorama Protocol — Agentic Ad Commerce on Solana & RISC Zero
 
-> Open-source verifiable advertising protocol. Every display impression (`VIEWABILITY_V1`, >=45% visible for 750ms), video quartile (`PLAYBACK_QUARTILES_V1`), dynamic display render (`DYNAMIC_RENDER_V1`), AI chat sponsor citation (`AGENT_CITATION_V1`), zero-biometric human traffic cohort (`HUMAN_TRAFFIC_V1`, k >= 10, piiFields === 0), and multi-touch creator/podcast/newsletter attribution lift proof (`CREATOR_ATTRIBUTION_V1`, zero raw emails, FTDP Data Clean Rooms) is cryptographically proven via RISC Zero zkVM 3.1 and settled via automatic O(1) Solana split vaults (96.5% direct / 3.5% protocol fee) — with zero PII on-chain.
+> Open-source verifiable advertising protocol. Every display impression (`VIEWABILITY_V1`, >=45% visible for 750ms), video quartile (`PLAYBACK_QUARTILES_V1`), dynamic display render (`DYNAMIC_RENDER_V1`), AI chat sponsor citation (`AGENT_CITATION_V1`), zero-biometric human traffic cohort (`HUMAN_TRAFFIC_V1`, k >= 10, piiFields === 0), multi-touch creator/podcast/newsletter attribution lift proof (`CREATOR_ATTRIBUTION_V1`, zero raw emails, FTDP Data Clean Rooms), and batched epoch Merkle rollup (`EPOCH_MERKLE_BATCH_V1`, 7 RISC Zero zkVM 3.1 guests total) is cryptographically proven via RISC Zero zkVM 3.1 and settled via automatic O(1) Solana split vaults (96.5% direct / 3.5% protocol fee) — with zero PII on-chain.
 
 ## Key URLs
 - Website: https://panoramaprotocol.com
@@ -13,6 +13,7 @@
 - Live API Base URL: https://panorama-market-api-production.up.railway.app
 - Hosted Remote MCP (Streamable HTTP JSON-RPC 2.0, 16 tools, 3 resources): https://panorama-market-api-production.up.railway.app/mcp
 - OpenAPI 3.1 Specification: https://panorama-market-api-production.up.railway.app/openapi.json
+- Consolidated Analytics Summary: https://panorama-market-api-production.up.railway.app/v1/analytics/dashboard-summary
 - Self-Serve Studios (Advertiser / Publisher / Creator + AI Agents & Gen-AI Studio): https://panoramaprotocol.com/saas
 
 ## Solana Program IDs
@@ -99,7 +100,7 @@
   - Service/operator batch & anchor lifecycle: `POST /v1/audit/receipts/batch-daily`, `GET /v1/audit/receipts/pending-anchor`, `POST /v1/audit/receipts/:receiptId/mark-anchored`
 - Zero-dependency offline verifier CLI: `node scripts/verify-campaign.mjs --self-test` (31 checks) and `node scripts/verify-campaign.mjs --tx <SOLANA_MEMO_TX> --reveal panorama-reveal-<receiptId>.json`
 
-## Ads Manager Pro (Full Advertiser Suite — OpenAPI 3.1 v2.2.0: 239 Paths · 286 Ops)
+## Ads Manager Pro (Full Advertiser Suite — OpenAPI 3.1 v2.2.0: 241 Paths · 288 Ops)
 - 3-Tier Hierarchy & Bulk Operations: `GET /v1/advertiser/hierarchy`, `POST /v1/advertiser/campaigns/structured`, `POST /v1/advertiser/bulk`
 - Slide-Over Inline Editor & Draft Queue: `PATCH /v1/advertiser/manager/{campaigns|adsets|ads}/:id`, `GET /v1/advertiser/drafts`, `POST /v1/advertiser/drafts/publish`, `DELETE /v1/advertiser/drafts/:id`
 - Zero-PII Geo/Language/Device Targeting, Saved Audiences & Direct Asset Uploads: `/v1/advertiser/audiences*`, `/v1/advertiser/assets*`, `POST /v1/advertiser/assets/upload`

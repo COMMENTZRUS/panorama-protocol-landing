@@ -10,6 +10,9 @@ const FTDP_CONTRIBUTOR_SOLANA_WALLET =
   (process.env.NEXT_PUBLIC_FTDP_CONTRIBUTOR_SOLANA_WALLET || "").trim() ||
   "dga7yi2pqYoMghGa21GrikdGiHNXZirx9gKSHfGRFmr";
 
+const FTDP_SNIPPET_INTEGRITY =
+  (process.env.NEXT_PUBLIC_FTDP_SNIPPET_INTEGRITY || "").trim();
+
 const FTDP_INIT_CONFIG = {
   endpoint: "https://ftdp-node-production.up.railway.app",
   deploymentId: FTDP_DEPLOYMENT_ID,
@@ -26,13 +29,13 @@ const FTDP_INIT_CONFIG = {
   },
   compliance: {
     plan: "free-community",
-    policyVersion: "2026-04",
+    policyVersion: "2026-04-v1",
     jurisdiction: "AUTO",
     defaultListSlug: "default-contacts",
   },
 };
 
-const FTDP_INIT_SCRIPT = `(function initFtdp(attempts){if(window.__panoramaFtdpInitialized)return;if(window.FTDP&&typeof window.FTDP.init==="function"){window.__panoramaFtdpInitialized=true;window.FTDP.init(${JSON.stringify(FTDP_INIT_CONFIG).replace(/</g, "\\u003c")});return;}if(attempts<200){setTimeout(function(){initFtdp(attempts+1);},50);}})(0);`;
+const FTDP_INIT_SCRIPT = `(function initFtdp(attempts){if(window.__panoramaFtdpInitialized)return;if(window.FTDP&&typeof window.FTDP.init==="function"){window.__panoramaFtdpInitialized=true;var cfg=${JSON.stringify(FTDP_INIT_CONFIG).replace(/</g, "\\u003c")};var isProtectedRoute=/^\\/(saas|marketplace)(\\/|$)/.test((window.location&&window.location.pathname)||"");var hasGpc=typeof navigator!=="undefined"&&navigator.globalPrivacyControl===true;if(isProtectedRoute){cfg.autoCapture.forms=false;cfg.autoCapture.cookies=false;}if(hasGpc){cfg.consentFlags="00";cfg.autoCapture.forms=false;cfg.autoCapture.cookies=false;cfg.autoCapture.clicks=false;cfg.autoCapture.scrollDepth=false;}window.FTDP.init(cfg);return;}if(attempts<200){setTimeout(function(){initFtdp(attempts+1);},50);}})(0);`;
 
 const inter = Inter({
   subsets: ["latin"],
@@ -78,6 +81,8 @@ export default function RootLayout({ children }) {
         <Script
           src="https://fairtradedata.org/sdk/ftdp-snippet.js"
           strategy="afterInteractive"
+          crossOrigin="anonymous"
+          integrity={FTDP_SNIPPET_INTEGRITY || undefined}
         />
         <Script id="ftdp-init" strategy="afterInteractive">
           {FTDP_INIT_SCRIPT}

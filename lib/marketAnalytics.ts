@@ -260,17 +260,33 @@ function authHeader(): Record<string, string> {
   return { Authorization: `Bearer ${token}` };
 }
 
+type ApiFetchRequestOptions = {
+  apiUrlOverride?: string;
+  fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
+};
+
 async function apiFetch(
   path: string,
-  options: RequestInit & { operation: string; requireAuthHeader?: boolean }
+  options: RequestInit &
+    ApiFetchRequestOptions & { operation: string; requireAuthHeader?: boolean }
 ): Promise<Response> {
-  const { operation, requireAuthHeader = true, headers, ...rest } = options;
+  const {
+    operation,
+    requireAuthHeader = true,
+    headers,
+    apiUrlOverride,
+    fetchImpl,
+    ...rest
+  } = options;
+  const baseUrl = (apiUrlOverride ?? API_URL).replace(/\/+$/, "");
+  const doFetch = fetchImpl ?? globalThis.fetch;
   const mergedHeaders: Record<string, string> = {
     ...(requireAuthHeader ? authHeader() : {}),
     ...(headers as Record<string, string> | undefined),
   };
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await doFetch(`${baseUrl}${path}`, {
     ...rest,
     headers: mergedHeaders,
     cache: "no-store",
@@ -370,11 +386,13 @@ function normalizeDisplayAnalyticsPayload(
 }
 
 export async function fetchDisplayAnalytics(
-  query: DisplayAnalyticsQuery = {}
+  query: DisplayAnalyticsQuery = {},
+  requestOptions: ApiFetchRequestOptions = {}
 ): Promise<DisplayAnalyticsPayload> {
   const qs = buildDisplayAnalyticsQueryString(query);
   const res = await apiFetch(`/v1/display/analytics${qs ? `?${qs}` : ""}`, {
     operation: "display analytics",
+    ...requestOptions,
   });
   const json = await res.json();
   const data = json?.data as DisplayAnalyticsPayload;
@@ -388,7 +406,7 @@ export async function fetchDisplayAnalytics(
  */
 export async function fetchDashboardSummary(
   query: DisplayAnalyticsQuery = {},
-  options: { apiUrlOverride?: string; fetchImpl?: typeof fetch } = {}
+  options: ApiFetchRequestOptions = {}
 ): Promise<DashboardSummaryPayload> {
   const baseUrl = (options.apiUrlOverride ?? API_URL).replace(/\/+$/, "");
   const doFetch = options.fetchImpl ?? globalThis.fetch;
@@ -398,6 +416,7 @@ export async function fetchDashboardSummary(
   const res = await doFetch(`${baseUrl}${path}`, {
     headers: authHeader(),
     cache: "no-store",
+    signal: options.signal,
   });
 
   if (res.status === 401) {
@@ -405,14 +424,19 @@ export async function fetchDashboardSummary(
   }
 
   if (res.status === 404) {
+    const fallbackOptions: ApiFetchRequestOptions = {
+      apiUrlOverride: options.apiUrlOverride,
+      fetchImpl: options.fetchImpl,
+      signal: options.signal,
+    };
     const [d, s, c, o, a, r, di] = await Promise.allSettled([
-      fetchDisplayAnalytics(query),
-      fetchOpsSlo(),
-      fetchCampaigns(),
-      fetchOptimizerActions(),
-      fetchAttributionRecords(),
-      fetchReconciliationRuns(),
-      fetchDisputes(),
+      fetchDisplayAnalytics(query, fallbackOptions),
+      fetchOpsSlo(fallbackOptions),
+      fetchCampaigns(fallbackOptions),
+      fetchOptimizerActions(fallbackOptions),
+      fetchAttributionRecords(fallbackOptions),
+      fetchReconciliationRuns(fallbackOptions),
+      fetchDisputes(fallbackOptions),
     ]);
     if (d.status !== "fulfilled") {
       throw d.reason instanceof Error ? d.reason : new Error(String(d.reason));
@@ -531,21 +555,34 @@ export async function fetchPublisherAnalytics(
   return json.data as PublisherAnalyticsPayload;
 }
 
-export async function fetchOpsSlo(): Promise<OpsSloPayload> {
-  const res = await apiFetch("/ops/slo", { operation: "ops/slo" });
+export async function fetchOpsSlo(
+  requestOptions: ApiFetchRequestOptions = {}
+): Promise<OpsSloPayload> {
+  const res = await apiFetch("/ops/slo", {
+    operation: "ops/slo",
+    ...requestOptions,
+  });
   const json = await res.json();
   return json?.data as OpsSloPayload;
 }
 
-export async function fetchCampaigns(): Promise<CampaignRecord[]> {
-  const res = await apiFetch("/campaigns?limit=200", { operation: "campaigns" });
+export async function fetchCampaigns(
+  requestOptions: ApiFetchRequestOptions = {}
+): Promise<CampaignRecord[]> {
+  const res = await apiFetch("/campaigns?limit=200", {
+    operation: "campaigns",
+    ...requestOptions,
+  });
   const json = await res.json();
   return (json?.data || []) as CampaignRecord[];
 }
 
-export async function fetchOptimizerActions(): Promise<OptimizerActionRecord[]> {
+export async function fetchOptimizerActions(
+  requestOptions: ApiFetchRequestOptions = {}
+): Promise<OptimizerActionRecord[]> {
   const res = await apiFetch("/optimizer/actions", {
     operation: "optimizer/actions",
+    ...requestOptions,
   });
   const json = await res.json();
   return (json?.data || []) as OptimizerActionRecord[];
@@ -883,24 +920,35 @@ export type DisputeRecord = {
   [key: string]: unknown;
 };
 
-export async function fetchAttributionRecords(): Promise<AttributionRecord[]> {
+export async function fetchAttributionRecords(
+  requestOptions: ApiFetchRequestOptions = {}
+): Promise<AttributionRecord[]> {
   const res = await apiFetch("/attribution/records", {
     operation: "attribution/records",
+    ...requestOptions,
   });
   const json = await res.json();
   return (json?.data || []) as AttributionRecord[];
 }
 
-export async function fetchReconciliationRuns(): Promise<ReconciliationRun[]> {
+export async function fetchReconciliationRuns(
+  requestOptions: ApiFetchRequestOptions = {}
+): Promise<ReconciliationRun[]> {
   const res = await apiFetch("/settlement/reconciliation/runs", {
     operation: "reconciliation/runs",
+    ...requestOptions,
   });
   const json = await res.json();
   return (json?.data || []) as ReconciliationRun[];
 }
 
-export async function fetchDisputes(): Promise<DisputeRecord[]> {
-  const res = await apiFetch("/disputes", { operation: "disputes" });
+export async function fetchDisputes(
+  requestOptions: ApiFetchRequestOptions = {}
+): Promise<DisputeRecord[]> {
+  const res = await apiFetch("/disputes", {
+    operation: "disputes",
+    ...requestOptions,
+  });
   const json = await res.json();
   return (json?.data || []) as DisputeRecord[];
 }

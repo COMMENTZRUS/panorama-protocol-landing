@@ -1,6 +1,8 @@
 import { isDevelopmentRuntime } from "@/lib/security";
 
 const UPSTASH_TIMEOUT_MS = 2_500;
+export const UPSTASH_CIRCUIT_BREAKER_FAILURES = 3;
+export const UPSTASH_CIRCUIT_BREAKER_COOLDOWN_MS = 15_000;
 const LOCAL_DEV_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
 export interface UpstashRateWindowResult {
@@ -12,6 +14,7 @@ export interface UpstashRedisClient {
   getJson<T = unknown>(key: string): Promise<T | null>;
   setJson(key: string, value: unknown, ttlSec: number): Promise<boolean>;
   incrWindow(key: string, windowSec: number): Promise<UpstashRateWindowResult | null>;
+  delKey?(key: string): Promise<boolean>;
 }
 
 let testClientOverride: UpstashRedisClient | null = null;
@@ -41,11 +44,36 @@ function resolveUpstashRestConfig(): { url: string; token: string } | null {
 export function createUpstashRestClient(
   url: string,
   token: string,
-  fetchImpl: typeof fetch = globalThis.fetch
+  fetchImpl: typeof fetch = globalThis.fetch,
+  nowProvider: () => number = () => Date.now()
 ): UpstashRedisClient {
   const baseUrl = url.replace(/\/+$/, "");
+  let consecutiveFailures = 0;
+  let circuitOpenUntil = 0;
+
+  function isCircuitOpen(): boolean {
+    if (circuitOpenUntil <= 0) return false;
+    if (nowProvider() < circuitOpenUntil) {
+      return true;
+    }
+    circuitOpenUntil = 0;
+    return false;
+  }
+
+  function recordSuccess(): void {
+    consecutiveFailures = 0;
+    circuitOpenUntil = 0;
+  }
+
+  function recordFailure(): void {
+    consecutiveFailures += 1;
+    if (consecutiveFailures >= UPSTASH_CIRCUIT_BREAKER_FAILURES) {
+      circuitOpenUntil = nowProvider() + UPSTASH_CIRCUIT_BREAKER_COOLDOWN_MS;
+    }
+  }
 
   async function execCommand(command: Array<string | number>): Promise<unknown> {
+    if (isCircuitOpen()) return null;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), UPSTASH_TIMEOUT_MS);
     try {
@@ -60,11 +88,19 @@ export function createUpstashRestClient(
         redirect: "error",
         signal: controller.signal,
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        recordFailure();
+        return null;
+      }
       const json = (await res.json()) as { result?: unknown; error?: string };
-      if (json?.error) return null;
-      return json?.result ?? null;
+      if (!json || typeof json !== "object" || json.error) {
+        recordFailure();
+        return null;
+      }
+      recordSuccess();
+      return json.result ?? null;
     } catch {
+      recordFailure();
       return null;
     } finally {
       clearTimeout(timer);
@@ -74,6 +110,7 @@ export function createUpstashRestClient(
   async function execPipeline(
     commands: Array<Array<string | number>>
   ): Promise<Array<{ result?: unknown; error?: string }> | null> {
+    if (isCircuitOpen()) return null;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), UPSTASH_TIMEOUT_MS);
     try {
@@ -88,12 +125,24 @@ export function createUpstashRestClient(
         redirect: "error",
         signal: controller.signal,
       });
-      if (!res.ok) return null;
+      if (!res.ok) {
+        recordFailure();
+        return null;
+      }
       const json = await res.json();
-      return Array.isArray(json)
-        ? (json as Array<{ result?: unknown; error?: string }>)
-        : null;
+      if (!Array.isArray(json) || json.length !== commands.length) {
+        recordFailure();
+        return null;
+      }
+      const items = json as Array<{ result?: unknown; error?: string }>;
+      if (items.some((entry) => !entry || typeof entry !== "object" || Boolean(entry.error))) {
+        recordFailure();
+        return null;
+      }
+      recordSuccess();
+      return items;
     } catch {
+      recordFailure();
       return null;
     } finally {
       clearTimeout(timer);
@@ -123,22 +172,27 @@ export function createUpstashRestClient(
       return res === "OK" || res === true;
     },
 
+    async delKey(key: string): Promise<boolean> {
+      const res = await execCommand(["DEL", key]);
+      return typeof res === "number" ? res >= 0 : Boolean(res);
+    },
+
     async incrWindow(key: string, windowSec: number): Promise<UpstashRateWindowResult | null> {
       const safeWindow = Math.max(1, Math.floor(windowSec));
+      // Atomic 1-RTT pipeline: EXPIRE NX sets TTL on first increment without risking leaked TTL=-1 keys.
       const pipeline = await execPipeline([
         ["INCR", key],
+        ["EXPIRE", key, safeWindow, "NX"],
         ["TTL", key],
       ]);
-      if (!pipeline || pipeline.length < 2) return null;
+      if (!pipeline || pipeline.length < 3) return null;
+      if (pipeline.some((entry) => !entry || Boolean(entry.error))) return null;
       const count = Number(pipeline[0]?.result);
-      const ttl = Number(pipeline[1]?.result);
+      const ttl = Number(pipeline[2]?.result);
       if (!Number.isFinite(count) || count < 1) return null;
 
-      if (count === 1 || !Number.isFinite(ttl) || ttl < 0) {
-        await execCommand(["EXPIRE", key, safeWindow]);
-        return { count, ttlSec: safeWindow };
-      }
-      return { count, ttlSec: Math.max(1, Math.ceil(ttl)) };
+      const ttlSec = Number.isFinite(ttl) && ttl > 0 ? Math.max(1, Math.ceil(ttl)) : safeWindow;
+      return { count, ttlSec };
     },
   };
 }
@@ -186,6 +240,16 @@ export async function setJson(
   if (!client) return false;
   try {
     return await client.setJson(key, value, ttlSec);
+  } catch {
+    return false;
+  }
+}
+
+export async function delKey(key: string): Promise<boolean> {
+  const client = getUpstashClient();
+  if (!client || typeof client.delKey !== "function") return false;
+  try {
+    return await client.delKey(key);
   } catch {
     return false;
   }

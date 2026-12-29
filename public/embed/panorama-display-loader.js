@@ -25,6 +25,33 @@
   "use strict";
 
   var LOCAL_HOSTS = { localhost: true, "127.0.0.1": true, "::1": true, "[::1]": true };
+  var ALLOWED_ASSET_ORIGINS = [
+    "https://panoramaprotocol.com",
+    "https://www.panoramaprotocol.com",
+    "https://cdn.panoramaprotocol.com",
+  ];
+  var TRUSTED_CDN_HOST_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:r2\.dev|panoramaprotocol\.com)$/;
+  var LOADER_SCRIPT_ORIGIN = (function () {
+    try {
+      if (typeof document !== "undefined" && document.currentScript && document.currentScript.src) {
+        var parsed = new URL(document.currentScript.src);
+        if (parsed.protocol === "https:") return parsed.origin;
+      }
+    } catch (_e) {}
+    return "";
+  })();
+  var LOADER_SCRIPT_CDN_ORIGIN = (function () {
+    try {
+      if (
+        typeof document !== "undefined" &&
+        document.currentScript &&
+        typeof document.currentScript.getAttribute === "function"
+      ) {
+        return String(document.currentScript.getAttribute("data-cdn-origin") || "").trim();
+      }
+    } catch (_e) {}
+    return "";
+  })();
 
   var HEX64_0X_RE = /^0x[0-9a-f]{64}$/i;
   var COHORT_PASS_RE = /^[a-z0-9][a-z0-9_-]{1,47}:[a-z0-9_-]{2,24}:\d{4}-W(?:0[1-9]|[1-4]\d|5[0-3])$/;
@@ -223,7 +250,23 @@
     }
   }
 
-  function resolveAssetUrl(assetUrl, assetOrigin, apiOrigin) {
+  function isTrustedAssetOrigin(candidateOrigin, pinnedOrigins) {
+    if (!candidateOrigin) return false;
+    if (pinnedOrigins.indexOf(candidateOrigin) !== -1) return true;
+    if (ALLOWED_ASSET_ORIGINS.indexOf(candidateOrigin) !== -1) return true;
+    if (LOADER_SCRIPT_ORIGIN && candidateOrigin === LOADER_SCRIPT_ORIGIN) return true;
+    try {
+      var parsed = new URL(candidateOrigin);
+      if (parsed.protocol === "https:" && TRUSTED_CDN_HOST_RE.test(parsed.hostname.toLowerCase())) {
+        return true;
+      }
+    } catch (_e) {
+      return false;
+    }
+    return false;
+  }
+
+  function resolveAssetUrl(assetUrl, assetOrigin, apiOrigin, extraAllowedOrigins) {
     if (!assetUrl || typeof assetUrl !== "string") return "";
     var trimmed = assetUrl.trim();
     if (!trimmed) return "";
@@ -241,13 +284,27 @@
         pinnedOrigins.push(parsedApiOrigin);
       }
     }
+    if (LOADER_SCRIPT_CDN_ORIGIN) {
+      var parsedScriptCdn = extractSafeOrigin(LOADER_SCRIPT_CDN_ORIGIN);
+      if (parsedScriptCdn && pinnedOrigins.indexOf(parsedScriptCdn) === -1) {
+        pinnedOrigins.push(parsedScriptCdn);
+      }
+    }
+    if (Array.isArray(extraAllowedOrigins)) {
+      for (var i = 0; i < extraAllowedOrigins.length; i++) {
+        var parsedExtra = extractSafeOrigin(extraAllowedOrigins[i]);
+        if (parsedExtra && pinnedOrigins.indexOf(parsedExtra) === -1) {
+          pinnedOrigins.push(parsedExtra);
+        }
+      }
+    }
 
     if (/^https?:\/\//i.test(trimmed)) {
       var safeAbs = sanitizeHttpUrl(trimmed);
       if (!safeAbs) return "";
       if (pinnedOrigins.length > 0) {
         var candidateOrigin = new URL(safeAbs).origin;
-        if (pinnedOrigins.indexOf(candidateOrigin) === -1) {
+        if (!isTrustedAssetOrigin(candidateOrigin, pinnedOrigins)) {
           return "";
         }
       }
@@ -727,7 +784,9 @@
             })
             .catch(function () {});
         }
-        var imgUrl = resolveAssetUrl(d.creative.assetUrl, assetOrigin, apiOrigin);
+        var extraAssetOrigins = [];
+        if (cfg.cdnOrigin) extraAssetOrigins.push(cfg.cdnOrigin);
+        var imgUrl = resolveAssetUrl(d.creative.assetUrl, assetOrigin, apiOrigin, extraAssetOrigins);
         if (!imgUrl) throw new Error("unsafe_asset_url");
 
         var liveFilmReel = d.placement && d.placement.filmReel ? sanitizeFilmReel(d.placement.filmReel) : filmReel;

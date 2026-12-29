@@ -78,7 +78,9 @@ export function DisplayAdAnalyticsLive({
     lastFetchedAtRef.current = Date.now();
     try {
       setError(null);
-      const res = await fetch(`${base}/v1/display/analytics`);
+      const res = await fetch(`${base}/v1/display/analytics`, {
+        cache: "no-store",
+      });
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
@@ -87,7 +89,6 @@ export function DisplayAdAnalyticsLive({
       setData(json.data);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-      setData(null);
     } finally {
       inFlightRef.current = false;
       setLoading(false);

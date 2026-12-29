@@ -28,7 +28,7 @@ export async function GET(req: Request): Promise<Response> {
   }
 
   const ip = extractClientIp(req.headers);
-  const rl = await checkProxyRateLimitDistributed(`market:${ip}`);
+  const rl = await checkProxyRateLimitDistributed(ip, Date.now(), undefined, "market");
   if (!rl.allowed) {
     return new Response(JSON.stringify({ error: "rate_limit_exceeded" }), {
       status: 429,
@@ -44,7 +44,7 @@ export async function GET(req: Request): Promise<Response> {
   const kind = (url.searchParams.get("kind") || "offers").trim().toLowerCase();
 
   if (kind === "deployments" || kind === "grants") {
-    const walletRl = await checkProxyRateLimitDistributed(`market:wallet:${ip}`, Date.now(), 60);
+    const walletRl = await checkProxyRateLimitDistributed(ip, Date.now(), 60, "market_wallet");
     if (!walletRl.allowed) {
       return new Response(JSON.stringify({ error: "rate_limit_exceeded" }), {
         status: 429,
@@ -60,6 +60,7 @@ export async function GET(req: Request): Promise<Response> {
   try {
     if (kind === "offers") {
       const result = await fetchCachedOffersServer();
+      const isPartial = Boolean(result.partial || result.truncated);
       return new Response(
         JSON.stringify({
           kind: "offers",
@@ -70,7 +71,9 @@ export async function GET(req: Request): Promise<Response> {
           status: 200,
           headers: {
             "Content-Type": "application/json",
-            "Cache-Control": "public, max-age=15, stale-while-revalidate=30",
+            "Cache-Control": isPartial
+              ? "no-store"
+              : "public, max-age=15, stale-while-revalidate=30",
           },
         }
       );
@@ -85,6 +88,7 @@ export async function GET(req: Request): Promise<Response> {
         );
       }
       const result = await fetchCachedDeploymentsServer(owner);
+      const isPartial = Boolean(result.partial || result.truncated);
       return new Response(
         JSON.stringify({
           kind: "deployments",
@@ -95,7 +99,7 @@ export async function GET(req: Request): Promise<Response> {
           status: 200,
           headers: {
             "Content-Type": "application/json",
-            "Cache-Control": "private, max-age=15",
+            "Cache-Control": isPartial ? "no-store" : "private, max-age=15",
           },
         }
       );
@@ -110,6 +114,7 @@ export async function GET(req: Request): Promise<Response> {
         );
       }
       const result = await fetchCachedAccessGrantsServer(grantee);
+      const isPartial = Boolean(result.partial || result.truncated);
       return new Response(
         JSON.stringify({
           kind: "grants",
@@ -120,7 +125,7 @@ export async function GET(req: Request): Promise<Response> {
           status: 200,
           headers: {
             "Content-Type": "application/json",
-            "Cache-Control": "private, max-age=15",
+            "Cache-Control": isPartial ? "no-store" : "private, max-age=15",
           },
         }
       );

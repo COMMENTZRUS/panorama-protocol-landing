@@ -1004,6 +1004,7 @@ export function AgentManagerPanel({
                   <input
                     type="password"
                     autoComplete="off"
+                    data-ftdp-ignore="true"
                     style={SAAS_INPUT_STYLE}
                     value={providerApiKey}
                     onChange={(e) => setProviderApiKey(e.target.value)}
@@ -1333,6 +1334,7 @@ export function AgentManagerPanel({
                     <input
                       type="password"
                       autoComplete="off"
+                      data-ftdp-ignore="true"
                       style={{ ...SAAS_INPUT_STYLE, flex: "1 1 260px" }}
                       value={ephemeralKey}
                       onChange={(e) => setEphemeralKey(e.target.value)}
@@ -1406,7 +1408,10 @@ export function AgentManagerPanel({
                     </div>
 
                     {mintedKeySecret ? (
-                      <div style={{ padding: 12, borderRadius: 10, background: "rgba(16, 185, 129, 0.14)", border: "1px solid rgba(52, 211, 153, 0.45)", display: "grid", gap: 8 }}>
+                      <div
+                        data-ftdp-ignore="true"
+                        style={{ padding: 12, borderRadius: 10, background: "rgba(16, 185, 129, 0.14)", border: "1px solid rgba(52, 211, 153, 0.45)", display: "grid", gap: 8 }}
+                      >
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
                           <strong style={{ fontSize: 12, color: "#6ee7b7" }}>New Scoped Key (Copy now — shown once):</strong>
                           <SaasButton variant="secondary" size="sm" onClick={() => void copy(mintedKeySecret, "key")}>
@@ -1414,12 +1419,12 @@ export function AgentManagerPanel({
                             {isCopied("key") ? "Copied" : "Copy Key"}
                           </SaasButton>
                         </div>
-                        <code style={{ fontSize: 11.5, wordBreak: "break-all", color: "#ffffff" }}>{mintedKeySecret}</code>
+                        <code data-ftdp-ignore="true" style={{ fontSize: 11.5, wordBreak: "break-all", color: "#ffffff" }}>{mintedKeySecret}</code>
                       </div>
                     ) : null}
 
                     {/* Copy-paste MCP JSON snippet */}
-                    <div style={{ display: "grid", gap: 6 }}>
+                    <div data-ftdp-ignore="true" style={{ display: "grid", gap: 6 }}>
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                         <span style={{ fontSize: 11.5, fontWeight: 700, color: "#c4b5fd" }}>MCP Client Config JSON:</span>
                         <SaasButton
@@ -1433,7 +1438,7 @@ export function AgentManagerPanel({
                           {isCopied("mcp") ? "Copied JSON" : "Copy MCP JSON"}
                         </SaasButton>
                       </div>
-                      <pre style={{ margin: 0, padding: 10, borderRadius: 8, background: "rgba(6, 2, 22, 0.9)", color: "#e9e2ff", fontSize: 11, overflowX: "auto" }}>
+                      <pre data-ftdp-ignore="true" style={{ margin: 0, padding: 10, borderRadius: 8, background: "rgba(6, 2, 22, 0.9)", color: "#e9e2ff", fontSize: 11, overflowX: "auto" }}>
                         {buildMcpConfigJson(mintedKeySecret || "pan_agt_YOUR_SCOPED_KEY")}
                       </pre>
                     </div>
@@ -1466,6 +1471,7 @@ export function AgentManagerPanel({
                     </strong>
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                       <input
+                        data-ftdp-ignore="true"
                         style={{ ...SAAS_INPUT_STYLE, flex: "1 1 280px" }}
                         value={webhookUrl}
                         onChange={(e) => setWebhookUrl(e.target.value)}
@@ -1483,8 +1489,11 @@ export function AgentManagerPanel({
                       </SaasButton>
                     </div>
                     {webhookSecretOnce ? (
-                      <div style={{ padding: 10, borderRadius: 8, background: "rgba(251,191,36,0.14)", fontSize: 12, color: "#fde68a" }}>
-                        Signing secret (shown once): <code>{webhookSecretOnce}</code>
+                      <div
+                        data-ftdp-ignore="true"
+                        style={{ padding: 10, borderRadius: 8, background: "rgba(251,191,36,0.14)", fontSize: 12, color: "#fde68a" }}
+                      >
+                        Signing secret (shown once): <code data-ftdp-ignore="true">{webhookSecretOnce}</code>
                       </div>
                     ) : null}
                     {agent.webhooks.map((w) => (
