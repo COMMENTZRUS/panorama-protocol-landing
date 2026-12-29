@@ -1512,7 +1512,7 @@ pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
           <section id="api-reference" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (241 Paths · 288 Ops · v2.2.0)</div>
+                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (243 Paths · 290 Ops · v2.2.0)</div>
                 <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>Core REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
                 <p style={{ marginTop: 8, fontSize: 13.5, color: "#c4bbd9", lineHeight: 1.55 }}>
                   Verify any daily Arweave + Solana SPL Memo v2 campaign receipt offline without trusting Panorama&apos;s database using our zero-dependency CLI:{" "}
