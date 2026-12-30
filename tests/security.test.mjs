@@ -4110,3 +4110,46 @@ test("Site Defect Regressions: hero replay token rotation, FTDP zero-cookie 400 
   assert.ok(quickstartSrc.includes('publisherId: "pub_your-site"'), "Homepage Quickstart must use placeholder publisherId");
   assert.ok(quickstartSrc.includes("// consentGranted: true,"), "Homepage Quickstart must comment out consentGranted by default");
 });
+
+test("Trust, UX, Mobile & Accessibility Audit Fixes: honest audit/fee copy, unified contact, mobile comparison, deduped nav/footer, single <main> landmarks", () => {
+  const homeSrc = fs.readFileSync(path.join(repoRoot, "app", "(marketing)", "page.js"), "utf8");
+  assert.equal(homeSrc.includes("Post-Audit Verified"), false, "Must not claim Post-Audit Verified while Phase 4 external audit is upcoming");
+  assert.equal(homeSrc.includes("External Audit Remediated"), false, "Must not claim External Audit Remediated before third-party audit");
+  assert.equal(homeSrc.includes("Powering Real Media, Video"), false, "Must use grounded early-mainnet framing");
+  assert.ok(homeSrc.includes("<caption className=\"sr-only\">"), "Protocol comparison table must include accessible <caption>");
+  assert.ok(homeSrc.includes("v2-compare-mobile"), "Mobile comparison cards must show Panorama prominently at 390px");
+  assert.ok(homeSrc.includes("10% (1,000 bps)"), "Homepage must disclose 10% on-chain hard cap consistent with /terms");
+  assert.equal(homeSrc.includes("📚 Read Developer Docs"), false, "Hero CTAs must not double up SVG icons with emojis");
+
+  const roadmapGraphic = fs.readFileSync(path.join(repoRoot, "components", "marketing", "RoadmapGraphic.tsx"), "utf8");
+  assert.ok(roadmapGraphic.includes("Internal Security Reviews (3×)"), "Roadmap must label internal reviews accurately");
+
+  const homeWidgets = fs.readFileSync(path.join(repoRoot, "components", "marketing", "HomeInteractiveWidgets.tsx"), "utf8");
+  assert.equal(homeWidgets.includes("pm@commentprotocol.com"), false, "Pilot email must use unified hello@unstoppablecode.com");
+  assert.ok(homeWidgets.includes("mailto:hello@unstoppablecode.com"), "Pilot email must route to hello@unstoppablecode.com");
+
+  const docsSrc = fs.readFileSync(path.join(repoRoot, "components", "v2", "V2DocsPortal.tsx"), "utf8");
+  assert.ok(docsSrc.includes("of 243 Paths"), "/docs header must reconcile highlighted endpoints vs total OpenAPI paths");
+  assert.ok(docsSrc.includes("minmax(160px, 1fr)"), "/docs 3 intro cards must fit cleanly on one 3-column desktop row");
+
+  const shellSrc = fs.readFileSync(path.join(repoRoot, "components", "v2", "V2Shell.tsx"), "utf8");
+  assert.ok(shellSrc.includes('ABOUT_DROPDOWN.filter((item) => item.href !== "/demo")'), "Mobile drawer must not duplicate Live Demo");
+  assert.ok(shellSrc.includes("FTDP Consent Manifest (JSON)"), "Footer manifest link must clarify it opens raw JSON");
+
+  const selfServeSrc = fs.readFileSync(path.join(repoRoot, "app", "marketplace", "self-serve", "page.tsx"), "utf8");
+  assert.ok(selfServeSrc.includes("<main"), "/marketplace/self-serve must include a <main> landmark");
+
+  // Ensure NO (marketing) page nests <main> inside V2Shell's <main>
+  const mktRoot = path.join(repoRoot, "app", "(marketing)");
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (/\.(js|jsx|ts|tsx)$/.test(ent.name)) {
+        const src = fs.readFileSync(full, "utf8");
+        assert.equal(/<main\b/.test(src), false, `${path.relative(repoRoot, full)} must not nest <main> inside V2Shell`);
+      }
+    }
+  };
+  walk(mktRoot);
+});

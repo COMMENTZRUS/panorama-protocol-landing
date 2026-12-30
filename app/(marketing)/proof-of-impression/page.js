@@ -47,7 +47,7 @@ const workflow = [
 
 export default function ProofOfImpressionPage() {
   return (
-    <main className="page">
+    <div className="page">
       <section className="hero">
         <p className="eyebrow">🛡️ Verification Layer</p>
         <h1>Proof of Impression ⚡</h1>
@@ -139,6 +139,6 @@ export default function ProofOfImpressionPage() {
           Read Technical Docs
         </Link>
       </section>
-    </main>
+    </div>
   );
 }

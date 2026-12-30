@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function DisputesPage() {
   return (
-    <main className="page">
+    <div className="page">
       <section className="hero">
         <p className="eyebrow">⚖️ Verification &amp; Settlement Review</p>
         <h1>Proof &amp; Settlement Disputes</h1>
@@ -93,6 +93,6 @@ export default function DisputesPage() {
           </ul>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

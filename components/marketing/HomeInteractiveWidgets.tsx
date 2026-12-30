@@ -276,7 +276,7 @@ export function PilotRequestCard() {
   const mailtoHref = useMemo(() => {
     const subject = encodeURIComponent(`Panorama Protocol Pilot — ${role}${name.trim() ? ` (${name.trim()})` : ""}`);
     const body = encodeURIComponent(brief);
-    return `mailto:pm@commentprotocol.com?subject=${subject}&body=${body}`;
+    return `mailto:hello@unstoppablecode.com?subject=${subject}&body=${body}`;
   }, [role, name, brief]);
 
   const copyBrief = async () => {

@@ -24,7 +24,7 @@ const API_URL = "https://panorama-market-api-production.up.railway.app";
 const MAINNET_MARKET_ID = "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA";
 const MAINNET_SPLITTER_ID = "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ";
 
-function CopyBadge({ text, label }: { text: string; label?: string }) {
+function CopyBadge({ text, label, ariaLabel }: { text: string; label?: string; ariaLabel?: string }) {
   const [copied, setCopied] = useState(false);
   const handleCopy = async () => {
     try {
@@ -39,6 +39,7 @@ function CopyBadge({ text, label }: { text: string; label?: string }) {
     <button
       type="button"
       onClick={() => void handleCopy()}
+      aria-label={ariaLabel || (label ? `Copy ${label}` : "Copy code snippet")}
       style={{
         display: "inline-flex",
         alignItems: "center",
@@ -358,7 +359,7 @@ export function LiveProtocolMetricsBar() {
           <code className="v2-mono" style={{ fontSize: 12.5, color: "#f5efe2" }}>
             {MAINNET_MARKET_ID.slice(0, 8)}…{MAINNET_MARKET_ID.slice(-6)}
           </code>
-          <CopyBadge text={MAINNET_MARKET_ID} label="ID" />
+          <CopyBadge text={MAINNET_MARKET_ID} label="ID" ariaLabel="Copy panorama-market Solana program ID" />
         </div>
         <a
           href={`https://solscan.io/account/${MAINNET_MARKET_ID}`}
@@ -366,7 +367,7 @@ export function LiveProtocolMetricsBar() {
           rel="noopener noreferrer"
           style={{ fontSize: 11.5, color: "#a78bfa", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, marginTop: 4 }}
         >
-          Inspect on Solscan <ExternalLink className="w-3 h-3" />
+          Inspect on Solscan <ExternalLink className="w-3 h-3" aria-hidden="true" />
         </a>
       </div>
 
@@ -376,7 +377,7 @@ export function LiveProtocolMetricsBar() {
           <code className="v2-mono" style={{ fontSize: 12.5, color: "#f5efe2" }}>
             {MAINNET_SPLITTER_ID.slice(0, 8)}…{MAINNET_SPLITTER_ID.slice(-6)}
           </code>
-          <CopyBadge text={MAINNET_SPLITTER_ID} label="ID" />
+          <CopyBadge text={MAINNET_SPLITTER_ID} label="ID" ariaLabel="Copy panorama-splitter Solana program ID" />
         </div>
         <a
           href={`https://solscan.io/account/${MAINNET_SPLITTER_ID}`}

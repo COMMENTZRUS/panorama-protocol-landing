@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function TermsPage() {
   return (
-    <main className="page">
+    <div className="page">
       <section className="hero">
         <p className="eyebrow">Legal · Unstoppable Code LLC (Wyoming LLC)</p>
         <h1>Terms of Service &amp; Advertising Policy</h1>
@@ -276,6 +276,6 @@ export default function TermsPage() {
           <a href="mailto:hello@unstoppablecode.com">hello@unstoppablecode.com</a>
         </p>
       </section>
-    </main>
+    </div>
   );
 }

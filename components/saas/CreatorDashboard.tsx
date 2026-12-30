@@ -645,9 +645,9 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               icon={<Film className="w-4 h-4" />}
               label="Open Brand RFVs"
               value={`${openRfvs.length}`}
-              subtext="Active paid video briefs ready for pitches"
+              subtext="Open & ecosystem pilot video briefs ready for pitches"
               accent="#f472b6"
-              pill="Live Briefs"
+              pill="Open & Pilot Briefs"
             />
             <KpiGlowCard
               icon={<DollarSign className="w-4 h-4" />}
@@ -1005,6 +1005,13 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                 const rfvBrief = getRfvBrief(rfv);
                 const revShareBps = Number(rfv.revShareBps || 0);
                 const revSharePct = (revShareBps / 100).toFixed(1).replace(/\.0$/, "");
+                const isEcosystemPilot = Boolean(
+                  /seed|demo|pilot/i.test(String(rfv.id || "")) ||
+                    (safeRef &&
+                      /^https:\/\/(?:www\.)?(?:panoramaprotocol\.com|topnews\.network|commentprotocol\.com|streamy\.rocks)(?:\/|$)/i.test(
+                        safeRef
+                      ))
+                );
                 return (
                   <article
                     key={rfv.id}
@@ -1025,8 +1032,11 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                             <SaasStatusBadge tone="pink">
                               {rfv.brandName} · {rfv.category || "General"}
                             </SaasStatusBadge>
-                            <SaasStatusBadge tone="active" style={{ fontSize: 10.5, padding: "2px 7px" }}>
-                              Live Advertiser Brief
+                            <SaasStatusBadge
+                              tone={isEcosystemPilot ? "info" : "active"}
+                              style={{ fontSize: 10.5, padding: "2px 7px" }}
+                            >
+                              {isEcosystemPilot ? "Ecosystem Pilot Brief" : "Open Brand Brief"}
                             </SaasStatusBadge>
                           </div>
                           <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", lineHeight: 1.3 }}>{rfv.title}</h3>

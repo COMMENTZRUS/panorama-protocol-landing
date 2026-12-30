@@ -291,19 +291,24 @@ function PrivyRoleAuthCard({
           type="button"
           disabled={!ready}
           onClick={handleContinue}
+          className={ready ? "v2-btn-emerald" : undefined}
           style={{
             borderRadius: 10,
-            border: "none",
+            border: ready ? "1px solid rgba(167, 243, 208, 0.65)" : "1px solid rgba(167, 139, 250, 0.35)",
             padding: "13px 18px",
-            background: ready ? "#f4ecd8" : "#9c91b8",
-            color: "#1b0d42",
+            background: ready
+              ? "linear-gradient(135deg, #6ee7b7 0%, #34d399 100%)"
+              : "rgba(139, 92, 246, 0.32)",
+            color: ready ? "#041d15" : "#e5dcff",
+            boxShadow: ready ? "0 8px 28px -6px rgba(52, 211, 153, 0.55)" : "none",
             fontWeight: 800,
             fontSize: 15,
-            cursor: ready ? "pointer" : "not-allowed",
+            cursor: ready ? "pointer" : "wait",
             display: "inline-flex",
             alignItems: "center",
             justifyContent: "center",
             gap: 8,
+            opacity: ready ? 1 : 0.8,
           }}
         >
           <Sparkles className="w-4 h-4" />

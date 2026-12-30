@@ -69,7 +69,7 @@ const participants = [
 
 export default function AdNetworkPage() {
   return (
-    <main className="page">
+    <div className="page">
       <section className="hero">
         <p className="eyebrow">📡 Publisher &amp; Creator Surfaces</p>
         <h1>Panorama UGC Ad Network 🎬</h1>
@@ -204,6 +204,6 @@ export default function AdNetworkPage() {
           API &amp; Docs
         </Link>
       </section>
-    </main>
+    </div>
   );
 }

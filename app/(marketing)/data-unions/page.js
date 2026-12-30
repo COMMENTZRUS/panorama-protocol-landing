@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function DataUnionsPage() {
   return (
-    <main className="page data-unions-page">
+    <div className="page data-unions-page">
       <section className="hero">
         <p className="eyebrow">🔐 Collective Data Ownership</p>
         <h1>Data Unions on Panorama 🤝</h1>
@@ -180,6 +180,6 @@ export default function DataUnionsPage() {
           Browse 4 Canonical Data Unions
         </Link>
       </section>
-    </main>
+    </div>
   );
 }

@@ -42,7 +42,7 @@ export default function RoadmapPage() {
   };
 
   return (
-    <main className="page roadmap">
+    <div className="page roadmap">
       <section className="hero">
         <p className="eyebrow">🗺️ Delivery Tracker · ⚡ Live on Solana Mainnet-Beta</p>
         <h1>Panorama Roadmap 🚀</h1>
@@ -182,6 +182,6 @@ export default function RoadmapPage() {
           API &amp; docs
         </Link>
       </section>
-    </main>
+    </div>
   );
 }

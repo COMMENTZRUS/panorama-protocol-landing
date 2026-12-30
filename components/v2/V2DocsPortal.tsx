@@ -595,7 +595,7 @@ export function V2DocsPortal() {
               MCP (16 tools, 3 resources).
             </p>
 
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
               {[
                 { title: "1. Publishers", desc: "Add 1 script tag, choose Clean / Horizontal / Vertical film reel, opt into FTDP Data Unions, and earn 96.5%.", href: "#embed-sdk", accent: "#34d399" },
                 { title: "2. Advertisers & Agents", desc: "Bid on slots, launch Click Bounties, connect AI agents via Hosted MCP (/mcp), and audit zkVM receipts.", href: "#agents", accent: "#60a5fa" },
@@ -1512,8 +1512,10 @@ pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
           <section id="api-reference" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
               <div>
-                <div className="v2-eyebrow">HTTP Reference · OpenAPI 3.1 (243 Paths · 290 Ops · v2.2.0)</div>
-                <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>Core REST API Reference ({API_ENDPOINTS.length} Endpoints)</h2>
+                <div className="v2-eyebrow">Full OpenAPI 3.1 Spec · 243 Paths · 290 Ops · v2.2.0</div>
+                <h2 style={{ fontSize: 26, fontWeight: 800, marginTop: 4 }}>
+                  Highlighted Core REST Endpoints ({API_ENDPOINTS.length} of 243 Paths)
+                </h2>
                 <p style={{ marginTop: 8, fontSize: 13.5, color: "#c4bbd9", lineHeight: 1.55 }}>
                   Verify any daily Arweave + Solana SPL Memo v2 campaign receipt offline without trusting Panorama&apos;s database using our zero-dependency CLI:{" "}
                   <code className="v2-mono">node scripts/verify-campaign.mjs --tx &lt;SOLANA_MEMO_TX&gt; --reveal &lt;reveal.json&gt;</code>

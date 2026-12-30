@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function CommentProtocolPanoramaPage() {
   return (
-    <main className="page">
+    <div className="page">
       <section className="hero">
         <p className="eyebrow">Publisher Integration Guide</p>
         <h1>Comment Protocol × Panorama</h1>
@@ -196,6 +196,6 @@ export default function CommentProtocolPanoramaPage() {
           Roadmap
         </Link>
       </section>
-    </main>
+    </div>
   );
 }

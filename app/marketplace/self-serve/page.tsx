@@ -7,5 +7,9 @@ export const metadata = {
 };
 
 export default function SelfServePage() {
-  return <SelfServePortal />;
+  return (
+    <main className="min-h-screen w-full min-w-0 max-w-full overflow-x-hidden">
+      <SelfServePortal />
+    </main>
+  );
 }

@@ -780,8 +780,14 @@ export function HomeHowItWorksTabs() {
                   gap: 12,
                 }}
               >
-                <span style={{ fontSize: 13.5, color: "var(--v2-text-muted)" }}>
-                  Verified views, clicks, and Data Union queries route 96.5% straight to earners in USDC on Solana.
+                <span style={{ fontSize: 13, color: "var(--v2-text-muted)", lineHeight: 1.5, maxWidth: 680 }}>
+                  Live Mainnet-Beta payout split: <strong style={{ color: "#86efac" }}>96.5% direct</strong> ·{" "}
+                  <strong style={{ color: "#dcd4f4" }}>3.5% flat protocol fee</strong> (subject to a 10% on-chain hard
+                  cap in{" "}
+                  <Link href="/terms#settlement" style={{ color: "#a78bfa" }}>
+                    Terms §5
+                  </Link>
+                  ; Phase 4 Squads v4 multisig handover scheduled).
                 </span>
                 <Link href="/stablecoin-flows" className="v2-btn-secondary" style={{ padding: "8px 14px", fontSize: 13 }}>
                   Full 6-Slide Animated Playbook <ArrowRight className="w-3.5 h-3.5" />

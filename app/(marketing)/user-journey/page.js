@@ -42,7 +42,7 @@ const comparisonRows = [
 
 export default function UserJourneyPage() {
   return (
-    <main className="page">
+    <div className="page">
       <section className="hero">
         <p className="eyebrow">🧭 Example Walkthrough · ⚡ Live on Solana Mainnet-Beta</p>
         <h1>One Campaign, Four Winners, Zero Middlemen 🏆</h1>
@@ -125,6 +125,6 @@ export default function UserJourneyPage() {
           </Link>
         </div>
       </section>
-    </main>
+    </div>
   );
 }

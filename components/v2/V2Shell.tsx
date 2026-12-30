@@ -724,7 +724,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
               Explore &amp; Company
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
-              {ABOUT_DROPDOWN.map((item) => (
+              {ABOUT_DROPDOWN.filter((item) => item.href !== "/demo").map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -881,11 +881,8 @@ export function V2Footer() {
             <a href="https://commentprotocol.com" target="_blank" rel="noopener noreferrer" className="v2-nav-link" style={{ padding: 0 }}>
               CommentProtocol.com ↗
             </a>
-            <Link href="/terms" className="v2-nav-link" style={{ padding: 0, color: "#dcd4f4" }}>
-              Terms of Service
-            </Link>
-            <Link href="/privacy" className="v2-nav-link" style={{ padding: 0, color: "#dcd4f4" }}>
-              Privacy Policy
+            <Link href="/disputes" className="v2-nav-link" style={{ padding: 0, color: "#dcd4f4" }}>
+              Proof &amp; Settlement Disputes
             </Link>
           </div>
         </div>
@@ -911,10 +908,10 @@ export function V2Footer() {
               target="_blank"
               rel="noopener noreferrer"
               style={{ color: "#6ee7b7", textDecoration: "none" }}
+              title="Opens machine-readable FTDP consent manifest (JSON)"
             >
-              Verified Permission
+              FTDP Consent Manifest (JSON)
             </a>
-            <Link href="/about" style={{ color: "inherit", textDecoration: "none" }}>About</Link>
           </div>
         </div>
       </div>

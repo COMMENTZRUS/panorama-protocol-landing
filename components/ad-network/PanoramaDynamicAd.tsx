@@ -114,9 +114,10 @@ export function PanoramaDynamicAd({
   }
 
   const safeClickUrl = sanitizeExternalUrl(displayDecision?.creative?.clickUrl);
-  const safeImgUrl = displayDecision?.creative?.assetUrl
+  const resolvedRemoteImg = displayDecision?.creative?.assetUrl
     ? resolvePublisherAssetUrl(displayDecision.creative.assetUrl)
-    : resolveCdnAssetUrl("/demo/adexample.webp");
+    : "";
+  const safeImgUrl = resolvedRemoteImg || resolveCdnAssetUrl("/demo/adexample.webp");
 
   return (
     <div

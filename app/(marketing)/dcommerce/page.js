@@ -41,7 +41,7 @@ const ecosystemRoles = [
 
 export default function DcommercePage() {
   return (
-    <main className="page">
+    <div className="page">
       <section className="hero">
         <p className="eyebrow">🛍️ Decentralized Commerce</p>
         <h1>From Verified Ad View to Instant Checkout ⚡</h1>
@@ -147,6 +147,6 @@ export default function DcommercePage() {
           Explore AI Agent Commerce
         </Link>
       </section>
-    </main>
+    </div>
   );
 }

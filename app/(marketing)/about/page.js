@@ -319,19 +319,34 @@ export default function AboutPage() {
           <div style={{ maxWidth: 660, display: "grid", gap: 8 }}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
               <span className="v2-pill v2-pill--emerald">
-                <ShieldCheck className="w-3.5 h-3.5" /> Post-Audit Verified (Dec 2026)
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" /> Internal Security Hardened (Dec 2026)
               </span>
               <span className="v2-pill">
-                <Cpu className="w-3.5 h-3.5" /> Solana Mainnet-Beta
+                <Cpu className="w-3.5 h-3.5" aria-hidden="true" /> Guarded Solana Mainnet-Beta
               </span>
             </div>
-            <h3 style={{ fontSize: 20, fontWeight: 800 }}>Operated by Unstoppable Code LLC</h3>
+            <h3 style={{ fontSize: 20, fontWeight: 800 }}>Operated by Unstoppable Code LLC (Wyoming, USA)</h3>
             <p style={{ margin: 0, fontSize: 13.5, lineHeight: 1.6, color: "var(--v2-text-muted)" }}>
-              Panorama Protocol&apos;s web portals, self-serve APIs, and Proof-of-Impression services are operated by{" "}
-              <strong style={{ color: "#ffffff" }}>Unstoppable Code LLC</strong> (Wyoming LLC). Review our{" "}
-              <Link href="/terms" style={{ color: "#a78bfa" }}>Terms of Service &amp; Advertising Policy</Link> and{" "}
-              <Link href="/privacy" style={{ color: "#a78bfa" }}>Privacy Policy</Link>, or inspect our live programs on{" "}
-              <Link href="/docs#contracts" style={{ color: "#6ee7b7" }}>Solana Mainnet</Link>.
+              Panorama Protocol&apos;s web portals, self-serve APIs, and Proof-of-Impression services are built and operated
+              by <strong style={{ color: "#ffffff" }}>Unstoppable Code LLC</strong>, a Wyoming limited liability company
+              building open ad-tech and fair-trade data infrastructure (Panorama Protocol, Comment Protocol, TopNews
+              Network, and Fair Trade Data Protocol).
+            </p>
+            <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: "var(--v2-text-dim)" }}>
+              <strong style={{ color: "#dcd4f4" }}>Fees &amp; Governance:</strong> Live Mainnet-Beta charges a 3.5% flat
+              protocol fee (96.5% direct payout), bounded by an on-chain 10% (1,000 bps) ceiling, with single-admin
+              controls active during Guarded Mainnet-Beta ahead of our Phase 4 Squads v4 hardware multisig handover and
+              independent third-party security audit. Contact:{" "}
+              <a href="mailto:hello@unstoppablecode.com" style={{ color: "#6ee7b7" }}>
+                hello@unstoppablecode.com
+              </a>{" "}
+              ·{" "}
+              <a href="https://github.com/COMMENTZRUS" target="_blank" rel="noopener noreferrer" style={{ color: "#a78bfa" }}>
+                GitHub (COMMENTZRUS) ↗
+              </a>{" "}
+              · <Link href="/terms" style={{ color: "#a78bfa" }}>Terms</Link> ·{" "}
+              <Link href="/privacy" style={{ color: "#a78bfa" }}>Privacy</Link> ·{" "}
+              <Link href="/disputes" style={{ color: "#a78bfa" }}>Disputes</Link>.
             </p>
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>

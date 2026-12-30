@@ -454,7 +454,7 @@ export default function DemoLivePage() {
   };
 
   return (
-    <main className="page demo-v3-page">
+    <div className="page demo-v3-page">
       <section className="hero">
         <p className="eyebrow">🧪 Interactive Proof of Impression Sandbox</p>
         <h1>Test a Live Ad—or Drop In Your Own 🚀</h1>
@@ -1140,6 +1140,6 @@ export default function DemoLivePage() {
           Browse Marketplace
         </Link>
       </section>
-    </main>
+    </div>
   );
 }

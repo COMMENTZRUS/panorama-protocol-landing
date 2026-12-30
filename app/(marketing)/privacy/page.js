@@ -8,7 +8,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return (
-    <main className="page">
+    <div className="page">
       <section className="hero">
         <p className="eyebrow">Privacy · Unstoppable Code LLC (Wyoming LLC)</p>
         <h1>Privacy Policy</h1>
@@ -197,6 +197,6 @@ export default function PrivacyPage() {
           <Link href="/terms#dmca">DMCA Notice</Link>
         </p>
       </section>
-    </main>
+    </div>
   );
 }

@@ -15,17 +15,17 @@ export default function UseCasesPage() {
         <section style={{ maxWidth: 800, display: "grid", gap: 16 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             <span className="v2-pill v2-pill--emerald">
-              <span className="v2-live-dot" /> 🌍 Real Production Integrations
+              <span className="v2-live-dot" /> Mainnet-Beta Integrations &amp; Blueprints
             </span>
-            <span className="v2-pill">⚡ Live on Solana · 🛡️ Proof of Impression</span>
+            <span className="v2-pill">Live on Solana · Proof of Impression</span>
           </div>
           <h1 className="v2-display" style={{ fontSize: "clamp(2.2rem, 4.4vw, 3.6rem)" }}>
-            Built for Real Ad Spend,{" "}
-            <span className="v2-gradient-text">Not Speculative Demos.</span>
+            Built for Verifiable Ad Spend{" "}
+            <span className="v2-gradient-text">on Solana Mainnet.</span>
           </h1>
           <p style={{ margin: 0, fontSize: 16.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-            Explore how live news networks, video apps, ecommerce brands, UGC creators, privacy-safe FTDP Data Unions,
-            Click Bounty teams, and AI campaign agents run verified advertising through Panorama today.
+            Explore our first-party pilot integrations and open blueprints for news publishers, video apps, ecommerce
+            brands, UGC creators, privacy-safe FTDP Data Unions, Click Bounty teams, and AI campaign agents.
           </p>
         </section>
 

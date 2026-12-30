@@ -215,7 +215,7 @@ export default function RoadmapGraphic({ counts }: { counts: RoadmapStatusCounts
             </div>
             <div className="rounded-xl border border-cyan-400/35 bg-cyan-950/35 px-3.5 py-2 text-right">
               <div className="text-[10px] uppercase tracking-wider text-cyan-300 font-bold">
-                Security Audits (3×)
+                Internal Security Reviews (3×)
               </div>
               <div className="text-lg font-extrabold text-white tabular-nums">
                 42 / 42 <span className="text-xs font-mono text-cyan-300">Fixed ✓</span>
