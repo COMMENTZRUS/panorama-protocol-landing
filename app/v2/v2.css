@@ -311,20 +311,39 @@
 }
 
 /* Harmonize legacy .page subpages (/terms, /privacy, /demo, /about, /roadmap, etc.) inside the v2 shell */
-.v2-root .page h1 {
+.v2-root .page h1,
+.v2-root .page .hero h1 {
   font-size: clamp(2rem, 4.2vw, 3.2rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.08;
+  color: #f8f5ff;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  opacity: 1;
+  transform: none;
+  animation: none;
 }
 
+.v2-root .page h2,
 .v2-root .page .hero h2 {
   margin: 14px auto 0;
   max-width: 780px;
   font-size: clamp(1rem, 1.8vw, 1.3rem);
   font-weight: 500;
   line-height: 1.45;
-  color: var(--v2-text-muted);
+  color: #d8cef2;
+  opacity: 1;
+  transform: none;
+  animation: none;
+}
+
+.v2-root .page .hero .eyebrow,
+.v2-root .page .hero .cta {
+  opacity: 1;
+  transform: none;
+  animation: none;
 }
 
 .v2-root .copy,

@@ -2096,23 +2096,23 @@ html {
   color: var(--md-sys-color-primary);
   font-weight: 700;
   margin-bottom: 16px;
-  animation: m3FadeUp 420ms var(--md-sys-motion-easing-emphasized) both;
 }
 
 .hero h1 {
-  background: linear-gradient(180deg, #ffffff 0%, #f3ebdd 62%, #d8c8ff 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation: m3FadeUp 500ms var(--md-sys-motion-easing-emphasized) 70ms both;
+  color: #f8f5ff;
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  opacity: 1;
 }
 
 .hero h2 {
-  animation: m3FadeUp 520ms var(--md-sys-motion-easing-emphasized) 130ms both;
+  color: #d8cef2;
+  opacity: 1;
 }
 
 .hero .cta {
-  animation: m3FadeUp 540ms var(--md-sys-motion-easing-emphasized) 190ms both;
+  opacity: 1;
 }
 
 @keyframes m3FadeUp {
@@ -2315,18 +2315,15 @@ button:active:not(:disabled) {
   }
 }
 
-/* M3 Scroll-Reveal Entrance (progressive enhancement via MotionEnhancer) */
+/* M3 Section visibility (never trap content at opacity: 0 on jump-scroll or legal pages) */
 .m3-reveal-pending {
-  opacity: 0;
-  transform: translateY(16px);
+  opacity: 1;
+  transform: none;
 }
 
 .m3-reveal-visible {
   opacity: 1;
-  transform: translateY(0);
-  transition:
-    opacity var(--md-sys-motion-duration-long) var(--md-sys-motion-easing-emphasized),
-    transform var(--md-sys-motion-duration-long) var(--md-sys-motion-easing-emphasized);
+  transform: none;
 }
 
 /* M3 Footer Tiling */

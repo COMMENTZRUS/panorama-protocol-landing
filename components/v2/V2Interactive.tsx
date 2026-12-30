@@ -72,15 +72,15 @@ export function HeroCodePreview() {
 <script>
   window.__PANORAMA_AD__ = {
     apiUrl: "${API_URL}",
-    publisherId: "pub_topnews-network_102437",
-    placementId: "pub_topnews-network_102437-1200x198-2da7",
+    publisherId: "pub_your-site",        // copy your real ID from Publisher Studio
+    placementId: "plc_your-slot-hero",   // copy your real slot ID from Publisher Studio
     mountId: "panorama-slot-hero",
     width: 1200,
     height: 198,
     filmReel: "${reel}", // "none" | "horizontal" | "vertical"
-    consentGranted: true, // set true only after visitor opt-in (FTDP fails closed otherwise)
+    // consentGranted: true, // uncomment only after visitor opts in (FTDP fails closed otherwise)
     ftdpEnabled: true, // optional zero-PII FTDP Data Union trends (96.5% payout)
-    ftdpUnionId: "du_topnews_crypto_pulse"
+    ftdpUnionId: "ftdp-panorama-behavioral-ad-union"
   };
 </script>
 <script async src="https://panoramaprotocol.com/embed/panorama-display-loader.js"></script>`,
@@ -88,16 +88,16 @@ export function HeroCodePreview() {
     api: {
       filename: "decision-and-ingest.sh",
       lang: "HTTP REST API",
-      code: `# 1. Request a live signed ad decision (returns short-lived decisionToken)
-curl -s "${API_URL}/v1/display/ads?placementId=pub_topnews-network_102437-1200x198-2da7&publisherId=pub_topnews-network_102437"
+      code: `# 1. Request a live signed ad decision (returns short-lived single-use decisionToken)
+curl -s "${API_URL}/v1/display/ads?placementId=plc_your-slot-hero&publisherId=pub_your-site"
 
 # 2. Emit viewability-gated impression (>=45% visible for 750ms)
 curl -X POST "${API_URL}/ingest/impression" \\
   -H "Content-Type: application/json" \\
   -d '{
     "eventId": "evt_disp_9a7c21f",
-    "placementId": "pub_topnews-network_102437-1200x198-2da7",
-    "campaignId": "cmp_adv_0e7fbb9d-b",
+    "placementId": "plc_your-slot-hero",
+    "campaignId": "cmp_your_campaign",
     "decisionToken": "<server_signed_jwt>",
     "surface": "display",
     "ctx": { "viewabilityThreshold": 0.45, "dwellMs": 750 }
@@ -137,7 +137,7 @@ const [epochReceiptPda] = PublicKey.findProgramAddressSync(
   "verified": true,
   "journal": {
     "eventId": "evt_disp_9a7c21f",
-    "placementId": "pub_topnews-network_102437-1200x198-2da7",
+    "placementId": "plc_your-slot-hero",
     "viewabilityRatio": 0.96,
     "dwellMs": 820,
     "piiStoredOnChain": false

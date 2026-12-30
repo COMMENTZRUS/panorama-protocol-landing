@@ -174,7 +174,8 @@ test("Solana migration: zero Gnosis/wagmi/ethers/viem/siwe/web3modal/WalletConne
     if (fs.existsSync(abs)) scanDir(abs);
   }
   const nextCfgSrc = fs.readFileSync(path.join(repoRoot, "next.config.mjs"), "utf8");
-  assert.equal(banned.test(nextCfgSrc), false, "next.config.mjs must not reference WalletConnect/Gnosis");
+  const nextCfgBanned = /\b(wagmi|viem|siwe|gnosis|xdai|gnosisscan)\b|from\s+["']ethers["']/i;
+  assert.equal(nextCfgBanned.test(nextCfgSrc), false, "next.config.mjs must not reference legacy EVM/Gnosis domains");
   assert.ok(nextCfgSrc.includes("https://api.devnet.solana.com"));
 });
 
@@ -4052,4 +4053,60 @@ test("FTDP Signal Bridge: first-party publishers default ftdpEnabled=true while 
       `${label}: explicit cfgFtdpEnabled=false must disable FTDP`
     );
   }
+});
+
+test("Site Defect Regressions: hero replay token rotation, FTDP zero-cookie 400 fix, favicon.ico, WalletConnect CSP, /disputes, heading contrast & /demo + quickstart hygiene", async () => {
+  // 1. Hero replay 409 fix: PanoramaAdContext rotates decisionToken + correlationId on replay and retries once on 409
+  const adCtxSrc = fs.readFileSync(path.join(repoRoot, "components", "ad-network", "PanoramaAdContext.tsx"), "utf8");
+  assert.ok(adCtxSrc.includes("refreshDisplayDecision"), "PanoramaAdContext must expose refreshDisplayDecision");
+  assert.ok(adCtxSrc.includes("displayDecisionConsumedRef"), "PanoramaAdContext must track consumed single-use decision tokens");
+  assert.ok(adCtxSrc.includes("result.status === 409"), "PanoramaAdContext must auto-rotate and retry once on 409");
+  const displayAdSrc = fs.readFileSync(path.join(repoRoot, "components", "ad-network", "PanoramaDisplayAd.tsx"), "utf8");
+  assert.ok(displayAdSrc.includes("void refreshDisplayDecision()"), "Replay view check must refresh decisionToken & correlationId");
+
+  // 2. FTDP 400 pii_forbidden (anon.cookies) fix + public/favicon.ico exists
+  const layoutSrc = fs.readFileSync(path.join(repoRoot, "app", "layout.js"), "utf8");
+  assert.ok(layoutSrc.includes("cookieBridge: false"), "FTDP_INIT_CONFIG must disable cookieBridge to avoid anon.cookie* 400s");
+  assert.ok(layoutSrc.includes("cookies: false"), "FTDP_INIT_CONFIG.autoCapture must set cookies: false to satisfy ftdp-node zero-PII firewall");
+  const faviconPath = path.join(repoRoot, "public", "favicon.ico");
+  assert.ok(fs.existsSync(faviconPath), "public/favicon.ico must exist");
+  const faviconBytes = fs.readFileSync(faviconPath);
+  assert.ok(faviconBytes.length > 64 && faviconBytes.readUInt16LE(2) === 1, "public/favicon.ico must be a valid ICO container");
+
+  // 3. WalletConnect CSP allowlist
+  const nextMod = await import(pathToFileURL(path.join(repoRoot, "next.config.mjs")).href);
+  const rules = await nextMod.default.headers();
+  const appRule = rules.find((r) => r.source.includes("(?!embed/"));
+  const appCsp = appRule.headers.find((h) => h.key === "Content-Security-Policy")?.value || "";
+  assert.match(appCsp, /connect-src[^;]*https:\/\/explorer-api\.walletconnect\.com/);
+  assert.match(appCsp, /connect-src[^;]*https:\/\/\*\.walletconnect\.com/);
+  assert.match(appCsp, /connect-src[^;]*https:\/\/\*\.walletconnect\.org/);
+
+  // 4. /disputes route exists and is linked from /terms
+  assert.ok(fs.existsSync(path.join(repoRoot, "app", "(marketing)", "disputes", "page.tsx")), "/disputes page must exist");
+  const termsSrc = fs.readFileSync(path.join(repoRoot, "app", "(marketing)", "terms", "page.js"), "utf8");
+  assert.ok(termsSrc.includes('href="/disputes"'), "/terms must link to /disputes");
+
+  // 5. Subpage headings & legal pages never hidden at opacity: 0 or clipped transparent
+  const motionSrc = fs.readFileSync(path.join(repoRoot, "components", "marketing", "MotionEnhancer.tsx"), "utf8");
+  assert.equal(motionSrc.includes('classList.add("m3-reveal-pending")'), false, "MotionEnhancer must not hide sections with m3-reveal-pending");
+  const globalsCss = fs.readFileSync(path.join(repoRoot, "app", "globals.css"), "utf8");
+  assert.ok(globalsCss.includes(".m3-reveal-pending {\n  opacity: 1;") || globalsCss.includes(".m3-reveal-pending {\r\n  opacity: 1;"), "m3-reveal-pending must not hide content at opacity: 0");
+  const v2Css = fs.readFileSync(path.join(repoRoot, "app", "v2", "v2.css"), "utf8");
+  assert.ok(v2Css.includes(".v2-root .page .hero h1") && v2Css.includes("color: #f8f5ff"), "v2.css must guarantee bright visible hero h1 headings");
+
+  // 6. /demo live viewability unit comes before BYOA upload; /docs playground uses demo slot; quickstart uses safe placeholders & commented consent
+  const demoSrc = fs.readFileSync(path.join(repoRoot, "app", "(marketing)", "demo", "DemoLivePage.tsx"), "utf8");
+  const liveIdx = demoSrc.indexOf("Live verifiable unit");
+  const byoaIdx = demoSrc.indexOf("Test your own ad (runs 100% in your browser)");
+  assert.ok(liveIdx > 0 && byoaIdx > liveIdx, "/demo must render Live verifiable unit + bot simulator BEFORE BYOA upload form");
+
+  const docsSrc = fs.readFileSync(path.join(repoRoot, "components", "v2", "V2DocsPortal.tsx"), "utf8");
+  assert.equal(docsSrc.includes("pub_topnews-network_102437"), false, "/docs playground must not target live TopNews PsyopAnime slot");
+  assert.ok(docsSrc.includes("demo-page-crypto-display-ostium"), "/docs playground must use matching demo display slot");
+
+  const quickstartSrc = fs.readFileSync(path.join(repoRoot, "components", "v2", "V2Interactive.tsx"), "utf8");
+  assert.equal(quickstartSrc.includes("pub_topnews-network_102437"), false, "Homepage Quickstart must not hardcode live publisher ID");
+  assert.ok(quickstartSrc.includes('publisherId: "pub_your-site"'), "Homepage Quickstart must use placeholder publisherId");
+  assert.ok(quickstartSrc.includes("// consentGranted: true,"), "Homepage Quickstart must comment out consentGranted by default");
 });

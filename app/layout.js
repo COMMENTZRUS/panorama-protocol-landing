@@ -20,12 +20,13 @@ const FTDP_INIT_CONFIG = {
   consentFlags: "11",
   payoutRail: "solana-usdc",
   contributorSolanaWallet: FTDP_CONTRIBUTOR_SOLANA_WALLET,
+  cookieBridge: false,
   autoCapture: {
     pageViews: true,
     clicks: true,
     scrollDepth: true,
     forms: true,
-    cookies: true,
+    cookies: false,
     ecommerce: true,
   },
   compliance: {
@@ -55,6 +56,13 @@ export const metadata = {
   metadataBase: new URL("https://panoramaprotocol.com"),
   alternates: {
     canonical: "./",
+  },
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+    shortcut: "/favicon.ico",
   },
   title: "Panorama Protocol — Verified Ads, Click Bounties & Creator Payouts",
   description:

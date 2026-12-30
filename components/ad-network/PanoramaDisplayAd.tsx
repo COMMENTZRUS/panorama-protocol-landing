@@ -78,7 +78,9 @@ export function PanoramaDisplayAd({
   const {
     emitDisplayImpression,
     emitDisplayClick,
+    refreshDisplayDecision,
     config,
+    effectiveConfig,
     displayDecision,
     displayDecisionLoading,
     resolvePublisherAssetUrl,
@@ -222,13 +224,22 @@ export function PanoramaDisplayAd({
     };
   }, [config.consentGranted, dwellMs, observeRef, runEmit, viewabilityThreshold, runNonce, replayNonce, clearTimers]);
 
+  const prevReplayNonceRef = useRef(replayNonce);
+  useEffect(() => {
+    if (replayNonce !== prevReplayNonceRef.current) {
+      prevReplayNonceRef.current = replayNonce;
+      void refreshDisplayDecision();
+    }
+  }, [replayNonce, refreshDisplayDecision]);
+
   const handleReplay = useCallback(() => {
     emitted.current = false;
     clearTimers();
     setDwellElapsedMs(0);
     setState("idle");
+    void refreshDisplayDecision();
     setRunNonce((n) => n + 1);
-  }, [clearTimers]);
+  }, [clearTimers, refreshDisplayDecision]);
 
   if (!config.consentGranted) {
     return (
@@ -389,7 +400,10 @@ export function PanoramaDisplayAd({
       {!hideFooter ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-4 py-2.5 text-[11px] text-violet-200/90">
           <span className="font-mono text-[10px]">
-            Correlation {config.correlationId ? `${config.correlationId.slice(0, 12)}…` : "initializing…"}
+            Correlation{" "}
+            {effectiveConfig.correlationId
+              ? `${effectiveConfig.correlationId.slice(0, 12)}…`
+              : "initializing…"}
             {creativeHash ? ` · sha256:${creativeHash.slice(0, 8)}…` : ""}
           </span>
           <div className="flex items-center gap-2">

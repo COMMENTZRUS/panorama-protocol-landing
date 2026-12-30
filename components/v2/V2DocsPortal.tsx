@@ -93,9 +93,9 @@ const PLAYGROUND_PRESETS = [
   },
   {
     id: "decision",
-    label: "GET /v1/display/ads (TopNews Reel)",
-    desc: "Request a real signed decisionToken + live placement config for TopNews's 1200×198 slot.",
-    path: "/v1/display/ads?placementId=pub_topnews-network_102437-1200x198-2da7&publisherId=pub_topnews-network_102437",
+    label: "GET /v1/display/ads (Demo Display Slot)",
+    desc: "Request a real signed decisionToken + matching Ostium/TopNews 300×250 demo creative and placement config.",
+    path: "/v1/display/ads?placementId=demo-page-crypto-display-ostium&publisherId=pub_panorama_homepage_preview",
   },
   {
     id: "placements",

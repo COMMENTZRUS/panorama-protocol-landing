@@ -40,10 +40,18 @@ type PanoramaAdContextValue = {
   lastReceipt: RiscZeroSimulatedReceipt | null;
   lastError: string | null;
   recordEmit: (result: EmitResult) => void;
+  refreshDisplayDecision: () => Promise<DisplayAdDecision | null>;
   emitDisplayImpression: (ctx: Record<string, unknown>) => Promise<EmitResult>;
   emitDisplayClick: (clickUrl: string, ctx?: Record<string, unknown>) => Promise<{ ok: boolean; status: number; bodyText: string }>;
   emitVideoMilestone: (milestone: string, ctx: Record<string, unknown>) => Promise<EmitResult>;
 };
+
+function makeFreshCorrelationId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return crypto.randomUUID();
+  }
+  return `cor_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+}
 
 const PanoramaAdContext = createContext<PanoramaAdContextValue | null>(null);
 
@@ -72,9 +80,27 @@ export function PanoramaAdProvider({
     () => Boolean(useAdDecision && config.apiUrl && config.placementDisplay)
   );
   const [displayDecisionError, setDisplayDecisionError] = useState<string | null>(null);
+  const [activeCorrelationId, setActiveCorrelationId] = useState<string>(() => config.correlationId || "");
+  const activeCorrelationIdRef = useRef<string>(config.correlationId || "");
   const displayDecisionRef = useRef<DisplayAdDecision | null>(null);
+  const displayDecisionConsumedRef = useRef<boolean>(false);
+  const displayDecisionInFlightRef = useRef<Promise<DisplayAdDecision | null> | null>(null);
   const videoDecisionRef = useRef<DisplayAdDecision | null>(null);
   const videoDecisionInFlightRef = useRef<Promise<DisplayAdDecision | null> | null>(null);
+
+  useEffect(() => {
+    if (config.correlationId) {
+      activeCorrelationIdRef.current = config.correlationId;
+      setActiveCorrelationId(config.correlationId);
+    }
+  }, [config.correlationId]);
+
+  const rotateCorrelationId = useCallback((): string => {
+    const next = makeFreshCorrelationId();
+    activeCorrelationIdRef.current = next;
+    setActiveCorrelationId(next);
+    return next;
+  }, []);
 
   const recordEmit = useCallback((result: EmitResult) => {
     setLastEmit(result);
@@ -170,10 +196,12 @@ export function PanoramaAdProvider({
         const next = await fetchDisplayDecision(controller.signal);
         if (cancelled) return;
         displayDecisionRef.current = next;
+        displayDecisionConsumedRef.current = false;
         setDisplayDecision(next);
       } catch (e) {
         if (!cancelled) {
           displayDecisionRef.current = null;
+          displayDecisionConsumedRef.current = false;
           setDisplayDecisionError(e instanceof Error ? e.message : String(e));
           setDisplayDecision(null);
         }
@@ -188,12 +216,42 @@ export function PanoramaAdProvider({
     };
   }, [useAdDecision, config.apiUrl, config.placementDisplay, config.publisherId, fetchDisplayDecision]);
 
-  const effectiveConfig = useMemo((): PanoramaAdProviderConfig => {
-    if (displayDecision?.campaignId) {
-      return { ...config, campaignId: displayDecision.campaignId };
+  const refreshDisplayDecision = useCallback(async (): Promise<DisplayAdDecision | null> => {
+    rotateCorrelationId();
+    const safeApi = sanitizeExternalUrl(config.apiUrl);
+    if (!useAdDecision || !safeApi || !config.placementDisplay) {
+      displayDecisionConsumedRef.current = false;
+      return null;
     }
-    return config;
-  }, [config, displayDecision]);
+    if (displayDecisionInFlightRef.current) {
+      return displayDecisionInFlightRef.current;
+    }
+    const req = fetchDisplayDecision()
+      .then((next) => {
+        if (next) {
+          displayDecisionRef.current = next;
+          displayDecisionConsumedRef.current = false;
+          setDisplayDecision(next);
+        }
+        return next;
+      })
+      .catch(() => null)
+      .finally(() => {
+        if (displayDecisionInFlightRef.current === req) {
+          displayDecisionInFlightRef.current = null;
+        }
+      });
+    displayDecisionInFlightRef.current = req;
+    return req;
+  }, [config.apiUrl, config.placementDisplay, fetchDisplayDecision, rotateCorrelationId, useAdDecision]);
+
+  const effectiveConfig = useMemo((): PanoramaAdProviderConfig => {
+    const corr = activeCorrelationId || config.correlationId;
+    if (displayDecision?.campaignId) {
+      return { ...config, correlationId: corr, campaignId: displayDecision.campaignId };
+    }
+    return { ...config, correlationId: corr };
+  }, [activeCorrelationId, config, displayDecision]);
 
   const emitDisplayImpression = useCallback(
     async (ctx: Record<string, unknown>) => {
@@ -204,30 +262,50 @@ export function PanoramaAdProvider({
         recordEmit(r);
         return r;
       }
-      const eventId = newEventId("evt_display");
-      const body = {
-        eventId,
-        placementId: effectiveConfig.placementDisplay,
-        campaignId: effectiveConfig.campaignId,
-        ...(displayDecision?.decisionId ? { decisionId: displayDecision.decisionId } : {}),
-        ...(displayDecision?.decisionToken ? { decisionToken: displayDecision.decisionToken } : {}),
-        ...(displayDecision?.creativeId ? { creativeId: displayDecision.creativeId } : {}),
+      let activeDecision = displayDecisionRef.current || displayDecision;
+      if (useAdDecision && (displayDecisionConsumedRef.current || !activeDecision)) {
+        const refreshed = await refreshDisplayDecision();
+        if (refreshed) activeDecision = refreshed;
+      } else if (displayDecisionConsumedRef.current) {
+        rotateCorrelationId();
+      }
+      const sendOnce = async (decision: DisplayAdDecision | null) => {
+        const eventId = newEventId("evt_display");
+        const corr = activeCorrelationIdRef.current || effectiveConfig.correlationId || rotateCorrelationId();
+        const body = {
+          eventId,
+          placementId: effectiveConfig.placementDisplay,
+          campaignId: decision?.campaignId || effectiveConfig.campaignId,
+          ...(decision?.decisionId ? { decisionId: decision.decisionId } : {}),
+          ...(decision?.decisionToken ? { decisionToken: decision.decisionToken } : {}),
+          ...(decision?.creativeId ? { creativeId: decision.creativeId } : {}),
+        };
+        displayDecisionConsumedRef.current = true;
+        return emitSignedImpression({
+          apiUrl: effectiveConfig.apiUrl,
+          body,
+          telemetry: {
+            correlationId: corr,
+            publisherId: effectiveConfig.publisherId,
+            surface: "display",
+            context: ctx,
+          },
+          riscZeroMode: effectiveConfig.riscZeroMode,
+        });
       };
-      const result = await emitSignedImpression({
-        apiUrl: effectiveConfig.apiUrl,
-        body,
-        telemetry: {
-          correlationId: effectiveConfig.correlationId,
-          publisherId: effectiveConfig.publisherId,
-          surface: "display",
-          context: ctx,
-        },
-        riscZeroMode: effectiveConfig.riscZeroMode,
-      });
+
+      let result = await sendOnce(activeDecision);
+      // If a single-use decisionToken or correlationId raced and returned 409 Conflict, mint fresh credentials once and retry cleanly.
+      if (!result.ok && result.status === 409 && useAdDecision) {
+        const freshDecision = await refreshDisplayDecision();
+        if (freshDecision) {
+          result = await sendOnce(freshDecision);
+        }
+      }
       recordEmit(result);
       return result;
     },
-    [effectiveConfig, displayDecision, recordEmit]
+    [effectiveConfig, displayDecision, useAdDecision, refreshDisplayDecision, rotateCorrelationId, recordEmit]
   );
 
   const emitDisplayClick = useCallback(
@@ -339,6 +417,7 @@ export function PanoramaAdProvider({
       lastReceipt,
       lastError,
       recordEmit,
+      refreshDisplayDecision,
       emitDisplayImpression,
       emitDisplayClick,
       emitVideoMilestone,
@@ -353,6 +432,7 @@ export function PanoramaAdProvider({
       lastReceipt,
       lastError,
       recordEmit,
+      refreshDisplayDecision,
       emitDisplayImpression,
       emitDisplayClick,
       emitVideoMilestone,

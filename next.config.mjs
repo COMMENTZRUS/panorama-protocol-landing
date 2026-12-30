@@ -37,6 +37,12 @@ function buildHeaders() {
     "https://*.privy.io",
     "https://*.rpc.privy.systems",
     "wss://*.rpc.privy.systems",
+    "https://explorer-api.walletconnect.com",
+    "https://*.walletconnect.com",
+    "https://*.walletconnect.org",
+    "wss://*.walletconnect.com",
+    "wss://*.walletconnect.org",
+    "https://api.web3modal.org",
     "https://challenges.cloudflare.com",
   ];
   const configuredApiOrigin = parseConfiguredOrigin(process.env.NEXT_PUBLIC_API_URL);

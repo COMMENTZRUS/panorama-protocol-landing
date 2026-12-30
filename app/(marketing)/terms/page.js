@@ -165,7 +165,8 @@ export default function TermsPage() {
             <strong>Finality &amp; Disputes:</strong> On-chain Solana transactions (SOL and SPL USDC) are irreversible
             and non-refundable once confirmed, and there are no retroactive clawbacks on settled on-chain payouts.
             Event-level proof or settlement discrepancies may be logged through our dispute workflow (
-            <code>/disputes</code>) referencing the event <code>correlationId</code> prior to settlement.
+            <Link href="/disputes"><code>/disputes</code></Link>) referencing the event <code>correlationId</code> prior
+            to settlement.
           </li>
           <li>
             <strong>Non-Custodial / Not a Bank:</strong> Smart contract vaults, split pools, and protocol balances are{" "}

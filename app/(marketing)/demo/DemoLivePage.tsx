@@ -331,7 +331,18 @@ export default function DemoLivePage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   }, []);
 
-  const triggerBotSimulation = useCallback(() => {
+  const triggerBotSimulation = useCallback((mode: "hidden_pixel" | "mechanical_scroll" = "hidden_pixel") => {
+    if (mode === "mechanical_scroll") {
+      setBotResult({
+        attemptedAt: new Date().toLocaleTimeString(),
+        visiblePercent: 62,
+        dwellMs: 180,
+        reason:
+          "HUMAN_TRAFFIC_V1 & VIEWABILITY_V1 rejected: mechanical linear scroll cadence + sub-threshold dwell (180 ms < 750 ms).",
+        payoutLamports: 0,
+      });
+      return;
+    }
     setBotResult({
       attemptedAt: new Date().toLocaleTimeString(),
       visiblePercent: 0,
@@ -455,147 +466,14 @@ export default function DemoLivePage() {
 
       <ActiveAdBlockerBanner />
 
-      {/* Bring Your Own Ad (BYOA) Upload Panel */}
-      <section
-        className="copy demo-v3-section-pad mx-auto w-full"
-        aria-label="Upload your own ad to test"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <div>
-            <h2 className="text-[15px] font-semibold text-[#f2e8ff]">Test your own ad (runs 100% in your browser)</h2>
-            <p className="text-[11px] text-violet-200/80">
-              Drop a PNG, JPG, WebP (≤ 2 MB) or MP4/WebM clip (≤ 10 MB). Your file never leaves your device—we compute
-              its SHA-256 hash locally and bind it straight into the Proof of Impression receipt below.
-            </p>
-          </div>
-          {customCreative ? (
-            <button
-              type="button"
-              onClick={clearCustomCreative}
-              className="inline-flex items-center gap-1 rounded-md border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-semibold text-rose-100 hover:bg-rose-500/25 cursor-pointer"
-            >
-              <Trash2 size={12} aria-hidden />
-              Back to default ad
-            </button>
-          ) : null}
-        </div>
-
-        <div className="grid gap-3 md:grid-cols-2">
-          <div
-            onDragOver={(e) => {
-              e.preventDefault();
-              setIsDragging(true);
-            }}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={(e) => {
-              e.preventDefault();
-              setIsDragging(false);
-              const file = e.dataTransfer.files?.[0] ?? null;
-              void handleFile(file);
-            }}
-            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-3.5 text-center transition ${
-              isDragging
-                ? "border-violet-300 bg-violet-500/20"
-                : "border-violet-400/35 bg-black/25 hover:border-violet-300/60"
-            }`}
-          >
-            <Upload size={18} className="mb-1.5 text-violet-300" aria-hidden />
-            <p className="text-xs font-medium text-violet-100">
-              {customCreative ? `Loaded: ${customCreative.fileName}` : "Drag & drop your banner or video here"}
-            </p>
-            <p className="mt-1 text-[11px] text-violet-300/80">
-              {customCreative
-                ? `${(customCreative.sizeBytes / 1024).toFixed(1)} KB · sha256:${customCreative.sha256.slice(0, 14)}…`
-                : "PNG, JPG, WebP (max 2 MB) or MP4, WebM (max 10 MB) · SVG blocked for safety"}
-            </p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,video/mp4,video/webm"
-              onChange={(e) => void handleFile(e.target.files?.[0] ?? null)}
-              className="sr-only"
-              id="byoa-file-input"
-            />
-            <label
-              htmlFor="byoa-file-input"
-              className="mt-3 inline-block cursor-pointer rounded-lg bg-violet-400 px-3.5 py-1.5 text-xs font-bold text-[#14072c] hover:bg-violet-300 transition"
-            >
-              {customCreative ? "Choose different file" : "Browse files"}
-            </label>
-            {uploadError ? (
-              <p className="mt-2 text-xs text-rose-300" role="alert">
-                {uploadError}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-4 text-xs">
-            <label className="block">
-              <span className="mb-1 block text-violet-200 font-medium">Ad title / caption</span>
-              <input
-                type="text"
-                value={customTitle}
-                onChange={(e) => setCustomTitle(e.target.value)}
-                maxLength={80}
-                placeholder="Acme Protocol — Trade Faster"
-                className="w-full rounded-lg border border-violet-400/35 bg-[#120733] px-3 py-1.5 text-violet-100 placeholder:text-violet-300/40"
-              />
-            </label>
-            <label className="block">
-              <span className="mb-1 block text-violet-200 font-medium">Click-through URL (HTTPS only)</span>
-              <input
-                type="url"
-                value={customClickUrl}
-                onChange={(e) => setCustomClickUrl(e.target.value)}
-                placeholder="https://yoursite.com"
-                className={`w-full rounded-lg border bg-[#120733] px-3 py-1.5 text-violet-100 placeholder:text-violet-300/40 ${
-                  clickUrlInvalid ? "border-rose-400" : "border-violet-400/35"
-                }`}
-              />
-              {clickUrlInvalid ? (
-                <span className="mt-1 block text-[11px] text-rose-300">Must be a valid https:// URL.</span>
-              ) : null}
-            </label>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-violet-200 font-medium">Banner shape</span>
-              <div className="flex gap-1.5">
-                {(["300x250", "728x90"] as DisplaySize[]).map((sz) => (
-                  <button
-                    key={sz}
-                    type="button"
-                    onClick={() => setDisplaySize(sz)}
-                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition ${
-                      displaySize === sz
-                        ? "bg-violet-400 text-[#14072c]"
-                        : "border border-violet-400/35 bg-transparent text-violet-200 hover:bg-violet-500/20"
-                    }`}
-                  >
-                    {sz}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <Tier2PublishCard
-          file={customCreative?.file ?? null}
-          creativeSha256={customCreative?.sha256}
-          title={customTitle}
-          clickUrl={customClickUrl}
-          placementId={config.placementDisplay}
-        />
-      </section>
-
-      <GuidedWalkthroughPlayer />
-
       <PanoramaAdProvider config={config}>
         <section className="copy demo-v3-live-ad-card" aria-label="Live display ad demo">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
             <div>
-              <h2 className="demo-v3-live-ad__title">Live verifiable unit</h2>
+              <h2 className="demo-v3-live-ad__title">Live verifiable unit &amp; viewability meter</h2>
               <p className="text-[11px] text-violet-200/85 m-0">
-                Watch the visibility % meter and 750 ms dwell bar fill up—or scroll away early to see it cancel.
+                Watch the visibility % meter and 750 ms dwell bar fill up—scroll away early to cancel, or trigger a
+                bot-pixel rejection below.
               </p>
             </div>
             {/* Publisher Context Switcher */}
@@ -636,7 +514,7 @@ export default function DemoLivePage() {
             </div>
           </div>
 
-          {/* Demo controls + Film Reel style selector + Bot fraud simulator button */}
+          {/* Demo controls + Film Reel style selector + Bot fraud simulator buttons */}
           <div className="mb-3.5 flex flex-wrap items-center gap-x-3.5 gap-y-2 text-[11px] border-y border-white/10 py-2">
             <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Display film reel style">
               <span className="text-[11px] font-medium text-violet-300/90 mr-0.5">Ad frame:</span>
@@ -678,15 +556,23 @@ export default function DemoLivePage() {
             </label>
             <button
               type="button"
-              onClick={triggerBotSimulation}
+              onClick={() => triggerBotSimulation("hidden_pixel")}
               className="inline-flex items-center gap-1 rounded-md border border-rose-400/45 bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold text-rose-100 hover:bg-rose-500/25 transition cursor-pointer"
             >
               <Bot size={12} aria-hidden />
               Simulate bot / hidden pixel (0 ms)
             </button>
-            <Link className="text-violet-300 underline text-[11px] ml-auto" href="/ad-network">
-              All 4 ad formats →
-            </Link>
+            <button
+              type="button"
+              onClick={() => triggerBotSimulation("mechanical_scroll")}
+              className="inline-flex items-center gap-1 rounded-md border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/25 transition cursor-pointer"
+            >
+              <Bot size={12} aria-hidden />
+              Simulate scroll-bot
+            </button>
+            <a href="#byoa-upload" className="text-violet-300 underline text-[11px] ml-auto">
+              Upload your own ad ↓
+            </a>
           </div>
 
           {/* Publisher Frame Wrapper */}
@@ -1005,6 +891,141 @@ export default function DemoLivePage() {
           </div>
         </section>
       </PanoramaAdProvider>
+
+      {/* Bring Your Own Ad (BYOA) Upload Panel */}
+      <section
+        id="byoa-upload"
+        className="copy demo-v3-section-pad mx-auto w-full"
+        aria-label="Upload your own ad to test"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#f2e8ff]">Test your own ad (runs 100% in your browser)</h2>
+            <p className="text-[11px] text-violet-200/80">
+              Drop a PNG, JPG, WebP (≤ 2 MB) or MP4/WebM clip (≤ 10 MB). Your file never leaves your device—we compute
+              its SHA-256 hash locally and bind it straight into the Proof of Impression unit above.
+            </p>
+          </div>
+          {customCreative ? (
+            <button
+              type="button"
+              onClick={clearCustomCreative}
+              className="inline-flex items-center gap-1 rounded-md border border-rose-400/40 bg-rose-500/15 px-2.5 py-1 text-[11px] font-semibold text-rose-100 hover:bg-rose-500/25 cursor-pointer"
+            >
+              <Trash2 size={12} aria-hidden />
+              Back to default ad
+            </button>
+          ) : null}
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2">
+          <div
+            onDragOver={(e) => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setIsDragging(false);
+              const file = e.dataTransfer.files?.[0] ?? null;
+              void handleFile(file);
+            }}
+            className={`flex flex-col items-center justify-center rounded-xl border-2 border-dashed p-3.5 text-center transition ${
+              isDragging
+                ? "border-violet-300 bg-violet-500/20"
+                : "border-violet-400/35 bg-black/25 hover:border-violet-300/60"
+            }`}
+          >
+            <Upload size={18} className="mb-1.5 text-violet-300" aria-hidden />
+            <p className="text-xs font-medium text-violet-100">
+              {customCreative ? `Loaded: ${customCreative.fileName}` : "Drag & drop your banner or video here"}
+            </p>
+            <p className="mt-1 text-[11px] text-violet-300/80">
+              {customCreative
+                ? `${(customCreative.sizeBytes / 1024).toFixed(1)} KB · sha256:${customCreative.sha256.slice(0, 14)}…`
+                : "PNG, JPG, WebP (max 2 MB) or MP4, WebM (max 10 MB) · SVG blocked for safety"}
+            </p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp,video/mp4,video/webm"
+              onChange={(e) => void handleFile(e.target.files?.[0] ?? null)}
+              className="sr-only"
+              id="byoa-file-input"
+            />
+            <label
+              htmlFor="byoa-file-input"
+              className="mt-3 inline-block cursor-pointer rounded-lg bg-violet-400 px-3.5 py-1.5 text-xs font-bold text-[#14072c] hover:bg-violet-300 transition"
+            >
+              {customCreative ? "Choose different file" : "Browse files"}
+            </label>
+            {uploadError ? (
+              <p className="mt-2 text-xs text-rose-300" role="alert">
+                {uploadError}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-col justify-between gap-3 rounded-xl border border-white/10 bg-black/20 p-4 text-xs">
+            <label className="block">
+              <span className="mb-1 block text-violet-200 font-medium">Ad title / caption</span>
+              <input
+                type="text"
+                value={customTitle}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                maxLength={80}
+                placeholder="Acme Protocol — Trade Faster"
+                className="w-full rounded-lg border border-violet-400/35 bg-[#120733] px-3 py-1.5 text-violet-100 placeholder:text-violet-300/40"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-violet-200 font-medium">Click-through URL (HTTPS only)</span>
+              <input
+                type="url"
+                value={customClickUrl}
+                onChange={(e) => setCustomClickUrl(e.target.value)}
+                placeholder="https://yoursite.com"
+                className={`w-full rounded-lg border bg-[#120733] px-3 py-1.5 text-violet-100 placeholder:text-violet-300/40 ${
+                  clickUrlInvalid ? "border-rose-400" : "border-violet-400/35"
+                }`}
+              />
+              {clickUrlInvalid ? (
+                <span className="mt-1 block text-[11px] text-rose-300">Must be a valid https:// URL.</span>
+              ) : null}
+            </label>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-violet-200 font-medium">Banner shape</span>
+              <div className="flex gap-1.5">
+                {(["300x250", "728x90"] as DisplaySize[]).map((sz) => (
+                  <button
+                    key={sz}
+                    type="button"
+                    onClick={() => setDisplaySize(sz)}
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold cursor-pointer transition ${
+                      displaySize === sz
+                        ? "bg-violet-400 text-[#14072c]"
+                        : "border border-violet-400/35 bg-transparent text-violet-200 hover:bg-violet-500/20"
+                    }`}
+                  >
+                    {sz}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <Tier2PublishCard
+          file={customCreative?.file ?? null}
+          creativeSha256={customCreative?.sha256}
+          title={customTitle}
+          clickUrl={customClickUrl}
+          placementId={config.placementDisplay}
+        />
+      </section>
+
+      <GuidedWalkthroughPlayer />
 
       <section className="copy demo-v3-section-pad mx-auto max-w-4xl" aria-label="Partner live placements">
         <h2 className="text-lg font-semibold text-[#f2e8ff] mb-2">Partner placements on the same API</h2>
