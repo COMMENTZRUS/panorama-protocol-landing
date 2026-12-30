@@ -343,12 +343,48 @@
     return (prefix || "evt") + "_" + Date.now().toString(36) + "_" + randomHex(6);
   }
 
+  var FIRST_PARTY_FTDP_DOMAINS = [
+    "topnews.network",
+    "ratemyvideo.xyz",
+    "ratemy.music",
+    "commentprotocol.com",
+    "streamy.rocks",
+  ];
+
+  function isFirstPartyFtdpHost(hostname) {
+    var h = String(hostname || "")
+      .trim()
+      .toLowerCase()
+      .replace(/^www\./, "")
+      .replace(/\.+$/, "");
+    if (!h) return false;
+    for (var i = 0; i < FIRST_PARTY_FTDP_DOMAINS.length; i += 1) {
+      var dom = FIRST_PARTY_FTDP_DOMAINS[i];
+      if (h === dom || h.slice(-(dom.length + 1)) === "." + dom) return true;
+    }
+    return false;
+  }
+
+  function isGpcEnabled(override) {
+    if (typeof override === "boolean") return override;
+    try {
+      return typeof navigator !== "undefined" && navigator.globalPrivacyControl === true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   function isFtdpSignalAllowed(opts) {
     if (!opts || opts.impressionOk !== true) return false;
     if (opts.consent === false || opts.cfgConsentGranted === false) return false;
-    if (opts.cfgFtdpEnabled !== true) return false;
+    if (isGpcEnabled(opts.gpc)) return false;
+    if (opts.cfgFtdpEnabled === false) return false;
     if (opts.placementFtdpEnabled === false) return false;
     if (opts.windowFtdpConsent === false) return false;
+    var ftdpOptedIn =
+      opts.cfgFtdpEnabled === true ||
+      (opts.cfgFtdpEnabled !== false && opts.firstPartyHost === true);
+    if (!ftdpOptedIn) return false;
     return opts.cfgConsentGranted === true || opts.windowFtdpConsent === true;
   }
 
@@ -693,11 +729,19 @@
     var consent = cfg.consentGranted !== false;
 
     var filmReel = sanitizeFilmReel(cfg.filmReel);
-    var ftdpActive = cfg.ftdpEnabled === true && isFtdpSignalAllowed({
+    var firstPartyHost = isFirstPartyFtdpHost(
+      typeof location !== "undefined" && location.hostname ? location.hostname : ""
+    );
+    var effectiveCfgFtdpEnabled =
+      cfg.ftdpEnabled === false ? false : cfg.ftdpEnabled === true || firstPartyHost;
+    var gpcBlocked = isGpcEnabled();
+    var ftdpActive = effectiveCfgFtdpEnabled === true && isFtdpSignalAllowed({
       impressionOk: true,
       consent: consent,
       cfgConsentGranted: cfg.consentGranted,
-      cfgFtdpEnabled: cfg.ftdpEnabled,
+      cfgFtdpEnabled: effectiveCfgFtdpEnabled,
+      firstPartyHost: firstPartyHost,
+      gpc: gpcBlocked,
       windowFtdpConsent: typeof window !== "undefined" ? window.__FTDP_CONSENT__ : undefined,
     });
     var shell = buildSlotShell(mount, consent, filmReel, ftdpActive);
@@ -790,11 +834,16 @@
         if (!imgUrl) throw new Error("unsafe_asset_url");
 
         var liveFilmReel = d.placement && d.placement.filmReel ? sanitizeFilmReel(d.placement.filmReel) : filmReel;
-        var liveFtdpActive = cfg.ftdpEnabled === true && isFtdpSignalAllowed({
+        var resolvedFirstParty = firstPartyHost || Boolean(d.placement && d.placement.firstPartyPublisher === true);
+        var resolvedFtdpOptIn =
+          cfg.ftdpEnabled === false ? false : cfg.ftdpEnabled === true || resolvedFirstParty;
+        var liveFtdpActive = resolvedFtdpOptIn === true && isFtdpSignalAllowed({
           impressionOk: true,
           consent: consent,
           cfgConsentGranted: cfg.consentGranted,
-          cfgFtdpEnabled: cfg.ftdpEnabled,
+          cfgFtdpEnabled: resolvedFtdpOptIn,
+          firstPartyHost: resolvedFirstParty,
+          gpc: isGpcEnabled(),
           placementFtdpEnabled: d.placement ? d.placement.ftdpEnabled : undefined,
           windowFtdpConsent: typeof window !== "undefined" ? window.__FTDP_CONSENT__ : undefined,
         });
@@ -865,7 +914,50 @@
               "x-ecosystem-correlation-id": correlationId,
             },
             body: JSON.stringify(bodyObj),
-          }).catch(function () {});
+          })
+            .then(function (resp) {
+              var clickFtdpAllowed = isFtdpSignalAllowed({
+                impressionOk: Boolean(resp && resp.ok),
+                consent: consent,
+                cfgConsentGranted: cfg.consentGranted,
+                cfgFtdpEnabled: resolvedFtdpOptIn,
+                firstPartyHost: resolvedFirstParty,
+                gpc: isGpcEnabled(),
+                placementFtdpEnabled: d.placement ? d.placement.ftdpEnabled : undefined,
+                windowFtdpConsent: typeof window !== "undefined" ? window.__FTDP_CONSENT__ : undefined,
+              });
+              if (clickFtdpAllowed) {
+                var clickUnionId = String(
+                  cfg.ftdpUnionId ||
+                    (d.placement && d.placement.ftdpUnionId) ||
+                    "ftdp-panorama-behavioral-ad-union"
+                ).replace(/[^a-zA-Z0-9_-]/g, "");
+                var clickCategory = String(
+                  cfg.ftdpCategory || (d.placement && d.placement.category) || "web3"
+                )
+                  .toLowerCase()
+                  .replace(/[^a-z0-9_-]/g, "")
+                  .slice(0, 48);
+                if (clickUnionId) {
+                  fetch(api + "/v1/x402/data-unions/" + encodeURIComponent(clickUnionId) + "/signals", {
+                    method: "POST",
+                    credentials: "omit",
+                    keepalive: true,
+                    referrerPolicy: "no-referrer",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      publisherId: cfg.publisherId,
+                      placementId: cfg.placementId,
+                      category: clickCategory || "web3",
+                      engagementBucket: "clicked",
+                      consentGranted: true,
+                      piiFields: 0,
+                    }),
+                  }).catch(function () {});
+                }
+              }
+            })
+            .catch(function () {});
         }
 
         var serverW = d.placement && d.placement.width ? sanitizeDimension(d.placement.width, 0) : 0;
@@ -936,12 +1028,14 @@
               },
               body: JSON.stringify(bodyObj),
             }).then(function (resp) {
-              // Explicit opt-in FTDP Data Union zero-PII signal emission (gated on verified impression & explicit consent)
+              // Explicit opt-in FTDP Data Union zero-PII signal emission (gated on verified impression, explicit consent & non-GPC)
               var ftdpAllowed = isFtdpSignalAllowed({
                 impressionOk: Boolean(resp && resp.ok),
                 consent: consent,
                 cfgConsentGranted: cfg.consentGranted,
-                cfgFtdpEnabled: cfg.ftdpEnabled,
+                cfgFtdpEnabled: resolvedFtdpOptIn,
+                firstPartyHost: resolvedFirstParty,
+                gpc: isGpcEnabled(),
                 placementFtdpEnabled: d.placement ? d.placement.ftdpEnabled : undefined,
                 windowFtdpConsent: typeof window !== "undefined" ? window.__FTDP_CONSENT__ : undefined,
               });
@@ -1108,6 +1202,9 @@
       sanitizeDimension: sanitizeDimension,
       resolveAssetUrl: resolveAssetUrl,
       renderCreative: renderCreative,
+      FIRST_PARTY_FTDP_DOMAINS: FIRST_PARTY_FTDP_DOMAINS,
+      isFirstPartyFtdpHost: isFirstPartyFtdpHost,
+      isGpcEnabled: isGpcEnabled,
       isFtdpSignalAllowed: isFtdpSignalAllowed,
       buildSafeHumanSignals: buildSafeHumanSignals,
       classifyScrollCadence: classifyScrollCadence,

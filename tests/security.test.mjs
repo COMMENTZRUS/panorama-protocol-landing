@@ -1005,7 +1005,7 @@ test("Wave C audit: CSV formula injection, prod http rejection, Privy WSS CSP, H
   // Loader gates + FTDP footer text on ftdpActive
   const loaderSrc = fs.readFileSync(path.join(repoRoot, "public", "embed", "panorama-display-loader.js"), "utf8");
   assert.ok(loaderSrc.includes('consent && ftdpActive ? "PoI + FTDP" : "PoI-ready"'));
-  assert.ok(loaderSrc.includes("var ftdpActive = cfg.ftdpEnabled === true"));
+  assert.ok(loaderSrc.includes("var ftdpActive = effectiveCfgFtdpEnabled === true && isFtdpSignalAllowed("));
 });
 
 test("HUMAN_TRAFFIC_V1: zero fingerprinting APIs, fail-closed humanSignals, sanitized audit card, and /human-traffic route", () => {
@@ -1202,7 +1202,7 @@ test("v4 Phase 4 audit: saasFetchJson origin guard, attribution clean-room reset
   // 3. P2-19a & P3-10: Embed loader consent badge alignment, privacy fetch flags, listener cleanup & snippet comment
   const loaderPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.js");
   const loaderSrc = fs.readFileSync(loaderPath, "utf8");
-  assert.ok(loaderSrc.includes("var ftdpActive = cfg.ftdpEnabled === true && isFtdpSignalAllowed("));
+  assert.ok(loaderSrc.includes("var ftdpActive = effectiveCfgFtdpEnabled === true && isFtdpSignalAllowed("));
   assert.ok(loaderSrc.includes('default "ftdp-panorama-behavioral-ad-union"'));
   assert.ok((loaderSrc.match(/credentials:\s*"omit"/g) || []).length >= 4, "all loader fetches must set credentials: omit");
   assert.ok((loaderSrc.match(/referrerPolicy:\s*"no-referrer"/g) || []).length >= 4, "all loader fetches must set referrerPolicy: no-referrer");
@@ -3965,4 +3965,91 @@ test("v6 Swarm Audit Remediation (F4): C9/M18 FTDP root hardening & CSP, H1/L8/L
   const llmsSrc = fs.readFileSync(path.join(repoRoot, "public", "llms.txt"), "utf8");
   assert.ok(llmsSrc.includes("EPOCH_MERKLE_BATCH_V1"));
   assert.ok(llmsSrc.includes("/v1/analytics/dashboard-summary"));
+});
+
+test("FTDP Signal Bridge: first-party publishers default ftdpEnabled=true while strictly enforcing consentGranted & GPC in both full and minified display loaders", () => {
+  const fullPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.js");
+  const minPath = path.join(repoRoot, "public", "embed", "panorama-display-loader.min.js");
+  delete require.cache[require.resolve(fullPath)];
+  delete require.cache[require.resolve(minPath)];
+  const loaders = [
+    ["full", require(fullPath), fs.readFileSync(fullPath, "utf8")],
+    ["min", require(minPath), fs.readFileSync(minPath, "utf8")],
+  ];
+
+  const firstPartyHosts = [
+    "topnews.network",
+    "www.topnews.network",
+    "ratemyvideo.xyz",
+    "ratemy.music",
+    "commentprotocol.com",
+    "streamy.rocks",
+  ];
+
+  for (const [label, loader, src] of loaders) {
+    assert.ok(src.includes("clicked"), `${label} loader must emit zero-PII clicked FTDP signals`);
+    assert.ok(src.includes("globalPrivacyControl"), `${label} loader must respect GPC`);
+    for (const host of firstPartyHosts) {
+      assert.equal(loader.isFirstPartyFtdpHost(host), true, `${label}: ${host} must be first-party`);
+    }
+    assert.equal(loader.isFirstPartyFtdpHost("evil-topnews.network"), false);
+    assert.equal(loader.isFirstPartyFtdpHost("third-party.example"), false);
+
+    // Consented first-party host enables FTDP even when cfgFtdpEnabled is omitted
+    assert.equal(
+      loader.isFtdpSignalAllowed({
+        impressionOk: true,
+        consent: true,
+        cfgConsentGranted: true,
+        cfgFtdpEnabled: undefined,
+        firstPartyHost: true,
+        gpc: false,
+      }),
+      true,
+      `${label}: consented first-party host should allow FTDP`
+    );
+
+    // GPC MUST block FTDP even on consented first-party host
+    assert.equal(
+      loader.isFtdpSignalAllowed({
+        impressionOk: true,
+        consent: true,
+        cfgConsentGranted: true,
+        cfgFtdpEnabled: true,
+        firstPartyHost: true,
+        gpc: true,
+      }),
+      false,
+      `${label}: GPC must block FTDP signals`
+    );
+
+    // Missing consentGranted MUST still fail closed even on first-party host
+    assert.equal(
+      loader.isFtdpSignalAllowed({
+        impressionOk: true,
+        consent: true,
+        cfgConsentGranted: undefined,
+        windowFtdpConsent: undefined,
+        cfgFtdpEnabled: true,
+        firstPartyHost: true,
+        gpc: false,
+      }),
+      false,
+      `${label}: unconsented first-party host must fail closed`
+    );
+
+    // Explicit cfgFtdpEnabled: false or placementFtdpEnabled: false must override first-party default
+    assert.equal(
+      loader.isFtdpSignalAllowed({
+        impressionOk: true,
+        consent: true,
+        cfgConsentGranted: true,
+        cfgFtdpEnabled: false,
+        firstPartyHost: true,
+        gpc: false,
+      }),
+      false,
+      `${label}: explicit cfgFtdpEnabled=false must disable FTDP`
+    );
+  }
 });
