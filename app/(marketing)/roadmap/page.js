@@ -68,10 +68,11 @@ export default function RoadmapPage() {
         <h3>What each status label means</h3>
         <div className="docs__table-scroll">
           <table className="docs__table roadmap__label-table" aria-label="Roadmap status definitions">
+            <caption className="sr-only">Roadmap status label definitions</caption>
             <thead>
               <tr>
-                <th>Status</th>
-                <th>Meaning</th>
+                <th scope="col">Status</th>
+                <th scope="col">Meaning</th>
               </tr>
             </thead>
             <tbody>
@@ -96,11 +97,12 @@ export default function RoadmapPage() {
         </p>
         <div className="docs__table-scroll">
           <table className="docs__table roadmap__ledger" aria-label="Panorama delivery ledger">
+            <caption className="sr-only">Panorama Protocol delivery ledger grouped by workstream</caption>
             <thead>
               <tr>
-                <th>Status</th>
-                <th>Deliverable</th>
-                <th>What it covers</th>
+                <th scope="col">Status</th>
+                <th scope="col">Deliverable</th>
+                <th scope="col">What it covers</th>
               </tr>
             </thead>
             <tbody>

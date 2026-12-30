@@ -1504,7 +1504,7 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
               <div
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "repeat(3, 1fr)",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))",
                   gap: 8,
                   padding: 12,
                   borderRadius: 12,
@@ -1623,15 +1623,16 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                 </div>
               </div>
               <table style={{ ...SAAS_TABLE_STYLE, minWidth: 820 }}>
+                <caption className="sr-only">Active advertiser campaigns, bids, delivery, and budget</caption>
                 <thead>
                   <tr style={SAAS_THEAD_ROW_STYLE}>
-                    <th style={SAAS_TH_STYLE}>Campaign / Target</th>
-                    <th style={SAAS_TH_STYLE}>Size</th>
-                    <th style={SAAS_TH_STYLE}>Status / Bid</th>
-                    <th style={SAAS_TH_STYLE}>Impressions</th>
-                    <th style={SAAS_TH_STYLE}>Clicks / CTR</th>
-                    <th style={SAAS_TH_STYLE}>Budget</th>
-                    <th style={SAAS_TH_STYLE}>Actions</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Campaign / Target</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Size</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Status / Bid</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Impressions</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Clicks / CTR</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Budget</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1750,14 +1751,15 @@ function AdvertiserWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                 </div>
               ) : (
                 <table style={{ ...SAAS_TABLE_STYLE, minWidth: 740 }}>
+                  <caption className="sr-only">Live network placements click-through rate analytics</caption>
                   <thead>
                     <tr style={SAAS_THEAD_ROW_STYLE}>
-                      <th style={SAAS_TH_STYLE}>Placement / Site</th>
-                      <th style={SAAS_TH_STYLE}>Ad Size</th>
-                      <th style={SAAS_TH_STYLE}>Impressions</th>
-                      <th style={SAAS_TH_STYLE}>Clicks</th>
-                      <th style={SAAS_TH_STYLE}>Click-Through Rate</th>
-                      <th style={SAAS_TH_STYLE}>Action</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Placement / Site</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Ad Size</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Impressions</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Clicks</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Click-Through Rate</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Action</th>
                     </tr>
                   </thead>
                   <tbody>

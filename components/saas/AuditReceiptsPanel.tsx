@@ -395,15 +395,16 @@ export function AuditReceiptsPanel({
           </div>
         ) : (
           <table style={SAAS_TABLE_STYLE}>
+            <caption className="sr-only">Daily RFC-6962 campaign audit receipts with Arweave and Solscan anchors</caption>
             <thead>
               <tr style={SAAS_THEAD_ROW_STYLE}>
-                <th style={SAAS_TH_STYLE}>Epoch</th>
-                <th style={SAAS_TH_STYLE}>Campaign</th>
-                <th style={SAAS_TH_STYLE}>Verified</th>
-                <th style={SAAS_TH_STYLE}>RFC-6962 Root</th>
-                <th style={SAAS_TH_STYLE}>Privacy &amp; Status</th>
-                <th style={SAAS_TH_STYLE}>Permanent Links</th>
-                <th style={SAAS_TH_STYLE}>Independent Verify</th>
+                <th scope="col" style={SAAS_TH_STYLE}>Epoch</th>
+                <th scope="col" style={SAAS_TH_STYLE}>Campaign</th>
+                <th scope="col" style={SAAS_TH_STYLE}>Verified</th>
+                <th scope="col" style={SAAS_TH_STYLE}>RFC-6962 Root</th>
+                <th scope="col" style={SAAS_TH_STYLE}>Privacy &amp; Status</th>
+                <th scope="col" style={SAAS_TH_STYLE}>Permanent Links</th>
+                <th scope="col" style={SAAS_TH_STYLE}>Independent Verify</th>
               </tr>
             </thead>
             <tbody>

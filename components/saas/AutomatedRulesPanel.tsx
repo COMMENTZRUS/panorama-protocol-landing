@@ -29,6 +29,7 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { getErrorMessage, saasFetchJson } from "@/lib/saasApi";
+import { sanitizeExternalUrl } from "@/lib/security";
 
 interface RuleCondition {
   metric: string;
@@ -214,6 +215,15 @@ export function AutomatedRulesPanel({
       ctx.openLogin();
       return;
     }
+    let safeAlertWebhookUrl: string | undefined;
+    if (alertChannel !== "none" && alertWebhookUrl.trim()) {
+      const sanitized = sanitizeExternalUrl(alertWebhookUrl.trim());
+      if (!sanitized) {
+        setError("Alert Webhook URL must be a valid HTTPS URL.");
+        return;
+      }
+      safeAlertWebhookUrl = sanitized;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -236,7 +246,7 @@ export function AutomatedRulesPanel({
           maxBudgetCapUsdc: Number(maxBudgetCap) || 500,
           scheduleMinutes: Number(scheduleMinutes) || 15,
           alertChannel,
-          alertWebhookUrl: alertChannel !== "none" && alertWebhookUrl.trim() ? alertWebhookUrl.trim() : undefined,
+          alertWebhookUrl: safeAlertWebhookUrl,
         },
         fallbackError: "Could not save automated rule",
       });
@@ -597,11 +607,12 @@ export function AutomatedRulesPanel({
                 ) : (
                   <div style={{ overflowX: "auto" }}>
                     <table style={SAAS_TABLE_STYLE}>
+                      <caption className="sr-only">Automated rule execution audit log</caption>
                       <thead>
                         <tr style={SAAS_THEAD_ROW_STYLE}>
-                          <th style={SAAS_TH_STYLE}>Rule</th>
-                          <th style={SAAS_TH_STYLE}>Action Taken</th>
-                          <th style={SAAS_TH_STYLE}>Time</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>Rule</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>Action Taken</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>Time</th>
                         </tr>
                       </thead>
                       <tbody>

@@ -219,6 +219,17 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
     };
   }, [openMenu]);
 
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileOpen]);
+
   const isActive = (href: string, exact?: boolean) => {
     if (exact) return pathname === href;
     return pathname === href || pathname.startsWith(`${href}/`);
@@ -650,6 +661,8 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
           aria-label="Toggle navigation menu"
+          aria-expanded={mobileOpen}
+          aria-controls="v2-mobile-nav-drawer"
           className="v2-mobile-toggle items-center justify-center rounded-lg border border-white/15 bg-white/5 p-2 text-white cursor-pointer"
         >
           {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -657,7 +670,9 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
       </div>
 
       {mobileOpen ? (
-        <div
+        <nav
+          id="v2-mobile-nav-drawer"
+          aria-label="Mobile navigation"
           className="v2-mobile-drawer border-t border-white/10"
           style={{
             background: "rgba(9, 4, 28, 0.98)",
@@ -667,7 +682,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
           }}
         >
           <div style={{ display: "grid", gap: 6 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4 }}>
               {[
                 { href: "/", label: "Home" },
                 { href: "/marketplace", label: "Marketplace" },
@@ -689,7 +704,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 10, fontSize: 10.5, color: "#6ee7b7" }}>
               Platform
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4 }}>
               {PLATFORM_ALL.map((item) => (
                 <Link
                   key={item.href}
@@ -706,7 +721,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 10, fontSize: 10.5, color: "#a78bfa" }}>
               Solutions
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4 }}>
               {SOLUTIONS_DROPDOWN.map((item) => (
                 <Link
                   key={item.href}
@@ -723,7 +738,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
             <div className="v2-eyebrow" style={{ marginTop: 10, paddingLeft: 10, fontSize: 10.5, color: "#8c81ad" }}>
               Explore &amp; Company
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4 }}>
               {ABOUT_DROPDOWN.filter((item) => item.href !== "/demo").map((item) => (
                 <Link
                   key={item.href}
@@ -737,7 +752,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
               ))}
             </div>
 
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 8, marginTop: 12 }}>
               {resolvedAuth.authenticated ? (
                 <>
                   <Link
@@ -789,7 +804,7 @@ export function V2Header({ authOverride = null }: { authOverride?: V2AuthOverrid
               )}
             </div>
           </div>
-        </div>
+        </nav>
       ) : null}
     </header>
   );
@@ -924,8 +939,14 @@ export function V2Shell({ children }: { children: React.ReactNode }) {
     <div className="v2-root">
       <div className="v2-grid-bg" aria-hidden="true" />
       <div className="v2-shell-content">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:rounded-lg focus:bg-violet-700 focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white focus:shadow-lg"
+        >
+          Skip to main content
+        </a>
         <V2Header />
-        <main>{children}</main>
+        <main id="main-content">{children}</main>
         <V2Footer />
       </div>
     </div>

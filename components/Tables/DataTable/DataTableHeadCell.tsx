@@ -51,6 +51,7 @@ export function DataTableHeadCell({
       //   borderBottom: `${borderWidth[1]} solid ${light.main}`,
       // })}
       component="th"
+      scope="col"
     >
       {toolTipTitle ? (
         // <HtmlTooltip title={tooltip} placement={tooltipPlacement}>

@@ -177,14 +177,15 @@ export function DisplayAdAnalyticsLive({
 
           <div className="docs__table-scroll demo-analytics__scroll">
             <table className="docs__table demo-analytics__table" aria-label="Per-placement display metrics">
+              <caption className="sr-only">Per-placement display ad impressions, clicks, and RISC Zero proof status</caption>
               <thead>
                 <tr>
-                  <th>Placement</th>
-                  <th>Partner</th>
-                  <th>Impr.</th>
-                  <th>Clicks</th>
-                  <th>Proof</th>
-                  <th>Last impression</th>
+                  <th scope="col">Placement</th>
+                  <th scope="col">Partner</th>
+                  <th scope="col">Impr.</th>
+                  <th scope="col">Clicks</th>
+                  <th scope="col">Proof</th>
+                  <th scope="col">Last impression</th>
                 </tr>
               </thead>
               <tbody>
@@ -231,13 +232,14 @@ export function DisplayAdAnalyticsLive({
           <h4 className="demo-analytics__recent-title">Recent events (click any row to inspect receipt)</h4>
           <div className="docs__table-scroll demo-analytics__scroll">
             <table className="docs__table demo-analytics__table demo-analytics__table--dense" aria-label="Recent impressions and clicks">
+              <caption className="sr-only">Recent display ad impressions and clicks with correlation and proof status</caption>
               <thead>
                 <tr>
-                  <th>Time</th>
-                  <th>Type</th>
-                  <th>Placement</th>
-                  <th>Correlation</th>
-                  <th>Proof</th>
+                  <th scope="col">Time</th>
+                  <th scope="col">Type</th>
+                  <th scope="col">Placement</th>
+                  <th scope="col">Correlation</th>
+                  <th scope="col">Proof</th>
                 </tr>
               </thead>
               <tbody>

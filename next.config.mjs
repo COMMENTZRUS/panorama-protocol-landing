@@ -9,13 +9,14 @@ const embedLoaderCacheHeaders = [
   },
 ];
 
-function parseConfiguredOrigin(rawUrl) {
+function parseConfiguredOrigin(rawUrl, isProd = false) {
   const trimmed = String(rawUrl || "").trim();
   if (!trimmed) return null;
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
-    return parsed.origin;
+    if (parsed.protocol === "https:") return parsed.origin;
+    if (!isProd && parsed.protocol === "http:") return parsed.origin;
+    return null;
   } catch {
     return null;
   }
@@ -45,7 +46,7 @@ function buildHeaders() {
     "https://api.web3modal.org",
     "https://challenges.cloudflare.com",
   ];
-  const configuredApiOrigin = parseConfiguredOrigin(process.env.NEXT_PUBLIC_API_URL);
+  const configuredApiOrigin = parseConfiguredOrigin(process.env.NEXT_PUBLIC_API_URL, isProd);
   if (configuredApiOrigin && !connectSources.includes(configuredApiOrigin)) {
     connectSources.push(configuredApiOrigin);
   }

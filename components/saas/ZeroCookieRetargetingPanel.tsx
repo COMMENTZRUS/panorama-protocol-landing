@@ -638,7 +638,7 @@ export function ZeroCookieRetargetingPanel({
                 <input value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="brand.com" style={SAAS_INPUT_STYLE} />
               </label>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 8 }}>
               <label style={SAAS_LABEL_STYLE}>
                 Offer USDC (0–1000)
                 <input type="number" min="0" max="1000" step="0.5" value={offerUsdc} onChange={(e) => setOfferUsdc(e.target.value)} style={SAAS_INPUT_STYLE} />
@@ -728,7 +728,7 @@ export function ZeroCookieRetargetingPanel({
                 <input value={slotCohortPass} onChange={(e) => setSlotCohortPass(e.target.value)} placeholder="crypto:comparison:2026-W52" style={SAAS_INPUT_STYLE} />
               </label>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 8 }}>
               <label style={SAAS_LABEL_STYLE}>
                 Dwell (sec)
                 <input type="number" min="0" max="3600" value={slotDwell} onChange={(e) => setSlotDwell(e.target.value)} style={SAAS_INPUT_STYLE} />
@@ -768,7 +768,7 @@ export function ZeroCookieRetargetingPanel({
           ) : null}
 
           {/* Blind Suppression ("Already Bought") */}
-          <div style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 12, display: "grid", gap: 8 }}>
+          <div data-ftdp-ignore="true" style={{ borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: 12, display: "grid", gap: 8 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <EyeOff className="w-4 h-4" style={{ color: "#f472b6" }} />
               <strong style={{ fontSize: 14, color: "#ffffff" }}>
@@ -779,10 +779,10 @@ export function ZeroCookieRetargetingPanel({
               Paste recent buyer emails or pre-hashed <code>0x64hex</code> values. Emails are hashed strictly in your browser
               and never transmitted — Panorama excludes matching hashes before bidding or rendering.
             </p>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr auto", gap: 8, alignItems: "center" }}>
-              <input value={supDomain} onChange={(e) => setSupDomain(e.target.value)} placeholder="Domain (brand.com)" style={SAAS_INPUT_STYLE} />
-              <input value={supOfferId} onChange={(e) => setSupOfferId(e.target.value)} placeholder="or Offer ID" style={SAAS_INPUT_STYLE} />
-              <input value={supSalt} onChange={(e) => setSupSalt(e.target.value)} placeholder="Random salt (min 16 chars)" style={SAAS_INPUT_STYLE} />
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 8, alignItems: "center" }}>
+              <input value={supDomain} onChange={(e) => setSupDomain(e.target.value)} placeholder="Domain (brand.com)" style={SAAS_INPUT_STYLE} data-ftdp-ignore="true" />
+              <input value={supOfferId} onChange={(e) => setSupOfferId(e.target.value)} placeholder="or Offer ID" style={SAAS_INPUT_STYLE} data-ftdp-ignore="true" />
+              <input value={supSalt} onChange={(e) => setSupSalt(e.target.value)} placeholder="Random salt (min 16 chars)" style={SAAS_INPUT_STYLE} data-ftdp-ignore="true" />
               <SaasButton
                 type="button"
                 variant="ghost"
@@ -795,6 +795,7 @@ export function ZeroCookieRetargetingPanel({
               rows={2}
               value={supRawInput}
               onChange={(e) => setSupRawInput(e.target.value)}
+              data-ftdp-ignore="true"
               placeholder="buyer1@example.com, buyer2@example.com (hashed locally, never sent)"
               style={{ ...SAAS_INPUT_STYLE, resize: "vertical" }}
             />
@@ -829,7 +830,7 @@ export function ZeroCookieRetargetingPanel({
               Expand a seed topic into DP-noised <code>k ≥ 20</code> lookalike cohorts (<code>rawSeedsStored: false</code>).
             </p>
           </div>
-          <form onSubmit={handleRunLookalikes} style={{ display: "grid", gridTemplateColumns: "1fr 1fr 80px auto", gap: 8, alignItems: "end" }}>
+          <form onSubmit={handleRunLookalikes} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 140px), 1fr))", gap: 8, alignItems: "end" }}>
             <label style={SAAS_LABEL_STYLE}>
               Seed Topic
               <input value={lookTopic} onChange={(e) => setLookTopic(e.target.value)} style={SAAS_INPUT_STYLE} />

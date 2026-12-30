@@ -172,15 +172,19 @@ function pickRightmostValidIp(headerValue: string | null): string | null {
 }
 
 export function extractClientIp(headers: Headers): string {
-  // Only trust x-vercel-forwarded-for when actually running on Vercel (VERCEL === "1").
+  // Only trust platform/proxy-injected IP headers when the matching runtime trust flag is explicitly enabled.
   if (process.env.VERCEL === "1") {
     const vercelIp = pickRightmostValidIp(headers.get("x-vercel-forwarded-for"));
     if (vercelIp) return vercelIp;
   }
-  const cfIp = parseValidatedIp(headers.get("cf-connecting-ip"));
-  if (cfIp) return cfIp;
-  const realIp = parseValidatedIp(headers.get("x-real-ip"));
-  if (realIp) return realIp;
+  if (process.env.TRUST_CLOUDFLARE_HEADERS === "1") {
+    const cfIp = parseValidatedIp(headers.get("cf-connecting-ip"));
+    if (cfIp) return cfIp;
+  }
+  if (process.env.TRUST_REAL_IP_HEADER === "1") {
+    const realIp = parseValidatedIp(headers.get("x-real-ip"));
+    if (realIp) return realIp;
+  }
   const xffIp = pickRightmostValidIp(headers.get("x-forwarded-for"));
   if (xffIp) return xffIp;
   return "unknown";

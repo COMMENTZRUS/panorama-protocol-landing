@@ -150,7 +150,9 @@ export default function TermsPage() {
             <strong>Protocol Fees &amp; On-Chain Governance:</strong> The <code>panorama-market</code> Solana program
             deducts a flat standard protocol fee on paid purchases (currently <strong>3.5% / 350 basis points</strong>{" "}
             on Mainnet-Beta — leaving <strong>96.5% direct</strong> to publishers, creators, Click Bounty teams, and
-            Data Union contributors — subject to an on-chain hard cap of <strong>10% / 1,000 basis points</strong>)
+            verified participating B2B websites &amp; publishers in FTDP Data Unions, with 3.5% to the Fair Trade Data
+            Foundation and zero direct consumer USDC payout — subject to an on-chain hard cap of{" "}
+            <strong>10% / 1,000 basis points</strong>)
             routed to the protocol treasury. The market administrator retains authority to pause new market activity (
             <code>set_market_paused</code>), rotate settlement or treasury keys, and deactivate non-compliant
             deployments.
@@ -186,9 +188,11 @@ export default function TermsPage() {
             accrued balances), Click Bounty teams, and Data Union claim epochs (<code>claim_merkle_epoch</code>).
           </li>
           <li>
-            <strong>Earned Revenue Share — Not Securities or Investment Contracts:</strong> Data Union payouts (across
-            our 4 canonical zero-PII FTDP v3.6.0 Data Unions, priced from $0.15–$0.50 USDC per query with 96.5% direct to
-            contributors) are earned compensation/revenue shares for opt-in attention and privacy-safe cohort signals —{" "}
+            <strong>Earned Revenue Share — Not Securities or Investment Contracts:</strong> FTDP Data Union query payouts
+            (across our 4 canonical zero-PII FTDP v3.6.0 Data Unions, priced from $0.15–$0.50 USDC per query with 96.5%
+            routed to verified participating B2B websites &amp; publishers and 3.5% to the Fair Trade Data Foundation,
+            with zero direct consumer USDC payout) and any separate custom <code>panorama-splitter</code> community pools
+            are earned compensation/revenue shares for verified publishing and privacy-safe cohort signals —{" "}
             <strong>not</strong> corporate dividends, securities, equity, debt, or passive investment contracts. No
             fungible protocol token is offered or promised, and any illustrative CPM, yield, or calculator figures are
             hypothetical estimates only, not guarantees of earnings.

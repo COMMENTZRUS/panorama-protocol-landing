@@ -57,7 +57,7 @@ export default function OperatorCreatorBindingsSection() {
         JWT sign-in with{" "}
         <code className="text-violet-300">requested_role: creator</code>. One
         per line:
-        <code className="block mt-1 text-xs text-slate-500">
+        <code className="block mt-1 text-xs text-slate-400">
           &lt;CreatorSolanaWalletAddress&gt;:pub_your_publisher_id
         </code>
       </p>
@@ -84,7 +84,7 @@ export default function OperatorCreatorBindingsSection() {
         >
           {busy ? "Saving..." : "Save bindings"}
         </button>
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-slate-400">
           {Object.keys(bindings).length} bound wallets
         </span>
       </div>

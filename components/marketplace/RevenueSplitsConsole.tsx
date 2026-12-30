@@ -637,8 +637,9 @@ export default function RevenueSplitsConsole() {
               Panorama Revenue Split Hub
             </h1>
             <p className="max-w-3xl text-sm text-violet-200/90">
-              One audited <code className="text-violet-100">panorama_splitter</code> contract powering UGC Creative
-              Pools, Comment Thread Pools, Streamy Video Chains, Publisher Co-Ops, Zero-PII Data Unions, Prover/Agent
+              One internal security-hardened <code className="text-violet-100">panorama_splitter</code> contract (Phase 4
+              independent external audit upcoming) powering UGC Creative
+              Pools, Comment Thread Pools, Streamy Video Chains, Publisher Co-Ops, Custom Community Pools, Prover/Agent
               Fee Pools, and Time-Bounded Referral Bounties.
             </p>
           </div>
@@ -907,7 +908,7 @@ export default function RevenueSplitsConsole() {
           <div className="lg:col-span-2 space-y-4">
             <div className="rounded-2xl border border-emerald-400/25 bg-emerald-950/20 p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
-                <ShieldCheck size={15} /> Audited Contract Guarantees
+                <ShieldCheck size={15} /> Internal Hardened Contract Guarantees (External Audit Upcoming)
               </div>
               <ul className="list-disc pl-4 space-y-1.5 text-xs text-violet-100/90 leading-relaxed">
                 <li>

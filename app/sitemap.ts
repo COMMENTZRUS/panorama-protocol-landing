@@ -27,6 +27,7 @@ const ROUTES = [
   "/marketplace/protocol-status",
   "/marketplace/self-serve",
   "/marketplace/splits",
+  "/disputes",
   "/terms",
   "/privacy",
 ];

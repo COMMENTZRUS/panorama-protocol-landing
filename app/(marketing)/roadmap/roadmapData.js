@@ -169,11 +169,11 @@ export const roadmapLedger = [
     id: "security-governance",
     title: "Security hardening, governance & future roadmap",
     blurb:
-      "Strict privacy protections, full-stack security audits, and what we're building next for enterprise brands.",
+      "Strict privacy protections, internal security hardening (Phase 4 independent external audit upcoming), and what we're building next for enterprise brands.",
     rows: [
       {
         status: "Live Now",
-        deliverable: "Full-stack security audits remediated (270+ automated tests)",
+        deliverable: "Internal security hardening remediated (270+ automated tests; Phase 4 external audit upcoming)",
         detail:
           "Hardened strict browser security headers, magic-byte upload checks, tamper-proof ad tickets, Privy ES256 JWKS auth, x402 payment binding, and encrypted BYO API key storage — all verified by automated regression tests.",
       },

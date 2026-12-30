@@ -298,13 +298,14 @@ export default function OperatorContent() {
         <h2 className="text-lg font-medium text-slate-200 mb-3">Placements</h2>
         <div className="overflow-x-auto rounded border border-violet-400/25 bg-violet-950/20">
           <table className="min-w-full text-left text-sm text-slate-200">
-            <thead className="border-b border-violet-400/20 text-slate-400 text-xs uppercase">
+            <caption className="sr-only">Operator placements lifecycle, floor, ad types, and allowlists</caption>
+            <thead className="border-b border-violet-400/20 text-slate-300 text-xs uppercase">
               <tr>
-                <th className="px-3 py-2">Placement</th>
-                <th className="px-3 py-2">Lifecycle</th>
-                <th className="px-3 py-2">Floor</th>
-                <th className="px-3 py-2">Ad types</th>
-                <th className="px-3 py-2">Allowlist</th>
+                <th scope="col" className="px-3 py-2">Placement</th>
+                <th scope="col" className="px-3 py-2">Lifecycle</th>
+                <th scope="col" className="px-3 py-2">Floor</th>
+                <th scope="col" className="px-3 py-2">Ad types</th>
+                <th scope="col" className="px-3 py-2">Allowlist</th>
               </tr>
             </thead>
             <tbody>
@@ -316,7 +317,7 @@ export default function OperatorContent() {
                 </tr>
               ) : placements.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-3 py-4 text-center text-slate-500">
+                  <td colSpan={5} className="px-3 py-4 text-center text-slate-400">
                     No placements yet.
                   </td>
                 </tr>
@@ -446,14 +447,15 @@ export default function OperatorContent() {
         ) : null}
         <div className="overflow-x-auto rounded border border-violet-400/25 bg-violet-950/20">
           <table className="min-w-full text-left text-sm text-slate-200">
-            <thead className="border-b border-violet-400/20 text-slate-400 text-xs uppercase">
+            <caption className="sr-only">Operator line items linking creatives to placements and offers</caption>
+            <thead className="border-b border-violet-400/20 text-slate-300 text-xs uppercase">
               <tr>
-                <th className="px-3 py-2">Line item</th>
-                <th className="px-3 py-2">Placement</th>
-                <th className="px-3 py-2">Campaign / creative</th>
-                <th className="px-3 py-2">Bid</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2">Offer</th>
+                <th scope="col" className="px-3 py-2">Line item</th>
+                <th scope="col" className="px-3 py-2">Placement</th>
+                <th scope="col" className="px-3 py-2">Campaign / creative</th>
+                <th scope="col" className="px-3 py-2">Bid</th>
+                <th scope="col" className="px-3 py-2">Status</th>
+                <th scope="col" className="px-3 py-2">Offer</th>
               </tr>
             </thead>
             <tbody>
@@ -465,7 +467,7 @@ export default function OperatorContent() {
                 </tr>
               ) : lineItems.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-3 py-4 text-center text-slate-500">
+                  <td colSpan={6} className="px-3 py-4 text-center text-slate-400">
                     No line items yet.
                   </td>
                 </tr>
@@ -495,14 +497,15 @@ export default function OperatorContent() {
         <h2 className="text-lg font-medium text-slate-200 mb-3">Campaigns</h2>
         <div className="overflow-x-auto rounded border border-violet-400/25 bg-violet-950/20">
           <table className="min-w-full text-left text-sm text-slate-200">
-            <thead className="border-b border-violet-400/20 text-slate-400 text-xs uppercase">
+            <caption className="sr-only">Operator campaign book with budget, spend, and target CPA</caption>
+            <thead className="border-b border-violet-400/20 text-slate-300 text-xs uppercase">
               <tr>
-                <th className="px-3 py-2">Campaign</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2 text-right">Budget</th>
-                <th className="px-3 py-2 text-right">Spend</th>
-                <th className="px-3 py-2 text-right">Target CPA</th>
-                <th className="px-3 py-2">Save</th>
+                <th scope="col" className="px-3 py-2">Campaign</th>
+                <th scope="col" className="px-3 py-2">Status</th>
+                <th scope="col" className="px-3 py-2 text-right">Budget</th>
+                <th scope="col" className="px-3 py-2 text-right">Spend</th>
+                <th scope="col" className="px-3 py-2 text-right">Target CPA</th>
+                <th scope="col" className="px-3 py-2">Save</th>
               </tr>
             </thead>
             <tbody>
@@ -514,7 +517,7 @@ export default function OperatorContent() {
                 </tr>
               ) : campaigns.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-3 py-4 text-center text-slate-500">
+                  <td colSpan={6} className="px-3 py-4 text-center text-slate-400">
                     No campaigns yet.
                   </td>
                 </tr>
@@ -528,7 +531,7 @@ export default function OperatorContent() {
         </div>
       </section>
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-400">
         Analytics:{" "}
         <Link href="/marketplace/analytics" className="text-sky-400 hover:underline">
           /marketplace/analytics
@@ -583,8 +586,8 @@ function PlacementRow({
     <tr className="border-b border-violet-400/10 align-top">
       <td className="px-3 py-2">
         <div className="font-medium">{placement.name}</div>
-        <div className="text-xs font-mono text-slate-500">{placement.id}</div>
-        <div className="text-xs text-slate-500">{placement.publisherId || "—"}</div>
+        <div className="text-xs font-mono text-slate-400">{placement.id}</div>
+        <div className="text-xs text-slate-400">{placement.publisherId || "—"}</div>
       </td>
       <td className="px-3 py-2">
         <select
@@ -701,18 +704,18 @@ function LineItemRow({
       <td className="px-3 py-2">
         <div className="font-mono text-xs text-slate-300">{lineItem.id}</div>
         {lineItem.publisherId ? (
-          <div className="text-[10px] text-slate-500">pub: {lineItem.publisherId}</div>
+          <div className="text-[10px] text-slate-400">pub: {lineItem.publisherId}</div>
         ) : null}
       </td>
       <td className="px-3 py-2">
         <div className="text-sm">{placementName}</div>
-        <div className="text-xs font-mono text-slate-500">{lineItem.placementId}</div>
+        <div className="text-xs font-mono text-slate-400">{lineItem.placementId}</div>
       </td>
       <td className="px-3 py-2 text-xs">
         <div>{campaignName}</div>
-        <div className="text-slate-500 font-mono">{lineItem.campaignId}</div>
+        <div className="text-slate-400 font-mono">{lineItem.campaignId}</div>
         <div className="mt-1">{creativeTitle}</div>
-        <div className="text-slate-500 font-mono">{lineItem.creativeId}</div>
+        <div className="text-slate-400 font-mono">{lineItem.creativeId}</div>
       </td>
       <td className="px-3 py-2">
         <input
@@ -821,7 +824,7 @@ function CampaignRow({
     <tr className="border-b border-violet-400/10">
       <td className="px-3 py-2">
         <div className="font-medium">{initial.name}</div>
-        <div className="text-xs font-mono text-slate-500">{initial.id}</div>
+        <div className="text-xs font-mono text-slate-400">{initial.id}</div>
       </td>
       <td className="px-3 py-2">
         <select

@@ -34,6 +34,7 @@ const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
     price: "0.04",
     priceLabel: "$6 USDC / 24h",
     priceUnit: "Demo cohort pass (0.04 SOL)",
+    purchaseOnChain: false,
   },
   {
     id: "demo-owned-offer-2",
@@ -47,6 +48,7 @@ const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
     price: "0.09",
     priceLabel: "$12 USDC / 3d",
     priceUnit: "Demo cohort pass (0.09 SOL)",
+    purchaseOnChain: false,
   },
   {
     id: "demo-owned-offer-1",
@@ -60,6 +62,7 @@ const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
     price: "0.18",
     priceLabel: "$25 USDC / week",
     priceUnit: "Demo slot pass (0.18 SOL)",
+    purchaseOnChain: false,
   },
   {
     id: "demo-owned-offer-3",
@@ -73,6 +76,7 @@ const DUMMY_ACCOUNT_OFFERS: OfferType[] = [
     price: "0.45",
     priceLabel: "$65 USDC / 30d",
     priceUnit: "Demo cohort pass (0.45 SOL)",
+    purchaseOnChain: false,
   },
 ];
 
@@ -163,6 +167,7 @@ export default function OffersContent() {
         Showing demo inventory when your connected Solana wallet has no live
         offers yet.
       </p>
+      <h2 className="sr-only">Market offer listings</h2>
       {offersToRender ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8 mt-10">
           {offersToRender.map((offer) => {

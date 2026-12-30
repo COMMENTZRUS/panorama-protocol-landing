@@ -88,9 +88,11 @@ export default function PrivacyPage() {
             <code>x-ftdp-user-vault-key</code> header (<code>v1-client:</code> AES-256-GCM envelope).
           </li>
           <li>
-            <strong>Unlinkable Data Union Claims:</strong> Opt-in Data Union groups use aggregated signals and
-            cryptographic claim lists so contributors can collect earned revenue shares to fresh, unlinkable Solana
-            payout wallets.
+            <strong>Unlinkable Split &amp; FTDP Data Union Payouts:</strong> Canonical FTDP Data Union query pools route
+            96.5% to verified participating B2B websites &amp; publishers and 3.5% to the Fair Trade Data Foundation
+            (with zero direct consumer USDC payout). Separate custom <code>panorama-splitter</code> community pools use
+            aggregated signals and cryptographic claim lists so eligible participants can collect earned revenue shares
+            to fresh, unlinkable Solana payout wallets.
           </li>
         </ul>
       </section>

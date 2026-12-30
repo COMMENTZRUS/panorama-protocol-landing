@@ -152,13 +152,14 @@ export default function AdAnalyticsDashboard() {
             Live display performance by placement, proof health, and recent auction decisions.
             {apiBase ? (
               <>
-                {" "}API: <span className="text-slate-500 font-mono text-xs break-all">{apiBase}</span>
+                {" "}API: <span className="text-slate-400 font-mono text-xs break-all">{apiBase}</span>
               </>
             ) : null}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <select
+            aria-label="Filter analytics by placement"
             value={placementFilter}
             onChange={(e) => setPlacementFilter(e.target.value)}
             className="bg-slate-900/80 border border-slate-600/60 rounded-lg px-3 py-2 text-sm text-slate-200 min-w-[220px]"
@@ -226,7 +227,7 @@ export default function AdAnalyticsDashboard() {
             key={card.label}
             className="rounded-xl border border-slate-700/50 bg-gradient-to-br from-slate-900/90 to-slate-950/90 p-4 sm:p-5 shadow-lg shadow-black/20"
           >
-            <p className="text-xs text-slate-500 uppercase tracking-wide">{card.hint}</p>
+            <p className="text-xs text-slate-400 uppercase tracking-wide">{card.hint}</p>
             <p className="text-2xl sm:text-3xl font-semibold text-white mt-1 tabular-nums">{card.value}</p>
             <p className="text-sm text-slate-400 mt-1">{card.label}</p>
           </div>
@@ -237,20 +238,21 @@ export default function AdAnalyticsDashboard() {
         <div className="px-4 py-3 border-b border-slate-700/50 flex items-center justify-between">
           <h2 className="text-lg font-medium text-slate-100">Placements</h2>
           {display?.updatedAt ? (
-            <span className="text-xs text-slate-500">Updated {new Date(display.updatedAt).toLocaleString()}</span>
+            <span className="text-xs text-slate-400">Updated {new Date(display.updatedAt).toLocaleString()}</span>
           ) : null}
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead className="bg-slate-950/60 text-slate-400">
+            <caption className="sr-only">Display ad placements performance metrics and anomaly flags</caption>
+            <thead className="bg-slate-950/60 text-slate-300">
               <tr>
-                <th className="px-4 py-3 font-medium">Placement</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium text-right">Impr.</th>
-                <th className="px-4 py-3 font-medium text-right">Clicks</th>
-                <th className="px-4 py-3 font-medium text-right">CTR</th>
-                <th className="px-4 py-3 font-medium text-right">Proof %</th>
-                <th className="px-4 py-3 font-medium">Flags</th>
+                <th scope="col" className="px-4 py-3 font-medium">Placement</th>
+                <th scope="col" className="px-4 py-3 font-medium">Status</th>
+                <th scope="col" className="px-4 py-3 font-medium text-right">Impr.</th>
+                <th scope="col" className="px-4 py-3 font-medium text-right">Clicks</th>
+                <th scope="col" className="px-4 py-3 font-medium text-right">CTR</th>
+                <th scope="col" className="px-4 py-3 font-medium text-right">Proof %</th>
+                <th scope="col" className="px-4 py-3 font-medium">Flags</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/80">
@@ -262,7 +264,7 @@ export default function AdAnalyticsDashboard() {
                 </tr>
               ) : (display?.placements || []).length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-6 text-center text-slate-500">
+                  <td colSpan={7} className="px-4 py-6 text-center text-slate-400">
                     No placements found for the current filter.
                   </td>
                 </tr>
@@ -271,7 +273,7 @@ export default function AdAnalyticsDashboard() {
                 <tr key={row.placementId} className="hover:bg-slate-800/30">
                   <td className="px-4 py-3">
                     <div className="font-medium text-slate-100">{row.name}</div>
-                    <div className="text-xs text-slate-500 font-mono">{row.placementId}</div>
+                    <div className="text-xs text-slate-400 font-mono">{row.placementId}</div>
                   </td>
                   <td className="px-4 py-3">
                     <span
@@ -293,7 +295,7 @@ export default function AdAnalyticsDashboard() {
                   <td className="px-4 py-3">
                     <div className="flex flex-wrap gap-1">
                       {(row.anomalyFlags || []).length === 0 ? (
-                        <span className="text-slate-600 text-xs">—</span>
+                        <span className="text-slate-400 text-xs">—</span>
                       ) : (
                         row.anomalyFlags.map((f) => (
                           <span
@@ -319,7 +321,7 @@ export default function AdAnalyticsDashboard() {
           <h2 className="text-lg font-medium text-slate-100 mb-3">Recent auction decisions</h2>
           <ul className="space-y-2 max-h-[320px] overflow-y-auto pr-1">
             {decisions.length === 0 ? (
-              <li className="text-slate-500 text-sm">No decisions recorded yet. Traffic bid-requests will appear here.</li>
+              <li className="text-slate-400 text-sm">No decisions recorded yet. Traffic bid-requests will appear here.</li>
             ) : (
               decisions.map((d) => (
                 <li
@@ -327,10 +329,10 @@ export default function AdAnalyticsDashboard() {
                   className="rounded-lg border border-slate-700/40 bg-slate-950/50 px-3 py-2 text-sm flex flex-wrap justify-between gap-2"
                 >
                   <span className="text-slate-300 font-mono text-xs">{d.placementId}</span>
-                  <span className="text-slate-500 text-xs">
+                  <span className="text-slate-400 text-xs">
                     {(d.winners || []).length} winner(s) · {d.scoredOffers ?? "?"} scored
                   </span>
-                  <span className="text-slate-600 text-xs w-full">
+                  <span className="text-slate-400 text-xs w-full">
                     {d.createdAt ? new Date(d.createdAt).toLocaleString() : ""}
                   </span>
                 </li>
@@ -343,7 +345,7 @@ export default function AdAnalyticsDashboard() {
           <h2 className="text-lg font-medium text-slate-100 mb-3">Recent ad events</h2>
           <ul className="space-y-2 max-h-[320px] overflow-y-auto text-sm">
             {(display?.recent || []).length === 0 ? (
-              <li className="text-slate-500">No recent impressions or clicks in this window.</li>
+              <li className="text-slate-400">No recent impressions or clicks in this window.</li>
             ) : (
               (display?.recent || []).map((r) => (
                 <li
@@ -352,7 +354,7 @@ export default function AdAnalyticsDashboard() {
                 >
                   <span className="text-violet-300 font-medium">{r.type}</span>
                   <span className="text-slate-400 font-mono text-xs truncate max-w-[180px]">{r.slotId}</span>
-                  <span className="text-slate-500 text-xs">{r.proofStatus || "—"}</span>
+                  <span className="text-slate-400 text-xs">{r.proofStatus || "—"}</span>
                 </li>
               ))
             )}

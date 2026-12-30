@@ -109,7 +109,7 @@ curl -X POST "${API_URL}/ingest/impression" \\
       lang: "Anchor / Solana Mainnet-Beta",
       code: `import { PublicKey } from "@solana/web3.js";
 
-// Verified Live Mainnet-Beta Programs (Dec 2026 Post-Audit)
+// Live Mainnet-Beta Programs (Internal Security Hardened; Phase 4 External Audit Upcoming)
 export const PANORAMA_MARKET_PROGRAM_ID = new PublicKey(
   "${MAINNET_MARKET_ID}"
 );
@@ -630,15 +630,15 @@ const SPLIT_ARCHETYPES = [
   },
   {
     id: "data-union",
-    name: "🔐 Privacy-Safe Data Union (FTDP)",
+    name: "🔐 Custom Community Data Pool (panorama-splitter)",
     tag: "Template 5",
-    desc: "Opt-in visitors and publishers pool anonymous trend signals (zero personal info) and receive 96.5% of AI query revenue privately.",
+    desc: "Custom panorama-splitter community pool template for opt-in member syndicates. Separate from canonical FTDP B2B Data Union query payouts, which route 96.5% to verified participating websites & publishers / 3.5% to the Fair Trade Data Foundation (zero direct consumer USDC payout).",
     shares: [
-      { label: "Opt-In Contributors", pct: 76.5, color: "#34d399" },
-      { label: "Union Organizer", pct: 20, color: "#a78bfa" },
+      { label: "Custom Pool Members (panorama-splitter)", pct: 76.5, color: "#34d399" },
+      { label: "Pool Organizer", pct: 20, color: "#a78bfa" },
       { label: "Protocol Fee", pct: 3.5, color: "#fbbf24" },
     ],
-    guardrail: "Per-person anti-bot limits and penny-exact math ensure 100% of every pool goes to real members.",
+    guardrail: "Custom panorama-splitter pools enforce per-member anti-bot limits and penny-exact math; canonical FTDP B2B query pools pay 96.5% exclusively to verified participating websites & publishers.",
   },
   {
     id: "infra",

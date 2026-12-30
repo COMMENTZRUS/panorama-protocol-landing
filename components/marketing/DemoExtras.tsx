@@ -190,7 +190,7 @@ export function GuidedWalkthroughPlayer() {
       </div>
 
       {/* Step selector pills */}
-      <div className="mb-3 grid grid-cols-5 gap-1.5">
+      <div className="mb-3 grid grid-cols-2 sm:grid-cols-5 gap-1.5">
         {WALKTHROUGH_STEPS.map((s, i) => (
           <button
             key={s.step}

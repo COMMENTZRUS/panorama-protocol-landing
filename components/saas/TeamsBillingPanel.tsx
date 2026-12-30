@@ -749,13 +749,14 @@ export function TeamsBillingPanel({
             ) : (
               <div style={{ overflowX: "auto" }}>
                 <table style={SAAS_TABLE_STYLE}>
+                  <caption className="sr-only">Monthly verifiable tax invoices and audit receipt links</caption>
                   <thead>
                     <tr style={SAAS_THEAD_ROW_STYLE}>
-                      <th style={SAAS_TH_STYLE}>Invoice ID</th>
-                      <th style={SAAS_TH_STYLE}>Month</th>
-                      <th style={SAAS_TH_STYLE}>Receipts</th>
-                      <th style={SAAS_TH_STYLE}>Verified Imps / Clicks</th>
-                      <th style={SAAS_TH_STYLE}>Permanent Proof Links</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Invoice ID</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Month</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Receipts</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Verified Imps / Clicks</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Permanent Proof Links</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -802,13 +803,14 @@ export function TeamsBillingPanel({
             ) : (
               <div style={{ overflowX: "auto" }}>
                 <table style={SAAS_TABLE_STYLE}>
+                  <caption className="sr-only">Treasury activity ledger of USDC deposits and credits</caption>
                   <thead>
                     <tr style={SAAS_THEAD_ROW_STYLE}>
-                      <th style={SAAS_TH_STYLE}>Type</th>
-                      <th style={SAAS_TH_STYLE}>Rail</th>
-                      <th style={SAAS_TH_STYLE}>Amount</th>
-                      <th style={SAAS_TH_STYLE}>Status</th>
-                      <th style={SAAS_TH_STYLE}>Date</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Type</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Rail</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Amount</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Status</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Date</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -1088,13 +1090,14 @@ export function TeamsBillingPanel({
           ) : (
             <div style={{ overflowX: "auto" }}>
               <table style={SAAS_TABLE_STYLE}>
+                <caption className="sr-only">Ads Manager team activity and change history log</caption>
                 <thead>
                   <tr style={SAAS_THEAD_ROW_STYLE}>
-                    <th style={SAAS_TH_STYLE}>Entity</th>
-                    <th style={SAAS_TH_STYLE}>Action</th>
-                    <th style={SAAS_TH_STYLE}>Actor &amp; Role</th>
-                    <th style={SAAS_TH_STYLE}>Diff Summary</th>
-                    <th style={SAAS_TH_STYLE}>Time (UTC)</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Entity</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Action</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Actor &amp; Role</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Diff Summary</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Time (UTC)</th>
                   </tr>
                 </thead>
                 <tbody>

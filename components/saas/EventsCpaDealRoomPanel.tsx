@@ -38,7 +38,7 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { getErrorMessage, saasFetchJson } from "@/lib/saasApi";
-import { sanitizeExternalUrl } from "@/lib/security";
+import { isNonZeroSolanaAddress, sanitizeExternalUrl } from "@/lib/security";
 
 interface CpaCampaign {
   id: string;
@@ -290,6 +290,13 @@ export function EventsCpaDealRoomPanel({
       ctx.openLogin();
       return;
     }
+    const trimmedEscrowPda = cpaEscrowPda.trim();
+    if (cpaMode === "solana_tx") {
+      if (!trimmedEscrowPda || !isNonZeroSolanaAddress(trimmedEscrowPda)) {
+        setError("Please enter a valid non-zero Solana Base58 Escrow PDA / Vault address.");
+        return;
+      }
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -303,7 +310,7 @@ export function EventsCpaDealRoomPanel({
           verificationMode: cpaMode,
           budgetUsdc: Number(cpaBudget),
           payoutPerConversionUsdc: Number(cpaPayout),
-          ...(cpaMode === "solana_tx" && cpaEscrowPda.trim() ? { escrowPda: cpaEscrowPda.trim() } : {}),
+          ...(cpaMode === "solana_tx" && trimmedEscrowPda ? { escrowPda: trimmedEscrowPda } : {}),
         },
         fallbackError: "Could not create CPA goal",
       });
@@ -539,14 +546,15 @@ export function EventsCpaDealRoomPanel({
               ) : (
                 <div style={{ overflowX: "auto" }}>
                   <table style={SAAS_TABLE_STYLE}>
+                    <caption className="sr-only">Real-time zero-PII conversion events diagnostics stream</caption>
                     <thead>
                       <tr style={SAAS_THEAD_ROW_STYLE}>
-                        <th style={SAAS_TH_STYLE}>Status</th>
-                        <th style={SAAS_TH_STYLE}>Campaign</th>
-                        <th style={SAAS_TH_STYLE}>Event Hint</th>
-                        <th style={SAAS_TH_STYLE}>Result / Error</th>
-                        <th style={SAAS_TH_STYLE}>Latency</th>
-                        <th style={SAAS_TH_STYLE}>Timestamp</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Status</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Campaign</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Event Hint</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Result / Error</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Latency</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Timestamp</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -615,10 +623,11 @@ export function EventsCpaDealRoomPanel({
               </strong>
               <SaasStatusBadge tone="active">Shown Once · Zero Pixels</SaasStatusBadge>
             </div>
-            <div style={{ fontSize: 12, color: "#a7f3d0" }}>
-              HMAC Secret: <code style={{ background: "#071a14", padding: "3px 7px", borderRadius: 6 }}>{freshSecretCard.secret}</code>
+            <div data-ftdp-ignore="true" style={{ fontSize: 12, color: "#a7f3d0" }}>
+              HMAC Secret: <code data-ftdp-ignore="true" style={{ background: "#071a14", padding: "3px 7px", borderRadius: 6 }}>{freshSecretCard.secret}</code>
             </div>
             <pre
+              data-ftdp-ignore="true"
               style={{
                 margin: 0,
                 padding: 12,
@@ -662,6 +671,7 @@ export function EventsCpaDealRoomPanel({
           {/* Create Conversion Goal */}
           <form
             onSubmit={handleCreateCpa}
+            data-ftdp-ignore="true"
             style={{ ...SAAS_FORM_CARD_STYLE, border: "1px solid rgba(52, 211, 153, 0.45)", padding: 20, gap: 11 }}
           >
             <h3 style={{ margin: 0, fontSize: 16.5, color: "#ffffff", display: "flex", alignItems: "center", gap: 6 }}>
@@ -773,13 +783,14 @@ export function EventsCpaDealRoomPanel({
               ) : (
                 <div style={{ overflowX: "auto" }}>
                   <table style={SAAS_TABLE_STYLE}>
+                    <caption className="sr-only">Settled CPA outcome payouts and 4-way USDC splits</caption>
                     <thead>
                       <tr style={SAAS_THEAD_ROW_STYLE}>
-                        <th style={SAAS_TH_STYLE}>Outcome Hash</th>
-                        <th style={SAAS_TH_STYLE}>Total</th>
-                        <th style={SAAS_TH_STYLE}>Publisher</th>
-                        <th style={SAAS_TH_STYLE}>Creator</th>
-                        <th style={SAAS_TH_STYLE}>Data Union</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Outcome Hash</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Total</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Publisher</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Creator</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Data Union</th>
                       </tr>
                     </thead>
                     <tbody>

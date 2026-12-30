@@ -35,7 +35,7 @@ export function HomeLiveMiniDemo({ compact = false }: { compact?: boolean } = {}
     () => ({
       apiUrl,
       campaignId: "cmp_panorama_display_network_seed",
-      publisherId: "pub_panorama_homepage_preview",
+      publisherId: "pub_panorama_marketing_demo",
       placementDisplay: "demo-page-crypto-display-ostium",
       placementVideo: "demo-page-video-unused",
       correlationId,

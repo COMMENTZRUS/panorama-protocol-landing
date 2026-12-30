@@ -30,7 +30,7 @@
     "https://www.panoramaprotocol.com",
     "https://cdn.panoramaprotocol.com",
   ];
-  var TRUSTED_CDN_HOST_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.(?:r2\.dev|panoramaprotocol\.com)$/;
+  var TRUSTED_CDN_HOST_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.panoramaprotocol\.com$/;
   var LOADER_SCRIPT_ORIGIN = (function () {
     try {
       if (typeof document !== "undefined" && document.currentScript && document.currentScript.src) {
@@ -98,6 +98,7 @@
    * (when ftdp-snippet.js v1.7+ is loaded) or Panorama's `/v1/x402/ftdp/retargeting/context-slot`.
    */
   function resolveContextSlotForLoader(opts) {
+    if (isGpcEnabled(opts && opts.gpc)) return Promise.resolve(null);
     var topic = String((opts && opts.topic) || "web3").trim().toLowerCase();
     if (!TOPIC_SLUG_RE.test(topic)) topic = "web3";
     var unionId = String((opts && opts.unionId) || "ftdp-panorama-behavioral-ad-union").replace(/[^a-zA-Z0-9_-]/g, "");
@@ -302,11 +303,9 @@
     if (/^https?:\/\//i.test(trimmed)) {
       var safeAbs = sanitizeHttpUrl(trimmed);
       if (!safeAbs) return "";
-      if (pinnedOrigins.length > 0) {
-        var candidateOrigin = new URL(safeAbs).origin;
-        if (!isTrustedAssetOrigin(candidateOrigin, pinnedOrigins)) {
-          return "";
-        }
+      var candidateOrigin = new URL(safeAbs).origin;
+      if (!isTrustedAssetOrigin(candidateOrigin, pinnedOrigins)) {
+        return "";
       }
       return safeAbs;
     }
@@ -758,6 +757,7 @@
       : "";
     var safeCohortPass = isValidCohortPass(cfg.cohortPass) ? cfg.cohortPass.trim() : "";
     var hasExplicitTelemetryConsent =
+      !isGpcEnabled() &&
       cfg.consentGranted !== false &&
       (typeof window === "undefined" || window.__FTDP_CONSENT__ !== false) &&
       (cfg.consentGranted === true ||
@@ -772,12 +772,15 @@
         encodeURIComponent(cfg.publisherId);
       // Transmit blind suppression hash & rotating cohort pass via non-logged custom headers
       // rather than GET URL query parameters to prevent CDN/proxy/history access-log leakage.
+      // Fail closed when Global Privacy Control (GPC) is enabled.
       var decisionHeaders = {};
-      if (safeSuppressionHash) {
-        decisionHeaders["X-Panorama-Suppression-Hash"] = safeSuppressionHash;
-      }
-      if (safeCohortPass) {
-        decisionHeaders["X-Panorama-Cohort-Pass"] = safeCohortPass;
+      if (!isGpcEnabled()) {
+        if (safeSuppressionHash) {
+          decisionHeaders["X-Panorama-Suppression-Hash"] = safeSuppressionHash;
+        }
+        if (safeCohortPass) {
+          decisionHeaders["X-Panorama-Cohort-Pass"] = safeCohortPass;
+        }
       }
       return fetch(decisionUrl, {
         credentials: "omit",
@@ -795,8 +798,9 @@
         var d = json && json.data;
         if (!d || !d.creative || !d.creative.assetUrl) throw new Error("bad_decision");
         // Fail-safe FTDP zero-cookie retargeting: blind suppression & first-party context-slot evaluation
+        // Fail closed when Global Privacy Control (GPC) is enabled.
         var retargetingContextSlot = null;
-        if (cfg.ftdpRetargeting === true) {
+        if (cfg.ftdpRetargeting === true && !isGpcEnabled()) {
           if (
             safeSuppressionHash &&
             Array.isArray(d.suppressedHashes) &&
@@ -981,21 +985,25 @@
         function emit(box) {
           if (emitted) return Promise.resolve();
           emitted = true;
+          var telemetryAllowed = hasExplicitTelemetryConsent && !isGpcEnabled();
           var humanSignals =
-            hasExplicitTelemetryConsent && readingObserver
+            telemetryAllowed && readingObserver
               ? readingObserver.snapshotAndClear()
               : null;
+          if (!telemetryAllowed && readingObserver) {
+            readingObserver.dispose();
+          }
           var eventId = newEventId("evt_display");
           var ctx = {
             viewabilityThreshold: 0.45,
             dwellMs: 750,
             source: "panorama-display-loader",
           };
-          // Only attach layout box coordinates when explicit consent is granted.
-          if (hasExplicitTelemetryConsent && box) {
+          // Only attach layout box coordinates when explicit consent is granted and GPC is off.
+          if (telemetryAllowed && box) {
             ctx.box = box;
           }
-          if (hasExplicitTelemetryConsent && retargetingContextSlot && retargetingContextSlot.attentionTier) {
+          if (telemetryAllowed && retargetingContextSlot && retargetingContextSlot.attentionTier) {
             ctx.attentionTier = String(retargetingContextSlot.attentionTier);
           }
           var payload = {

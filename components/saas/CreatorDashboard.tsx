@@ -1165,7 +1165,7 @@ function CreatorWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                     </div>
 
                     {/* Visual 3-Step Pipeline Tracker */}
-                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, fontSize: 11.5 }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 8, fontSize: 11.5 }}>
                       {["1. Submitted", "2. Brand Review", "3. Approved & Paid"].map((stepLabel, idx) => {
                         const active = badge.step >= idx + 1;
                         return (

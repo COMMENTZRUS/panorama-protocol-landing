@@ -613,7 +613,7 @@ export function CreatorAttributionPanel({
 
       {/* Create Brand + Creator Collective Clean Room Form */}
       {showCreateForm ? (
-        <form onSubmit={handleCreateCampaign} style={SAAS_FORM_CARD_STYLE}>
+        <form onSubmit={handleCreateCampaign} data-ftdp-ignore="true" style={SAAS_FORM_CARD_STYLE}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
             <div>
               <h3 style={{ margin: 0, fontSize: 17, color: "#ffffff" }}>
@@ -893,6 +893,7 @@ export function CreatorAttributionPanel({
           </div>
 
           <div
+            data-ftdp-ignore="true"
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
@@ -913,6 +914,7 @@ export function CreatorAttributionPanel({
                 ref={fileInputRef}
                 type="file"
                 accept=".csv,.txt,text/csv,text/plain"
+                data-ftdp-ignore="true"
                 style={{ display: "none" }}
                 onChange={(e) => {
                   handleCsvFile(e.target.files?.[0]);
@@ -927,6 +929,7 @@ export function CreatorAttributionPanel({
               rows={3}
               value={rawEmailText}
               onChange={(e) => setRawEmailText(e.target.value)}
+              data-ftdp-ignore="true"
               placeholder="Paste emails or CSV lines here — they are converted to salted SHA-256 hashes inside your browser and cleared immediately."
               style={{ ...SAAS_INPUT_STYLE, fontFamily: "monospace", fontSize: 12 }}
             />
@@ -1129,12 +1132,15 @@ export function CreatorAttributionPanel({
           <div style={SAAS_TWO_COL_GRID_STYLE}>
             <div style={{ overflowX: "auto" }}>
               <table style={SAAS_TABLE_STYLE}>
+                <caption className="sr-only">
+                  Legacy last-click pixel versus Fair-Trade multi-touch creator revenue share comparison
+                </caption>
                 <thead>
                   <tr style={SAAS_THEAD_ROW_STYLE}>
-                    <th style={SAAS_TH_STYLE}>Creator &amp; Channel</th>
-                    <th style={SAAS_TH_STYLE}>Last-Click Pixel</th>
-                    <th style={SAAS_TH_STYLE}>Fair-Trade Multi-Touch</th>
-                    <th style={SAAS_TH_STYLE}>Gain / Shift</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Creator &amp; Channel</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Last-Click Pixel</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Fair-Trade Multi-Touch</th>
+                    <th scope="col" style={SAAS_TH_STYLE}>Gain / Shift</th>
                   </tr>
                 </thead>
                 <tbody>

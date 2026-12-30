@@ -35,7 +35,7 @@ const CORE_VALUES = [
     icon: Split,
     accent: "#60a5fa",
     title: "⚡ 96.5% Direct, Instant Payouts",
-    body: "Publishers, UGC creators, Click Bounty earners, and opt-in FTDP Data Union contributors keep 96.5% (flat 3.5% protocol fee) with near-instant payouts that scale to thousands of earners.",
+    body: "Publishers, UGC creators, and Click Bounty earners keep 96.5% (flat 3.5% protocol fee), while canonical FTDP Data Union query pools route 96.5% to verified participating websites & publishers / 3.5% Fair Trade Data Foundation (zero direct consumer USDC payout), with near-instant Solana payouts.",
   },
   {
     icon: Globe,
@@ -143,7 +143,7 @@ export default function AboutPage() {
             {[
               {
                 title: "💰 Keep 96.5% of Ad Revenue",
-                body: "No bloated ad-tech middlemen or 30% agency cuts. With a flat 3.5% protocol fee, 96.5% of every campaign, Click Bounty, and Data Union query goes straight to creators, publishers, and contributors.",
+                body: "No bloated ad-tech middlemen or 30% agency cuts. With a flat 3.5% fee, 96.5% of every ad campaign and Click Bounty goes straight to creators and publishers — and FTDP Data Union query pools pay 96.5% to verified participating websites & publishers (3.5% Fair Trade Data Foundation; zero direct consumer USDC payout).",
               },
               {
                 title: "🔁 Paid Upfront + Ongoing Royalties",
@@ -238,7 +238,7 @@ export default function AboutPage() {
             </p>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: 14 }}>
             {LIFECYCLE_STAGES.map((st) => (
               <div key={st.step} className="v2-card" style={{ padding: 22, display: "grid", gap: 8, alignContent: "start" }}>
                 <span className="v2-mono" style={{ fontSize: 12, fontWeight: 700, color: "#a78bfa" }}>STAGE {st.step}</span>
@@ -277,12 +277,12 @@ export default function AboutPage() {
           <h2 style={{ fontSize: "clamp(1.6rem, 2.8vw, 2.2rem)", fontWeight: 800 }}>
             Three Self-Serve Studios + Privacy-Safe Data &amp; AI Rails
           </h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(230px, 1fr))", gap: 14 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: 14 }}>
             {[
               { label: "📰 Publisher Studio", href: "/for-publishers", desc: "1-snippet embeds, custom W×H sizing, film reels, live pause, plus built-in opt-in FTDP Data Union income (96.5%).", accent: "#34d399" },
               { label: "📣 Advertiser Studio", href: "/for-advertisers", desc: "Verified views, fixed-price Click Bounties, pay-per-result (CPA) deals, paid video briefs & AI campaign agents.", accent: "#60a5fa" },
               { label: "🎬 Creator Studio", href: "/for-creators", desc: "Paid brand video briefs, Click Bounties, Generative AI Studio (9 BYO providers), Creator AI Twins & auto team splits.", accent: "#c084fc" },
-              { label: "🔐 FTDP Data Unions", href: "/for-data-unions", desc: "4 canonical privacy-safe data feeds ($0.15–$0.50/query, FTDP_CONSENT_V1 receipts) paying 96.5% directly to contributors.", accent: "#fbbf24" },
+              { label: "🔐 FTDP Data Unions", href: "/for-data-unions", desc: "4 canonical privacy-safe data feeds ($0.15–$0.50/query, FTDP_CONSENT_V1 receipts) paying 96.5% to verified participating websites & publishers / 3.5% Fair Trade Data Foundation (zero direct consumer USDC payout).", accent: "#fbbf24" },
               { label: "🤖 Agentic Ad Commerce", href: "/agentic-ad-commerce", desc: "16 hosted MCP tools, Co-Pilot/Autopilot AI agents with Kill Switch, x402 USDC micro-buying & A2A Deal Room.", accent: "#34d399" },
             ].map((item) => (
               <Link

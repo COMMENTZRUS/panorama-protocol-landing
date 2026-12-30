@@ -5,6 +5,7 @@ import {
   Table,
   TableBody,
   TableContainer,
+  TableHead,
   TableRow,
 } from "@mui/material";
 
@@ -69,6 +70,7 @@ interface Props {
   renderLoader?: boolean;
   onRowClick?: (event: any, row: any) => void;
   isHidePages?: boolean;
+  caption?: string;
 }
 
 export function DataTable({
@@ -91,6 +93,7 @@ export function DataTable({
   renderLoader,
   onRowClick,
   isHidePages = false,
+  caption = "Data table",
 }: Props): JSX.Element {
   let defaultValue: any;
   let entries: any[] = [];
@@ -327,62 +330,65 @@ export function DataTable({
               // {...getTableProps()}
               stickyHeader
             >
-              {getHeaderGroups()?.map((headerGroup: any, i: number) => (
-                <TableRow
-                  // {...headerGroup.getHeaderGroupProps()}
-                  sx={{
-                    position: "sticky",
-                    top: "0px",
-                    left: "0px",
-                    zIndex: 1000,
-                    // backgroundColor: background.card,
-                  }}
-                  key={`${headerGroup.id}+${i}`}
-                >
-                  {headerGroup?.headers.map((header: any) => {
-                    return (
-                      // <th key={header.id} colSpan={header.colSpan}>
+              <caption className="sr-only">{caption}</caption>
+              <TableHead>
+                {getHeaderGroups()?.map((headerGroup: any, i: number) => (
+                  <TableRow
+                    // {...headerGroup.getHeaderGroupProps()}
+                    sx={{
+                      position: "sticky",
+                      top: "0px",
+                      left: "0px",
+                      zIndex: 1000,
+                      // backgroundColor: background.card,
+                    }}
+                    key={`${headerGroup.id}+${i}`}
+                  >
+                    {headerGroup?.headers.map((header: any) => {
+                      return (
+                        // <th key={header.id} colSpan={header.colSpan}>
+                        <DataTableHeadCell
+                          // {...header.column.getHeaderProps(
+                          //   isSorted && header.column.getSortByToggleProps()
+                          // )}
+                          // colSpan={header.colSpan}
+                          width={"auto"}
+                          align={"left"}
+                          // toolTipTitle={header.column.toolTipElement}
+                          // tooltipPlacement={header.column.tooltipPlacement}
+                          headerColor={
+                            header.column.color ? header.column.color : "white"
+                          }
+                          sorted={setSortedValue(header.column)}
+                          isFullOpacity={header.column.columnDef.isFullOpacity}
+                          key={`${header.column.name}+${i}`}
+                        >
+                          {flexRender(
+                            header.column.columnDef.header,
+                            header.getContext()
+                          )}
+                        </DataTableHeadCell>
+                        // </th>
+                      );
+                    })}
+                    {/* {headerGroup[0]?.headers.map((column: any, i: any) => (
                       <DataTableHeadCell
-                        // {...header.column.getHeaderProps(
-                        //   isSorted && header.column.getSortByToggleProps()
-                        // )}
-                        // colSpan={header.colSpan}
-                        width={"auto"}
-                        align={"left"}
-                        // toolTipTitle={header.column.toolTipElement}
-                        // tooltipPlacement={header.column.tooltipPlacement}
-                        headerColor={
-                          header.column.color ? header.column.color : "white"
-                        }
-                        sorted={setSortedValue(header.column)}
-                        isFullOpacity={header.column.columnDef.isFullOpacity}
-                        key={`${header.column.name}+${i}`}
+                        {...column.getHeaderProps(isSorted && column.getSortByToggleProps())}
+                        width={column.width ? column.width : 'auto'}
+                        align={column.align ? column.align : 'left'}
+                        toolTipTitle={column.toolTipElement}
+                        tooltipPlacement={column.tooltipPlacement}
+                        headerColor={column.color ? column.color : 'white'}
+                        sorted={setSortedValue(column)}
+                        isFullOpacity={column.isFullOpacity}
+                        key={`${column.name}+${i}`}
                       >
-                        {flexRender(
-                          header.column.columnDef.header,
-                          header.getContext()
-                        )}
+                        {column.render('Header')}
                       </DataTableHeadCell>
-                      // </th>
-                    );
-                  })}
-                  {/* {headerGroup[0]?.headers.map((column: any, i: any) => (
-                    <DataTableHeadCell
-                      {...column.getHeaderProps(isSorted && column.getSortByToggleProps())}
-                      width={column.width ? column.width : 'auto'}
-                      align={column.align ? column.align : 'left'}
-                      toolTipTitle={column.toolTipElement}
-                      tooltipPlacement={column.tooltipPlacement}
-                      headerColor={column.color ? column.color : 'white'}
-                      sorted={setSortedValue(column)}
-                      isFullOpacity={column.isFullOpacity}
-                      key={`${column.name}+${i}`}
-                    >
-                      {column.render('Header')}
-                    </DataTableHeadCell>
-                  ))} */}
-                </TableRow>
-              ))}
+                    ))} */}
+                  </TableRow>
+                ))}
+              </TableHead>
               <TableBody
               //  {...getTableBodyProps()}
               >

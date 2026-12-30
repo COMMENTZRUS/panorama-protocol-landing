@@ -231,7 +231,9 @@ export default function OfferDataGraphic({
           {theme.category}
         </span>
         <span className="font-mono text-[10px] text-slate-300/80">
-          {offer.purchaseOnChain === false ? "ILLUSTRATIVE DEMO" : "ON-CHAIN"}
+          {offer.purchaseOnChain === false || offer.id?.startsWith("demo-")
+            ? "ILLUSTRATIVE DEMO"
+            : "ON-CHAIN"}
         </span>
       </div>
 

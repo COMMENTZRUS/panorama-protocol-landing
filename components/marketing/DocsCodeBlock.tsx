@@ -129,12 +129,13 @@ export function DocsEndpointExplorer({
 
       <div className="docs__table-scroll">
         <table className="docs__table" aria-label="Panorama HTTP API endpoints">
+          <caption className="sr-only">Panorama Protocol HTTP API endpoints, methods, authentication, and purpose</caption>
           <thead>
             <tr>
-              <th>Method</th>
-              <th>Path</th>
-              <th>Auth</th>
-              <th>Purpose</th>
+              <th scope="col">Method</th>
+              <th scope="col">Path</th>
+              <th scope="col">Auth</th>
+              <th scope="col">Purpose</th>
             </tr>
           </thead>
           <tbody>

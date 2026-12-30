@@ -125,18 +125,19 @@ export default function PublisherAnalyticsContent() {
           </div>
           <div className="overflow-x-auto rounded border border-violet-400/25 bg-violet-950/20">
             <table className="min-w-full text-left text-sm text-slate-200">
-              <thead className="border-b border-violet-400/20 text-slate-400 text-xs uppercase">
+              <caption className="sr-only">Publisher placements impressions, clicks, and CTR</caption>
+              <thead className="border-b border-violet-400/20 text-slate-300 text-xs uppercase">
                 <tr>
-                  <th className="px-3 py-2">Placement</th>
-                  <th className="px-3 py-2 text-right">Imps</th>
-                  <th className="px-3 py-2 text-right">Clicks</th>
-                  <th className="px-3 py-2 text-right">CTR</th>
+                  <th scope="col" className="px-3 py-2">Placement</th>
+                  <th scope="col" className="px-3 py-2 text-right">Imps</th>
+                  <th scope="col" className="px-3 py-2 text-right">Clicks</th>
+                  <th scope="col" className="px-3 py-2 text-right">CTR</th>
                 </tr>
               </thead>
               <tbody>
                 {data.placements.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-3 py-4 text-center text-slate-500">
+                    <td colSpan={4} className="px-3 py-4 text-center text-slate-400">
                       No placements found for this publisher.
                     </td>
                   </tr>
@@ -145,7 +146,7 @@ export default function PublisherAnalyticsContent() {
                     <tr key={p.placementId} className="border-b border-violet-400/10">
                       <td className="px-3 py-2">
                         <div>{p.name}</div>
-                        <div className="text-xs font-mono text-slate-500">
+                        <div className="text-xs font-mono text-slate-400">
                           {p.placementId}
                         </div>
                       </td>
@@ -164,11 +165,11 @@ export default function PublisherAnalyticsContent() {
               </tbody>
             </table>
           </div>
-          <p className="text-xs text-slate-500">Updated {data.updatedAt}</p>
+          <p className="text-xs text-slate-400">Updated {data.updatedAt}</p>
         </>
       ) : null}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-400">
         Operator tools:{" "}
         <Link href="/marketplace/operator" className="text-sky-400 hover:underline">
           /marketplace/operator

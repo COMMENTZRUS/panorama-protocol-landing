@@ -47,7 +47,7 @@ const formats = [
 
 const whereWeAre = [
   "All 3 Self-Serve Studios (Publisher Studio, Advertiser Studio, Creator Studio) are live today with Email or Solana wallet sign-in (Phantom, Solflare, Backpack) — zero approval wait.",
-  "Single drop-in publisher embed snippet with built-in opt-in FTDP Data Union signals (zero second script needed) across 4 canonical FTDP v3.6.0 Data Unions ($0.15–$0.50/query, 96.5% to contributors).",
+  "Single drop-in publisher embed snippet with built-in opt-in FTDP Data Union signals (zero second script needed) across 4 canonical FTDP v3.6.0 Data Unions ($0.15–$0.50/query; 96.5% verified participating websites & publishers / 3.5% Fair Trade Data Foundation; zero direct consumer USDC payout).",
   "Click Bounties, creative rotation / Self-Healing optimizer, per-viewer frequency caps, CPA Outcomes, KYA trust ratings, A2A Deal Room, and Hosted Remote MCP (16 tools, 3 resources) are live today.",
   "All 6 RISC Zero zkVM 3.1 verification circuits (VIEWABILITY_V1, PLAYBACK_QUARTILES_V1, DYNAMIC_RENDER_V1, AGENT_CITATION_V1, HUMAN_TRAFFIC_V1, CREATOR_ATTRIBUTION_V1) are supported with zero personal data stored.",
   "Flat 3.5% protocol fee (96.5% direct payout) settled transparently in USDC or SOL on Solana Mainnet-Beta.",
@@ -74,7 +74,7 @@ export default function AdNetworkPage() {
         <p className="eyebrow">📡 Publisher &amp; Creator Surfaces</p>
         <h1>Panorama UGC Ad Network 🎬</h1>
         <h2>
-          Four ad formats running on one open pipeline: consent-gated, viewability-checked, and wired straight into
+          Five ad formats running on one open pipeline: consent-gated, viewability-checked, and wired straight into
           RISC Zero proofs and Solana settlement.
         </h2>
       </section>
@@ -92,7 +92,7 @@ export default function AdNetworkPage() {
       </section>
 
       <section className="copy">
-        <h3>Four formats, one verification rulebook</h3>
+        <h3>Five formats, one verification rulebook</h3>
         <ul>
           {formats.map((item) => (
             <li key={item.name}>

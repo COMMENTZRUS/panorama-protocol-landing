@@ -26,8 +26,14 @@ export function PanoramaDynamicAd({
   const rootRef = useRef<HTMLDivElement | null>(null);
   const { effectiveConfig, displayDecision, resolvePublisherAssetUrl, recordEmit } = usePanoramaAd();
   const [state, setState] = useState<"idle" | "watching" | "emitted" | "error">("idle");
+  const [remoteImgBroken, setRemoteImgBroken] = useState(false);
+  const [fallbackImgBroken, setFallbackImgBroken] = useState(false);
   const dwellTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const emitted = useRef(false);
+
+  useEffect(() => {
+    setRemoteImgBroken(false);
+  }, [displayDecision?.creative?.assetUrl]);
 
   useEffect(() => {
     emitted.current = false;
@@ -115,9 +121,19 @@ export function PanoramaDynamicAd({
 
   const safeClickUrl = sanitizeExternalUrl(displayDecision?.creative?.clickUrl);
   const resolvedRemoteImg = displayDecision?.creative?.assetUrl
-    ? resolvePublisherAssetUrl(displayDecision.creative.assetUrl)
+    ? resolvePublisherAssetUrl(displayDecision.creative.assetUrl).trim()
     : "";
-  const safeImgUrl = resolvedRemoteImg || resolveCdnAssetUrl("/demo/adexample.webp");
+  const fallbackImgUrl = resolveCdnAssetUrl("/demo/adexample.webp").trim();
+  const safeImgUrl =
+    !remoteImgBroken && resolvedRemoteImg
+      ? resolvedRemoteImg
+      : !fallbackImgBroken && fallbackImgUrl
+        ? fallbackImgUrl
+        : "";
+  const safeImgAlt =
+    (displayDecision?.creative?.title || "").trim() ||
+    (label || "").trim() ||
+    "Panorama sponsored feed creative";
 
   return (
     <div
@@ -135,11 +151,18 @@ export function PanoramaDynamicAd({
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={safeImgUrl}
-            alt={displayDecision?.creative?.title || label}
+            alt={safeImgAlt}
             className="mx-auto block max-h-56 w-full rounded-lg object-contain bg-white/5"
-            loading="lazy"
+            loading="eager"
             decoding="async"
             referrerPolicy="no-referrer"
+            onError={() => {
+              if (!remoteImgBroken && resolvedRemoteImg && safeImgUrl === resolvedRemoteImg) {
+                setRemoteImgBroken(true);
+              } else {
+                setFallbackImgBroken(true);
+              }
+            }}
           />
         ) : null}
         <p className="mt-3 text-xs text-emerald-100/90">

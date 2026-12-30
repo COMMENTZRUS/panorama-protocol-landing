@@ -63,6 +63,7 @@ export default function StablecoinFlowsPage() {
             }}
           >
             <video
+              aria-label="Panorama Protocol master stablecoin flow animation showing ad budgets, RISC Zero proofs, and instant 96.5% Solana USDC payouts"
               autoPlay
               loop
               muted

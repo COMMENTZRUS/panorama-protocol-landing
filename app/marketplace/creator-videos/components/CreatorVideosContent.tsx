@@ -281,7 +281,7 @@ export default function CreatorVideosContent() {
           Host video content and choose which Panorama video creatives play as preroll, midroll, or
           postroll — creator-controlled pairing, not auction-only delivery.
         </p>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-slate-400">
           Publisher scope: <code className="text-violet-300">{creatorId}</code>
         </p>
       </header>
@@ -472,7 +472,7 @@ export default function CreatorVideosContent() {
               Loading videos…
             </div>
           ) : videos.length === 0 ? (
-            <div className="rounded border border-slate-700 bg-slate-900/40 p-6 text-center text-sm text-slate-500">
+            <div className="rounded border border-slate-700 bg-slate-900/40 p-6 text-center text-sm text-slate-400">
               No creator videos yet. Click &ldquo;New video&rdquo; to register your first video.
             </div>
           ) : null}
@@ -487,13 +487,13 @@ export default function CreatorVideosContent() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <h3 className="font-medium text-slate-100">{video.title}</h3>
-                    <p className="text-xs text-slate-500 font-mono">{video.id}</p>
+                    <p className="text-xs text-slate-400 font-mono">{video.id}</p>
                     <p className="text-xs text-slate-400 mt-1">
                       Status: <span className="text-sky-300">{video.status}</span> · creator{" "}
                       {video.creatorId}
                     </p>
                     {video.adPolicy && (
-                      <p className="text-xs text-slate-500 mt-1">
+                      <p className="text-xs text-slate-400 mt-1">
                         Policy: skip {video.adPolicy.skipAfterSec}s · max ad{" "}
                         {video.adPolicy.maxAdDurationSec}s · midroll @{" "}
                         {Math.round(video.adPolicy.defaultMidrollAtPercent * 100)}%
@@ -534,7 +534,7 @@ export default function CreatorVideosContent() {
                 </div>
 
                 <ul className="text-sm text-slate-300 space-y-1">
-                  {slots.length === 0 && <li className="text-slate-500">No ad slots configured</li>}
+                  {slots.length === 0 && <li className="text-slate-400">No ad slots configured</li>}
                   {slots.map((slot) => {
                     const cr = videoCreatives.find((c) => c.id === slot.creativeId);
                     return (
@@ -635,7 +635,7 @@ export default function CreatorVideosContent() {
                 )}
 
                 {video.status === "published" && (
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-400">
                     Playback:{" "}
                     <code className="text-violet-300">
                       GET /v1/creator-videos/{video.id}/playback

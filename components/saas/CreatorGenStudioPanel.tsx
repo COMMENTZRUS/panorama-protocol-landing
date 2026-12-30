@@ -739,6 +739,7 @@ export function CreatorGenStudioPanel({
       {showConnectForm ? (
         <form
           onSubmit={handleSaveConnection}
+          data-ftdp-ignore="true"
           style={{ ...saasDrawerStyle("#f472b6", "rgba(33, 14, 82, 0.98)"), borderRadius: 16, padding: 20 }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
@@ -897,6 +898,7 @@ export function CreatorGenStudioPanel({
                 placeholder={editingConnId ? "•••••••• (unchanged)" : "Paste your provider API key…"}
                 style={{ ...SAAS_INPUT_LG_STYLE, fontFamily: "monospace" }}
                 autoComplete="off"
+                data-ftdp-ignore="true"
               />
             </label>
 
@@ -1042,7 +1044,7 @@ export function CreatorGenStudioPanel({
       </SaasCard>
 
       {/* Live Generator Workbench */}
-      <form onSubmit={handleGenerate} style={{ ...SAAS_FORM_CARD_STYLE, padding: 20 }}>
+      <form onSubmit={handleGenerate} data-ftdp-ignore="true" style={{ ...SAAS_FORM_CARD_STYLE, padding: 20 }}>
         <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 10 }}>
           <div>
             <h3 style={{ margin: 0, fontSize: 17.5, color: "#ffffff", display: "flex", alignItems: "center", gap: 7 }}>
@@ -1198,6 +1200,7 @@ export function CreatorGenStudioPanel({
               placeholder={activeProviderMeta?.apiKeyLabel || "Paste API key for this run…"}
               style={{ ...SAAS_INPUT_LG_STYLE, fontFamily: "monospace" }}
               autoComplete="off"
+              data-ftdp-ignore="true"
             />
           </label>
         ) : null}

@@ -95,7 +95,7 @@ const PLAYGROUND_PRESETS = [
     id: "decision",
     label: "GET /v1/display/ads (Demo Display Slot)",
     desc: "Request a real signed decisionToken + matching Ostium/TopNews 300×250 demo creative and placement config.",
-    path: "/v1/display/ads?placementId=demo-page-crypto-display-ostium&publisherId=pub_panorama_homepage_preview",
+    path: "/v1/display/ads?placementId=demo-page-crypto-display-ostium&publisherId=pub_panorama_marketing_demo",
   },
   {
     id: "placements",
@@ -136,7 +136,7 @@ const PLAYGROUND_PRESETS = [
   {
     id: "data-unions",
     label: "GET /v1/x402/data-unions",
-    desc: "List all 4 canonical zero-PII FTDP v3.6.0 Data Union feeds licensed per query via HTTP 402 ($0.15–$0.50 USDC/query; 96.5% Contributors & Publishers / 3.5% Protocol).",
+    desc: "List all 4 canonical zero-PII FTDP v3.6.0 Data Union feeds licensed per query via HTTP 402 ($0.15–$0.50 USDC/query; 96.5% verified participating websites & publishers / 3.5% Fair Trade Data Foundation; zero direct consumer USDC payout).",
     path: "/v1/x402/data-unions",
   },
   {
@@ -260,7 +260,7 @@ const API_ENDPOINTS = [
   { method: "POST", path: "/v1/agent-ads/events", category: "Agent Ads", auth: "decisionToken", desc: "Report verified sponsored impression or click delivery from an AI assistant or MCP surface." },
   { method: "POST", path: "/v1/x402/impressions/buy", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous impression micro-buying: returns HTTP 402 + X-Payment-Requirements, launches campaign on Solana USDC settlement." },
   { method: "POST", path: "/v1/x402/rfv/fund", category: "x402", auth: "HTTP 402 / USDC", desc: "Autonomous Creator RFV funding: returns HTTP 402 instructions and publishes a funded brief on Solana USDC settlement." },
-  { method: "GET", path: "/v1/x402/data-unions", category: "FTDP x402", auth: "Public", desc: "List all 4 canonical zero-PII FTDP v3.6.0 Data Union feeds ($0.15–$0.50 USDC/query + 24h/30d/annual passes; 96.5% Contributors & Publishers / 3.5% Protocol)." },
+  { method: "GET", path: "/v1/x402/data-unions", category: "FTDP x402", auth: "Public", desc: "List all 4 canonical zero-PII FTDP v3.6.0 Data Union feeds ($0.15–$0.50 USDC/query + 24h/30d/annual passes; 96.5% verified participating websites & publishers / 3.5% Fair Trade Data Foundation; zero direct consumer USDC payout)." },
   { method: "POST", path: "/v1/x402/data-unions/:id/signals", category: "FTDP x402", auth: "Consent Gated", desc: "Automatic zero-PII signal bridge called by panorama-display-loader.js when FTDP consent is ON (fail-closed on PII)." },
   { method: "GET", path: "/v1/x402/data-unions/:id/query", category: "FTDP x402", auth: "Keycard / x402", desc: "Accepts x-ftdp-capability VIP keycard or x-ftdp-subscription-pass ahead of HTTP 402 ($0.15–$0.50 USDC across 4 canonical unions) — 96.5% participating websites & publishers / 3.5% Fair Trade Data Foundation." },
   { method: "GET", path: "/v1/x402/ftdp/access-issuer", category: "FTDP x402", auth: "Public", desc: "60s-cached proxy returning FTDP Ed25519 capability issuer discovery (ftdp_cap_v1, ftdp-sealed-v1, zero utility tokens)." },
@@ -272,7 +272,7 @@ const API_ENDPOINTS = [
   { method: "GET", path: "/v1/x402/ftdp/manifest/status", category: "FTDP Post-SSL", auth: "Public", desc: "Verify panoramaprotocol.com/.well-known/ftdp-consent.json status against FTDP's remote manifest verifier." },
   { method: "GET", path: "/v1/x402/ftdp/compliance/headers/verify", category: "FTDP Post-SSL", auth: "Public", desc: "Verify incoming Post-SSL X-FTDP-Consent-Proof / X-FTDP-Receipt / X-FTDP-Manifest headers against FTDP." },
   { method: "GET", path: "/v1/x402/ftdp/compliance/epochs/:epochId/verify", category: "FTDP Post-SSL", auth: "Public", desc: "Verify isolated compliance epoch anchor (nullable arweaveUrl/solanaExplorerUrl when anchorStatus=unconfigured + defraSyncStatus)." },
-  { method: "GET", path: "/v1/x402/ftdp/compliance/revocations/:hash/certificate", category: "FTDP Post-SSL", auth: "Public", desc: "Fetch chain-of-custody cascading deletion certificate and Panorama's local signed ackHash." },
+  { method: "GET", path: "/v1/x402/ftdp/compliance/revocations/:revocationProofHash/certificate", category: "FTDP Post-SSL", auth: "Public", desc: "Fetch chain-of-custody cascading deletion certificate and Panorama's local signed ackHash." },
   { method: "POST", path: "/v1/x402/ftdp/compliance/opt-ins", category: "FTDP Post-SSL", auth: "Owner/JWT", desc: "Record zero-PII subjectHash consent opt-in with jurisdiction=AUTO & versioned legal wording snapshot." },
   { method: "POST", path: "/v1/x402/ftdp/compliance/revocations", category: "FTDP Post-SSL", auth: "Owner/JWT", desc: "Record zero-PII subjectHash revocation, suppress locally, and return deletion certificate URL." },
   { method: "POST", path: "/v1/x402/ftdp/compliance/check", category: "FTDP Post-SSL", auth: "Agent/JWT", desc: "Send-Gate check blocking locally/globally revoked subjectHashes and enforcing TCPA quiet hours before email/SMS blasts." },
@@ -515,6 +515,7 @@ export function V2DocsPortal() {
               />
               <input
                 type="search"
+                aria-label="Filter documentation sections"
                 value={navSearch}
                 onChange={(e) => setNavSearch(e.target.value)}
                 placeholder="Filter docs sections…"
@@ -875,12 +876,13 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
 
             <div className="v2-table-wrap">
               <table className="v2-table">
+                <caption className="sr-only">Panorama display embed loader configuration keys</caption>
                 <thead>
                   <tr>
-                    <th>Config Key (<code>window.__PANORAMA_AD__</code>)</th>
-                    <th>Required</th>
-                    <th>Default / Values</th>
-                    <th>Purpose</th>
+                    <th scope="col">Config Key (<code>window.__PANORAMA_AD__</code>)</th>
+                    <th scope="col">Required</th>
+                    <th scope="col">Default / Values</th>
+                    <th scope="col">Purpose</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -941,13 +943,14 @@ curl -s "${API_URL}/v1/self-serve/placements" | jq '.data[:3]'`,
             </p>
             <div className="v2-table-wrap">
               <table className="v2-table">
+                <caption className="sr-only">Canonical FTDP Data Union feeds, pricing, and revenue splits</caption>
                 <thead>
                   <tr>
-                    <th>Data Union ID</th>
-                    <th>Price / Query (USDC)</th>
-                    <th>Passes (24h / 30d / 1y)</th>
-                    <th>Split (B2B Websites / Foundation)</th>
-                    <th>Focus / Source</th>
+                    <th scope="col">Data Union ID</th>
+                    <th scope="col">Price / Query (USDC)</th>
+                    <th scope="col">Passes (24h / 30d / 1y)</th>
+                    <th scope="col">Split (B2B Websites / Foundation)</th>
+                    <th scope="col">Focus / Source</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1074,7 +1077,7 @@ curl -X POST "https://ftdp-node-production.up.railway.app/v1/records" \\
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
               Pick the login method that matches what you&apos;re building:
             </p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12 }}>
               {[
                 { title: "Web App Users → Privy JWT", desc: "Email or wallet login in Publisher / Advertiser / Creator Studio. Sends Authorization: Bearer <privy_es256_jwt> (auto-verified via Privy JWKS)." },
                 { title: "Scripts & Wallets → SIWS Ed25519", desc: "Sign a 1-time message with Phantom, Solflare, or a Keypair to exchange for a role-scoped HS256 JWT (default role: viewer)." },
@@ -1556,6 +1559,7 @@ pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
               </div>
               <input
                 type="search"
+                aria-label="Search API endpoints"
                 value={apiSearch}
                 onChange={(e) => setApiSearch(e.target.value)}
                 placeholder="Search endpoints…"
@@ -1573,12 +1577,13 @@ pub fn compute_merkle_node(a: &[u8; 32], b: &[u8; 32]) -> [u8; 32] {
 
             <div className="v2-table-wrap">
               <table className="v2-table">
+                <caption className="sr-only">Panorama Protocol REST API endpoints</caption>
                 <thead>
                   <tr>
-                    <th>Method</th>
-                    <th>Endpoint</th>
-                    <th>Auth</th>
-                    <th>Behavior</th>
+                    <th scope="col">Method</th>
+                    <th scope="col">Endpoint</th>
+                    <th scope="col">Auth</th>
+                    <th scope="col">Behavior</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -1751,11 +1756,12 @@ console.log("Share this verified link:", link.data.trackingUrl);`,
 
           {/* SECURITY & AUDIT */}
           <section id="security" className="v2-docs-section" style={{ display: "grid", gap: 16 }}>
-            <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>Audits &amp; Hardening</div>
-            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Security Architecture &amp; Post-Audit Verification</h2>
+            <div className="v2-eyebrow" style={{ color: "#6ee7b7" }}>Internal Security Hardening</div>
+            <h2 style={{ fontSize: 26, fontWeight: 800 }}>Security Architecture &amp; Internal Security Hardening</h2>
             <p style={{ margin: 0, fontSize: 14.5, lineHeight: 1.65, color: "var(--v2-text-muted)" }}>
-              All findings from the protocol security reviews were remediated, covered with regression tests, and
-              verified across our Solana Anchor programs, <code>market-api</code>, SDKs, MCP server, and embed loader.
+              All findings from our internal security reviews were remediated, covered with regression tests, and
+              verified across our Solana Anchor programs, <code>market-api</code>, SDKs, MCP server, and embed loader
+              (Phase 4 independent external audit upcoming).
             </p>
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>

@@ -111,7 +111,7 @@ const ROLE_WORKFLOWS = [
     points: [
       "Connect directly to https://panorama-market-api-production.up.railway.app/mcp (16 tools, 3 resources including Click Bounties & Human Traffic proofs) or install @panorama-protocol/agent-sdk and @panorama-protocol/x402-client.",
       "Monetize AI chat and search apps in 5 minutes with <PanoramaAgentSponsor /> and privacy-safe AI citation proofs (AGENT_CITATION_V1).",
-      "License live zero-PII FTDP Data Union feeds per query ($0.15–$0.50 USDC, 96.5% to contributors) or with an x-ftdp-capability VIP keycard via GET /v1/x402/data-unions/:id/query, propagating Post-SSL headers (X-FTDP-Consent-Proof, X-FTDP-Receipt, X-FTDP-Manifest) and Send-Gate checks automatically.",
+      "License live zero-PII FTDP Data Union feeds per query ($0.15–$0.50 USDC; 96.5% verified participating websites & publishers / 3.5% Fair Trade Data Foundation; zero direct consumer USDC payout) or with an x-ftdp-capability VIP keycard via GET /v1/x402/data-unions/:id/query, propagating Post-SSL headers (X-FTDP-Consent-Proof, X-FTDP-Receipt, X-FTDP-Manifest) and Send-Gate checks automatically.",
     ],
     cta: { label: "Read Agent & MCP Docs", href: "/docs#agents" },
   },
@@ -251,7 +251,7 @@ export default function AgenticAdCommercePage() {
             </p>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {PILLARS.map((item) => (
               <div
                 key={item.title}
@@ -295,7 +295,7 @@ export default function AgenticAdCommercePage() {
             </p>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 18 }}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-[18px]">
             {ROLE_WORKFLOWS.map((role) => (
               <div
                 key={role.title}

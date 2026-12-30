@@ -24,7 +24,7 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { getErrorMessage, saasFetchJson } from "@/lib/saasApi";
-import { sanitizeMediaUrl } from "@/lib/security";
+import { sanitizeExternalUrl, sanitizeMediaUrl } from "@/lib/security";
 
 interface CatalogItem {
   sku: string;
@@ -183,6 +183,15 @@ export function CatalogExperimentsPanel({
       ctx.openLogin();
       return;
     }
+    let safeFeedUrl: string | undefined;
+    if (catFeedUrl.trim()) {
+      const sanitized = sanitizeExternalUrl(catFeedUrl.trim());
+      if (!sanitized) {
+        setError("Remote Feed URL must be a valid HTTPS URL.");
+        return;
+      }
+      safeFeedUrl = sanitized;
+    }
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -193,7 +202,7 @@ export function CatalogExperimentsPanel({
         body: {
           name: catName.trim(),
           platform: catPlatform,
-          feedUrl: catFeedUrl.trim() || undefined,
+          feedUrl: safeFeedUrl,
           warmAbandonmentCategory: catWarmPool.trim() || undefined,
           csvText: catCsvText.trim() || undefined,
         },

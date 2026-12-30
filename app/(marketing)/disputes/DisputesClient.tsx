@@ -2,7 +2,8 @@
 
 import React, { useMemo, useState } from "react";
 import { Check, CheckCircle2, Copy, Mail, ShieldAlert } from "lucide-react";
-import { getApiBaseUrl } from "@/lib/security";
+import { getApiAuthSession } from "@/lib/apiClient";
+import { getApiBaseUrl, isJwtExpired } from "@/lib/security";
 
 const SAFE_ID_RE = /^[A-Za-z0-9._:-]{3,128}$/;
 
@@ -39,7 +40,11 @@ export function DisputesClient() {
     const cleanEventId = eventId.trim();
     const cleanCorrId = correlationId.trim();
     const cleanCampaignId = campaignId.trim();
-    const cleanContact = contact.trim();
+    const cleanContact = contact
+      .replace(/[|\u0000-\u001f\u007f]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 128);
     const cleanReason = reason.trim();
 
     if (!cleanEventId || !SAFE_ID_RE.test(cleanEventId)) {
@@ -48,6 +53,10 @@ export function DisputesClient() {
     }
     if (!cleanCorrId || !SAFE_ID_RE.test(cleanCorrId)) {
       setError("Please enter a valid correlationId (3–128 alphanumeric, '.', '_', ':', or '-' characters).");
+      return;
+    }
+    if (cleanCampaignId && !SAFE_ID_RE.test(cleanCampaignId)) {
+      setError("Please enter a valid Campaign / Placement ID (3–128 alphanumeric, '.', '_', ':', or '-' characters).");
       return;
     }
     if (cleanReason.length < 12) {
@@ -74,14 +83,10 @@ export function DisputesClient() {
     let referenceId = localRef;
     let apiMessage: string | undefined;
 
-    // If an authenticated operator/service session token is present in sessionStorage, log directly to market-api POST /disputes.
+    // If an authenticated API session token is present and unexpired, log directly to market-api POST /disputes.
     try {
-      const token =
-        typeof window !== "undefined"
-          ? window.sessionStorage.getItem("panorama_operator_token") ||
-            window.sessionStorage.getItem("panorama_saas_token") ||
-            ""
-          : "";
+      const sessionToken = getApiAuthSession().accessToken;
+      const token = sessionToken && !isJwtExpired(sessionToken) ? sessionToken : "";
       if (token && apiUrl) {
         const res = await fetch(`${apiUrl.replace(/\/$/, "")}/disputes`, {
           method: "POST",
@@ -98,7 +103,10 @@ export function DisputesClient() {
         if (res.ok) {
           const json = (await res.json().catch(() => null)) as { data?: { id?: string } } | null;
           submittedViaApi = true;
-          if (json?.data?.id) referenceId = json.data.id;
+          const apiDisputeId = typeof json?.data?.id === "string" ? json.data.id.trim() : "";
+          if (apiDisputeId && SAFE_ID_RE.test(apiDisputeId)) {
+            referenceId = apiDisputeId;
+          }
         } else if (res.status === 401 || res.status === 403) {
           apiMessage =
             "Direct API filing requires operator/service credentials. Your structured dispute packet is ready below to email to Unstoppable Code LLC.";

@@ -837,6 +837,7 @@ export default function DemoLivePage() {
             </p>
             <div className="demo-v3-compare-scroll">
               <table className="demo-v3-compare-table" aria-describedby="demo-compare-intro">
+                <caption className="sr-only">Comparison of traditional Web2 ad networks versus Panorama on Solana</caption>
                 <thead>
                   <tr>
                     <th scope="col">Step</th>

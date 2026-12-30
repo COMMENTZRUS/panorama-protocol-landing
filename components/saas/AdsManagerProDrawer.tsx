@@ -434,7 +434,7 @@ export function AdsManagerInlineEditDrawer({
                 <input type="number" step="0.1" min="0.1" value={bidAmountUsdc} onChange={(e) => setBidAmountUsdc(e.target.value)} style={SAAS_INPUT_STYLE} />
               </label>
             </div>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 8 }}>
               <label style={SAAS_LABEL_STYLE}>
                 Daily Cap ($)
                 <input type="number" min="0" value={dailyBudgetUsdc} onChange={(e) => setDailyBudgetUsdc(e.target.value)} style={SAAS_INPUT_STYLE} />
@@ -603,7 +603,7 @@ export function AdsManagerInlineEditDrawer({
               Description
               <textarea rows={2} value={description} onChange={(e) => setDescription(e.target.value)} style={SAAS_INPUT_STYLE} />
             </label>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 8 }}>
               <label style={SAAS_LABEL_STYLE}>CTA <input type="text" value={ctaLabel} onChange={(e) => setCtaLabel(e.target.value)} style={SAAS_INPUT_STYLE} /></label>
               <label style={SAAS_LABEL_STYLE}>Bid ($) <input type="number" step="0.1" min="0.1" value={bidAmountUsdc} onChange={(e) => setBidAmountUsdc(e.target.value)} style={SAAS_INPUT_STYLE} /></label>
               <label style={SAAS_LABEL_STYLE}>

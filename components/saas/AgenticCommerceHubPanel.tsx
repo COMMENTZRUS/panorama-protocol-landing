@@ -595,7 +595,7 @@ export function AgenticCommerceHubPanel({
       {tab === "cpa" ? (
         <div style={{ display: "grid", gap: 12 }}>
           {role === "advertiser" ? (
-            <form onSubmit={handleCreateCpa} style={{ ...SAAS_FORM_CARD_STYLE, display: "grid", gap: 10 }}>
+            <form onSubmit={handleCreateCpa} data-ftdp-ignore="true" style={{ ...SAAS_FORM_CARD_STYLE, display: "grid", gap: 10 }}>
               <strong style={{ fontSize: 13.5, color: "#ffffff" }}>Create Pay-Per-Outcome (CPA) Smart Escrow Campaign</strong>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 8 }}>
                 <label style={SAAS_LABEL_STYLE}>
@@ -615,8 +615,8 @@ export function AgenticCommerceHubPanel({
                 <Plus className="w-3.5 h-3.5" /> Launch CPA Escrow (65% Pub / 25% Creator / 6.5% DU / 3.5% Protocol)
               </SaasButton>
               {cpaSecretOnce ? (
-                <div style={{ fontSize: 11.8, color: "#fde68a", fontFamily: "monospace", wordBreak: "break-all" }}>
-                  HMAC Oracle Secret (shown once): {cpaSecretOnce}
+                <div data-ftdp-ignore="true" style={{ fontSize: 11.8, color: "#fde68a", fontFamily: "monospace", wordBreak: "break-all" }}>
+                  HMAC Oracle Secret (shown once): <code data-ftdp-ignore="true">{cpaSecretOnce}</code>
                 </div>
               ) : null}
             </form>

@@ -31,6 +31,7 @@ import {
   SaasStatusBadge,
 } from "@/components/saas/saasUi";
 import { buildOwnerBody, buildOwnerQuery, getErrorMessage, saasFetchJson, useClipboardCopy } from "@/lib/saasApi";
+import { sanitizeExternalUrl } from "@/lib/security";
 import { AgentSafetyLedgerBar } from "@/components/saas/AgentSafetyLedgerBar";
 import { AgenticCommerceHubPanel } from "@/components/saas/AgenticCommerceHubPanel";
 
@@ -464,6 +465,15 @@ export function AgentManagerPanel({
     e.preventDefault();
     setError(null);
     setNotice(null);
+    let safeCustomBaseUrl = "";
+    if (provider === "custom") {
+      const sanitized = sanitizeExternalUrl(customBaseUrl.trim());
+      if (!sanitized) {
+        setError("Custom model endpoint URL must be a valid HTTPS URL.");
+        return;
+      }
+      safeCustomBaseUrl = sanitized;
+    }
     setBusyId("create");
     try {
       const resolvedModel =
@@ -480,7 +490,7 @@ export function AgentManagerPanel({
           goal: goal.trim(),
           provider,
           model: resolvedModel,
-          customBaseUrl: provider === "custom" ? customBaseUrl.trim() : "",
+          customBaseUrl: safeCustomBaseUrl,
           providerApiKey: providerApiKey.trim(),
           storeApiKey,
           mode,
@@ -677,6 +687,11 @@ export function AgentManagerPanel({
 
   const handleAddWebhook = async (agentId: string) => {
     setError(null);
+    const safeWebhookUrl = sanitizeExternalUrl(webhookUrl.trim());
+    if (!safeWebhookUrl) {
+      setError("Agent webhook URL must be a valid HTTPS URL.");
+      return;
+    }
     setBusyId(`wh:${agentId}`);
     try {
       const res = await saasFetchJson<{ data?: { signingSecret?: string } }>(
@@ -686,7 +701,7 @@ export function AgentManagerPanel({
           headers: { "Content-Type": "application/json", ...(ownerHeaders || {}) },
           body: JSON.stringify({
             ...buildOwnerBody(ctx.ownerKey, ctx.solanaWallet, ctx.email),
-            url: webhookUrl.trim(),
+            url: safeWebhookUrl,
             events: ["agent.run_completed", "agent.action_executed", "proof.verified", "ctr.drop"],
           }),
         }

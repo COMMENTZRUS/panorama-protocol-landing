@@ -25,7 +25,7 @@ const FTDP_INIT_CONFIG = {
     pageViews: true,
     clicks: true,
     scrollDepth: true,
-    forms: true,
+    forms: false,
     cookies: false,
     ecommerce: true,
   },
@@ -37,7 +37,7 @@ const FTDP_INIT_CONFIG = {
   },
 };
 
-const FTDP_INIT_SCRIPT = `(function initFtdp(attempts){if(window.__panoramaFtdpInitialized)return;if(window.FTDP&&typeof window.FTDP.init==="function"){window.__panoramaFtdpInitialized=true;var cfg=${JSON.stringify(FTDP_INIT_CONFIG).replace(/</g, "\\u003c")};var isProtectedRoute=/^\\/(saas|marketplace)(\\/|$)/.test((window.location&&window.location.pathname)||"");var hasGpc=typeof navigator!=="undefined"&&navigator.globalPrivacyControl===true;if(isProtectedRoute){cfg.autoCapture.forms=false;cfg.autoCapture.cookies=false;}if(hasGpc){cfg.consentFlags="00";cfg.autoCapture.forms=false;cfg.autoCapture.cookies=false;cfg.autoCapture.clicks=false;cfg.autoCapture.scrollDepth=false;cfg.autoCapture.ecommerce=false;}window.FTDP.init(cfg);return;}if(attempts<200){setTimeout(function(){initFtdp(attempts+1);},50);}})(0);`;
+const FTDP_INIT_SCRIPT = `(function initFtdp(attempts){if(window.__panoramaFtdpInitialized)return;var hasGpc=typeof navigator!=="undefined"&&navigator.globalPrivacyControl===true;if(hasGpc){window.__panoramaFtdpInitialized=true;return;}if(window.FTDP&&typeof window.FTDP.init==="function"){window.__panoramaFtdpInitialized=true;var cfg=${JSON.stringify(FTDP_INIT_CONFIG).replace(/</g, "\\u003c")};var isProtectedRoute=/^\\/(saas|marketplace)(\\/|$)/.test((window.location&&window.location.pathname)||"");cfg.autoCapture.forms=false;cfg.autoCapture.cookies=false;if(isProtectedRoute){cfg.autoCapture.forms=false;cfg.autoCapture.cookies=false;cfg.autoCapture.clicks=false;cfg.autoCapture.scrollDepth=false;cfg.autoCapture.ecommerce=false;}if(hasGpc){cfg.consentFlags="00";cfg.autoCapture.pageViews=false;cfg.autoCapture.forms=false;cfg.autoCapture.cookies=false;cfg.autoCapture.clicks=false;cfg.autoCapture.scrollDepth=false;cfg.autoCapture.ecommerce=false;return;}window.FTDP.init(cfg);return;}if(attempts<200){setTimeout(function(){initFtdp(attempts+1);},50);}})(0);`;
 
 const inter = Inter({
   subsets: ["latin"],

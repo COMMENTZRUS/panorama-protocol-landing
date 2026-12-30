@@ -36,7 +36,7 @@ const comparisonRows = [
   {
     dimension: "Viewer Privacy",
     legacy: "Third-party tracking cookies, cross-site profiling & data-broker resale",
-    panorama: "No personal tracking — plus optional opt-in FTDP Data Union revenue shares claimed privately to any wallet",
+    panorama: "No personal tracking — plus optional opt-in FTDP Data Union query pools paying 96.5% to verified participating websites & publishers / 3.5% Fair Trade Data Foundation (zero direct consumer USDC payout)",
   },
 ];
 
@@ -68,11 +68,12 @@ export default function UserJourneyPage() {
         </p>
         <div className="docs__table-scroll">
           <table className="docs__table" aria-label="Legacy Ad Tech versus Panorama Protocol comparison">
+            <caption className="sr-only">Comparison between traditional ad tech and Panorama Protocol on Solana Mainnet-Beta</caption>
             <thead>
               <tr>
-                <th>Dimension</th>
-                <th>Traditional Ad Tech</th>
-                <th>Panorama Protocol (Solana Mainnet-Beta)</th>
+                <th scope="col">Dimension</th>
+                <th scope="col">Traditional Ad Tech</th>
+                <th scope="col">Panorama Protocol (Solana Mainnet-Beta)</th>
               </tr>
             </thead>
             <tbody>
@@ -93,8 +94,8 @@ export default function UserJourneyPage() {
       <section className="copy">
         <h3>Live Mainnet-Beta Contracts Powering Every Step</h3>
         <p className="docs__prose">
-          Every stage in Maya, Devon, Sora, and Alex&apos;s walkthrough maps directly to audited, verifiable Anchor
-          programs deployed on Solana Mainnet-Beta:
+          Every stage in Maya, Devon, Sora, and Alex&apos;s walkthrough maps directly to internal security-hardened,
+          verifiable Anchor programs deployed on Solana Mainnet-Beta (Phase 4 independent external audit upcoming):
         </p>
         <ul className="docs__list">
           <li>
@@ -105,7 +106,9 @@ export default function UserJourneyPage() {
           <li>
             <strong>Automatic Revenue Splitter (<code>panorama-splitter</code> v2):</strong>{" "}
             <code>BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ</code> — runs instant SOL and USDC splits across teams,
-            chained comment pools, time-limited referrals, and private FTDP Data Union claims.
+            chained comment pools, time-limited referrals, and custom community or B2B publisher split pools (canonical
+            FTDP Data Union query payouts route 96.5% to verified participating websites &amp; publishers / 3.5% to the
+            Fair Trade Data Foundation, with zero direct consumer USDC payout).
           </li>
           <li>
             <strong>Monetized Threads (<code>comment-protocol</code>):</strong>{" "}

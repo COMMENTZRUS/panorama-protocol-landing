@@ -286,7 +286,7 @@ export default function AnalyticsContent() {
             </Link>
           </p>
           {display && (display.schemaVersion ?? 0) > 0 ? (
-            <p className="text-[10px] text-slate-500 mt-1">API schema v{display.schemaVersion}</p>
+            <p className="text-[10px] text-slate-400 mt-1">API schema v{display.schemaVersion}</p>
           ) : null}
         </div>
         <button
@@ -447,7 +447,7 @@ export default function AnalyticsContent() {
         />
       ) : null}
 
-      <p className="mt-10 text-xs text-slate-500">
+      <p className="mt-10 text-xs text-slate-400">
         Protocol pipeline:{" "}
         <Link href="/marketplace/protocol-status" className="text-sky-400 hover:underline">
           Protocol status
@@ -511,7 +511,7 @@ function OverviewTab({
           />
         </div>
         {display?.updatedAt ? (
-          <p className="text-xs text-slate-500 mt-2">Rollup updated: {display.updatedAt}</p>
+          <p className="text-xs text-slate-400 mt-2">Rollup updated: {display.updatedAt}</p>
         ) : null}
       </section>
     </>
@@ -563,18 +563,19 @@ function PlacementsTab({ rows }: { rows: DisplayPlacementRow[] }) {
       </div>
       <div className="overflow-x-auto rounded border border-violet-400/25 bg-violet-950/20">
         <table className="min-w-full text-left text-sm text-slate-200">
-          <thead className="border-b border-violet-400/20 text-slate-400 text-xs uppercase tracking-wide">
+          <caption className="sr-only">Display placements delivery and proof metrics</caption>
+          <thead className="border-b border-violet-400/20 text-slate-300 text-xs uppercase tracking-wide">
             <tr>
-              <th className="px-3 py-2">Placement</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2 text-right">Imps</th>
-              <th className="px-3 py-2 text-right">Clicks</th>
-              <th className="px-3 py-2 text-right">CTR</th>
-              <th className="px-3 py-2 text-right">Verified</th>
-              <th className="px-3 py-2 text-right">Pending</th>
-              <th className="px-3 py-2 text-right">Coverage</th>
-              <th className="px-3 py-2">Last impression</th>
-              <th className="px-3 py-2">Flags</th>
+              <th scope="col" className="px-3 py-2">Placement</th>
+              <th scope="col" className="px-3 py-2">Status</th>
+              <th scope="col" className="px-3 py-2 text-right">Imps</th>
+              <th scope="col" className="px-3 py-2 text-right">Clicks</th>
+              <th scope="col" className="px-3 py-2 text-right">CTR</th>
+              <th scope="col" className="px-3 py-2 text-right">Verified</th>
+              <th scope="col" className="px-3 py-2 text-right">Pending</th>
+              <th scope="col" className="px-3 py-2 text-right">Coverage</th>
+              <th scope="col" className="px-3 py-2">Last impression</th>
+              <th scope="col" className="px-3 py-2">Flags</th>
             </tr>
           </thead>
           <tbody>
@@ -589,7 +590,7 @@ function PlacementsTab({ rows }: { rows: DisplayPlacementRow[] }) {
                 <tr key={row.placementId} className="border-b border-violet-400/10 hover:bg-black/20">
                   <td className="px-3 py-2">
                     <div className="font-medium text-slate-100">{row.name}</div>
-                    <div className="text-xs text-slate-500 font-mono">{row.placementId}</div>
+                    <div className="text-xs text-slate-400 font-mono">{row.placementId}</div>
                   </td>
                   <td className="px-3 py-2">
                     <span className="rounded bg-slate-800 px-2 py-0.5 text-xs">{row.lifecycleStatus}</span>
@@ -676,26 +677,27 @@ function CampaignsTab({
             Export CSV
           </button>
         </div>
-        <p className="text-xs text-slate-500 mb-3">
+        <p className="text-xs text-slate-400 mb-3">
           Merged book state with display metrics. Registered campaigns: {campaigns.length}.
         </p>
         <div className="overflow-x-auto rounded border border-violet-400/25 bg-violet-950/20">
           <table className="min-w-full text-left text-sm text-slate-200">
-            <thead className="border-b border-violet-400/20 text-slate-400 text-xs uppercase tracking-wide">
+            <caption className="sr-only">Campaign delivery, budget spend, and proof verification rollup</caption>
+            <thead className="border-b border-violet-400/20 text-slate-300 text-xs uppercase tracking-wide">
               <tr>
-                <th className="px-3 py-2">Campaign</th>
-                <th className="px-3 py-2">Status</th>
-                <th className="px-3 py-2 min-w-[140px]">Budget</th>
-                <th className="px-3 py-2 text-right">Spend</th>
-                <th className="px-3 py-2 text-right">Target CPA</th>
-                <th className="px-3 py-2 text-right">Imps</th>
-                <th className="px-3 py-2 text-right">Clicks</th>
-                <th className="px-3 py-2 text-right">CTR</th>
-                <th className="px-3 py-2 text-right">Verified</th>
-                <th className="px-3 py-2 text-right">Pending</th>
-                <th className="px-3 py-2 text-right">Coverage</th>
-                <th className="px-3 py-2 text-right">CPC</th>
-                <th className="px-3 py-2 text-right">CPI</th>
+                <th scope="col" className="px-3 py-2">Campaign</th>
+                <th scope="col" className="px-3 py-2">Status</th>
+                <th scope="col" className="px-3 py-2 min-w-[140px]">Budget</th>
+                <th scope="col" className="px-3 py-2 text-right">Spend</th>
+                <th scope="col" className="px-3 py-2 text-right">Target CPA</th>
+                <th scope="col" className="px-3 py-2 text-right">Imps</th>
+                <th scope="col" className="px-3 py-2 text-right">Clicks</th>
+                <th scope="col" className="px-3 py-2 text-right">CTR</th>
+                <th scope="col" className="px-3 py-2 text-right">Verified</th>
+                <th scope="col" className="px-3 py-2 text-right">Pending</th>
+                <th scope="col" className="px-3 py-2 text-right">Coverage</th>
+                <th scope="col" className="px-3 py-2 text-right">CPC</th>
+                <th scope="col" className="px-3 py-2 text-right">CPI</th>
               </tr>
             </thead>
             <tbody>
@@ -710,7 +712,7 @@ function CampaignsTab({
                   <tr key={row.campaignId} className="border-b border-violet-400/10 hover:bg-black/20">
                     <td className="px-3 py-2">
                       <div className="font-medium text-slate-100">{row.name}</div>
-                      <div className="text-xs text-slate-500 font-mono">{row.campaignId}</div>
+                      <div className="text-xs text-slate-400 font-mono">{row.campaignId}</div>
                     </td>
                     <td className="px-3 py-2">
                       <span className="rounded bg-slate-800 px-2 py-0.5 text-xs">{row.status}</span>
@@ -749,16 +751,17 @@ function CampaignsTab({
             Export CSV
           </button>
         </div>
-        <p className="text-xs text-slate-500 mb-3">Events with creativeId only.</p>
+        <p className="text-xs text-slate-400 mb-3">Events with creativeId only.</p>
         <div className="overflow-x-auto rounded border border-violet-400/25 bg-violet-950/20">
           <table className="min-w-full text-left text-sm text-slate-200">
-            <thead className="border-b border-violet-400/20 text-slate-400 text-xs uppercase tracking-wide">
+            <caption className="sr-only">Creative performance impressions, clicks, and CTR</caption>
+            <thead className="border-b border-violet-400/20 text-slate-300 text-xs uppercase tracking-wide">
               <tr>
-                <th className="px-3 py-2">Creative</th>
-                <th className="px-3 py-2">Campaign</th>
-                <th className="px-3 py-2 text-right">Imps</th>
-                <th className="px-3 py-2 text-right">Clicks</th>
-                <th className="px-3 py-2 text-right">CTR</th>
+                <th scope="col" className="px-3 py-2">Creative</th>
+                <th scope="col" className="px-3 py-2">Campaign</th>
+                <th scope="col" className="px-3 py-2 text-right">Imps</th>
+                <th scope="col" className="px-3 py-2 text-right">Clicks</th>
+                <th scope="col" className="px-3 py-2 text-right">CTR</th>
               </tr>
             </thead>
             <tbody>
@@ -773,7 +776,7 @@ function CampaignsTab({
                   <tr key={row.creativeId} className="border-b border-violet-400/10 hover:bg-black/20">
                     <td className="px-3 py-2">
                       <div className="font-medium text-slate-100">{row.title}</div>
-                      <div className="text-xs text-slate-500 font-mono">{row.creativeId}</div>
+                      <div className="text-xs text-slate-400 font-mono">{row.creativeId}</div>
                     </td>
                     <td className="px-3 py-2 text-xs font-mono text-slate-400">{row.campaignId || "—"}</td>
                     <td className="px-3 py-2 text-right tabular-nums">{formatNum(row.impressions)}</td>
@@ -826,18 +829,18 @@ function ActivityTab({
             Export CSV
           </button>
         </div>
-        <p className="text-xs text-slate-500 mb-2">Filtered slice (max 40 from API, then client filters).</p>
+        <p className="text-xs text-slate-400 mb-2">Filtered slice (max 40 from API, then client filters).</p>
         <div className="rounded border border-violet-400/25 bg-violet-950/20 divide-y divide-violet-400/10 max-h-72 overflow-y-auto">
           {recentFiltered.length === 0 ? (
             <div className="p-4 text-slate-400 text-sm">No recent events.</div>
           ) : (
             recentFiltered.map((r) => (
               <div key={r.id} className="px-3 py-2 text-xs font-mono text-slate-300 flex flex-wrap gap-x-3 gap-y-1 items-center">
-                <span className="text-slate-500">{r.receivedAt || "-"}</span>
+                <span className="text-slate-400">{r.receivedAt || "-"}</span>
                 <span>{r.type}</span>
                 <span>{r.slotId}</span>
                 <span className="text-violet-300/90">{r.campaignId || "—"}</span>
-                <span className="text-slate-500">proof:{r.proofStatus || "none"}</span>
+                <span className="text-slate-400">proof:{r.proofStatus || "none"}</span>
                 {apiBase ? (
                   <a
                     href={`${apiBase}/lineage/${encodeURIComponent(r.id)}`}
@@ -856,17 +859,17 @@ function ActivityTab({
 
       <section>
         <h2 className="text-lg font-medium text-slate-200 mb-2">Optimizer actions</h2>
-        <p className="text-xs text-slate-500 mb-2">Latest decisions from GET /optimizer/actions.</p>
+        <p className="text-xs text-slate-400 mb-2">Latest decisions from GET /optimizer/actions.</p>
         <div className="rounded border border-violet-400/25 bg-violet-950/20 divide-y divide-violet-400/10">
           {recentOptimizer.length === 0 ? (
             <div className="p-4 text-slate-400 text-sm">No optimizer actions recorded.</div>
           ) : (
             recentOptimizer.map((a) => (
               <div key={a.id} className="px-3 py-2 text-sm text-slate-300 flex flex-wrap gap-x-3 gap-y-1">
-                <span className="text-slate-500 text-xs">{a.createdAt}</span>
+                <span className="text-slate-400 text-xs">{a.createdAt}</span>
                 <span className="font-medium text-sky-300/90">{a.type}</span>
                 <span className="text-slate-400">{a.reason}</span>
-                <span className="text-xs font-mono text-slate-500">{a.campaignId || "—"}</span>
+                <span className="text-xs font-mono text-slate-400">{a.campaignId || "—"}</span>
               </div>
             ))
           )}
@@ -887,7 +890,7 @@ function BudgetBar({ spend, budget }: { spend: number; budget: number }) {
           style={{ width: `${pct}%` }}
         />
       </div>
-      <div className="text-[10px] text-slate-500 mt-0.5 tabular-nums">
+      <div className="text-[10px] text-slate-400 mt-0.5 tabular-nums">
         {formatPct(budget > 0 ? spend / budget : 0, 1)} of budget
       </div>
     </div>
@@ -899,7 +902,7 @@ function Kpi({ label, value, hint }: { label: string; value: string; hint?: stri
     <div className="rounded border border-violet-400/25 bg-violet-950/25 p-3">
       <div className="text-slate-400 text-xs">{label}</div>
       <div className="text-xl font-semibold text-slate-100 mt-1">{value}</div>
-      {hint ? <div className="text-[10px] text-slate-500 mt-1">{hint}</div> : null}
+      {hint ? <div className="text-[10px] text-slate-400 mt-1">{hint}</div> : null}
     </div>
   );
 }

@@ -1124,7 +1124,7 @@ export function AdsManagerGridPanel({
                     Primary Copy / Description
                     <input value={wDescription} onChange={(e) => setWDescription(e.target.value)} style={SAAS_INPUT_STYLE} />
                   </label>
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))", gap: 8 }}>
                     <label style={SAAS_LABEL_STYLE}>
                       Landing URL (HTTPS)
                       <input required type="url" value={wClickUrl} onChange={(e) => setWClickUrl(e.target.value)} placeholder="https://brand.com/launch" style={SAAS_INPUT_STYLE} />
@@ -1264,53 +1264,54 @@ export function AdsManagerGridPanel({
         ) : (
           <div style={{ overflowX: "auto" }}>
             <table style={SAAS_TABLE_STYLE}>
+              <caption className="sr-only">Ads Manager campaigns, ad sets, and creatives table</caption>
               <thead>
                 <tr style={SAAS_THEAD_ROW_STYLE}>
-                  <th style={{ ...SAAS_TH_STYLE, width: 32 }}>Sel</th>
-                  <th style={SAAS_TH_STYLE}>{tier === "campaign" ? "Campaign" : tier === "adset" ? "Ad Set" : "Ad Creative"}</th>
-                  <th style={SAAS_TH_STYLE}>Status</th>
+                  <th scope="col" style={{ ...SAAS_TH_STYLE, width: 32 }}>Sel</th>
+                  <th scope="col" style={SAAS_TH_STYLE}>{tier === "campaign" ? "Campaign" : tier === "adset" ? "Ad Set" : "Ad Creative"}</th>
+                  <th scope="col" style={SAAS_TH_STYLE}>Status</th>
                   {tier === "campaign" ? (
                     <>
-                      <th style={SAAS_TH_STYLE}>Objective / CBO</th>
-                      <th style={SAAS_TH_STYLE}>Budget / Spend</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Objective / CBO</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Budget / Spend</th>
                       {preset === "delivery" ? (
                         <>
-                          <th style={SAAS_TH_STYLE}>Impressions</th>
-                          <th style={SAAS_TH_STYLE}>RISC0 Proof %</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>Impressions</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>RISC0 Proof %</th>
                         </>
                       ) : preset === "conversions" ? (
                         <>
-                          <th style={SAAS_TH_STYLE}>Conversions</th>
-                          <th style={SAAS_TH_STYLE}>Est. ROAS</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>Conversions</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>Est. ROAS</th>
                         </>
                       ) : preset === "human" ? (
                         <>
-                          <th style={SAAS_TH_STYLE}>Bot Blocked</th>
-                          <th style={SAAS_TH_STYLE}>Auto-Refunded</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>Bot Blocked</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>Auto-Refunded</th>
                         </>
                       ) : (
                         <>
-                          <th style={SAAS_TH_STYLE}>Impr / Clicks</th>
-                          <th style={SAAS_TH_STYLE}>CTR</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>Impr / Clicks</th>
+                          <th scope="col" style={SAAS_TH_STYLE}>CTR</th>
                         </>
                       )}
                     </>
                   ) : tier === "adset" ? (
                     <>
-                      <th style={SAAS_TH_STYLE}>Saved Audience</th>
-                      <th style={SAAS_TH_STYLE}>Bid Strategy &amp; Pacing</th>
-                      <th style={SAAS_TH_STYLE}>Min Attention / Cap</th>
-                      <th style={SAAS_TH_STYLE}>Schedule / Daypart</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Saved Audience</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Bid Strategy &amp; Pacing</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Min Attention / Cap</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Schedule / Daypart</th>
                     </>
                   ) : (
                     <>
-                      <th style={SAAS_TH_STYLE}>Placement / Format</th>
-                      <th style={SAAS_TH_STYLE}>Bid (CPM)</th>
-                      <th style={SAAS_TH_STYLE}>Impr / Clicks</th>
-                      <th style={SAAS_TH_STYLE}>Destination</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Placement / Format</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Bid (CPM)</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Impr / Clicks</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Destination</th>
                     </>
                   )}
-                  <th style={SAAS_TH_STYLE}>Edit</th>
+                  <th scope="col" style={SAAS_TH_STYLE}>Edit</th>
                 </tr>
               </thead>
               <tbody>
@@ -1511,15 +1512,16 @@ export function AdsManagerGridPanel({
             ) : (
               <div style={{ overflowX: "auto" }}>
                 <table style={SAAS_TABLE_STYLE}>
+                  <caption className="sr-only">Performance breakdown by segment</caption>
                   <thead>
                     <tr style={SAAS_THEAD_ROW_STYLE}>
-                      <th style={SAAS_TH_STYLE}>Segment</th>
-                      <th style={SAAS_TH_STYLE}>Impressions</th>
-                      <th style={SAAS_TH_STYLE}>Clicks</th>
-                      <th style={SAAS_TH_STYLE}>CTR</th>
-                      <th style={SAAS_TH_STYLE}>Proof Rate</th>
-                      <th style={SAAS_TH_STYLE}>Bot Blocked</th>
-                      <th style={SAAS_TH_STYLE}>Est. Spend</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Segment</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Impressions</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Clicks</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>CTR</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Proof Rate</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Bot Blocked</th>
+                      <th scope="col" style={SAAS_TH_STYLE}>Est. Spend</th>
                     </tr>
                   </thead>
                   <tbody>

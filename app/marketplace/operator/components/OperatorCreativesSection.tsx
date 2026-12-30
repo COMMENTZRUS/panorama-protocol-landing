@@ -361,18 +361,19 @@ export default function OperatorCreativesSection({
 
       <div className="overflow-x-auto rounded border border-violet-400/25 bg-violet-950/20">
         <table className="min-w-full text-left text-sm text-slate-200">
-          <thead className="border-b border-violet-400/20 text-slate-400 text-xs uppercase">
+          <caption className="sr-only">Registered ad creatives with type, campaign, and preview</caption>
+          <thead className="border-b border-violet-400/20 text-slate-300 text-xs uppercase">
             <tr>
-              <th className="px-3 py-2">Creative</th>
-              <th className="px-3 py-2">Type</th>
-              <th className="px-3 py-2">Campaign</th>
-              <th className="px-3 py-2">Preview</th>
+              <th scope="col" className="px-3 py-2">Creative</th>
+              <th scope="col" className="px-3 py-2">Type</th>
+              <th scope="col" className="px-3 py-2">Campaign</th>
+              <th scope="col" className="px-3 py-2">Preview</th>
             </tr>
           </thead>
           <tbody>
             {creatives.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-3 py-4 text-center text-slate-500">
+                <td colSpan={4} className="px-3 py-4 text-center text-slate-400">
                   No creatives yet.
                 </td>
               </tr>
@@ -389,7 +390,7 @@ export default function OperatorCreativesSection({
                 >
                   <td className="px-3 py-2">
                     <div className="font-medium">{cr.title || cr.id}</div>
-                    <div className="text-xs font-mono text-slate-500">
+                    <div className="text-xs font-mono text-slate-400">
                       {cr.id}
                     </div>
                   </td>
@@ -404,12 +405,12 @@ export default function OperatorCreativesSection({
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
                         src={previewSrc}
-                        alt=""
+                        alt={cr.title || cr.id || "Ad creative preview"}
                         referrerPolicy="no-referrer"
                         className="max-h-12 rounded border border-slate-600"
                       />
                     ) : (
-                      <span className="text-xs text-slate-500">—</span>
+                      <span className="text-xs text-slate-400">—</span>
                     )}
                   </td>
                 </tr>

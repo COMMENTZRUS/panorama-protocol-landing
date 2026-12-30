@@ -217,15 +217,16 @@ export function PanoramaAdProvider({
   }, [useAdDecision, config.apiUrl, config.placementDisplay, config.publisherId, fetchDisplayDecision]);
 
   const refreshDisplayDecision = useCallback(async (): Promise<DisplayAdDecision | null> => {
-    rotateCorrelationId();
     const safeApi = sanitizeExternalUrl(config.apiUrl);
     if (!useAdDecision || !safeApi || !config.placementDisplay) {
+      rotateCorrelationId();
       displayDecisionConsumedRef.current = false;
       return null;
     }
     if (displayDecisionInFlightRef.current) {
       return displayDecisionInFlightRef.current;
     }
+    rotateCorrelationId();
     const req = fetchDisplayDecision()
       .then((next) => {
         if (next) {
@@ -263,10 +264,23 @@ export function PanoramaAdProvider({
         return r;
       }
       let activeDecision = displayDecisionRef.current || displayDecision;
-      if (useAdDecision && (displayDecisionConsumedRef.current || !activeDecision)) {
+      const wasConsumed = displayDecisionConsumedRef.current;
+      if (!wasConsumed && activeDecision) {
+        // Synchronously claim the single-use decisionToken before awaiting so a concurrent click cannot reuse it.
+        displayDecisionConsumedRef.current = true;
+      }
+      if (useAdDecision && (wasConsumed || !activeDecision)) {
         const refreshed = await refreshDisplayDecision();
-        if (refreshed) activeDecision = refreshed;
-      } else if (displayDecisionConsumedRef.current) {
+        if (refreshed) {
+          activeDecision = refreshed;
+          displayDecisionConsumedRef.current = true;
+        } else if (wasConsumed) {
+          // Do not resend an already-consumed decisionToken when refreshDisplayDecision() returns null.
+          activeDecision = activeDecision
+            ? { ...activeDecision, decisionToken: undefined, decisionId: undefined }
+            : null;
+        }
+      } else if (wasConsumed) {
         rotateCorrelationId();
       }
       const sendOnce = async (decision: DisplayAdDecision | null) => {
@@ -299,6 +313,7 @@ export function PanoramaAdProvider({
       if (!result.ok && result.status === 409 && useAdDecision) {
         const freshDecision = await refreshDisplayDecision();
         if (freshDecision) {
+          displayDecisionConsumedRef.current = true;
           result = await sendOnce(freshDecision);
         }
       }
@@ -313,38 +328,69 @@ export function PanoramaAdProvider({
       if (!effectiveConfig.consentGranted) {
         return { ok: false, status: 0, bodyText: "Consent not granted — click not emitted." };
       }
-      const activeDecision = displayDecisionRef.current || displayDecision;
-      const eventId = newEventId("evt_click");
-      const body = {
-        eventId,
-        placementId: effectiveConfig.placementDisplay,
-        campaignId: activeDecision?.campaignId || effectiveConfig.campaignId,
-        clickUrl,
-        ...(activeDecision?.decisionId ? { decisionId: activeDecision.decisionId } : {}),
-        ...(activeDecision?.decisionToken ? { decisionToken: activeDecision.decisionToken } : {}),
-        ...(activeDecision?.creativeId ? { creativeId: activeDecision.creativeId } : {}),
+      let activeDecision = displayDecisionRef.current || displayDecision;
+      const wasConsumed = displayDecisionConsumedRef.current;
+      if (!wasConsumed && activeDecision) {
+        // Synchronously consume the current single-use token so concurrent impressions/clicks do not collide.
+        displayDecisionConsumedRef.current = true;
+      }
+      if (useAdDecision && (wasConsumed || !activeDecision)) {
+        const refreshed = await refreshDisplayDecision();
+        if (refreshed) {
+          activeDecision = refreshed;
+          displayDecisionConsumedRef.current = true;
+        } else if (wasConsumed) {
+          // Do not resend an already-consumed decisionToken when refreshDisplayDecision() returns null.
+          activeDecision = activeDecision
+            ? { ...activeDecision, decisionToken: undefined, decisionId: undefined }
+            : null;
+        }
+      } else if (wasConsumed) {
+        rotateCorrelationId();
+      }
+
+      const sendClickOnce = async (decision: DisplayAdDecision | null) => {
+        const eventId = newEventId("evt_click");
+        const corr = activeCorrelationIdRef.current || effectiveConfig.correlationId || rotateCorrelationId();
+        const body = {
+          eventId,
+          placementId: effectiveConfig.placementDisplay,
+          campaignId: decision?.campaignId || effectiveConfig.campaignId,
+          clickUrl,
+          ...(decision?.decisionId ? { decisionId: decision.decisionId } : {}),
+          ...(decision?.decisionToken ? { decisionToken: decision.decisionToken } : {}),
+          ...(decision?.creativeId ? { creativeId: decision.creativeId } : {}),
+        };
+        displayDecisionConsumedRef.current = true;
+        return emitSignedClick({
+          apiUrl: effectiveConfig.apiUrl,
+          body,
+          telemetry: {
+            correlationId: corr,
+            publisherId: effectiveConfig.publisherId,
+            surface: "display",
+            context: ctx,
+          },
+        });
       };
-      // Rotate decisionToken immediately in the background so subsequent clicks also have a fresh token.
-      void fetchDisplayDecision()
-        .then((next) => {
-          if (next) {
-            displayDecisionRef.current = next;
-            setDisplayDecision(next);
-          }
-        })
-        .catch(() => {});
-      return emitSignedClick({
-        apiUrl: effectiveConfig.apiUrl,
-        body,
-        telemetry: {
-          correlationId: effectiveConfig.correlationId,
-          publisherId: effectiveConfig.publisherId,
-          surface: "display",
-          context: ctx,
-        },
-      });
+
+      let result = await sendClickOnce(activeDecision);
+      // Single 409 Conflict retry with a freshly minted decisionToken & correlationId.
+      if (!result.ok && result.status === 409 && useAdDecision) {
+        const freshDecision = await refreshDisplayDecision();
+        if (freshDecision) {
+          displayDecisionConsumedRef.current = true;
+          result = await sendClickOnce(freshDecision);
+        }
+      }
+      // Rotate via refreshDisplayDecision in the background (deduplicated via displayDecisionInFlightRef
+      // and resetting displayDecisionConsumedRef.current = false once the fresh token arrives).
+      if (useAdDecision) {
+        void refreshDisplayDecision().catch(() => {});
+      }
+      return result;
     },
-    [effectiveConfig, displayDecision, fetchDisplayDecision]
+    [effectiveConfig, displayDecision, useAdDecision, refreshDisplayDecision, rotateCorrelationId]
   );
 
   const emitVideoMilestone = useCallback(

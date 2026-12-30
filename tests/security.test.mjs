@@ -1944,8 +1944,9 @@ test("v5 audit H25 & L5: hardened RPC proxy origin allowlist, IP extraction, par
     );
     process.env.NODE_ENV = "production";
 
-    // 6. extractClientIp trusts platform-verified headers (VERCEL=1 for x-vercel-forwarded-for) and rightmost valid XFF hop
+    // 6. extractClientIp trusts platform-verified headers (VERCEL=1 for x-vercel-forwarded-for, TRUST_CLOUDFLARE_HEADERS=1 for cf-connecting-ip) and rightmost valid XFF hop
     const prevVercelFlag = process.env.VERCEL;
+    const prevCfFlag = process.env.TRUST_CLOUDFLARE_HEADERS;
     try {
       process.env.VERCEL = "1";
       assert.equal(
@@ -1959,6 +1960,8 @@ test("v5 audit H25 & L5: hardened RPC proxy origin allowlist, IP extraction, par
         "203.0.113.7"
       );
       delete process.env.VERCEL;
+      delete process.env.TRUST_CLOUDFLARE_HEADERS;
+      // Without TRUST_CLOUDFLARE_HEADERS=1, client-spoofed cf-connecting-ip is ignored (falls back to rightmost XFF)
       assert.equal(
         proxy.extractClientIp(
           new Headers({
@@ -1967,21 +1970,24 @@ test("v5 audit H25 & L5: hardened RPC proxy origin allowlist, IP extraction, par
             "cf-connecting-ip": "203.0.113.8",
           })
         ),
+        "2.2.2.2"
+      );
+      process.env.TRUST_CLOUDFLARE_HEADERS = "1";
+      assert.equal(
+        proxy.extractClientIp(
+          new Headers({
+            "x-forwarded-for": "1.1.1.1, 2.2.2.2",
+            "cf-connecting-ip": "203.0.113.8",
+          })
+        ),
         "203.0.113.8"
       );
     } finally {
       if (prevVercelFlag === undefined) delete process.env.VERCEL;
       else process.env.VERCEL = prevVercelFlag;
+      if (prevCfFlag === undefined) delete process.env.TRUST_CLOUDFLARE_HEADERS;
+      else process.env.TRUST_CLOUDFLARE_HEADERS = prevCfFlag;
     }
-    assert.equal(
-      proxy.extractClientIp(
-        new Headers({
-          "x-forwarded-for": "1.1.1.1, 2.2.2.2",
-          "cf-connecting-ip": "203.0.113.8",
-        })
-      ),
-      "203.0.113.8"
-    );
     assert.equal(
       proxy.extractClientIp(new Headers({ "x-forwarded-for": "198.51.100.1, 203.0.113.99" })),
       "203.0.113.99"
@@ -3380,8 +3386,8 @@ test("v6 Swarm Audit Remediation (F4): C9/M18 FTDP root hardening & CSP, H1/L8/L
   const mktCfg = runInitInSandbox("/", false);
   assert.equal(mktCfg.consentFlags, "11");
   assert.equal(mktCfg.compliance.policyVersion, "2026-04-v1");
-  assert.equal(mktCfg.autoCapture.forms, true);
-  assert.equal(mktCfg.autoCapture.cookies, true);
+  assert.equal(mktCfg.autoCapture.forms, false, "v7 H12: autoCapture.forms must stay disabled globally across SPA navigation");
+  assert.equal(mktCfg.autoCapture.cookies, false, "FTDP zero-PII firewall requires autoCapture.cookies === false");
 
   const saasCfg = runInitInSandbox("/saas/advertiser", false);
   assert.equal(saasCfg.autoCapture.forms, false, "/saas/* must disable autoCapture.forms");
@@ -3392,11 +3398,7 @@ test("v6 Swarm Audit Remediation (F4): C9/M18 FTDP root hardening & CSP, H1/L8/L
   assert.equal(mpCfg.autoCapture.cookies, false, "/marketplace/* must disable autoCapture.cookies");
 
   const gpcCfg = runInitInSandbox("/", true);
-  assert.equal(gpcCfg.consentFlags, "00", "GPC must downgrade consentFlags to 00");
-  assert.equal(gpcCfg.autoCapture.forms, false);
-  assert.equal(gpcCfg.autoCapture.cookies, false);
-  assert.equal(gpcCfg.autoCapture.clicks, false);
-  assert.equal(gpcCfg.autoCapture.scrollDepth, false);
+  assert.equal(gpcCfg, null, "v7 M12: GPC must skip window.FTDP.init() completely");
 
   // Defense-in-depth data-ftdp-ignore attributes on SaaS secret inputs & displays
   const agentMgrSrc = fs.readFileSync(
@@ -3542,14 +3544,25 @@ test("v6 Swarm Audit Remediation (F4): C9/M18 FTDP root hardening & CSP, H1/L8/L
     ["unminified", origLoader],
     ["minified", minLoader],
   ]) {
+    // v7 M10: arbitrary third-party *.r2.dev buckets must be rejected unless explicitly pinned
     assert.equal(
       mod.resolveAssetUrl(
         "https://pub-abc123.r2.dev/demo/adexample.webp",
         "https://panoramaprotocol.com",
         "https://api.panorama.example"
       ),
+      "",
+      `${label} loader must reject unpinned third-party *.r2.dev asset URLs`
+    );
+    assert.equal(
+      mod.resolveAssetUrl(
+        "https://pub-abc123.r2.dev/demo/adexample.webp",
+        "https://panoramaprotocol.com",
+        "https://api.panorama.example",
+        ["https://pub-abc123.r2.dev"]
+      ),
       "https://pub-abc123.r2.dev/demo/adexample.webp",
-      `${label} loader must allow *.r2.dev asset URLs`
+      `${label} loader must allow explicitly pinned R2 bucket origin`
     );
     assert.equal(
       mod.resolveAssetUrl(
@@ -4152,4 +4165,46 @@ test("Trust, UX, Mobile & Accessibility Audit Fixes: honest audit/fee copy, unif
     }
   };
   walk(mktRoot);
+});
+
+test("v7 Swarm Audit Remediation (Phase 3 & 4): FTDP SPA/GPC, loader M10/M11, copy H13-H15, a11y M15-M21 & L7-L12", () => {
+  // H12: data-ftdp-ignore on sensitive SaaS forms
+  for (const rel of [
+    "components/saas/CreatorGenStudioPanel.tsx",
+    "components/saas/CreatorAttributionPanel.tsx",
+    "components/saas/ZeroCookieRetargetingPanel.tsx",
+    "components/saas/EventsCpaDealRoomPanel.tsx",
+    "components/saas/AgenticCommerceHubPanel.tsx",
+  ]) {
+    const src = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    assert.ok(src.includes('data-ftdp-ignore="true"'), `${rel} must include data-ftdp-ignore="true"`);
+  }
+
+  // H13: zero remaining "Post-Audit" or "One audited panorama_splitter" strings
+  for (const rel of [
+    "components/v2/V2DocsPortal.tsx",
+    "components/v2/V2Interactive.tsx",
+    "app/(marketing)/user-journey/page.js",
+    "components/marketplace/RevenueSplitsConsole.tsx",
+  ]) {
+    const src = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    assert.equal(/Post-Audit/i.test(src), false, `${rel} must not contain residual Post-Audit claim`);
+  }
+
+  // H15: DUMMY_ACCOUNT_OFFERS marked purchaseOnChain: false & OfferDataGraphic treats demo- as ILLUSTRATIVE DEMO
+  const offersSrc = fs.readFileSync(path.join(repoRoot, "app/marketplace/offers/components/OffersContent.tsx"), "utf8");
+  assert.ok((offersSrc.match(/purchaseOnChain:\s*false/g) || []).length >= 4, "All 4 dummy offers must set purchaseOnChain: false");
+  const graphicSrc = fs.readFileSync(path.join(repoRoot, "components/OfferItem/OfferDataGraphic.tsx"), "utf8");
+  assert.ok(graphicSrc.includes('startsWith("demo-")'), "OfferDataGraphic must treat demo- offers as ILLUSTRATIVE DEMO");
+
+  // M20, M21, L9, L10, L11
+  const deckSrc = fs.readFileSync(path.join(repoRoot, "public/media/stablecoin-flows-deck.html"), "utf8");
+  assert.ok(deckSrc.includes("243 Paths · 290 Ops"), "stablecoin-flows-deck.html must match OpenAPI 243 Paths / 290 Ops");
+  const adNetSrc = fs.readFileSync(path.join(repoRoot, "app/(marketing)/ad-network/page.js"), "utf8");
+  assert.ok(adNetSrc.includes("Five ad formats") && adNetSrc.includes("Five formats"), "/ad-network copy must match 5 listed formats");
+  const docsSrc = fs.readFileSync(path.join(repoRoot, "components/v2/V2DocsPortal.tsx"), "utf8");
+  assert.ok(docsSrc.includes("pub_panorama_marketing_demo"), "/docs preset must use seeded pub_panorama_marketing_demo");
+  assert.ok(docsSrc.includes(":revocationProofHash"), "/docs must use :revocationProofHash matching OpenAPI");
+  const sitemapSrc = fs.readFileSync(path.join(repoRoot, "app/sitemap.ts"), "utf8");
+  assert.ok(sitemapSrc.includes('"/disputes"'), "sitemap.ts must include /disputes");
 });

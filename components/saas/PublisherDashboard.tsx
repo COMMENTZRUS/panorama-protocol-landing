@@ -1036,15 +1036,16 @@ function PublisherWorkspaceBody({ ctx }: { ctx: WorkspaceUserContext }) {
                   </div>
                 ) : (
                   <table style={{ ...SAAS_TABLE_STYLE, minWidth: 820 }}>
+                    <caption className="sr-only">Publisher ad spaces, dimensions, floor CPM, impressions, and estimated revenue</caption>
                     <thead>
                       <tr style={SAAS_THEAD_ROW_STYLE}>
-                        <th style={SAAS_TH_STYLE}>Ad Space</th>
-                        <th style={SAAS_TH_STYLE}>Dimensions</th>
-                        <th style={SAAS_TH_STYLE}>Status / Floor</th>
-                        <th style={SAAS_TH_STYLE}>Impressions</th>
-                        <th style={SAAS_TH_STYLE}>Clicks / CTR</th>
-                        <th style={SAAS_TH_STYLE}>Est. Rev</th>
-                        <th style={SAAS_TH_STYLE}>Actions</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Ad Space</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Dimensions</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Status / Floor</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Impressions</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Clicks / CTR</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Est. Rev</th>
+                        <th scope="col" style={SAAS_TH_STYLE}>Actions</th>
                       </tr>
                     </thead>
                     <tbody>

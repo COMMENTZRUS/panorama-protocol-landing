@@ -116,7 +116,7 @@ export function AudienceLandingTemplate({ spec }: { spec: AudiencePageSpec }) {
             </p>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 16 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: 16 }}>
             {spec.features.map((f) => (
               <div key={f.title} className="v2-card v2-card--interactive" style={{ padding: 24, display: "grid", gap: 10, alignContent: "start" }}>
                 <div className="v2-eyebrow" style={{ color: f.accent }}>{f.eyebrow}</div>
