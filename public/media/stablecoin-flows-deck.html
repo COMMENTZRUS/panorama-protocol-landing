@@ -183,11 +183,17 @@
   /* Full-Stage Illustrated Diagram (Slide 2) */
   .full-art-stage {
     position: relative; flex: 1; border-radius: 26px; overflow: hidden;
-    background: #1f0e4e; border: 3px solid #a78bfa;
+    padding: 14px 26px;
+    background: linear-gradient(180deg, #1b0b48 0%, #1c0c49 65%, #27125a 100%);
+    border: 3px solid #a78bfa;
     box-shadow: 0 7px 0 rgba(124, 58, 237, 0.45), 0 22px 48px rgba(6, 2, 22, 0.6);
   }
-  .stage-img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .art-anim-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .stage-img {
+    width: 100%; height: 100%; object-fit: contain; display: block;
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 6%, #000 94%, transparent 100%);
+  }
+  .art-anim-svg { position: absolute; inset: 14px 26px; width: calc(100% - 52px); height: calc(100% - 28px); pointer-events: none; }
 
   /* Luminous Panorama Purple Cartoon Callouts */
   .callout {
@@ -215,15 +221,15 @@
   .cp-violet { background: rgba(48, 22, 108, 0.94); border: 2px solid #c084fc; color: #f3e8ff; }
 
   /* Slide 2 Callout Positions */
-  .c-s2-pub       { top: 14px; left: 16px; border-color: #34d399; }
-  .c-s2-ugc       { top: 132px; left: 16px; border-color: #f472b6; }
-  .c-s2-du        { bottom: 130px; left: 16px; border-color: #c084fc; }
-  .c-s2-bnt       { bottom: 14px; left: 16px; border-color: #fbbf24; }
-  .c-s2-shield    { top: 126px; left: 266px; border-color: #34d399; }
-  .c-s2-vault     { top: 14px; left: 48%; transform: translateX(-50%); text-align: center; border-color: #c084fc; }
-  .c-s2-topstream { top: 16px; right: 170px; }
-  .c-s2-brand     { top: 112px; right: 16px; text-align: right; border-color: #38bdf8; }
-  .c-s2-botstream { bottom: 14px; left: 57%; transform: translateX(-50%); }
+  .c-s2-pub       { top: 26px; left: 28px; border-color: #34d399; }
+  .c-s2-ugc       { top: 146px; left: 28px; border-color: #f472b6; }
+  .c-s2-du        { bottom: 144px; left: 28px; border-color: #c084fc; }
+  .c-s2-bnt       { bottom: 26px; left: 28px; border-color: #fbbf24; }
+  .c-s2-shield    { top: 140px; left: 292px; border-color: #34d399; }
+  .c-s2-vault     { top: 22px; left: 48%; transform: translateX(-50%); text-align: center; border-color: #c084fc; }
+  .c-s2-topstream { top: 26px; right: 164px; }
+  .c-s2-brand     { top: 106px; right: 28px; text-align: right; border-color: #38bdf8; }
+  .c-s2-botstream { bottom: 22px; left: 58%; transform: translateX(-50%); }
 
   /* Slides 3–6 Split Layout */
   .split-layout {
