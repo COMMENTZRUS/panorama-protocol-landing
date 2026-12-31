@@ -17,7 +17,14 @@ export const metadata: Metadata = {
   title: "Panorama Marketplace — Ads, Click Bounties & FTDP Data Unions",
   description:
     "Browse live Click Bounties, 4 canonical zero-PII FTDP v3.6.0 Data Unions ($0.15–$0.50 USDC/query, 96.5% direct), AI agent deal-room offers, and verified Solana ad placements.",
-  icons: [{ rel: "icon", url: "/favicon.svg" }],
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
 };
 
 export default function MarketplaceLayout({
