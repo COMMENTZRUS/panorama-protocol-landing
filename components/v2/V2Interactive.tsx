@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 
 const API_URL = "https://panorama-market-api-production.up.railway.app";
+const FTDP_NODE_URL = "https://ftdp-node-production.up.railway.app";
+const PANORAMA_UNION_ID = "ftdp-panorama-behavioral-ad-union";
 const MAINNET_MARKET_ID = "ANaRsxFPsw6CSfsHw9iAb9qa85fCswDwy2gntK5qEpzA";
 const MAINNET_SPLITTER_ID = "BraVN2Vj4poPhZubdhdfdh9WykVZKuwXz4pHFboAjkXZ";
 
@@ -265,6 +267,7 @@ export function LiveProtocolMetricsBar() {
     placementsActive: number;
     campaignsActive: number;
     eventsTotal: number;
+    unionSignals: number;
     proofsVerified: number;
     cluster: string;
     storage: string;
@@ -273,6 +276,7 @@ export function LiveProtocolMetricsBar() {
     placementsActive: 0,
     campaignsActive: 0,
     eventsTotal: 0,
+    unionSignals: 0,
     proofsVerified: 0,
     cluster: "mainnet-beta",
     storage: "postgres",
@@ -283,18 +287,27 @@ export function LiveProtocolMetricsBar() {
     let active = true;
     void (async () => {
       try {
-        const [sumRes, healthRes] = await Promise.all([
+        const [sumRes, healthRes, ftdpRes] = await Promise.allSettled([
           fetch(`${API_URL}/v1/status/summary`),
           fetch(`${API_URL}/health`),
+          fetch(`${FTDP_NODE_URL}/v1/x402/unions`),
         ]);
-        const sumJson = sumRes.ok ? await sumRes.json() : null;
-        const healthJson = healthRes.ok ? await healthRes.json() : null;
+        const sumJson =
+          sumRes.status === "fulfilled" && sumRes.value.ok ? await sumRes.value.json().catch(() => null) : null;
+        const healthJson =
+          healthRes.status === "fulfilled" && healthRes.value.ok ? await healthRes.value.json().catch(() => null) : null;
+        const ftdpJson =
+          ftdpRes.status === "fulfilled" && ftdpRes.value.ok ? await ftdpRes.value.json().catch(() => null) : null;
         if (!active) return;
         const totals = sumJson?.data?.totals || {};
+        const unions = Array.isArray(ftdpJson?.data) ? ftdpJson.data : [];
+        const panoramaUnion = unions.find((u: { id?: string }) => u?.id === PANORAMA_UNION_ID);
+        const unionSignals = Number(panoramaUnion?.stats?.signalCount ?? 0);
         setLive({
           placementsActive: Number(totals.placementsActive ?? 0),
           campaignsActive: Number(totals.campaignsActive ?? 0),
           eventsTotal: Number(totals.eventsTotal ?? totals.impressions ?? totals.events ?? 0),
+          unionSignals: Number.isFinite(unionSignals) && unionSignals > 0 ? unionSignals : 0,
           proofsVerified: Number(totals.proofsVerified ?? 0),
           cluster: String(healthJson?.solanaCluster || healthJson?.cluster || "mainnet-beta"),
           storage: String(healthJson?.storage || "postgres"),
@@ -308,6 +321,9 @@ export function LiveProtocolMetricsBar() {
       active = false;
     };
   }, []);
+
+  const primaryCount = live.unionSignals > 0 ? live.unionSignals : live.eventsTotal;
+  const primaryLabel = live.unionSignals > 0 ? "verified signals" : "verified events";
 
   return (
     <div
@@ -334,10 +350,10 @@ export function LiveProtocolMetricsBar() {
       <div>
         <div className="v2-eyebrow">📈 Verified Activity</div>
         <div style={{ fontSize: 22, fontWeight: 800, marginTop: 6, color: "#ffffff" }}>
-          {live.ready && live.eventsTotal > 0 ? (
+          {live.ready && primaryCount > 0 ? (
             <>
-              {live.eventsTotal.toLocaleString()}{" "}
-              <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>verified events</span>
+              {primaryCount.toLocaleString()}{" "}
+              <span style={{ fontSize: 13, fontWeight: 500, color: "#a78bfa" }}>{primaryLabel}</span>
             </>
           ) : (
             <>
