@@ -660,7 +660,14 @@
 
     mount.appendChild(slot);
 
-    return { slot: slot, body: body, filmReel: styleMode };
+    return { slot: slot, body: body, badge: badge, filmReel: styleMode };
+  }
+
+  function sanitizeNetworkId(raw) {
+    if (typeof raw !== "string") return "";
+    var clean = raw.trim();
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,63}$/.test(clean)) return "";
+    return clean;
   }
 
   function renderCreative(body, imgUrl, clickUrl, title, width, height, onClick) {
@@ -706,7 +713,22 @@
   }
 
   function run() {
+    var scriptEl =
+      (typeof document !== "undefined" && document.currentScript) ||
+      (typeof document !== "undefined" &&
+        document.querySelector('script[src*="panorama-display-loader"][data-placement]')) ||
+      null;
     var cfg = window.__PANORAMA_AD__;
+    if (!cfg && scriptEl) {
+      cfg = {
+        apiUrl: scriptEl.getAttribute("data-api") || "https://panorama-market-api-production.up.railway.app",
+        placementId: scriptEl.getAttribute("data-placement") || "",
+        publisherId: scriptEl.getAttribute("data-publisher") || "",
+        networkId: scriptEl.getAttribute("data-network") || "",
+        mountId: scriptEl.getAttribute("data-mount") || "",
+        consentGranted: scriptEl.getAttribute("data-consent") !== "false",
+      };
+    }
     if (!cfg || !cfg.apiUrl || !cfg.placementId || !cfg.publisherId) {
       return;
     }
@@ -717,7 +739,19 @@
     var mount =
       (cfg.mountId && document.getElementById(cfg.mountId)) ||
       document.querySelector("[data-panorama-root]");
+    if (!mount && scriptEl && scriptEl.parentNode) {
+      mount = document.createElement("div");
+      mount.setAttribute("data-panorama-root", "1");
+      scriptEl.parentNode.insertBefore(mount, scriptEl.nextSibling);
+    }
     if (!mount) return;
+    var safeNetworkId = sanitizeNetworkId(
+      cfg.networkId ||
+        cfg.network ||
+        (mount && mount.getAttribute("data-network")) ||
+        (scriptEl && scriptEl.getAttribute("data-network")) ||
+        ""
+    );
 
     var correlationId =
       cfg.correlationId ||
@@ -769,7 +803,8 @@
         "/v1/display/ads?placementId=" +
         encodeURIComponent(cfg.placementId) +
         "&publisherId=" +
-        encodeURIComponent(cfg.publisherId);
+        encodeURIComponent(cfg.publisherId) +
+        (safeNetworkId ? "&network=" + encodeURIComponent(safeNetworkId) : "");
       // Transmit blind suppression hash & rotating cohort pass via non-logged custom headers
       // rather than GET URL query parameters to prevent CDN/proxy/history access-log leakage.
       // Fail closed when Global Privacy Control (GPC) is enabled.
@@ -797,6 +832,15 @@
       .then(function (json) {
         var d = json && json.data;
         if (!d || !d.creative || !d.creative.assetUrl) throw new Error("bad_decision");
+        if (
+          shell.badge &&
+          d.network &&
+          d.network.isFlagship === false &&
+          typeof d.network.name === "string" &&
+          d.network.name.trim()
+        ) {
+          shell.badge.textContent = "Ad \u00b7 " + d.network.name.trim().slice(0, 48) + " via Panorama";
+        }
         // Fail-safe FTDP zero-cookie retargeting: blind suppression & first-party context-slot evaluation
         // Fail closed when Global Privacy Control (GPC) is enabled.
         var retargetingContextSlot = null;
@@ -1208,6 +1252,7 @@
       isSafeHttpUrl: isSafeHttpUrl,
       sanitizeHttpUrl: sanitizeHttpUrl,
       sanitizeDimension: sanitizeDimension,
+      sanitizeNetworkId: sanitizeNetworkId,
       resolveAssetUrl: resolveAssetUrl,
       renderCreative: renderCreative,
       FIRST_PARTY_FTDP_DOMAINS: FIRST_PARTY_FTDP_DOMAINS,

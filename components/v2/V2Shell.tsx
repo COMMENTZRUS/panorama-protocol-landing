@@ -55,6 +55,13 @@ const PLATFORM_CORE = [
     icon: Database,
     accent: "#fbbf24",
   },
+  {
+    href: "/ad-networks",
+    label: "Launch Your Own Ad Network",
+    desc: "Set your custom fee on top of 3.5% + Panorama Open Backfill",
+    icon: Layers,
+    accent: "#a78bfa",
+  },
 ];
 
 const PLATFORM_TRUST = [
@@ -109,6 +116,13 @@ const SOLUTIONS_DROPDOWN = [
     desc: "Pool opt-in zero-PII trends with 96.5% B2B website payouts",
     icon: Database,
     accent: "#fbbf24",
+  },
+  {
+    href: "/ad-networks",
+    label: "For Ad Network Operators",
+    desc: "Run a white-label ad network & keep your custom USDC fee",
+    icon: Layers,
+    accent: "#c084fc",
   },
   {
     href: "/use-cases",

@@ -2,7 +2,7 @@
 
 import { getApiBaseUrl, isValidSolanaAddress } from "@/lib/security";
 
-export type SaasRole = "publisher" | "advertiser" | "creator";
+export type SaasRole = "publisher" | "advertiser" | "creator" | "network";
 
 export interface SaasRoleMeta {
   id: SaasRole;
@@ -69,12 +69,30 @@ export const SAAS_ROLES: SaasRoleMeta[] = [
     badgeBg: "rgba(236, 72, 153, 0.16)",
     badgeText: "#f9a8d4",
   },
+  {
+    id: "network",
+    label: "Ad Network",
+    shortLabel: "My Network",
+    tagline: "Launch your own ad network & keep your fee",
+    description:
+      "Spin up a branded, RISC Zero verified ad network in minutes. Set your custom operator fee on top of Panorama's 3.5% base, enable Panorama Open Backfill, and approve sites.",
+    highlights: [
+      "Custom operator fee slider (0%–25%) settled in USDC",
+      "Hybrid Private + Panorama Open Backfill (0 empty slots)",
+      "Branded /join/<slug> onboarding & 1-line white-label embed",
+    ],
+    href: "/saas/network",
+    accent: "#a78bfa",
+    badgeBg: "rgba(139, 92, 246, 0.2)",
+    badgeText: "#ddd6fe",
+  },
 ];
 
 export const SAAS_ROLE_MAP: Record<SaasRole, SaasRoleMeta> = {
   publisher: SAAS_ROLES[0],
   advertiser: SAAS_ROLES[1],
   creator: SAAS_ROLES[2],
+  network: SAAS_ROLES[3],
 };
 
 const ROLE_STORAGE_KEY = "panorama_saas_role_v1";
@@ -88,7 +106,7 @@ export interface SaasSessionUiState {
 }
 
 export function isSaasRole(value: unknown): value is SaasRole {
-  return value === "publisher" || value === "advertiser" || value === "creator";
+  return value === "publisher" || value === "advertiser" || value === "creator" || value === "network";
 }
 
 export function getSavedSaasRole(): SaasRole | null {

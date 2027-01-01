@@ -4207,4 +4207,39 @@ test("v7 Swarm Audit Remediation (Phase 3 & 4): FTDP SPA/GPC, loader M10/M11, co
   assert.ok(docsSrc.includes(":revocationProofHash"), "/docs must use :revocationProofHash matching OpenAPI");
   const sitemapSrc = fs.readFileSync(path.join(repoRoot, "app/sitemap.ts"), "utf8");
   assert.ok(sitemapSrc.includes('"/disputes"'), "sitemap.ts must include /disputes");
+  assert.ok(sitemapSrc.includes('"/ad-networks"'), "sitemap.ts must include /ad-networks");
+});
+
+test("Custom Ad Networks (Hybrid White-Label + Backfill): loader network scoping, Operator Studio, branded /join & /ad-networks safety", () => {
+  const loader = require(path.join(repoRoot, "public/embed/panorama-display-loader.js"));
+  const minLoader = require(path.join(repoRoot, "public/embed/panorama-display-loader.min.js"));
+  assert.equal(loader.sanitizeNetworkId("net_abc123"), "net_abc123");
+  assert.equal(loader.sanitizeNetworkId("indie-crypto-coop"), "indie-crypto-coop");
+  assert.equal(loader.sanitizeNetworkId("<script>alert(1)</script>"), "");
+  assert.equal(loader.sanitizeNetworkId("a"), "");
+  assert.equal(minLoader.sanitizeNetworkId("net_abc123"), "net_abc123");
+  assert.equal(minLoader.sanitizeNetworkId("bad/../../path"), "");
+
+  const loaderSrc = fs.readFileSync(path.join(repoRoot, "public/embed/panorama-display-loader.js"), "utf8");
+  assert.ok(loaderSrc.includes("data-network"), "loader must support data-network attribute");
+  assert.ok(loaderSrc.includes('"&network="'), "loader must forward sanitized network query param");
+  assert.equal(loaderSrc.includes("innerHTML"), false, "loader must remain 100% innerHTML-free");
+
+  for (const rel of [
+    "components/saas/NetworkOperatorDashboard.tsx",
+    "app/(marketing)/join/[slug]/JoinNetworkClient.tsx",
+    "app/(marketing)/ad-networks/page.tsx",
+    "app/(marketing)/ad-networks/AdNetworkCalculator.tsx",
+  ]) {
+    const src = fs.readFileSync(path.join(repoRoot, rel), "utf8");
+    assert.equal(src.includes("dangerouslySetInnerHTML"), false, `${rel} must not use dangerouslySetInnerHTML`);
+  }
+  const dashSrc = fs.readFileSync(path.join(repoRoot, "components/saas/NetworkOperatorDashboard.tsx"), "utf8");
+  assert.ok(dashSrc.includes('data-ftdp-ignore="true"'), "NetworkOperatorDashboard forms must set data-ftdp-ignore");
+  assert.ok(dashSrc.includes("isValidSolanaAddress"), "NetworkOperatorDashboard must validate Solana wallets");
+  assert.ok(dashSrc.includes('<caption className="sr-only">'), "NetworkOperatorDashboard tables must include sr-only caption");
+
+  const joinSrc = fs.readFileSync(path.join(repoRoot, "app/(marketing)/join/[slug]/JoinNetworkClient.tsx"), "utf8");
+  assert.ok(joinSrc.includes("expectedOperatorFeeBps"), "JoinNetworkClient must pin expectedOperatorFeeBps against fee changes");
+  assert.ok(joinSrc.includes("acceptedFeeDisclosure: true"), "JoinNetworkClient must require explicit fee disclosure consent");
 });

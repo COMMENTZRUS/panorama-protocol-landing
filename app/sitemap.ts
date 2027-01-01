@@ -14,6 +14,7 @@ const ROUTES = [
   "/stablecoin-flows",
   "/user-journey",
   "/ad-network",
+  "/ad-networks",
   "/proof-of-impression",
   "/human-traffic",
   "/data-unions",

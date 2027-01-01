@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { BarChart3, CheckCircle2, Clapperboard, Globe, Megaphone, RefreshCw } from "lucide-react";
+import { BarChart3, CheckCircle2, Clapperboard, Globe, Layers, Megaphone, RefreshCw } from "lucide-react";
 import type { SaasRole } from "@/lib/saasRoles";
 
 export const SAAS_PAGE_MAIN_STYLE: React.CSSProperties = {
@@ -69,6 +69,7 @@ export function SaasRoleIcon({ role, size = "sm" }: { role: SaasRole; size?: "sm
   const cls = size === "md" ? "w-5 h-5" : "w-4 h-4";
   if (role === "publisher") return <Globe className={cls} />;
   if (role === "advertiser") return <Megaphone className={cls} />;
+  if (role === "network") return <Layers className={cls} />;
   return <Clapperboard className={cls} />;
 }
 
