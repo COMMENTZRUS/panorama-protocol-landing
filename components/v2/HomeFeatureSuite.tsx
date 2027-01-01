@@ -810,6 +810,43 @@ export function HomeHowItWorksTabs() {
             </div>
           )}
         </div>
+
+        {/* Hybrid Ad-Network-as-a-Service Spotlight */}
+        <div
+          className="v2-card"
+          style={{
+            marginTop: 22,
+            padding: "20px 24px",
+            borderColor: "rgba(167, 139, 250, 0.38)",
+            background: "linear-gradient(135deg, rgba(139, 92, 246, 0.16), rgba(16, 185, 129, 0.12))",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 16,
+          }}
+        >
+          <div style={{ display: "grid", gap: 4, maxWidth: 660 }}>
+            <span style={{ fontSize: 11.5, fontWeight: 800, color: "#6ee7b7", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              New · Hybrid Open + White-Label Rails
+            </span>
+            <strong style={{ fontSize: 18, color: "#ffffff" }}>
+              Build Your Own Ad Network in Minutes with Panorama
+            </strong>
+            <span style={{ fontSize: 13.5, color: "#dfd7f7", lineHeight: 1.5 }}>
+              Set your custom operator fee (0%–25%) on top of our 3.5% flat base, keep slots full with Panorama Open
+              Backfill, and automate 3-way Solana USDC payouts.
+            </span>
+          </div>
+          <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <Link href="/build-your-own-ad-network" className="v2-btn-primary" style={{ padding: "9px 15px", fontSize: 13 }}>
+              See How It Works <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </Link>
+            <Link href="/saas/network" className="v2-btn-secondary" style={{ padding: "9px 15px", fontSize: 13 }}>
+              Launch Studio
+            </Link>
+          </div>
+        </div>
       </div>
     </section>
   );

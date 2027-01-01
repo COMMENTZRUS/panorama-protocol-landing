@@ -15,6 +15,7 @@ const ROUTES = [
   "/user-journey",
   "/ad-network",
   "/ad-networks",
+  "/build-your-own-ad-network",
   "/proof-of-impression",
   "/human-traffic",
   "/data-unions",
